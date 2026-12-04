@@ -71,7 +71,7 @@ export async function recordCareAction(fd: FormData) {
   if (!Number.isInteger(unitId) || unitId <= 0) redirect(`/admin/units?${msgQuery("Unit not found.")}`);
   try {
     const { recordCare } = await import("@/lib/unit-care");
-    await recordCare(unitId, String(fd.get("kind")) as never, String(fd.get("note") ?? ""), staff.userId ?? null, String(fd.get("day") ?? ""));
+    await recordCare(unitId, String(fd.get("kind")) as never, String(fd.get("note") ?? ""), staff.userId ?? null, String(fd.get("day") ?? ""), fd.getAll("step").map(String)); // Admin idea #4: ticked cleaning steps
     m = "Saved.";
   } catch (e) {
     m = plainError(e);

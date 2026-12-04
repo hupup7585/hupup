@@ -1109,6 +1109,23 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     any: { label: "Any Photo", note: "With Photo Required on, any photo of the stop is enough (today)." },
     typed: { label: "By Type", note: "A Setup photo at delivery, a Condition or Damage photo at pickup; needs Photo Types on." },
   },
+  // Admin idea #12 (Dec 4, 2026)
+  excelBackupVia: {
+    download: { label: "Download", note: "The workbook downloads in the browser (to start; up to about 4.4 MB)." },
+    email: { label: "Email", note: "The workbook is emailed to the Owner's own address." },
+  },
+  // Admin idea #9 (Dec 4, 2026)
+  bulkPriceRound: {
+    none: { label: "No Rounding", note: "The new price is kept to the cent (the starting value)." },
+    dollar: { label: "Whole Dollar", note: "Each new price is rounded to the nearest whole dollar." },
+    five: { label: "Nearest $5", note: "Each new price is rounded to the nearest five dollars." },
+  },
+  // Admin idea #6 (Dec 4, 2026)
+  routeMapVia: {
+    grid: { label: "Plain Grid", note: "The plain grid of pins, no map service (as today)." },
+    link: { label: "Google Maps Link", note: "An Open in Google Maps link for each route; free, no key." },
+    embed: { label: "Google Map on the Page", note: "A Google map of each route on the page; needs a browser key, else the link shows." },
+  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */

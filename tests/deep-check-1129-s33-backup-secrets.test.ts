@@ -29,7 +29,9 @@ describe("deep check Nov 29 S33: secrets kept as settings are not in the backup"
   });
   it("no ordinary setting is taken for a secret", () => {
     // decided item A35: authAppSecrets holds the encrypted authenticator keys, a real secret kept out of the backup
-    expect(Object.keys(SETTING_DEFAULTS).filter((k) => SECRET_SETTING.test(k) && k !== "authAppSecrets")).toEqual([]);
-    expect(SECRET_SETTING.test("authAppSecrets")).toBe(true);
+    // Recording Studio item 36 (Dec 4, 2026): studioPhonePin is the Record by Phone PIN, a real secret kept out too
+    const REAL = ["authAppSecrets", "studioPhonePin"];
+    expect(Object.keys(SETTING_DEFAULTS).filter((k) => SECRET_SETTING.test(k) && !REAL.includes(k))).toEqual([]);
+    for (const k of REAL) expect(SECRET_SETTING.test(k), k).toBe(true);
   });
 });

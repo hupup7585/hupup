@@ -61,6 +61,7 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
           A full copy of the business data: orders, customers, payments, the books, calls, voicemail records, emails and settings. Keys, passwords and sign-in codes are never in it. Once a week (the day is chosen under Jobs) a copy is emailed to you; you can also download one now.
         </p>
         <a href="/api/admin/backup" className="btn-dark">Download a Backup Now</a>
+        {st.excelBackupOn === true && <a href="/api/admin/backup/excel" className="btn-ghost" data-excel-backup>{st.excelBackupVia === "email" ? "Email All Data as Excel" : "Download All Data as Excel"}</a>}
         {await (async () => {
           // O-15 / O-16: the backup options (All Settings > Backups)
           const o = await (await import("@/lib/backup-store")).backupOptions().catch(() => null);

@@ -7,7 +7,7 @@ import { dualDate } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { addDays, isValidISO, todayISO } from "@/lib/dates";
 import { db, schema } from "@/lib/db";
-import { customStopAction, lockAction, minutesAction, optimizeAction, removeCustomAction, routeVehicleAction, splitAction, unscheduleAction } from "./actions";
+import { customStopAction, googleCheckAction, lockAction, minutesAction, optimizeAction, removeCustomAction, routeVehicleAction, splitAction, unscheduleAction } from "./actions";
 
 export const metadata = { title: "Route Planner · Admin" };
 export const dynamic = "force-dynamic";
@@ -34,6 +34,11 @@ export default async function RoutePlannerPage({ searchParams }: { searchParams:
   const fuel = R.namedLines(st.vehicleFuel);
   const splits = await R.splitsFor([...new Set(p.stops.map((s) => s.orderId).filter(Boolean))]);
   const drivers = [...p.routes.keys()];
+  // Admin idea #6 (routeMapVia "grid" = today, routeGoogleTimesOn Off): a real Google map or link per route
+  const G = await import("@/lib/route-google");
+  const mapVia = G.routeMapVia(st);
+  const embedKey = process.env.GOOGLE_MAPS_EMBED_KEY;
+  const stockAddr = String(st.stockAddress ?? "").trim() || null;
   const color = (d: number | null) => (d === null ? "#6B7280" : COLORS[drivers.indexOf(d) % COLORS.length]);
   // A543: pins on a plain grid (no paid map): positions from the saved map points
   const pts = p.stops.filter((s) => s.pt);
@@ -131,7 +136,17 @@ export default async function RoutePlannerPage({ searchParams }: { searchParams:
                 <form action={routeVehicleAction} className="flex items-center gap-1">{hid({ driverId: d })}<select name="vehicleId" aria-label="Vehicle" className="input py-0 text-xs">{vehicles.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select><button className="text-navy underline" type="submit">Move Route to Vehicle</button></form>
                 <form action={unscheduleAction}>{hid({ driverId: d, route: "1" })}<button className="text-navy underline" type="submit">Take Whole Route Off</button></form>
                 <a className="text-navy underline" href={`/admin/route-planner/packet?d=${day}&driver=${d}`}>Print Route Packet</a>
+                {G.googleTimesOn(st) && <form action={googleCheckAction}>{hid({ driverId: d })}<button className="text-navy underline" type="submit" title={`Costs ${G.ROUTES_CHECK_COST}`}>Check with Google</button></form>}
               </div>
+              {mapVia !== "grid" && (() => {
+                const addrs = r.rows.map((s) => s.address);
+                const src = mapVia === "embed" ? G.embedUrl(embedKey, addrs, stockAddr) : null;
+                return src ? (
+                  <iframe title={`Google map of the route for ${users.get(d) ?? "the driver"}`} src={src} className="mt-2 h-64 w-full rounded border-0" loading="lazy" referrerPolicy="no-referrer-when-downgrade" data-route-embed />
+                ) : (
+                  <p className="mt-2 flex flex-wrap gap-2 text-xs" data-route-google-links>{G.routeLinks(addrs, stockAddr).map((l) => <a key={l.url} className="font-semibold text-navy underline" href={l.url} target="_blank" rel="noreferrer">{l.label}</a>)}</p>
+                );
+              })()}
             </section>
           );
         })}

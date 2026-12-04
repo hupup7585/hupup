@@ -8,13 +8,9 @@
  * a contraction only after the words that make one ("it's", "that's", "there's", "he's", "what's" ...); every other
  * ending ('t, 're, 'll, 've, 'd, 'm) is always a contraction, as before.
  */
-const CONTRACTION = /\b\w+['’](t|re|ll|ve|d|m)\b/i;
-const S_CONTRACTION = /\b(it|that|there|here|what|who|where|when|why|how|he|she|this|everyone|everything|someone|something|nobody|nothing|somebody|everybody|today|tonight|tomorrow|name)['’]s\b/i;
-
-export function hasContraction(text: string, allowLets = true): boolean {
-  const t = allowLets ? text.replace(/\blet['’]s\b/gi, "let us") : text;
-  return CONTRACTION.test(t) || S_CONTRACTION.test(t) || (!allowLets && /\blet['’]s\b/i.test(t));
-}
+// the pure check lives in a browser-safe file (the Recording Studio checks words in the browser)
+export { hasContraction } from "@/lib/contraction-check";
+import { hasContraction } from "@/lib/contraction-check";
 
 /** Deep check Dec 2 item 22: Admin "allowLetsInPrompts" (default on, today): whether "Let's" may be saved. */
 export async function letsAllowed(): Promise<boolean> {

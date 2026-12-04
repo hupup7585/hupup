@@ -1,3 +1,7 @@
+import { sectionsRule } from "@/lib/owner-day-summary-parts";
+import { seasonRulesRule } from "@/lib/season-rules-parse";
+import { careChecklistsRule } from "@/lib/care-checklist-parse";
+import { templatesRule } from "@/lib/campaign-extras-parse";
 import { checkMenuText } from "@/lib/nav-arrange";
 import { checkShiftLines } from "@/lib/shift-lines";
 import { checkAssignedList } from "@/lib/assigned-list";
@@ -239,6 +243,8 @@ const EXACT: Record<string, Spec> = {
   routeStartTime: { mode: "edit", label: "Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown)", group: "Delivery", type: "text", rule: (v) => (v === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? null : "A time as HH:MM, 24-hour, for example 09:00, or leave it empty.") }, // decided item A43
   storagePlaces: { mode: "edit", label: "Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries)", group: "Delivery", type: "text", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "One place per line, for example Garage: 1 Main St, Monroe NY.") }, // A-34
   staffSchedulesOn: { mode: "edit", label: "Staff: schedules (Calendar shows who works; a note when a stop goes to someone off)", group: "Bookings", type: "bool" }, // A-31
+  staffScheduleEditorOn: { mode: "edit", label: "Staff Schedule: Grid Editor and Routes per Staff", group: "Bookings", type: "bool" }, // Admin idea #5
+  staffScheduleBlockOff: { mode: "edit", label: "Staff Schedule: Refuse a Stop for Someone Off That Day", group: "Bookings", type: "bool" }, // Admin idea #5
   staffSchedules: { mode: "edit", label: "Staff: schedules, one line per person as Name: Sun, Mon, Tue | off 2026-12-10", group: "Bookings", type: "text", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) ? null : "One line per person, for example Moshe: Sun, Mon, Tue | off 2026-12-10.") }, // A-31
   officeDiscountsOn: { mode: "edit", label: "Secretary can add discounts", group: "Payments", type: "bool" }, // order discounts
   officeDiscountMax: { mode: "edit", label: "Secretary: biggest discount allowed (dollars; empty = no limit)", group: "Payments", type: "text", rule: (v) => (!v.trim() || /^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "A dollar amount, for example 50, or empty.") }, // order discounts
@@ -506,6 +512,25 @@ const EXACT: Record<string, Spec> = {
   lockLinePricesWhenConfirmed: { mode: "edit", label: "Confirmed or Paid Orders Keep Their Prices When Prices Change Later", group: "Payments", type: "bool" },
   accessoryStockCheck: { mode: "edit", label: "Accessories Are Limited Stock (a Booking Needs Its Accessories Free)", group: "Bookings", type: "bool" }, // WF-16
   accessoryNeeds: { mode: "edit", label: "Accessories Each Item Needs (Item Number: Accessory Item Number and How Many per Unit)", group: "Bookings", type: "text", rule: (v) => accessoryNeedsRule(v) }, // WF-16
+  ownerSummarySections: { mode: "edit", label: "Owner Daily Summary: Parts (orders, money, calls, problems)", group: "Owner alerts", type: "text", rule: (v) => sectionsRule(v) }, // Admin idea #2
+  ownerSummarySkipQuiet: { mode: "edit", label: "Owner Daily Summary: No Email on a Quiet Day", group: "Owner alerts", type: "bool" },
+  excelBackupOn: { mode: "edit", label: "Excel Backup of All Data (Owner Download)", group: "Owner: backups", type: "bool" }, // Admin idea #12
+  excelBackupVia: { mode: "edit", label: "Excel Backup: How (download or email)", group: "Owner: backups", type: "choice", choices: ["download", "email"] },
+  excelBackupTables: { mode: "edit", label: "Excel Backup: Tables (Empty = All, or Names Separated by Commas)", group: "Owner: backups", type: "text", rule: (v) => (/^[a-z0-9_,\s]*$/i.test(v) ? null : "Table names only (letters, numbers and _), separated by commas.") },
+  routeMapVia: { mode: "edit", label: "Route Planner Map", group: "Delivery", type: "choice", choices: ["grid", "link", "embed"] }, // Admin idea #6
+  routeGoogleTimesOn: { mode: "edit", label: "Route Planner: Check Drive Time With Google (Costs Money)", group: "Delivery", type: "bool" }, // Admin idea #6, paid
+  bulkPriceChangeOn: { mode: "edit", label: "Catalog: Change Many Prices at Once on a Later Day", group: "Catalog", type: "bool" }, // Admin idea #9
+  bulkPriceRound: { mode: "edit", label: "Bulk Price Change: Rounding", group: "Catalog", type: "choice", choices: ["none", "dollar", "five"] }, // Admin idea #9
+  campaignTemplatesOn: { mode: "edit", label: "Campaigns: Saved Templates", group: "Texts and promotions", type: "bool" }, // Admin idea #8
+  campaignTemplates: { mode: "edit", label: "Campaign Templates (One per Line: Name | Offer Text)", group: "Texts and promotions", type: "text", rule: (v) => templatesRule(v) }, // Admin idea #8
+  campaignTargetingOn: { mode: "edit", label: "Campaigns: Send Only to Customers With Chosen Tags", group: "Texts and promotions", type: "bool" }, // Admin idea #8
+  campaignTargets: page("/admin/campaigns", "Texts and promotions"), // Admin idea #8
+  cleanOnReturnOn: { mode: "edit", label: "Clean Every Unit After Pickup Before It Is Booked Again", group: "Bookings", type: "bool" }, // Admin idea #4
+  careChecklists: { mode: "edit", label: "Cleaning Steps per Item (One per Line: Item ID, Then Steps)", group: "Bookings", type: "text", rule: (v) => careChecklistsRule(v) }, // Admin idea #4
+  careChecklistRequired: { mode: "edit", label: "Every Cleaning Step Must Be Ticked", group: "Bookings", type: "bool" }, // Admin idea #4
+  driverCleanMarkOn: { mode: "edit", label: "Deliveries: Mark Cleaned Button at Pickup", group: "Delivery", type: "bool" }, // Admin idea #4
+  seasonRulesOn: { mode: "edit", label: "Season Rules: Close Items for the Season", group: "Bookings", type: "bool" }, // Admin idea #10
+  seasonRules: { mode: "edit", label: "Season Rules (One per Line: Item ID or c:Category ID, Then MM-DD to MM-DD)", group: "Bookings", type: "text", rule: (v) => seasonRulesRule(v) },
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7
   rentalBufferDays: { mode: "edit", label: "Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days)", group: "Bookings", type: "text", rule: (v) => rentalBufferDaysRule(v) }, // CR-7
   packagesOn: { mode: "edit", label: "Packages Count the Items in Them (a Package Needs Every Item in It Free)", group: "Bookings", type: "bool" }, // CR-2
@@ -657,6 +682,18 @@ const EXACT: Record<string, Spec> = {
   voiceSwitchMode: { mode: "edit", label: "Hotline voice for each part (puck_until_all = as today, achird_fixed_puck_live = recordings for fixed lines and Puck for changing parts, achird_everywhere = Achird everywhere, needs the paid Google voice already on)", group: "Phone: voice", type: "choice", choices: ["puck_until_all", "achird_fixed_puck_live", "achird_everywhere"] },
   officeDraftPrompts: { mode: "edit", label: "Hotline prompts: Secretary may draft prompt wording (not publish)", group: "Phone: voice", type: "bool" },
   recordingAlertEmailOn: { mode: "edit", label: "Email the Owner When a Recording Needs Changing", group: "Phone: voice", type: "bool" }, // decided item A11
+  recordingStudio: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio", type: "bool" }), // Abraham, Dec 4, 2026
+  studioPuckSpeed: { mode: "edit", label: "Recording Studio: Puck Speed for Make from Text (Percent, 50 to 200)", group: "Phone: voice", type: "text", rule: (v) => (/^\d{2,3}$/.test(v.trim()) && Number(v) >= 50 && Number(v) <= 200 ? null : "A whole number from 50 to 200, for example 95.") },
+  studioScheduleOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Scheduled Recordings", type: "bool" }),
+  studioSchedules: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Schedule Rules" }),
+  studioEmailApproveOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Approve Words by Email", type: "bool" }),
+  studioEmailUseButtonOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Use This One Button in the Email", type: "bool" }),
+  hallStableKeysOn: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: Each Hall Keeps Its Key Number", type: "bool" }),
+  hallKeyNumbers: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: Saved Key Numbers" }),
+  studioHallListsBuilt: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: When Each List Was Last Made" }),
+  studioPhonePin: { mode: "edit", label: "Recording Studio: PIN for Record by Phone (4 to 8 Digits)", group: "Phone: voice", type: "text", rule: (v) => (!v.trim() || /^\d{4,8}$/.test(v.trim()) ? null : "4 to 8 digits, or empty.") },
+  studioPhoneRecordOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Record by Phone (Costs Money)", type: "bool" }),
+  studioTemplates: { mode: "edit", label: "Recording Studio: Templates (JSON List of Name, Text and Samples)", group: "Phone: voice", type: "text", rule: (v) => { if (!v.trim()) return null; try { return Array.isArray(JSON.parse(v)) ? null : "A JSON list, for example [{\"name\": \"Closed\", \"text\": \"We are closed on {{day}}.\", \"samples\": {\"day\": \"Sunday, December sixth\"}}]."; } catch { return "That is not valid JSON."; } } },
   makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
   slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },
   checkUploadsOn: { mode: "edit", label: "Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not)", group: "Phone: voice", type: "bool" },
@@ -801,7 +838,6 @@ const EXACT: Record<string, Spec> = {
   payLinkSplitOn: { mode: "edit", label: "Payment Link: Pay with More Than One Card", group: "Payments", type: "bool" },
   payLinkSplitMaxCards: { mode: "edit", label: "More Than One Card: Most Cards per Order", group: "Payments", type: "int", min: 2, max: 4 },
   payLinkSplitMinDollars: { mode: "edit", label: "More Than One Card: Smallest Amount per Card (Dollars)", group: "Payments", type: "text", rule: (v) => (/^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 10.") },
-  payLinkSplitHoldMinutes: { mode: "edit", label: "More Than One Card: Minutes Held for the Next Card", group: "Payments", type: "int", min: 1, max: 60 },
   payLinkSplitWordsDraft: page("/admin/payments/more", "Payments", { label: "More than one card box words (draft)" }),
   payLinkSplitWords: page("/admin/payments/more", "Payments", { label: "More than one card box words (approved)" }),
   payTipOn: { mode: "edit", label: "Payment Link: Tip at Checkout", group: "Payments", type: "bool" },

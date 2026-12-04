@@ -92,7 +92,8 @@ export const NAV_GROUPS: Group[] = [
       ["/admin/message-triggers", MessageSquareText, "Messages and triggers", O], // new plan items 33-39 (Abraham, Dec 2, 2026)
       ["/admin/phone/prompts", Mic, "Hotline prompts", O],
       ["/admin/phone/screens", Mic, "Phone screens", O], // every screen's lines and keys, set in Admin (Nov 26, 2026)
-      ["/admin/phone/library", BookOpen, "Recording library", O], // every line, how it is recorded, where it plays (Phase 3)
+      ["/admin/phone/library", BookOpen, "Recording library", O],
+      ["/admin/phone/studio", Mic, "Recording Studio", O], // Abraham, Dec 4, 2026 (switch recordingStudio, Off) // every line, how it is recorded, where it plays (Phase 3)
       ["/admin/phone/menu-order", ListOrdered, "Menu order", O], // Nov 19, 2026: the order of each menu's recordings
       ["/admin/phone/menu-names", FileText, "Menu names", O], // Q54 (Dec 1, 2026): the menu names the call log shows
       ["/admin/compliance", ShieldCheck, "Compliance", OS],

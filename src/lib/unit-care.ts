@@ -42,14 +42,25 @@ export async function loadCareRules(): Promise<CareRules> {
   }
 }
 
-export async function recordCare(unitId: number, kind: CareKind, note: string, userId: number | null, onDay?: string) {
+export async function recordCare(unitId: number, kind: CareKind, note: string, userId: number | null, onDay?: string, stepsDone?: string[]) {
   if (!CARE_KINDS.includes(kind)) throw new Error("Choose what was done.");
-  const [u] = await db.select({ id: schema.equipmentUnits.id }).from(schema.equipmentUnits).where(sql`${schema.equipmentUnits.id} = ${unitId}`).limit(1);
+  const [u] = await db.select({ id: schema.equipmentUnits.id, productId: schema.equipmentUnits.productId }).from(schema.equipmentUnits).where(sql`${schema.equipmentUnits.id} = ${unitId}`).limit(1);
   if (!u) throw new Error("That unit is not on the list.");
   const text = note.trim().slice(0, 500);
   if (kind === "repair" && !text) throw new Error("Write what was repaired.");
   const day = onDay && /^\d{4}-\d{2}-\d{2}$/.test(onDay) && onDay <= todayISO() ? onDay : todayISO();
-  await db.insert(schema.auditLog).values({ userId, action: `unit.care_${kind}`, entityType: "unit", entityId: String(unitId), after: { kind, note: text, day } });
+  // Admin idea #4: the item's cleaning steps (careChecklists); with careChecklistRequired on, every step must be ticked
+  let steps: string[] | undefined;
+  if (kind === "cleaned") {
+    const st = await loadCareSettings();
+    const list = st ? (await import("@/lib/care-checklist-parse")).checklistFor(st, u.productId) : [];
+    if (list.length) {
+      const done = list.filter((x) => (stepsDone ?? []).includes(x));
+      if (st?.careChecklistRequired === true && done.length < list.length) throw new Error(`Tick every cleaning step first: ${list.filter((x) => !done.includes(x)).join(", ")}.`);
+      steps = done;
+    }
+  }
+  await db.insert(schema.auditLog).values({ userId, action: `unit.care_${kind}`, entityType: "unit", entityId: String(unitId), after: steps ? { kind, note: text, day, steps } : { kind, note: text, day } });
 }
 
 export type CareState = {
@@ -116,8 +127,20 @@ export async function overdueUnitIds(rules: CareRules, st?: Record<string, unkno
  * switch was turned on count, so turning it on never blocks the whole fleet. Returns each waiting unit and when it came back.
  */
 export async function awaitingInspection(): Promise<Map<number, Date>> {
+  return awaitingCare("inspectOnReturnOn", "unit.care_inspected");
+}
+
+/**
+ * Admin idea #4 (Dec 4, 2026): with the switch cleanOnReturnOn on, a picked-up unit waits for "Cleaned" before it is
+ * given to a new booking, the same way as awaitingInspection. Off (the default) = as today.
+ */
+export async function awaitingCleaning(): Promise<Map<number, Date>> {
+  return awaitingCare("cleanOnReturnOn", "unit.care_cleaned");
+}
+
+async function awaitingCare(switchKey: "inspectOnReturnOn" | "cleanOnReturnOn", action: "unit.care_inspected" | "unit.care_cleaned"): Promise<Map<number, Date>> {
   const out = new Map<number, Date>();
-  const on = (await db.execute(sql`SELECT updated_at FROM app_settings WHERE key = 'inspectOnReturnOn' AND value IN ('true'::jsonb, '"true"'::jsonb) LIMIT 1`)).rows[0] as { updated_at?: Date | string } | undefined;
+  const on = (await db.execute(sql`SELECT updated_at FROM app_settings WHERE key = ${switchKey} AND value IN ('true'::jsonb, '"true"'::jsonb) LIMIT 1`)).rows[0] as { updated_at?: Date | string } | undefined;
   if (!on?.updated_at) return out;
   const since = new Date(on.updated_at);
   const rows = (await db.execute(sql`
@@ -128,7 +151,7 @@ export async function awaitingInspection(): Promise<Map<number, Date>> {
     WHERE o.status = 'PICKED_UP'
     GROUP BY 1`)).rows as { unit_id: number; back_at: Date | string }[];
   if (!rows.length) return out;
-  const checked = new Map(((await db.execute(sql`SELECT entity_id, max(created_at) AS at FROM audit_log WHERE entity_type = 'unit' AND action = 'unit.care_inspected' GROUP BY 1`)).rows as { entity_id: string; at: Date | string }[]).map((r) => [Number(r.entity_id), new Date(r.at)]));
+  const checked = new Map(((await db.execute(sql`SELECT entity_id, max(created_at) AS at FROM audit_log WHERE entity_type = 'unit' AND action = ${action} GROUP BY 1`)).rows as { entity_id: string; at: Date | string }[]).map((r) => [Number(r.entity_id), new Date(r.at)]));
   for (const r of rows) {
     const back = new Date(r.back_at);
     if (back < since) continue;

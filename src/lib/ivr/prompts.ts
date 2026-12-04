@@ -1550,12 +1550,14 @@ async function promptsFingerprint(): Promise<{ fp: string; secs: number }> {
       (SELECT md5(coalesce(string_agg(v::text, '|' ORDER BY v.key), '')) FROM voice_prompts v) AS p,
       (SELECT count(*)::text || ':' || coalesce(max(id), 0)::text || ':' || coalesce(sum(size_bytes), 0)::text || ':' || count(*) FILTER (WHERE complete)::text FROM prompt_recordings) AS r,
       (SELECT md5(coalesce(string_agg(c::text, '|' ORDER BY c.key), '')) FROM recording_slots c) AS c,
-      (SELECT md5(coalesce(string_agg(s.key || '=' || s.value::text, '|' ORDER BY s.key), '')) FROM app_settings s WHERE s.key IN ('achirdWholeLine', 'googleLiveVoice', 'recordingFlags', 'phoneCacheSeconds')) AS s,
+      (SELECT md5(coalesce(string_agg(s.key || '=' || s.value::text, '|' ORDER BY s.key), '')) FROM app_settings s WHERE s.key IN ('achirdWholeLine', 'googleLiveVoice', 'recordingFlags', 'phoneCacheSeconds', 'studioScheduleOn', 'studioSchedules')) AS s,
       (SELECT md5(coalesce(string_agg(d.id::text || d.name, '|' ORDER BY d.id), '')) FROM products d) AS d,
       (SELECT value::text FROM app_settings WHERE key = 'phoneCacheSeconds') AS secs`)
   ).rows[0] as Record<string, string | null>;
   const secs = r.secs == null ? 0 : cacheSecs(JSON.parse(r.secs));
-  return { fp: [r.p, r.r, r.c, r.s, r.d].join("/"), secs };
+  // the New York date too: a scheduled recording (Recording Studio item 35) changes when the day changes
+  const { todayISO } = await import("@/lib/dates");
+  return { fp: [r.p, r.r, r.c, r.s, r.d, todayISO()].join("/"), secs };
 }
 /** For tests: forget the cached recordings. */
 export function _resetPromptCacheForTests() {
@@ -1581,7 +1583,12 @@ export async function loadPromptOverrides(): Promise<PromptOverrides> {
 
 async function buildPromptOverrides(): Promise<PromptOverrides> {
   try {
-    const rows0 = await db.select().from(schema.voicePrompts);
+    // Recording Studio item 35 (Dec 4, 2026): with the Owner's switch studioScheduleOn (Off today), a slot plays its
+    // scheduled recording on the days its rule covers; the checks below still apply (a finished upload for that slot)
+    const { applySchedule } = await import("@/lib/studio/schedule");
+    const { getSettings } = await import("@/lib/settings");
+    const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
+    const rows0 = applySchedule(await db.select().from(schema.voicePrompts), st, new Date(), (key) => ({ key, text: null, audioUrl: null, recordingId: null, approvedAt: null, lineSet: null, updatedAt: new Date(0), updatedBy: null }) as unknown as typeof schema.voicePrompts.$inferSelect);
     // Nov 25, 2026 (stray numbers on the live line): a slot plays only a finished upload made FOR THAT SLOT and put on
     // the line with "Use this one". Anything else (another slot's file, an unfinished upload) is ignored here.
     const inUse = rows0.map((r) => r.recordingId).filter((x): x is number => Boolean(x));

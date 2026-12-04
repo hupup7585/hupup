@@ -30,7 +30,7 @@ const PAYMENTS_RECORDS = /\brefundOrder\(|\bsendOrderInvoice\(|\brefundPayment\(
 /** Main (Dec 4, 2026): Phone > Screens edits go through editScreenDraft, which writes an Activity log row ("<action>_draft")
  *  in the same transaction as the draft; proved in tests/phase3-screen-drafts.test.ts. */
 const MAIN_RECORDS = /\beditScreenDraft\(/;
-const ADMIN_RECORDS = /\b(resetToOriginal|setAccessEnd|resetTwoStep|removeDevice|setAutoReplyOn|setUnitStatus|recordCare|setPagePassword|checkCode|publishNow|createLabel|removeLabel|setHandPrice)\(/;
+const ADMIN_RECORDS = /\b(resetToOriginal|setAccessEnd|resetTwoStep|removeDevice|setAutoReplyOn|setUnitStatus|recordCare|setPagePassword|checkCode|publishNow|createLabel|removeLabel|setHandPrice|sendApprovalEmail)\(/; // sendApprovalEmail: studio.approval_emailed (src/lib/studio/email-approve.ts)
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
 // Admin deep audit (Dec 4, 2026): marking an email read or unread is everyday reading, not a change that needs a record
 export const ADMIN_NOT_A_CHANGE = new Set(["inbox/actions.ts setReadAction"]);

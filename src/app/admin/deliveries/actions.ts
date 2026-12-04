@@ -268,3 +268,27 @@ export async function driverMileageAction(form: FormData): Promise<DeliveryResul
   revalidatePath("/admin/deliveries");
   return r;
 }
+
+/**
+ * Admin idea #4 (driverCleanMarkOn, Off): the driver marks a unit on their pickup stop Cleaned, with the item's
+ * cleaning steps ticked. Saved like Record Care (unit.care_cleaned, with the driver's name and time).
+ */
+export async function driverCleanAction(orderId: number, unitId: number, steps: string[]): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId) || !isDbId(unitId)) return { ok: false, message: "Unit not found." };
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (st.driverCleanMarkOn !== true) return { ok: false, message: "The Mark Cleaned button is turned off in Settings." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, "pickup", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  const units = await (await import("@/lib/return-checklist")).unitsOnOrder(orderId);
+  if (!units.some((u) => u.unitId === unitId)) return { ok: false, message: "That unit is not on this order." };
+  try {
+    await (await import("@/lib/unit-care")).recordCare(unitId, "cleaned", "", staff.userId ?? null, undefined, Array.isArray(steps) ? steps.map(String).slice(0, 20) : []);
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : "Could not save." };
+  }
+  revalidatePath("/admin/deliveries");
+  revalidatePath("/admin/units");
+  return { ok: true, message: "Marked Cleaned." };
+}

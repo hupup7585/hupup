@@ -128,3 +128,20 @@ export async function sendKeepOffersAction() {
   const { redirect } = await import("next/navigation");
   redirect(r.error ? `/admin/campaigns?err=${encodeURIComponent(r.error)}` : `/admin/campaigns?msg=${encodeURIComponent(`Sent ${r.sent} keep-offers ${r.sent === 1 ? "text" : "texts"}.`)}`);
 }
+
+/** Admin idea #8 (campaignTargetingOn, Off): the tags a campaign is sent to (Owner). Empty = everyone signed up. */
+export async function saveTargetAction(form: FormData) {
+  const s = await requireOwner("/admin/campaigns");
+  const ext = await import("@/lib/campaign-extras");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (!ext.targetingOn(st)) back("Tag targeting is turned off in Settings.", true);
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id <= 0) back("Campaign not found.", true);
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const [c] = await db.select({ status: schema.smsCampaigns.status }).from(schema.smsCampaigns).where(eq(schema.smsCampaigns.id, id)).limit(1);
+  if (!c || (c.status !== "draft" && c.status !== "approved")) back("Tags can be chosen only before a campaign is sent.", true);
+  await ext.saveTarget(st, id, ext.tagsFromText(String(form.get("tags") ?? "")), s.userId ?? null);
+  revalidatePath("/admin/campaigns");
+  back("Tags saved.");
+}

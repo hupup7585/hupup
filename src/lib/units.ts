@@ -188,6 +188,8 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
   const skip = await care.overdueUnitIds(careSt ? care.careRules(careSt) : await care.loadCareRules(), careSt).catch(() => new Set<number>());
   // New plan WF-5-12: returned units waiting for "Inspected" are skipped too, while the switch is on (default Off)
   for (const id of (await care.awaitingInspection().catch(() => new Map<number, Date>())).keys()) skip.add(id);
+  // Admin idea #4: returned units waiting for "Cleaned" are skipped too, while cleanOnReturnOn is on (default Off)
+  for (const id of (await care.awaitingCleaning().catch(() => new Map<number, Date>())).keys()) skip.add(id);
   const r = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`);
     const [o] = await tx.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
