@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /* New plan item 37 (Abraham, Dec 2, 2026): Messages and triggers > Owner alerts. For each alert: on or off, email,
    text or both, and which staff also get it; the number that gets info@ emails by text. Money alerts stay on and keep
    the email (R7). With nothing set every alert is one email to the Owner, exactly as today (R5). */
-const h = vi.hoisted(() => ({ emails: [] as string[], texts: [] as string[] }));
+const h = vi.hoisted(() => ({ emails: [] as string[], texts: [] as string[], held: false, fail: false }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 });
 vi.mock("@/lib/notify", () => ({
   sendEmail: async (to: string) => (h.emails.push(to), { sent: true }),
-  sendSms: async (to: string) => (h.texts.push(to), { sent: true }),
+  sendSms: async (to: string) => (h.texts.push(to), h.held ? { sent: false, blocked: "quiet_hours" } : h.fail ? { sent: false, error: "Twilio down" } : { sent: true }),
 }));
 
 import { readFileSync } from "node:fs";
@@ -36,6 +36,8 @@ beforeEach(async () => {
   clearSettingsCache();
   h.emails = [];
   h.texts = [];
+  h.held = false;
+  h.fail = false;
   process.env.ADMIN_PHONE = "+18455550100";
 });
 
@@ -111,6 +113,18 @@ describe("audit (Dec 2, 2026)", () => {
     await save(ok(applyAlertOp(EMPTY_ALERTS, { op: "set", id: "delivery_problem", route: { on: true, via: "text", staff: [] } })));
     expect((await ownerAlertEmail("delivery_problem", "owner@example.com", "s", "b")).sent).toBe(true);
     expect(h.texts).toEqual([]);
+    expect(h.emails).toEqual(["owner@example.com"]);
+  });
+  it("audit Dec 4 (Other): text only, held over Shabbos (it goes by itself after): no extra email; a failed text still emails", async () => {
+    await save(ok(applyAlertOp(EMPTY_ALERTS, { op: "set", id: "delivery_problem", route: { on: true, via: "text", staff: [] } })));
+    h.held = true;
+    expect((await ownerAlertEmail("delivery_problem", "owner@example.com", "s", "b")).sent).toBe(true);
+    expect(h.texts).toEqual(["+18455550100"]);
+    expect(h.emails).toEqual([]);
+    h.held = false;
+    h.fail = true;
+    h.texts = [];
+    expect((await ownerAlertEmail("delivery_problem", "owner@example.com", "s", "b")).sent).toBe(true);
     expect(h.emails).toEqual(["owner@example.com"]);
   });
   it("staff who are no longer active get nothing", async () => {

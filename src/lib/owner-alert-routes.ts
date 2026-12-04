@@ -128,8 +128,10 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   if (route.via !== "email") {
     const text = subject.length > 300 ? `${subject.slice(0, 297)}...` : subject;
     for (const p of [process.env.ADMIN_PHONE, ...staff.map((s) => s.phone)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
-      const r = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
-      texted = r.sent || texted;
+      const r: { sent: boolean; blocked?: string } = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
+      // audit Dec 4 (Other): a text held over Shabbos or Yom Tov (owner alerts always wait, sms.ts STAFF_ALERTS_HELD)
+      // goes by itself after; it is not a failed text, so a "text only" alert does not also send the email
+      texted = r.sent || r.blocked === "quiet_hours" || texted;
     }
   }
   // An alert is never lost: set to text only but no text went out (no Owner cell set, or the text failed) = the email
