@@ -2513,6 +2513,14 @@ async function rescheduleLive(ctx: Ctx, orderId: number): Promise<boolean> {
   return Boolean(o && canReschedule(o, sx));
 }
 
+/** Idea #6 (Admin "phoneAddToOrder", off): this booked order (not delivered yet) can get an added item by phone. */
+async function addToOrderLive(ctx: Ctx, orderId: number): Promise<boolean> {
+  const sx = (await getSettings()) as Record<string, unknown>;
+  if (String(sx.phoneAddToOrder ?? "off") !== "customer_service" || ["add_option", "add_connect"].some((k) => promptWaiting(ctx.prompts, k as PromptKey))) return false;
+  const [o] = await db.select({ status: orders.status, eventDate: orders.eventDate }).from(orders).where(eq(orders.id, orderId)).limit(1);
+  return Boolean(o && ["CONFIRMED", "PENDING_PAYMENT"].includes(o.status) && o.eventDate >= todayISO());
+}
+
 /** Key 7's ending: with idea #4 on (Admin "phoneZipCheck" key7) and its lines approved, the ZIP check offer first. */
 async function hoursEnd(vr: VR, ctx: Ctx) {
   shortPause(vr);
@@ -4823,7 +4831,9 @@ const handlers: Record<string, Handler> = {
     const p = (await payBalanceLive(ctx, f.orderId)) ? 1 : undefined;
     // Idea #5 (Admin "phoneReschedule", off; needs Abraham's approval): key 6 moves the order to another date
     const r = (await rescheduleLive(ctx, f.orderId)) ? 1 : undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, t0: Date.now() }), method: "POST" });
+    // Idea #6 (Admin "phoneAddToOrder", off; needs Abraham's approval): key 7 adds an item with customer service
+    const a = (await addToOrderLive(ctx, f.orderId)) ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, a, t0: Date.now() }), method: "POST" });
     sp(g, ctx, "order_status_order", { date: spokenDate(f.eventDate), items: itemsAnd(f.items) });
     if (f.window?.to) sp(g, ctx, "order_status_window", { from: f.window.from, to: f.window.to });
     else if (f.window) sp(g, ctx, "order_status_window_from", { from: f.window.from });
@@ -4834,8 +4844,9 @@ const handlers: Record<string, Handler> = {
     if (i + 1 < ids.length) sp(g, ctx, "order_status_next_option");
     if (p) sp(g, ctx, "order_status_pay_option");
     if (r) sp(g, ctx, "rs_option");
+    if (a) sp(g, ctx, "add_option");
     sp(g, ctx, "order_status_options");
-    return repeatMenu(vr, ctx, "order-status-options", { i, p, r }, true);
+    return repeatMenu(vr, ctx, "order-status-options", { i, p, r, a }, true);
   },
 
   /** P-A: the options again (after a wrong key or no key). */
@@ -4843,10 +4854,12 @@ const handlers: Record<string, Handler> = {
     const i = Math.max(0, Number(ctx.query.get("i") || 0));
     const p = ctx.query.get("p") === "1" ? 1 : undefined;
     const r = ctx.query.get("r") === "1" ? 1 : undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    const a = ctx.query.get("a") === "1" ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, a, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
     if (i + 1 < (ctx.session?.data.orderStatusIds ?? []).length) sp(g, ctx, "order_status_next_option");
     if (p) sp(g, ctx, "order_status_pay_option");
     if (r) sp(g, ctx, "rs_option");
+    if (a) sp(g, ctx, "add_option");
     sp(g, ctx, "order_status_options");
     return repeatMenu(vr, ctx, "order-status-options", { i }, true);
   },
@@ -4876,8 +4889,20 @@ const handlers: Record<string, Handler> = {
       if (id && (await rescheduleLive(ctx, id))) return back(vr, "rs-date", { i });
       return back(vr, "order-status", { i });
     }
+    // Idea #6: key 7: the order is noted on the call, staff get an email, and customer service is rung to add the item
+    if (d === "7" && ctx.query.get("a") === "1") {
+      const id = (ctx.session?.data.orderStatusIds ?? [])[i];
+      if (!id || !(await addToOrderLive(ctx, id))) return back(vr, "order-status", { i });
+      const sx = (await getSettings()) as Record<string, unknown>;
+      await updateSession(ctx.callSid, { data: { addReq: { orderId: id, at: Date.now() } } }, ctx.session);
+      await track(ctx.callSid, "step", `Order status: add an item to order ${id} (customer service)`, { o: id }, "order-status-choice");
+      const who = formatPhone(ctx.session?.fromNumber ?? ctx.from ?? "") || "a hidden number";
+      await alertStaff(`${who} wants to add an item to order ${id} by phone; the call is being put through to customer service.`, { phoneRescheduleAlert: sx.phoneAddToOrderAlert ?? "email" }, ctx.callSid);
+      sp(vr, ctx, "add_connect");
+      return back(vr, "ring", { k: "4" });
+    }
     sp(vr, ctx, "not_valid");
-    return back(vr, "order-status-options", { i, p: ctx.query.get("p") === "1" ? 1 : undefined, r: ctx.query.get("r") === "1" ? 1 : undefined });
+    return back(vr, "order-status-options", { i, p: ctx.query.get("p") === "1" ? 1 : undefined, r: ctx.query.get("r") === "1" ? 1 : undefined, a: ctx.query.get("a") === "1" ? 1 : undefined });
   },
 
   /** P23: the order line at once (no menu before it), then the approved options. */

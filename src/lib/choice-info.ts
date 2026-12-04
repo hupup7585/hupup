@@ -191,6 +191,15 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     text: { label: "Text", note: "A text to the Owner (about $0.0083 a text)." },
     both: { label: "Text and Email", note: "Both a text and an email to the Owner." },
   },
+  phoneAddToOrder: {
+    off: { label: "Off", note: "Items are added by staff only (today)." },
+    customer_service: { label: "Key 7, Then Customer Service", note: "Needs Abraham's approval. The order is noted on the call, staff are told, and customer service is rung to add the item." },
+  },
+  phoneAddToOrderAlert: {
+    email: { label: "Email", note: "An email to the Owner (free)." },
+    text: { label: "Text", note: "A text to the Owner (about $0.0083 a text)." },
+    both: { label: "Text and Email", note: "Both a text and an email to the Owner." },
+  },
   phonePayBalance: {
     off: { label: "Off", note: "The order status only reads the amount owed (today)." },
     order_status: { label: "Key 4 in the Order Status", note: "An order still waiting for payment can be paid now with the usual card steps (Sola's fee per payment; key 0 there gets the payment link)." },

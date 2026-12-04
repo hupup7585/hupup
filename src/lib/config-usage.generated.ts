@@ -3854,7 +3854,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneRescheduleAlert": [
   "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
   "lib/ivr/reschedule.ts"
+ ],
+ "phoneAddToOrder": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneAddToOrderAlert": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
  ],
  "phonePayBalance": [
   "lib/choice-info.ts",

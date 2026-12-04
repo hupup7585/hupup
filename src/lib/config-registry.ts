@@ -623,6 +623,8 @@ const EXACT: Record<string, Spec> = {
   phoneReschedule: { mode: "edit", label: "Move an Order to Another Date by Phone (Needs Abraham's Approval)", group: "Phone: booking", type: "choice", choices: ["off", "request", "move"] }, // idea #5
   phoneRescheduleMinDays: { mode: "edit", label: "Move an Order: Days Before the Order Day", group: "Phone: booking", type: "number", min: 0, max: 30 }, // idea #5
   phoneRescheduleAlert: { mode: "edit", label: "Move an Order: How Staff Are Told", group: "Phone: booking", type: "choice", choices: ["email", "text", "both"] }, // idea #5
+  phoneAddToOrder: { mode: "edit", label: "Add an Item to an Order by Phone (Needs Abraham's Approval)", group: "Phone: booking", type: "choice", choices: ["off", "customer_service"] }, // idea #6
+  phoneAddToOrderAlert: { mode: "edit", label: "Add an Item: How Staff Are Told", group: "Phone: booking", type: "choice", choices: ["email", "text", "both"] }, // idea #6
   phonePayBalance: { mode: "edit", label: "Pay the Amount Owed from the Order Status", group: "Phone: booking", type: "choice", choices: ["off", "order_status"] }, // idea #7 (Sola fee per payment)
   phoneTestCallMode: { mode: "edit", label: "Test Call Mode", group: "Phone: booking", type: "choice", choices: ["off", "on"] }, // idea #15
   phoneTestCallNumbers: { mode: "edit", label: "Test Call Mode: Test Numbers, One a Line", group: "Phone: booking", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim() && !/^[+\d\s().-]{10,20}$/.test(t.trim())) ? "One phone number a line." : null) }, // idea #15

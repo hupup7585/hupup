@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1489 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1491 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -198,6 +198,8 @@ Thank you for choosing Hup Up Attractions! |
 | rs_requested#2 | Move the order: request taken, staff confirm (draft, idea #5), piece 2 | . A customer service representative will confirm it with you. |
 | rs_moved#1 | Move the order: moved now (draft, idea #5), piece 1 | Your order is now on |
 | rs_moved#2 | Move the order: moved now (draft, idea #5), piece 2 | . Thank you. |
+| add_option | Order status: add an item to this order (draft, waiting for Abraham; Admin phoneAddToOrder, idea #6 Dec 4, 2026, needs Abraham's approval) | To add an item to this order, press 7. |
+| add_connect | Add an item: before ringing customer service (draft, idea #6) | Please hold, and a customer service representative will help you add to your order. |
 | order_status_options | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the options | To hear this order again, press 1. To speak with a customer service representative, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |

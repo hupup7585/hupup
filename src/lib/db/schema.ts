@@ -427,6 +427,8 @@ export type CallData = {
   testCall?: boolean;
   /** Idea #5: the caller asked to move an order (request mode). */
   rsReq?: { orderId: number; to: string; at: number };
+  /** Idea #6: the caller asked to add an item to an order. */
+  addReq?: { orderId: number; at: number };
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

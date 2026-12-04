@@ -1073,6 +1073,10 @@ export const SETTING_DEFAULTS = {
   phoneRescheduleMinDays: "2",
   /** Idea #5: how staff hear about it: "email" (free), "text" or "both". */
   phoneRescheduleAlert: "email",
+  /** Idea #6 (Dec 4, 2026; needs Abraham's approval): add an item to an order from the order status: "off" (today) or "customer_service". */
+  phoneAddToOrder: "off",
+  /** Idea #6: how staff hear about it: "email" (free), "text" or "both". */
+  phoneAddToOrderAlert: "email",
   /** Idea #7 (Dec 4, 2026): pay an order still waiting for payment from the order status: "off" (today) or "order_status" (key 4). */
   phonePayBalance: "off",
   /** Idea #15 (Dec 4, 2026): test call mode: "off" (today) or "on" for the numbers below. */

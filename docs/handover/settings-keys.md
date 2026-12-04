@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1982 keys.
+1984 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -995,6 +995,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | pciSaqNote | Card Security Self-Check: Note (Date and Who) | Payments | All Settings |
 | phoneAddAnotherCats | Categories That Offer Add Another After Each Item (Category Numbers) | Phone: booking | All Settings |
 | phoneAddressLookupOn | Checkout: address lookup by phone number | Phone: checkout | its own page |
+| phoneAddToOrder | Add an Item to an Order by Phone (Needs Abraham's Approval) | Phone: booking | All Settings |
+| phoneAddToOrderAlert | Add an Item: How Staff Are Told | Phone: booking | All Settings |
 | phoneAttractionLines | Key 2 and key 6: recordings per attraction | Phone: menus | its own page |
 | phoneAttractionTypes | Attractions on keys 2 and 6 | Phone: bookings | its own page |
 | phoneBalloonList | Jumping balloons on the phone (order and on/off) | Phone: bookings | its own page |
