@@ -16,7 +16,11 @@ const NO_REPLY = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?
 export function automaticSender(from: string, headers: Record<string, string | undefined> = {}): boolean {
   const auto = (headers["auto-submitted"] ?? "").toLowerCase();
   if (auto && auto !== "no") return true; // RFC 3834: never answer an automatic message
-  if ((headers["precedence"] ?? "").match(/bulk|list|junk/i)) return true;
+  if ((headers["precedence"] ?? "").match(/bulk|list|junk|auto_reply/i)) return true;
+  // audit Dec 4 (Other): out-of-office and auto-responders that mark themselves only this way (no Auto-Submitted line)
+  if (headers["x-autoreply"] || headers["x-autorespond"] || headers["x-autoresponder"]) return true;
+  // Microsoft's "please do not answer this automatically" (All, OOF or AutoReply; DR and NDR alone are about bounces)
+  if (/\b(all|oof|autoreply)\b/i.test(headers["x-auto-response-suppress"] ?? "")) return true;
   if (headers["list-id"] || headers["list-unsubscribe"]) return true;
   if (NO_REPLY.test(from)) return true;
   return from.toLowerCase().endsWith("@hupupattractions.com");

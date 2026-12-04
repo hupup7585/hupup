@@ -88,6 +88,14 @@ describe("Automatic Replies", () => {
     expect((await handleEmailAutoReply({ from: "noreply@shop.example", subject: "Your order", now: SHABBOS })).reason).toBe("automatic_sender");
     expect(automaticSender("leah@example.org", { "auto-submitted": "auto-replied" })).toBe(true);
     expect(automaticSender("list@example.org", { "list-id": "<news.example.org>" })).toBe(true);
+    // audit Dec 4 (Other): other auto-responder marks are never answered either (no reply loops)
+    expect(automaticSender("leah@example.org", { "x-autoreply": "yes" })).toBe(true);
+    expect(automaticSender("leah@example.org", { "x-autorespond": "Out of office" })).toBe(true);
+    expect(automaticSender("leah@example.org", { precedence: "auto_reply" })).toBe(true);
+    expect(automaticSender("leah@example.org", { "x-auto-response-suppress": "All" })).toBe(true);
+    expect(automaticSender("leah@example.org", { "x-auto-response-suppress": "OOF, AutoReply" })).toBe(true);
+    expect(automaticSender("leah@example.org", { "x-auto-response-suppress": "DR, NDR" })).toBe(false);
+    expect(automaticSender("leah@example.org", { "auto-submitted": "no" })).toBe(false);
     expect(automaticSender("info@hupupattractions.com")).toBe(true);
     expect((await handleEmailAutoReply({ from: "dov@example.org", subject: "Catalog", now: SHABBOS })).reason).toBe("catalog_builtin");
   });
