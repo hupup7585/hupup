@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BooksError, requireBooksWrite } from "@/lib/books";
+import { requireStaff } from "@/lib/auth";
+import { BooksError } from "@/lib/books";
 import { msgQuery } from "@/lib/url-message";
 
 /** Books B-27: Email Statement, only once Abraham approves the words (Settings, New Plan Words). Owner and Secretary. */
@@ -11,8 +12,7 @@ export async function sendStatementEmailAction(fd: FormData) {
   const back = `/admin/bookkeeping/statement?c=${encodeURIComponent(name)}`;
   let msg: string;
   try {
-    const s = await requireBooksWrite();
-    if (s.role !== "owner" && s.role !== "secretary") throw new BooksError("Only the Owner or the Secretary can email a statement.");
+    const s = await requireStaff(["owner", "secretary"]);
     const { sendStatementEmail } = await import("@/lib/invoices");
     const r = await sendStatementEmail(name, s.userId ?? null);
     const when = r.held?.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", hour: "numeric", minute: "2-digit" });
