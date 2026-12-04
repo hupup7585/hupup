@@ -26,7 +26,9 @@ export const KEYPAD_WORDS: readonly [string, string][] = [["dot", "Keypad - dot"
 
 export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day",
   // P18: the master words only (Hark records the weekday pieces a and b)
-  "yomtov_cutoff_saved"];
+  "yomtov_cutoff_saved",
+  // P33: empty until Abraham writes and approves the words (nothing to record yet)
+  "ext33_menu_key", "ext33_enter_number", "ext33_typed"];
 
 /**
  * Hark's 33 number clips (Nov 19, 2026): live numbers, item digits and prices, each its own row, in his order.

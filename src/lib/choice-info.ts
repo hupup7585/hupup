@@ -728,6 +728,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     "9": { label: "Key 9", note: "More categories is on key 9, as today." },
     "8": { label: "Key 8", note: "More categories is on key 8, once its line is approved." },
   },
+  newExtReach: {
+    operator: { label: "Operator Only", note: "Callers ask the operator, who transfers them. The main menu is unchanged, as today." },
+    menu_key: { label: "New Main-Menu Key for Extensions", note: "Blocked: needs approved main-menu words." },
+    typed: { label: "Caller Types the Extension Number", note: "Blocked: needs approved main-menu words." },
+  },
   extReachedBy: {
     none: { label: "Not Reachable", note: "Added extensions are not on any menu, as today." },
     key: { label: "Pound, Then the Extension Number", note: "Callers press pound on the main menu and type the number, once the lines are approved." },

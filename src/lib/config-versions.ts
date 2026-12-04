@@ -66,6 +66,10 @@ export async function saveDraft(key: string, raw: string, userId: number | null,
   const v = validateConfig(def, raw);
   if (!v.ok) throw new ConfigError(v.error);
   await refuseSeoClash(key, String(v.value));
+  { // P33: options 2 and 3 for new extensions need approved main-menu words
+    const blocked = await (await import("@/lib/ivr/new-ext-reach")).refuseNewExtReach(key, v.value);
+    if (blocked) throw new ConfigError(blocked);
+  }
   const why = reason.trim();
   if (why.length < 3) throw new ConfigError("Write a short reason for the change (it is kept in the history).");
   return inTx(async (tx) => {
@@ -162,6 +166,7 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
     if (!same(unwrap(draft.previous), live)) throw new ConfigError("This setting changed since you made the draft. Nothing changed. Review it again and save a new draft.");
     const check = validateConfig(def, String(unwrap(draft.value) ?? ""));
     if (!check.ok) throw new ConfigError(check.error);
+    { const blocked = await (await import("@/lib/ivr/new-ext-reach")).refuseNewExtReach(key, check.value); if (blocked) throw new ConfigError(blocked); } // P33
     if (def.wording && !opts.approveWords) throw new ConfigError("These are customer words: tick that you approve the exact words before publishing.");
     await writeSettingValue(tx, key, check.value, userId);
     await tx.update(schema.configVersions).set({ status: "replaced" }).where(and(eq(schema.configVersions.key, key), eq(schema.configVersions.status, "live")));

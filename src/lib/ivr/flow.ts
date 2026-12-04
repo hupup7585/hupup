@@ -112,6 +112,7 @@ import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogE
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -4182,11 +4183,13 @@ const handlers: Record<string, Handler> = {
    * plays with no key the disconnect line plays and the call ends.
    */
   async menu(ctx, vr) {
+    // P33: "How callers reach new extensions" (Operator Only today: nothing here changes)
+    const ext33 = newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts);
     // Abraham: menus are keys only (no speech). finishOnKey "" makes # arrive as a key, so # is an invalid choice.
+    // P33 option 3 only: the caller may type a whole extension number, finished by pound or the usual wait.
     const g = vr.gather({
       input: ["dtmf"],
-      numDigits: 1,
-      finishOnKey: "",
+      ...(ext33 === "typed" ? { finishOnKey: "#" } : { numDigits: 1, finishOnKey: "" }),
       timeout: T(vr, "timerMenuWait"), // Abraham: 3 seconds after the last line, then the menu plays again
       action: url("menu-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }),
       method: "POST",
@@ -4209,7 +4212,9 @@ const handlers: Record<string, Handler> = {
     // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
     if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
     // PH-15 (b, d): the pound line plays only once approved, with Reached by on the key or the small menu
-    if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) sp(g, ctx, "ext_main_key");
+    if (ext33 === "menu_key") sp(g, ctx, "ext33_menu_key");
+    else if (ext33 === "typed") sp(g, ctx, "ext33_typed");
+    else if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) sp(g, ctx, "ext_main_key");
     return menuNoChoice(vr, ctx);
   },
 
@@ -4264,7 +4269,18 @@ const handlers: Record<string, Handler> = {
   },
 
   async "menu-choice"(ctx, vr) {
-    const d = ctx.body.Digits; // keys only (Abraham): anything said is ignored
+    let d = ctx.body.Digits; // keys only (Abraham): anything said is ignored
+    // P33 option 3: a typed extension number (more than one key) rings that extension; one key works as today
+    if (d && newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) === "typed") {
+      d = d.replace(/#$/, "");
+      if (d.length > 1) {
+        const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+        await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
+        if (n) return back(vr, "ext", { n });
+        sp(vr, ctx, "not_valid");
+        return back(vr, "menu");
+      }
+    }
     if (!d) return menuNoChoice(vr, ctx);
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
@@ -4312,6 +4328,8 @@ const handlers: Record<string, Handler> = {
         return back(vr, "voicemail", { x: "9" }); // feedback and comments: its own box, greeting and confirmation
       }
       case "#": // PH-15: added extensions, only once their line is approved (today: not a menu choice)
+        // P33 option 2: the new extensions key (pound), only with Abraham's approved words
+        if (newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) === "menu_key" && String((await getSettings()).extMainKey ?? "#").trim() === "#") return back(vr, "ext33-pick");
         if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) return back(vr, "ext-pick");
         sp(vr, ctx, "not_valid");
         return back(vr, "menu");
@@ -9282,6 +9300,24 @@ const handlers: Record<string, Handler> = {
     if (sub) lines.slice(0, 9).forEach((l, i) => sp(g, ctx, "ext_submenu_entry", { name: l.name, key: i + 1 }));
     else sp(g, ctx, "ext_enter_number");
     return back(vr, "ext-pick-choice", { r: ctx.query.get("r") || undefined });
+  },
+
+  /** P33 option 2: after the extensions key, the caller types the number then pound (Abraham's approved words). */
+  async "ext33-pick"(ctx, vr) {
+    const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerMenuWait") + 2, action: url("ext33-choice", { r: ctx.query.get("r") || undefined }), method: "POST" });
+    sp(g, ctx, "ext33_enter_number");
+    return back(vr, "ext33-choice", { r: ctx.query.get("r") || undefined });
+  },
+
+  async "ext33-choice"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+    await track(ctx.callSid, "step", `New extensions key: ${n ? `extension ${n}` : d === "*" ? "back to the main menu" : d ? "not an extension" : "no key"}`, { key: d }, "ext33-choice");
+    if (n) return back(vr, "ext", { n });
+    // star, or a second miss: the main menu (as the PH-15 extensions step)
+    if (d === "*" || Number(ctx.query.get("r") || 0) >= 1) return back(vr, "menu");
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "ext33-pick", { r: 1 });
   },
 
   async "ext-pick-choice"(ctx, vr) {

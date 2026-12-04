@@ -993,6 +993,11 @@ export const PROMPTS = {
   oi_f: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_f", text: "in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!" },
   key5_options: { group: "Welcome & main menu", label: "Key 5 order info: the options after the order line (approved, Dec 4, 2026)", text: "To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star." },
   main_key8_schools: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham)", text: "For schools, corporate events and organizations, press 8." },
+  // P33 (Abraham through Hark, Dec 3, 2026, 11:25 PM ET): the main-menu words for "How callers reach new extensions"
+  // options 2 and 3. EMPTY on purpose: no words are written or recorded until Abraham fills them in and approves them.
+  ext33_menu_key: { group: "Welcome & main menu", pending: true, label: "New extensions, option 2: the main-menu words for the extensions key (empty, waiting for Abraham's words)", text: "" },
+  ext33_enter_number: { group: "Welcome & main menu", pending: true, label: "New extensions, option 2: after the key, the words asking for the extension number (empty, waiting for Abraham's words)", text: "" },
+  ext33_typed: { group: "Welcome & main menu", pending: true, label: "New extensions, option 3: the main-menu words for typing the extension number (empty, waiting for Abraham's words)", text: "" },
   ext_main_key: { group: "Welcome & main menu", pending: true, label: "Main menu: pound for the added extensions (draft, waiting for Abraham)", text: "If you know your party's extension, press pound." },
   // A175 (Complete Rental System checklist p.29): coupon by phone keypad, drafts waiting for Abraham (Admin phoneCouponOn, Off)
   phone_coupon_offer: { group: "Cart", pending: true, label: "Cart: the coupon line (draft, waiting for Abraham)", text: "To enter a coupon code, press {key}.", vars: ["key"] },

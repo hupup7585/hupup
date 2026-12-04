@@ -1750,6 +1750,7 @@ export const SETTING_DEFAULTS = {
   extraBalloonsMode: "list", // PH-11: "list" (today, item 47), "off", "describe" or "free_list"
   phoneCatsMoreKey: "9", // PH-12: the categories menu key for more categories ("9" today, or "8")
   phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
+  newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
   checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)
