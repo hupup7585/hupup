@@ -96,7 +96,7 @@ describe("equipment units", () => {
     expect(moved.unitId).toBe(other.id);
     expect(await qty()).toBe(1);
     const r2 = await u.setUnitStatus(other.id, "missing", "Not back from last job", owner);
-    expect(r2.conflicts).toContain(`order #${1000 + o} on 2099-09-01`);
+    expect(r2.conflicts).toContain(`Order number ${1000 + o} on 2099-09-01`);
     expect(await qty()).toBe(0);
     const hist = await u.unitHistory(other.id);
     expect(hist.status[0].toStatus).toBe("missing");
