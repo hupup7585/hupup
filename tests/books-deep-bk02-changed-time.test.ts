@@ -8,16 +8,17 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-const out = vi.hoisted(() => ({ texts: [] as string[], emails: [] as string[], stop: new Set<string>() }));
+const out = vi.hoisted(() => ({ texts: [] as string[], emails: [] as string[], subjects: [] as string[], stop: new Set<string>() }));
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
   sendSms: async (to: string, body: string) => (out.stop.has(to) ? { sent: false, blocked: "opted_out" } : (out.texts.push(body), { sent: true })),
-  sendEmail: async (to: string, _s: string, text: string) => (out.emails.push(text), { sent: true }),
+  sendEmail: async (to: string, s: string, text: string) => (out.emails.push(text), out.subjects.push(s), { sent: true }),
 }));
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import * as N from "@/lib/changed-time-notice";
+import { saveSetting } from "@/lib/settings";
 
 // a weekday afternoon (no Shabbos)
 const now = new Date("2027-03-03T17:00:00Z");
@@ -71,5 +72,22 @@ describe("notify the customer of a changed time", () => {
     const r = await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now: new Date("2027-03-06T17:00:00Z"), approved: true });
     expect(r.done).toBe("held");
     expect(out.texts.length).toBe(before);
+  });
+
+  it("Books audit: the Owner approves the words on New Plan Words (both lines); a draft alone sends nothing", async () => {
+    const o = await order("8455550177");
+    const set = (k: string, v: string) => saveSetting(k as never, v as never);
+    await set("changedTimeTextWordsDraft", "Order {order}: we now come {day} at about {time}.");
+    const d = await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now });
+    expect(d.done).toBe("draft");
+    expect(d.words).toMatch(/^Order \d+: we now come Mutze Shabbos at about 8:10 PM\.$/);
+    await set("changedTimeTextWords", "Order {order}: we now come {day} at about {time}.");
+    expect((await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now })).done).toBe("draft"); // subject not approved yet
+    await set("changedTimeSubjectWords", "Your order {order}");
+    const before = out.texts.length;
+    expect((await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now })).done).toBe("sent");
+    expect(out.texts.slice(before)).toEqual([expect.stringMatching(/^Order \d+: we now come Mutze Shabbos at about 8:10 PM\.$/)]);
+    expect((await N.notifyChangedTime(o.id, "8:10 PM", "email", null, { now })).done).toBe("sent");
+    expect(out.subjects.at(-1)).toMatch(/^Your order \d+$/);
   });
 });

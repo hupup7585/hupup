@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1821 keys.
+1825 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -294,6 +294,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
 | catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
 | catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
+| changedTimeSubjectWords | Changed delivery time email subject (approved) | Settings | its own page |
+| changedTimeSubjectWordsDraft | Changed delivery time email subject (draft) | Settings | its own page |
+| changedTimeTextWords | Changed delivery time message (approved) | Settings | its own page |
+| changedTimeTextWordsDraft | Changed delivery time message (draft) | Settings | its own page |
 | chargeCardAnyAmountOn | Charge Card Now: Any Amount (Owner Only) | Payments | All Settings |
 | chargeCardOwnerOnly | Charge Card Now: Owner Only | Payments | All Settings |
 | chartShareOn | Dashboard: Download Charts | Dashboard | All Settings |

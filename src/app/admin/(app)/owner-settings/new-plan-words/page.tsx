@@ -16,13 +16,14 @@ const GROUPS: [NewPlanWordGroup, string, string][] = [
   ["pickupSheet", "Customer Pickup Sheet", "The printed sheet a customer signs when collecting the items (switch: Customer Pickup Sheet)."],
   ["docView", "Quotes and Invoices: Extra Lines", "The guest count, event type and sender lines on quotes and invoices (switches: Show the Event and Show the Sender)."],
   ["survey", "Satisfaction Survey by Phone", "The questions staff read to the customer after the event (Marketing page, switch: Satisfaction Survey by Phone)."],
+  ["changedTime", "Changed Delivery Time", "The text or email staff can choose to send from the order page, Notify the Customer of a Changed Time. Until both lines are approved, staff see the draft only and nothing is sent."],
 ];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /**
  * Admin deep audit (Dec 4, 2026): the new plan words customers would read, each line a draft and Abraham's approved copy
  * (src/lib/draft-words.ts). A part shows to customers only once every line in it is approved, even with its switch On.
- * Owner only; every save and approval is logged and can be undone. Edits the settings docLanguageSpanishApproved, docLanguageFrenchApproved, surveyServiceWordsDraft, surveyServiceWords, surveyExperienceWordsDraft, surveyExperienceWords, surveyItemWordsDraft, surveyItemWords, quoteAcceptHeadingWordsDraft, quoteAcceptHeadingWords, quoteAcceptBodyWordsDraft, quoteAcceptBodyWords, quoteAcceptButtonWordsDraft, quoteAcceptButtonWords, quoteAcceptDoneWordsDraft, quoteAcceptDoneWords, eventPlanHeadingWordsDraft, eventPlanHeadingWords, eventPlanBodyWordsDraft, eventPlanBodyWords, eventPlanButtonWordsDraft, eventPlanButtonWords, eventPlanDoneWordsDraft, eventPlanDoneWords, eventPlanErrorWordsDraft, eventPlanErrorWords, pickupSheetTitleWordsDraft, pickupSheetTitleWords, pickupSheetIntroWordsDraft, pickupSheetIntroWords, pickupSheetAgreeWordsDraft, pickupSheetAgreeWords, pickupSheetSignatureWordsDraft, pickupSheetSignatureWords, pickupSheetPrintedNameWordsDraft, pickupSheetPrintedNameWords, pickupSheetDateWordsDraft, pickupSheetDateWords, docViewGuestsWordsDraft, docViewGuestsWords, docViewEventTypeWordsDraft, docViewEventTypeWords, docViewSenderWordsDraft, docViewSenderWords.
+ * Owner only; every save and approval is logged and can be undone. Edits the settings docLanguageSpanishApproved, docLanguageFrenchApproved, surveyServiceWordsDraft, surveyServiceWords, surveyExperienceWordsDraft, surveyExperienceWords, surveyItemWordsDraft, surveyItemWords, quoteAcceptHeadingWordsDraft, quoteAcceptHeadingWords, quoteAcceptBodyWordsDraft, quoteAcceptBodyWords, quoteAcceptButtonWordsDraft, quoteAcceptButtonWords, quoteAcceptDoneWordsDraft, quoteAcceptDoneWords, eventPlanHeadingWordsDraft, eventPlanHeadingWords, eventPlanBodyWordsDraft, eventPlanBodyWords, eventPlanButtonWordsDraft, eventPlanButtonWords, eventPlanDoneWordsDraft, eventPlanDoneWords, eventPlanErrorWordsDraft, eventPlanErrorWords, pickupSheetTitleWordsDraft, pickupSheetTitleWords, pickupSheetIntroWordsDraft, pickupSheetIntroWords, pickupSheetAgreeWordsDraft, pickupSheetAgreeWords, pickupSheetSignatureWordsDraft, pickupSheetSignatureWords, pickupSheetPrintedNameWordsDraft, pickupSheetPrintedNameWords, pickupSheetDateWordsDraft, pickupSheetDateWords, docViewGuestsWordsDraft, docViewGuestsWords, docViewEventTypeWordsDraft, docViewEventTypeWords, docViewSenderWordsDraft, docViewSenderWords, changedTimeTextWordsDraft, changedTimeTextWords, changedTimeSubjectWordsDraft, changedTimeSubjectWords.
  */
 export default async function NewPlanWordsPage({ searchParams }: { searchParams: Promise<{ nw?: string; nws?: string }> }) {
   await requireOwner("/admin/owner-settings/new-plan-words");
@@ -41,7 +42,7 @@ export default async function NewPlanWordsPage({ searchParams }: { searchParams:
         <section key={g} className="mt-8" data-new-plan-words={g}>
           <h2 className="text-xl font-black">{title}</h2>
           <p className="text-sm text-muted">{help}</p>
-          <p className="mt-1 text-sm font-semibold" data-group-state>{approvedWords(g, st) ? "Every line approved: customers see this part while its switch is On." : "Not every line is approved yet: customers do not see this part."}</p>
+          <p className="mt-1 text-sm font-semibold" data-group-state>{approvedWords(g, st) ? (g === "changedTime" ? "Every line approved: staff can send this message from the order page." : "Every line approved: customers see this part while its switch is On.") : "Not every line is approved yet: customers do not see this part."}</p>
           {NEW_PLAN_WORD_GROUPS[g].map((f) => {
             const id = `${g}${cap(f)}` as DraftWordsId;
             return <DraftWordsForm key={id} id={id} title={DRAFT_WORDS[id].title} help={DRAFT_WORDS[id].help} {...draftWordsState(id, st)} />;
