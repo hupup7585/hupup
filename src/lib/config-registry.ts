@@ -751,6 +751,8 @@ const EXACT: Record<string, Spec> = {
   giftCardPayPageNo: page("/admin/payments/more", "Payments", { label: "Gift card not used line (approved)" }),
   damageWaiverGiveBackOn: { mode: "edit", label: "Give Back the Damage Waiver", group: "Payments", type: "bool" },
   orderTipsOn: { mode: "edit", label: "Tip Line on the Order", group: "Payments", type: "bool" },
+  invoiceTextMessageWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (draft)" }),
+  invoiceTextMessageWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (approved)" }),
   changedTimeTextWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time message (draft)" }),
   changedTimeTextWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time message (approved)" }),
   changedTimeSubjectWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time email subject (draft)" }),
