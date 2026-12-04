@@ -1371,7 +1371,7 @@ const EXACT: Record<string, Spec> = {
   thuSunWeekendWords: { mode: "edit", label: "Thursday to Sunday: Weekend Special Words", group: "Phone: menus", type: "bool" }, // P21
   key5OrderInfo: { mode: "edit", label: "Key 5 Order Info", group: "Phone: menus", type: "bool" }, // P23
   mainKey8Action: { mode: "edit", label: "Main Menu Key 8", group: "Phone: menus", type: "choice", choices: ["catalog", "schools", "submenu", "operator"] }, // PH-01
-  cartKey4Mode: { mode: "edit", label: "Cart Key 4 (Clear the Cart)", group: "Phone: menus", type: "choice", choices: ["now", "confirm", "confirm_timed", "remove_list"] }, // PH-02
+  cartKey4Mode: { mode: "edit", label: "Cart Key 4 (Clear the Cart)", group: "Phone: menus", type: "choice", choices: ["confirm_existing", "now", "confirm", "confirm_timed", "remove_list"] }, // PH-02; P8 confirm_existing
   cartClearConfirmSeconds: { mode: "edit", label: "Cart Key 4: Seconds to Wait Before Keeping the Cart", group: "Phone: menus", type: "int", min: 1, max: 15 }, // PH-02
   smsConsentWrongKeys: { mode: "edit", label: "Order Texts Question: Wrong Keys Allowed (0 = No Limit)", group: "Phone: menus", type: "int", min: 0, max: 10 }, // PH-03
   smsConsentWrongThen: { mode: "edit", label: "Order Texts Question: After Too Many Wrong Keys", group: "Phone: menus", type: "choice", choices: ["no_texts", "operator", "no_choice_once"] }, // PH-03
@@ -1386,6 +1386,9 @@ const EXACT: Record<string, Spec> = {
   extraBalloonsMode: { mode: "edit", label: "Extra Balloons on the Phone (Past the 12 Recorded)", group: "Phone: booking", type: "choice", choices: ["list", "off", "describe", "free_list"] }, // PH-11
   phoneCatsMoreKey: { mode: "edit", label: "More Categories Key on the Categories Menu", group: "Phone: booking", type: "choice", choices: ["9", "8"] }, // PH-12
   phoneAddAnotherCats: { mode: "edit", label: "Categories That Offer Add Another After Each Item (Category Numbers)", group: "Phone: booking", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type category numbers separated by commas, or leave it empty.") }, // PH-12
+  resumeTakenEach: { mode: "edit", label: "Welcome Back: Item Taken Screen for Each Taken Item", group: "Phone: menus", type: "bool" }, // P12
+  cartHoldP30: { mode: "edit", label: "Phone Cart Hold: Renewed Only by Keys, Warnings Before Release", group: "Phone: menus", type: "bool" }, // P30
+  catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15
   checkoutOrderMode: { mode: "edit", label: "Checkout Steps: Which May Change Order", group: "Phone: checkout", type: "choice", choices: ["fixed", "movable", "full"] }, // PH-16

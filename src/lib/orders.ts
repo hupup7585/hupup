@@ -17,7 +17,14 @@ export const PHONE_HOLD_MINUTES = 15;
 export async function phoneHoldMinutes(): Promise<number> {
   const { getSettings } = await import("@/lib/settings");
   const { timerValues } = await import("@/lib/ivr/timers");
-  return timerValues((await getSettings()) as Record<string, unknown>).timerCartHoldMinutes;
+  const st = (await getSettings()) as Record<string, unknown>;
+  // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): with the cart hold warnings on, 25 minutes (Admin) after the last key
+  return st.cartHoldP30 === true ? timerValues(st).timerCartHoldP30Minutes : timerValues(st).timerCartHoldMinutes;
+}
+/** P30: the cart hold warnings are on (only a key press renews the hold; released at hang-up). */
+export async function cartHoldP30On(): Promise<boolean> {
+  const { getSettings } = await import("@/lib/settings");
+  return ((await getSettings()) as Record<string, unknown>).cartHoldP30 === true;
 }
 /** How long a texted payment link holds stock before it's released. */
 export const PAYMENT_HOLD_MINUTES = 10; // Abraham, Nov 13, 2026: rentals are held 10 minutes while the caller pays
@@ -1184,6 +1191,8 @@ export async function recheckHolds(orderIds: number[]): Promise<{ orderId: numbe
 /** Keeps every day of the caller's cart held while they keep going (Audit C2): only holds still active are renewed. */
 export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: boolean } = {}) {
   if (!orderIds.length) return;
+  // P30: only a key press starts the hold minutes again (a step with no key leaves the hold as it is)
+  if (!opts.keyPressed && (await cartHoldP30On())) return;
   const holdMinutes = await phoneHoldMinutes(); // read before any transaction (item 11)
   // Box 30 (Abraham, Nov 24, 2026): while the caller presses keys the cart never runs out, so a key press renews the
   // hold even if its time just passed (as long as it was not released yet); any other step renews only active holds

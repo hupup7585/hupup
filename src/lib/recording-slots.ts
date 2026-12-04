@@ -27,6 +27,7 @@ export const KEYPAD_WORDS: readonly [string, string][] = [["dot", "Keypad - dot"
 export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day",
   // P18: the master words only (Hark records the weekday pieces a and b)
   "yomtov_cutoff_saved"];
+// P32's draft empty-cart line is listed like any draft (recorded once Abraham approves it)
 
 /**
  * Hark's 33 number clips (Nov 19, 2026): live numbers, item digits and prices, each its own row, in his order.
