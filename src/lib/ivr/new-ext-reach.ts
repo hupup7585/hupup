@@ -40,12 +40,12 @@ export function newExtLive(s: Record<string, unknown>, o: PromptOverrides): NewE
   return mode;
 }
 
-/** Admin's save check (draft and publish): options 2 and 3 are refused until their words are filled and approved. */
+/** Admin's publish check (a draft may be saved; it is refused at publish): options 2 and 3 are refused until their words are filled and approved. */
 export async function refuseNewExtReach(key: string, value: unknown): Promise<string | null> {
   if (key !== "newExtReach") return null;
   const mode = String(value ?? "") as NewExtReach;
   if (mode !== "menu_key" && mode !== "typed") return null;
   const { loadPromptOverrides } = await import("@/lib/ivr/prompts");
   if (newExtWordsReady(await loadPromptOverrides(), mode)) return null;
-  return `This option ${NEW_EXT_BLOCKED_NOTE}: ${NEW_EXT_WORDS[mode].join(", ")} on Hotline prompts must have words that Abraham approved first. It stays on Operator Only.`;
+  return `This option cannot be turned on yet: it ${NEW_EXT_BLOCKED_NOTE}: ${NEW_EXT_WORDS[mode].join(", ")} on Hotline prompts must have words that Abraham approved first. It stays on Operator Only.`;
 }

@@ -83,8 +83,9 @@ describe("P33: how callers reach new extensions", () => {
     expect(await refuseNewExtReach("newExtReach", "operator")).toBeNull();
     expect(await refuseNewExtReach("newExtReach", "menu_key")).toContain(NEW_EXT_BLOCKED_NOTE);
     expect(await refuseNewExtReach("newExtReach", "typed")).toContain(NEW_EXT_BLOCKED_NOTE);
-    const { saveDraft } = await import("@/lib/config-versions");
-    await expect(saveDraft("newExtReach", "typed", null, "test")).rejects.toThrow(NEW_EXT_BLOCKED_NOTE);
+    const { saveDraft, publishDraft } = await import("@/lib/config-versions");
+    const draft = await saveDraft("newExtReach", "typed", null, "test"); // a draft may be saved; publishing it is refused
+    await expect(publishDraft("newExtReach", draft.id, null)).rejects.toThrow(NEW_EXT_BLOCKED_NOTE);
     expect(CHOICE_INFO.newExtReach.menu_key.note).toContain("needs approved main-menu words");
     expect(CHOICE_INFO.newExtReach.typed.note).toContain("needs approved main-menu words");
   });
