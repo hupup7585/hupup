@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { formatMoney } from "@/lib/money";
+import { orderNumber } from "@/lib/order-number";
 import { titleCase } from "@/lib/title-case";
 import { DRAFT_WORDS, draftWordsState } from "@/lib/draft-words";
 import DraftWordsForm from "../../owner-settings/DraftWordsForm";
@@ -158,7 +159,7 @@ export default async function MorePaymentToolsPage({ searchParams }: { searchPar
               <ul className="space-y-3" data-waiting-charges>
                 {waiting.map((c) => (
                   <li key={c.id} className="text-sm">
-                    <p><Link className="text-navy underline" href={`/admin/orders/${c.orderId}`}>Order {c.orderId}</Link>: {C.CHARGE_KIND_LABEL[c.kind as keyof typeof C.CHARGE_KIND_LABEL] ?? c.kind}{c.item ? ` (${c.item})` : ""}, {formatMoney(c.amountCents)}{c.note ? `: ${c.note}` : ""}</p>
+                    <p><Link className="text-navy underline" href={`/admin/orders/${c.orderId}`}>Order #{orderNumber(c.orderId)}</Link>: {C.CHARGE_KIND_LABEL[c.kind as keyof typeof C.CHARGE_KIND_LABEL] ?? c.kind}{c.item ? ` (${c.item})` : ""}, {formatMoney(c.amountCents)}{c.note ? `: ${c.note}` : ""}</p>
                     {owner && (
                       <div className="mt-1 flex flex-wrap gap-4">
                         <ToolForm tool="chargeDecide" button="Approve" hidden={{ id: c.id, approve: "yes", orderId: c.orderId }} />

@@ -240,6 +240,12 @@ describe("A101 loyalty points", () => {
     const r = await moreAction("loyaltyEarn", { orderId: String(order2) });
     expect(r.ok).toBe(true);
     expect((await moreAction("loyaltyEarn", { orderId: String(order2) })).ok).toBe(false);
+    // Admin audit (Dec 4, 2026): the points note shows the order number staff see, never the internal id
+    const { orderNumber } = await import("@/lib/order-number");
+    const [note] = (await db.execute(sql`SELECT note FROM loyalty_entries WHERE order_id = ${order2} AND points > 0 ORDER BY id LIMIT 1`)).rows as { note: string }[];
+    expect(note.note).toBe(`Order #${orderNumber(order2)}`);
+    expect(note.note).not.toBe(`Order ${order2}`);
+    expect(readFileSync("src/app/admin/(app)/payments/more/page.tsx", "utf8")).toContain(">Order #{orderNumber(c.orderId)}</Link>");
     // audit: paid more later (the balance after the deposit): only the points not yet added; twice at once adds them once
     const earned = async () => Number(((await db.execute(sql`SELECT COALESCE(SUM(points),0)::int AS p FROM loyalty_entries WHERE order_id = ${order2} AND points > 0`)).rows[0] as { p: number }).p);
     const before = await earned();
