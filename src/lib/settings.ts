@@ -1731,6 +1731,7 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  deliveryOnlyTotal: true, // Abraham, Dec 3, 2026, 11:10 PM ET: the phone says only the one delivery charge for the order; off = the per-item lines before
   itemTakenMenuV2: true, // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): Screens 1 to 4, on once its tests passed (his Dec 3 rule); Off = the menu before v2
   key5OrderInfo: true, // P23: main menu key 5 says the caller's nearest upcoming order first (words approved Dec 3, 10:57 PM; on once its tests passed); Off = rings line 6 as today
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"

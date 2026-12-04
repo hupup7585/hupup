@@ -7693,7 +7693,10 @@ const handlers: Record<string, Handler> = {
       const { bookingDeliveryCents } = await import("@/lib/order-pricing");
       const orders0 = await callOrders(ctx);
       const real = await bookingDeliveryCents(lines, quote, settings, first?.eventDate ?? todayISO(), { offerNote: first?.offerNote ?? null, phone: d.phone || usPhone(ctx.from ?? ctx.session?.fromNumber) || null, rentalsCents: orders0.reduce((n, o) => n + o.order.subtotalCents, 0) });
-      const key = real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      // Abraham, Dec 3, 2026, 11:10 PM ET (Admin "deliveryOnlyTotal", on): only the one delivery charge for the order,
+      // never how it was worked out (no "for the first item ... for each additional item"); off: the lines before
+      const onlyTotal = (settings as Record<string, unknown>).deliveryOnlyTotal !== false;
+      const key = onlyTotal || real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
       // PH-22 (Admin "zeroDeliveryWords"): no delivery charge (ocean balls only): "today" says "0 dollars"; "free" the
       // draft "... is free." (today's until approved); "skip" the approved "Thank you. Your delivery address has been saved."
       const zero = key === "addr_saved_price" && real <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";

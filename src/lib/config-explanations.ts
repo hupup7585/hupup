@@ -216,6 +216,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The call journey on the Calls page, and the nightly cleanup.",
     ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
   },
+  deliveryOnlyTotal: {
+    what: "On (Abraham's rule, Dec 3, 2026, 11:10 PM ET): when the phone tells a caller the delivery charge for their own cart, it says only the one amount for the order (\"Your delivery address has been saved, delivery to {town} is {price}.\"), never how it was worked out. Off: with extra paddle boats it said the first item's price and the price for each additional item. The key 7 delivery prices menu is not changed by this.",
+    where: "The hotline, after the delivery address is saved.",
+    ifChanged: "On: one amount only. Off: the per-item lines before.",
+  },
   itemTakenMenuV2: {
     what: "On (Abraham's final menu, Dec 3, 2026, 10:50 PM ET; turned on once its tests passed). Off: the item taken menu as it was before. On: Screen 1 \"We are sorry, the {item} is no longer available for {date}...\" (1 the closest size that day, 2 the nearest date); Screen 2 the smaller and larger options free that day and 3 for every item in the category free that day (or \"there are no more ... available\" with 2 for the nearest date); Screen 3 only dates where every item in the cart is free too (the day before and the next day, else the first free date before and after), 3 another date, 4 another item; Screen 4 moves every item in the cart to the new date (an item taken that date is named and removed) and says \"Your order date has been changed to {date}.\" 0 is the cart and star the screen before, on every screen.",
     where: "The hotline, whenever an item is taken on the date asked.",

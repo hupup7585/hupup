@@ -1366,6 +1366,7 @@ const EXACT: Record<string, Spec> = {
   reopenNameAfterYomTov: { mode: "edit", label: "Closed greeting: the evening a weekday Yom Tov ends is called", group: "Phone: errors", type: "choice", choices: ["weekday", "mutzeYomTov"] },
   closedGreetingFallback: { mode: "edit", label: "Shabbos or Yom Tov while the closed greeting waits for approval", group: "Phone: errors", type: "choice", choices: ["menu", "voicemail"] }, // deep check Dec 2 item 9
   callEventsKeepDays: { mode: "edit", label: "Call Journey: Days to Keep Each Step (0 = Keep Forever)", group: "System", type: "int", min: 0, max: 3650 }, // deep check Dec 2 item 30
+  deliveryOnlyTotal: { mode: "edit", label: "Phone: Say Only the Delivery Total", group: "Phone: menus", type: "bool" }, // Abraham, Dec 3, 2026, 11:10 PM
   itemTakenMenuV2: { mode: "edit", label: "Item Taken Menu v2", group: "Phone: menus", type: "bool" }, // Abraham, Dec 3, 2026
   thuSunWeekendWords: { mode: "edit", label: "Thursday to Sunday: Weekend Special Words", group: "Phone: menus", type: "bool" }, // P21
   key5OrderInfo: { mode: "edit", label: "Key 5 Order Info", group: "Phone: menus", type: "bool" }, // P23

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1825 keys.
+1826 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -405,6 +405,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryMethodRules | Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13) | Delivery | All Settings |
 | deliveryMethodsOn | Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees | Delivery | All Settings |
 | deliveryMilesOn | Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services) | Delivery | All Settings |
+| deliveryOnlyTotal | Phone: Say Only the Delivery Total | Phone: menus | All Settings |
 | deliveryOtherKjCents | Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherOutCents | Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherPrice | Delivery Price of Other Catalog Items | Delivery | All Settings |
