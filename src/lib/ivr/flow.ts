@@ -10218,7 +10218,10 @@ const handlers: Record<string, Handler> = {
         const fp = flatPricesOf(sx);
         // Dec 4 question (Admin "key7OceanLineP14", off): the draft line with ocean balls alone, once approved and P14 is on
         const p14 = sx.key7OceanLineP14 === true && sx.deliveryOceanAloneAsBalloon !== false && !promptWaiting(ctx.prompts, "delivery_charges_live_p14");
-        return sp(vr, ctx, p14 ? "delivery_charges_live_p14" : "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
+        // Dec 4 question (Admin "key7NoBoatLine", off): with no extra-boat charge, the draft line without "plus 0 dollars
+        // for each extra boat", once approved
+        const noBoat = !p14 && fp.extraBoat === 0 && sx.key7NoBoatLine === true && !promptWaiting(ctx.prompts, "delivery_charges_live_noboat");
+        return sp(vr, ctx, p14 ? "delivery_charges_live_p14" : noBoat ? "delivery_charges_live_noboat" : "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
       }
       if (!twoZone) return playRef(vr, ctx, "delivery_charges");
       const dollars = (v: unknown, d: number) => {

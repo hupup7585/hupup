@@ -6649,6 +6649,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
+ "key7NoBoatLine": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "key7OceanLineP14": [
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"

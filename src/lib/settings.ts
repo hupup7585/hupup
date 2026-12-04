@@ -1855,6 +1855,7 @@ export const SETTING_DEFAULTS = {
   payNowNoCardGo: "today", // Dec 4 question: P11 pay now chosen but card payment on the call is not open: "today", "operator" or "text"
   streetMoreLettersLine: false, // P20 question (Dec 4, 2026): more than nine streets: the draft street_search_more_letters line first (off; words waiting)
   termsLinkFailGo: "menu", // Terms link could not be sent (Dec 4, 2026 question): "menu" (today, went_wrong) or "terms" (went_wrong_try, the Terms step again; once its words are approved)
+  key7NoBoatLine: false, // Dec 4 question: key 7 with no extra-boat charge plays the draft line without the boat amount, once approved
   key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
   oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
