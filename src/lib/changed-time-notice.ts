@@ -6,18 +6,20 @@ import { bookingLock } from "@/lib/jewish-calendar";
  * Books deep check BK-02 (Dec 3, 2026): telling the customer about a corrected delivery time. Orders, the order page,
  * "Notify the Customer of a Changed Time", chosen per change:
  *  - "none" (the default, today's behavior): no message.
- *  - "text" / "email": the draft words below. Until Abraham approves the exact words (CHANGED_TIME_WORDS_APPROVED) they
- *    are only shown and kept as a draft; nothing goes to the customer.
+ *  - "text" / "email": the words on Settings, New Plan Words, Changed Delivery Time. Until the Owner approves both lines
+ *    (message and email subject) they are only shown and kept as a draft; nothing goes to the customer.
  *  - "task": a "Call customer" task on the order for staff.
  * Never sent on Shabbos or Yom Tov; a number that replied STOP is never texted (sendSms refuses it).
  */
 import { CHANGED_TIME_MODES } from "@/lib/changed-time-modes";
 export { CHANGED_TIME_MODES };
 
-/** Draft customer words (not approved yet). */
-export const CHANGED_TIME_WORDS_APPROVED = false;
-export function changedTimeWords(orderNo: string, dayWords: string, time: string): string {
-  return `Hup Up Attractions: An update on your order ${orderNo}: delivery on ${dayWords} starts about ${time}.`;
+/** The default draft words (also the Owner's draft on New Plan Words until changed). */
+export const CHANGED_TIME_DRAFT = "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.";
+export const CHANGED_TIME_SUBJECT_DRAFT = "Hup Up Attractions: an update on your order {order}";
+const fill = (w: string, v: Record<string, string>) => w.replace(/\{(order|day|time)\}/g, (_, k: string) => v[k] ?? "");
+export function changedTimeWords(orderNo: string, dayWords: string, time: string, words = CHANGED_TIME_DRAFT): string {
+  return fill(words, { order: orderNo, day: dayWords, time });
 }
 
 /** The day as the customer reads it: "Mutze Shabbos" for a Saturday evening delivery, else the weekday. */
@@ -40,7 +42,16 @@ export async function notifyChangedTime(orderId: number, time: string, mode: str
   if (!o) return { done: "blocked", message: "Order not found." };
   const { orderNumber } = await import("@/lib/order-number");
   const no = orderNumber(o.id);
-  const words = changedTimeWords(no, dayWordsFor(o.eventDate, t), t.toUpperCase().replace(/\s?(AM|PM)$/, " $1"));
+  // Books audit (Dec 4, 2026): the Owner's approved words (Settings, New Plan Words); until both lines are approved, a draft
+  const { getSettings } = await import("@/lib/settings");
+  const { approvedWords, draftGroupWords } = await import("@/lib/draft-words");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const ok = approvedWords("changedTime", st);
+  const dr = draftGroupWords("changedTime", st);
+  const approved = opts.approved ?? Boolean(ok);
+  const vals = { order: no, day: dayWordsFor(o.eventDate, t), time: t.toUpperCase().replace(/\s?(AM|PM)$/, " $1") };
+  const words = fill(ok?.text ?? (dr.text || CHANGED_TIME_DRAFT), vals);
+  const subject = fill(ok?.subject ?? (dr.subject || CHANGED_TIME_SUBJECT_DRAFT), vals);
   const audit = (action: string, after: Record<string, unknown>) => db.insert(schema.auditLog).values({ userId, action, entityType: "order", entityId: String(orderId), after: { mode, time: t, ...after } });
 
   if (mode === "task") {
@@ -48,10 +59,9 @@ export async function notifyChangedTime(orderId: number, time: string, mode: str
     await audit("order.changed_time_task", { taskId: task.id });
     return { done: "task", message: "A Call Customer task was added." };
   }
-  const approved = opts.approved ?? CHANGED_TIME_WORDS_APPROVED;
   if (!approved) {
     await audit("order.changed_time_draft", { words });
-    return { done: "draft", message: "These words are a draft until Abraham approves them; nothing was sent.", words };
+    return { done: "draft", message: "These words are a draft until Abraham approves them (Settings, New Plan Words); nothing was sent.", words };
   }
   if (bookingLock(opts.now ?? new Date()).locked) return { done: "held", message: "Shabbos or Yom Tov: nothing is sent now. Send it after.", words };
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)) : [];
@@ -64,7 +74,7 @@ export async function notifyChangedTime(orderId: number, time: string, mode: str
   }
   if (!c?.email) return { done: "blocked", message: "No email address on this order." };
   const { sendEmail } = await import("@/lib/notify");
-  const r = await sendEmail(c.email, `Hup Up Attractions: an update on your order ${no}`, words);
+  const r = await sendEmail(c.email, subject, words);
   await audit("order.changed_time_sent", { via: "email", sent: r.sent });
   return r.sent ? { done: "sent", message: "Emailed.", words } : { done: "blocked", message: r.error || "Not emailed.", words };
 }

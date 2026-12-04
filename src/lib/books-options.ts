@@ -33,8 +33,8 @@ const parseDocFieldLines = (v: string) => {
   return bad ? `Write each line like Permit number: 12345. Not understood: ${bad.slice(0, 40)}` : null;
 };
 const docApprovedProblem = (v: string) => {
-  const bad = v.split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean).filter((x) => !["event", "sender", "terms", "es", "fr"].includes(x));
-  return bad.length ? `Write only event, sender, terms, es or fr, separated by commas. Not known: ${bad.join(", ")}.` : null;
+  const bad = v.split(/[\s,]+/).map((x) => x.trim().toLowerCase()).filter(Boolean).filter((x) => !["event", "sender", "terms", "es", "fr", "cancelled", "termsline", "phonecard"].includes(x));
+  return bad.length ? `Write only event, sender, terms, es, fr, cancelled, termsline or phonecard, separated by commas. Not known: ${bad.join(", ")}.` : null;
 };
 const usageLevelsProblem = (v: string) => {
   const parts = v.trim() ? v.trim().split(/[\s,%]+/).filter(Boolean) : [];
@@ -1040,7 +1040,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksDocWordsApproved",
     label: "Document Words Approved",
-    help: "Abraham's approval of the draft document words, by group, separated by commas: event (Guests: and Event: lines), sender (Prepared by), terms (Terms: Net 30), es (Spanish), fr (French). Empty (today): none approved, so the documents stay in today's words. The draft words are listed on Settings, Document Words.",
+    help: "Abraham's approval of the draft document words, by group, separated by commas: event (Guests: and Event: lines), sender (Prepared by), terms (Terms: Net 30), es (Spanish), fr (French), cancelled (a cancelled booking's invoice: the Cancelled and Void badges, the credit note and refund due lines), termsline (the Rental terms line on invoices), phonecard (the name for card payments by phone on the customer statement). Empty (today): none approved, so the documents stay in today's words. The draft words are listed on Settings, Document Words.",
     text: { rows: 1, placeholder: "event, sender", check: (v) => docApprovedProblem(v) },
   },
   {

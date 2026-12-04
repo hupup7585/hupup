@@ -74,6 +74,11 @@ describe("box 156: the phone says the discount (on, as today) or only the total 
   it("the Discounts page says what the phone does, with the switch and Undo", () => {
     const page = readFileSync("src/app/admin/(app)/discounts/page.tsx", "utf8");
     expect(page).not.toContain("never mentions it");
+    // Q50 final (Abraham, Dec 3, 2026, 11:03 PM ET): the note says the phone tells the discount before payment, and the
+    // website shows it on the order and receipt; the switch stays On by default
+    expect(page).toContain("On the phone, box 156 tells the customer the discount before payment");
+    expect(page).toContain("On the website, the discount shows on the order and on the receipt.");
+    expect(readFileSync("src/lib/customer-discounts.ts", "utf8")).not.toContain("never mentions it");
     for (const x of ["data-phone-says-discount", "savePhoneSaysDiscountAction", "undoPhoneSaysDiscountAction"]) expect(page).toContain(x);
   });
 });

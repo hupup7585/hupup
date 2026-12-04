@@ -118,3 +118,23 @@ describe("parked: the customer statement follows the same choice", () => {
     await saveSetting("invoiceCancelledBooking", "asToday");
   });
 });
+
+describe("Books audit Dec 4: Abraham approves the cancelled booking words in Admin (Document Words Approved: cancelled)", () => {
+  it("the Owner's choice takes effect only with the approval; withdrawing it goes back to today", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const { cancelledWordsApproved } = await import("@/lib/invoices");
+    await saveSetting("invoiceCancelledBooking", "nothingOwed");
+    const id = await bookingInvoice("CANCELLED");
+    expect(await cancelledWordsApproved()).toBe(false);
+    expect((await docDetail(id))!.balanceCents).toBe(10000);
+    await saveSetting("booksDocWordsApproved" as never, "cancelled" as never);
+    expect(await cancelledWordsApproved()).toBe(true);
+    const d = (await docDetail(id))!;
+    expect(d.cancelled).toBe(true);
+    expect(d.balanceCents).toBe(0);
+    await saveSetting("booksDocWordsApproved" as never, "" as never);
+    expect((await docDetail(id))!.balanceCents).toBe(10000);
+    await saveSetting("invoiceCancelledBooking", "asToday");
+  });
+});
+

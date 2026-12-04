@@ -3916,7 +3916,9 @@ async function alertOwnerToSend(ctx: Ctx, orderId: number, what: string) {
 async function alertPayLinkFailed(ctx: Ctx, orderId: number | null, via: { phone?: string; email?: string }) {
   // P6 (Abraham, Dec 3, 2026): every payment-link EMAIL failure also texts the Owner the order number and the caller's
   // phone (staff text only; ADMIN_PHONE). Never blocks the call.
-  if (via.email && process.env.ADMIN_PHONE) {
+  // (Messages and triggers > Owner alerts can turn it off: "pay_link_email_failed_text")
+  const R = await import("@/lib/owner-alert-routes");
+  if (via.email && process.env.ADMIN_PHONE && R.routeOf(await R.loadAlerts(), "pay_link_email_failed_text").on) {
     const caller = ctx.session?.fromNumber ?? ctx.from ?? "unknown";
     const { sendSms } = await import("@/lib/notify");
     await sendSms(process.env.ADMIN_PHONE, `Hup Up Attractions: the payment link email failed. Order ${orderId ? `#${orderNumber(orderId)}` : "(none found)"}, caller ${caller}.`, { kind: "system", event: "owner_alert" }).catch(() => null);
@@ -4206,10 +4208,12 @@ function endUnpaidCard(vr: VR, ctx: Ctx) {
  */
 async function approvedButNotSaved(ctx: Ctx, vr: VR, o: number, a: number, e: unknown): Promise<VR> {
   const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1).catch(() => []);
+  // only this order's own try (a try for another order never plays the approved line here)
+  if (!t || t.orderId !== o) throw e;
   const heard = await (await import("@/lib/sola-words")).heardFor(a).catch(() => null);
-  let approved = t?.solaSeen === "approved" || heard?.word === "approved";
+  let approved = t.solaSeen === "approved" || heard?.word === "approved";
   let ref = heard?.ref ?? null;
-  if (!approved && t) {
+  if (!approved) {
     try {
       const { solaApprovedBetween, classifyTry } = await import("@/lib/sola-phonepay");
       const txns = await solaApprovedBetween(new Date(t.startedAt.getTime() - 60_000), new Date(), fetch, process.env, 4000);
