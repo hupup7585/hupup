@@ -8,7 +8,8 @@
  * and a sub-category's page links back to its parent.
  *
  * A194 "siteCollectionsOn" (Off = no collection pages, today), "siteCollections": one
- * "Collection name | address-word | item, item, item" per line. On: /collections/<address-word> lists those items.
+ * "Collection name | address-word | item, item, item" per line, with an optional fourth part "| description" (the
+ * page's description for Google, the Owner's own words; without it the page has none rather than the home page's). On: /collections/<address-word> lists those items.
  */
 const on = (v: unknown) => v === true || v === "true" || v === "on";
 const key = (t: string) => t.trim().toLowerCase();
@@ -60,14 +61,15 @@ export function categoryFamily(s: Record<string, unknown>, cat: Cat, all: readon
   return { children, parent };
 }
 
-export type Collection = { name: string; slug: string; items: string[] };
+/** description = the Owner's optional fourth part, the page's description for Google (audit Dec 4). */
+export type Collection = { name: string; slug: string; items: string[]; description: string };
 export const COLLECTION_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function parseCollections(text: unknown): Collection[] {
   const out: Collection[] = [];
   for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
     const p = line.split("|").map((x) => x.trim());
-    if (p.length === 3 && p[0] && COLLECTION_SLUG.test(p[1]) && splitList(p[2]).length && !out.some((c) => c.slug === p[1])) out.push({ name: p[0], slug: p[1], items: splitList(p[2]) });
+    if ((p.length === 3 || p.length === 4) && p[0] && COLLECTION_SLUG.test(p[1]) && splitList(p[2]).length && !out.some((c) => c.slug === p[1])) out.push({ name: p[0], slug: p[1], items: splitList(p[2]), description: p[3] ?? "" });
   }
   return out;
 }
@@ -77,9 +79,10 @@ export function checkCollections(text: string): string | null {
   const slugs = new Set<string>();
   for (const line of lines) {
     const p = line.split("|").map((x) => x.trim());
-    if (p.length !== 3 || !p[0] || !splitList(p[2] ?? "").length) return "Write one collection per line as: Collection name | address-word | item, item, item.";
+    if ((p.length !== 3 && p.length !== 4) || !p[0] || !splitList(p[2] ?? "").length) return "Write one collection per line as: Collection name | address-word | item, item, item (and, if you like, | a short description for Google).";
     if (/[<>]/.test(line)) return "Plain words only: no < or > signs.";
     if (p[0].length > 80) return `"${p[0].slice(0, 20)}...": keep the name to 80 characters.`;
+    if ((p[3] ?? "").length > 300) return `"${p[0]}": keep the description to 300 characters.`;
     if (!COLLECTION_SLUG.test(p[1]) || p[1].length > 60) return `"${p[0]}": the address-word uses small letters, digits and dashes only, like summer-favorites.`;
     if (slugs.has(p[1])) return `"${p[1]}" is used twice.`;
     slugs.add(p[1]);

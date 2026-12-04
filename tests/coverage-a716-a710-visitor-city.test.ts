@@ -45,6 +45,6 @@ describe("A716 / A710 visitor's town line", () => {
     expect((await r.json()).line).toBe(DRAFT_CITY_WORDS.outArea);
     expect((await (await ask()).json()).line).toBeNull();
     process.env.VERCEL_ENV = env;
-    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("siteVisitorCityOn === true && <VisitorCityLine />");
+    expect(readFileSync("src/app/page.tsx", "utf8")).toContain("visitorCityWords(settings as unknown as Record<string, unknown>) && <VisitorCityLine />"); // audit Dec 4: no request unless the line can show
   });
 });

@@ -28,6 +28,13 @@ describe("visit counter: per-address hourly limit", () => {
     expect(visitAllowed("203.0.113.9", 3, new Date(at.getTime() + 3_600_000))).toBe(true);
     expect(visitAllowed(null, 3, at)).toBe(true); // no address known: counted as before
   });
+  it("page map and tap counts have their own hourly limit, so they never use up the plain counts' (audit Dec 4)", () => {
+    const ip = "203.0.113.50";
+    for (let i = 0; i < 3; i++) expect(visitAllowed(ip, 3, at, "detail")).toBe(true);
+    expect(visitAllowed(ip, 3, at, "detail")).toBe(false);
+    for (let i = 0; i < 3; i++) expect(visitAllowed(ip, 3, at)).toBe(true);
+    expect(visitAllowed(ip, 3, at)).toBe(false);
+  });
   it("the daily totals stop growing past the limit (switch on, live site)", async () => {
     await saveSetting("siteVisitsOn" as never, true as never);
     await saveSetting("siteVisitsPerIpHour" as never, "2" as never);
