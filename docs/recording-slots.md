@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1375 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1412 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -67,8 +67,20 @@ Thank you for choosing Hup Up Attractions! |
 | menu_speech | Menu: you can also speak | Or just tell me what you are looking for. |
 | menu_repeat | Menu option: repeat | To hear this again, press star. |
 | menu_empty | No rentals set up yet | We are getting our rentals ready right now. Please call back soon! |
+| delivery_charges_live#1 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 1 | Delivery charges, one charge per order: Bounce houses: |
+| delivery_charges_live#2 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 2 | in Kiryas Joel, |
+| delivery_charges_live#3 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 3 | outside Kiryas Joel. Laser tag: |
+| delivery_charges_live#4 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 4 | in Kiryas Joel, |
+| delivery_charges_live#5 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 5 | outside Kiryas Joel. Paddle boats: |
+| delivery_charges_live#6 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 6 | in Kiryas Joel, |
+| delivery_charges_live#7 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 7 | outside, plus |
+| delivery_charges_live#8 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 8 | for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
+| id_house_enter | Caller check (P36): the house number of the order (draft, waiting for Abraham) | Please enter the house number of the delivery address, then press pound. |
+| id_other_enter | Caller check (P36): another phone, the order phone number or the house number (draft, waiting for Abraham) | To find your order, please enter the phone number used for the order, or the house number of the delivery address, then press pound. |
+| id_phone_needed | Caller check (P36): a house number with several orders, the phone number instead (draft, waiting for Abraham) | Please enter the phone number used for the order, then press pound. |
+| id_not_found | Caller check (P36): no order found (draft, waiting for Abraham) | Sorry, we could not find your order. |
 | yomtov_cutoff_saved_a_sunday | Yom Tov cut-off, piece a, Sunday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Sunday night, at |
 | yomtov_cutoff_saved_a_monday | Yom Tov cut-off, piece a, Monday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Monday night, at |
 | yomtov_cutoff_saved_a_tuesday | Yom Tov cut-off, piece a, Tuesday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Tuesday night, at |
@@ -322,7 +334,7 @@ Thank you for choosing Hup Up Attractions! |
 | no_choice | No key pressed (every key menu, after 5 seconds; then the same screen) | We did not get your choice. Please try again. |
 | no_input_final#lead | Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking), its words before "Bye for now!" | It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. |
 | no_input_final | Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking) ("Bye for now!" plays from the shared piece goodbye_bye_for_now) | It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now! |
-| tech_error | Technical problem | Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that! |
+| tech_error | Technical problem | Our phone system is having a technical problem right now. Please call us back in a few minutes. We are sorry for the inconvenience, and we are working to make sure this does not happen again. |
 | tech_error_paid#1 | Technical problem after the payment was approved (draft, waiting for Abraham), piece 1 | Oops, something went wrong on our end, but your payment was approved and your booking is confirmed. Your order number is |
 | went_wrong_try | Something went wrong, staying in booking (not the main menu) | Sorry, something went wrong. Please try again. |
 | went_wrong | Something went wrong, back to menu | Sorry, something went wrong. Let us head back to the main menu. |
@@ -352,6 +364,18 @@ Thank you for choosing Hup Up Attractions! |
 | addr_house | Address step 1 - house number | Now, with your keypad, please enter the house number. |
 | pound_done | Shared - When you are done, press pound | When you are done, press pound. |
 | addr_street_menu | Address street step - voice or keypad search | To search for the street name by voice, press 1. To search it with your keypad, press 2. |
+| street_search_start | Street keypad search (P20): the first four letters | Please enter the first four letters of the street name, then press pound. |
+| street_row_for | Street keypad search (P20): start of a street row (piece before the street name) | For |
+| street_row_press_1 | Street keypad search (P20): end of a street row, key 1 (piece after the street name) | press one. |
+| street_row_press_2 | Street keypad search (P20): end of a street row, key 2 (piece after the street name) | press two. |
+| street_row_press_3 | Street keypad search (P20): end of a street row, key 3 (piece after the street name) | press three. |
+| street_row_press_4 | Street keypad search (P20): end of a street row, key 4 (piece after the street name) | press four. |
+| street_row_press_5 | Street keypad search (P20): end of a street row, key 5 (piece after the street name) | press five. |
+| street_row_press_6 | Street keypad search (P20): end of a street row, key 6 (piece after the street name) | press six. |
+| street_row_press_7 | Street keypad search (P20): end of a street row, key 7 (piece after the street name) | press seven. |
+| street_row_press_8 | Street keypad search (P20): end of a street row, key 8 (piece after the street name) | press eight. |
+| street_row_press_9 | Street keypad search (P20): end of a street row, key 9 (piece after the street name) | press nine. |
+| street_search_none_found | Street keypad search (P20): no street found (1 = letters again, 2 = by voice) | We could not find a street that starts with those letters. To try again, press 1. To search by voice, press 2. |
 | street_keys_intro | Street keypad search - first four letters (draft) | Please enter the first four letters of the street name, then press pound. |
 | street_pick_item#1 | Street keypad search - one of several streets (draft), piece 1 | For |
 | street_pick_item#2 | Street keypad search - one of several streets (draft), piece 2 | press |
@@ -452,6 +476,14 @@ Thank you for choosing Hup Up Attractions! |
 | hall_got#1 | Hall lookup: the hall found, before its address (draft, waiting for Abraham), piece 1 | We found |
 | hall_press#1 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 1 | For |
 | hall_press#2 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 2 | press |
+| hall_way_name#1 | Hall search (P28): the say-the-name choice (draft, waiting for Abraham), piece 1 | To say the name of the hall, press |
+| hall_way_letters#1 | Hall search (P28): the letters choice (draft, waiting for Abraham), piece 1 | To search by the first letter of the hall name, press |
+| hall_way_list#1 | Hall search (P28): the list of all halls choice (draft, waiting for Abraham), piece 1 | To hear the list of all halls, press |
+| hall_way_phone#1 | Hall search (P28): the hall phone number choice (draft, waiting for Abraham), piece 1 | To search by the phone number of the hall, press |
+| hall_letter_one | Hall search (P28): one press per letter (draft, waiting for Abraham) | Please press the key with the first letter of the hall name. |
+| hall_letter_tap | Hall search (P28): letters by multi-tap (draft, waiting for Abraham) | Please type the first letter of the hall name. Press a key once for its first letter, twice for its second letter, and so on. |
+| hall_letter_next | Hall search (P28): more than nine halls, the next letter (draft, waiting for Abraham) | Please type the next letter of the hall name. |
+| hall_phone_enter | Hall search (P28): type the hall phone number (draft, waiting for Abraham) | Please enter the phone number of the hall, then press pound. |
 | hall_none | Hall lookup: no hall found (draft, waiting for Abraham) | Sorry, we could not find that hall. |
 | dir_same_none#1 | Two households at one address: none of these (draft, waiting for Abraham), piece 1 | If none of these is you, press |
 | same_day_notice_open | Same-day notice - open | Please note, same-day delivery may take a little longer than usual, about two and a half to three and a half hours, and for surrounding areas it may take about three and a half to four and a half hours. If you need it sooner, please call our customer service after the order was placed, and we will do our best to help you. |
@@ -465,7 +497,8 @@ Thank you for choosing Hup Up Attractions! |
 | checkout_includes#1 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 1 | That includes |
 | checkout_includes#2 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 2 | for delivery, and |
 | checkout_includes#3 | Box 56: That includes {amount} {type} (once per rental type), {delivery} for delivery, and {tax} sales tax, piece 3 | sales tax. |
-| terms_link_sent | Terms link texted | We just texted you the link to our Terms and Conditions. |
+| terms_link_sent | Terms link sent (text or email); pound accepts and continues | Thank you. A link to our Terms and Conditions has been sent to you. Please review it at your convenience. By pressing pound, you agree to our Terms and Conditions. To continue with your booking, press pound. |
+| terms_notice_v3 | Terms notice: email or text message (approved; Admin switch, off until the final Terms are in) | By pressing pound, you agree to our Terms and Conditions. They are available at hup up attractions dot com slash terms. To get the link by email or text message, press 1. To continue, press pound. |
 | terms_link_no_text | Can't text the Terms link (no text consent) | We cannot text you, because you did not agree to text messages, but you can read our Terms at hupupattractions.com/terms. |
 | terms_required | Terms not accepted | To finish your booking, you need to accept our Terms and Conditions. Please call us back anytime. Goodbye! |
 | link_emailed#1 | Payment link emailed (caller said no to texts; Abraham, Nov 13, 2026), piece 1 | No problem, we will not text you. We just emailed you a secure payment link. Your party rentals are saved for |
@@ -530,6 +563,7 @@ Thank you for choosing Hup Up Attractions! |
 | ocean_offer | Ocean balls: offer after the first jumping balloon of the call | To add ocean balls, press 9. |
 | ocean_offer_price#1 | Ocean balls offer with the starting price (draft for Abraham; plays with Add Offers Say the Price on), piece 1 | To add ocean balls, starting at |
 | ocean_offer_price#2 | Ocean balls offer with the starting price (draft for Abraham; plays with Add Offers Say the Price on), piece 2 | press 9. |
+| ocean_taken | Ocean balls taken a moment ago (press 1 for the closest packs) | Sorry, that item is not available on that day. To hear the closest packs, press 1. |
 | ocean_200#1 | Ocean balls menu: 200 balls, piece 1 | To add 200 balls for only |
 | ocean_200#2 | Ocean balls menu: 200 balls, piece 2 | press 1. |
 | ocean_200_full#1 | Ocean balls menu: 200 balls (charged its full price: no "only"), piece 1 | To add 200 balls for |
@@ -553,6 +587,9 @@ Thank you for choosing Hup Up Attractions! |
 | added#2 | Item added to cart, piece 2 | to your cart for |
 | added#3 | Item added to cart, piece 3 | . It is saved just for you while we are on the phone. |
 | after_add | After adding | To keep shopping, press 1. To check out, press 9. |
+| cart_warn_5 | Cart hold: 5 minutes left with no key (P30) | Your cart will be released in five minutes. To keep your items, please press any key. |
+| cart_warn_1 | Cart hold: 1 minute left with no key (P30) | Your cart will be released in one minute. To keep your items, please press any key now. |
+| cart_empty_cats | Categories key 0 with an empty cart (draft, waiting for Abraham) | Your shopping cart is empty. Let us start shopping! |
 | cart_empty | Cart is empty (0 in an item list; then the same list again) | Your shopping cart is empty right now. Let us start shopping! |
 | checkout_tax_note | Before checkout (Abraham, Phone Menu v3) | Taxes will be calculated after checkout. |
 | cart_summary#1 | Cart summary, piece 1 | Here is your cart: |
@@ -787,7 +824,7 @@ Thank you for choosing Hup Up Attractions! |
 To send your message, press 1.
 To listen to it, press 2.
 To delete and re-record, press 3. |
-| vm_after_hours | After-hours greeting (approved by Abraham, Nov 13, 2026) | Thank you for calling Hup Up Attractions! Our office is closed right now. Please leave your name, phone number, and a short message after the tone, and we will call you back as soon as we open. To see our rentals anytime, visit hupupattractions.com. Have a wonderful day! |
+| vm_after_hours | After-hours greeting (approved by Abraham, Dec 3, 2026, 11:50 PM ET) | Our office is closed right now. Please leave your name, phone number, and your message after the tone, and we will call you back as soon as we open. To see our rentals anytime, send an email to info at hup up attractions dot com, with the word catalog in the subject. Thank you for calling Hup Up Attractions. |
 | vm_rerecord | Before the tone when re-recording (press 3) | Please re-record your message. When you are finished, please press pound. |
 | vm_none_retry | Nothing was recorded (Abraham) | We did not receive a message. To try again, press 3. Otherwise, you may hang up. |
 | vm_closed | Greeting when the office is closed (every box except key 9; same hours as the website and key 7) | Thank you for calling Hup Up Attractions. Our office is closed right now. Please leave a message after the tone and we will get back to you as soon as possible. When you are finished, you may hang up or press the pound key. |
@@ -858,7 +895,7 @@ To delete and re-record, press 3. |
 | catalog_text_heard#1 | Text: read the number back, piece 1 | I have |
 | catalog_texted | Text: done, piece 1 (then the shared star line and goodbye) | We have just sent our catalog to your phone by text message! Please take a look to explore a wide variety of attractions and endless fun for your entire family. |
 | catalog_text_not_yet | Text: the text could not be sent (email instead) | Sorry, we cannot send it by text just yet. Let us send it by email instead. |
-| catalog_email_failed | Email: the catalog email could not be sent (back to the catalog menu; waits for Abraham's OK) | Sorry, we could not send the email. Let us head back to the catalog menu. |
+| catalog_email_failed | Email: the catalog email could not be sent (1 try again, 2 main menu) | Sorry, we could not send you the catalog right now. To try again, press 1. To go back to the main menu, press 2. |
 | catalog_email_info | Email: send us an empty email (plays once the info@ auto-reply is on) | You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you. |
 | catalog_email_local | Email step 1: the first part | Please enter the first part of your email address, up to the at symbol. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound. |
 | catalog_keypad_help | Email: keypad directions (when the caller starts typing; every email typed on the keypad, in every flow) | Press a key once for the first letter, twice for the second letter, and three times for the third letter. Example, to type letter C, press 2 three times. To type a number, press it one more time after the last letter. Example, to type number 7, press 7 five times. For 0, press 0 once. For number 1, press 1 once. For a dot, press 1 twice. For a dash, press 1 three times. For an underscore, press 1 four times. If the next letter is on the same key, wait one second first. To go back one letter, press star one time. When you are done, press pound, or you can hang up. |

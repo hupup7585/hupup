@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (487; money or costs: 17)
+## Switches That Start Off (488; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -486,6 +486,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] taxExemptRulesOn: Who may mark an order tax-exempt (no sales tax), and what they must enter. A tax override changes how much tax is collected, so the plan asks for a permission and a reason.
 - [ ] taxOverrideOn: Whether an order's sales tax can be set by hand on the order page: to an amount, or to no sales tax, with a reason. The before and after amounts, who and the reason are kept in Activity and the order's Status History. No
 - [ ] taxPerLineOn: Whether Why This Price on the order page also lists which lines are taxed and each one's part of the order's sales tax.
+- [ ] termsLineEmailOrText: The Terms line Abraham approved on Dec 3, 2026 ("They are available at hup up attractions dot com slash terms. To get the link by email or text message, press 1."). Off (the starting value) until the final Terms are in: 
 - [ ] termsLiveBookingOn: Only with separate Terms switches: New booking asks how the customer accepted the Terms. Off (now): no Terms question.
 - [ ] termsLiveOn: Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: un
 - [ ] termsLivePayOn: Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.

@@ -216,6 +216,8 @@ describe("(S list) phone items marked fixed on branches, verified by simulated c
     expect((await ordersOf("CAs8")).filter((o) => o.status === "HOLD" || o.status === "PENDING_PAYMENT")).toEqual([]);
   });
   it("S21: star on a balloon reached from the 'free that day' list goes back to that same list", async () => {
+    // the item-taken screen before v2 (Abraham, Dec 3, 2026 replaced it; v2 has its own tests)
+    await (await import("@/lib/settings")).saveSetting("itemTakenMenuV2" as never, false as never);
     at("2027-01-12T17:00:00Z");
     const byName = Object.fromEntries((await db.select().from(schema.products)).map((p) => [p.name, p]));
     const [taken] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2027-03-10", pickupDate: "2027-03-11" }).returning();
@@ -226,5 +228,6 @@ describe("(S list) phone items marked fixed on branches, verified by simulated c
     const lists = r.steps.filter((s) => s.action === "balloons").map((s) => s.query);
     expect(lists.length).toBeGreaterThanOrEqual(2);
     expect(lists.at(-1)).toContain("f=2027-03-10");
+    await (await import("@/lib/settings")).saveSetting("itemTakenMenuV2" as never, true as never);
   });
 });

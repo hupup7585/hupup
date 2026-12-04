@@ -38,6 +38,7 @@ let ocean = 0;
 const env = process.env.VERCEL_ENV;
 
 beforeAll(async () => {
+  await (await import("@/lib/settings")).saveSetting("thuSunWeekendWords" as never, false as never); // the line before P21 (Abraham, Dec 3, 2026); P21 has its own test
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-01T17:00:00Z"));

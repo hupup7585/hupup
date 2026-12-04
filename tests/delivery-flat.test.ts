@@ -157,6 +157,8 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(said(await call("addr-price"))).toContain("delivery to Monroe New York is");
   });
   it("2 paddle boats: the first and the second; 3: the first and each additional", async () => {
+    // the per-item lines before "say only the total" (Abraham, Dec 3, 2026, 11:10 PM ET; its own test: delivery-only-total)
+    await (await import("@/lib/settings")).saveSetting("deliveryOnlyTotal" as never, false as never);
     h.kind = "local";
     await cart([["Paddle Boat", 2]]);
     expect(said(await call("addr-price"))).toContain("is 10 dollars for the first item, and 5 dollars for the second item.");
