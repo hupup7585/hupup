@@ -276,6 +276,22 @@ exports[`baseline: every phone step as it plays today > incoming 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > instructions 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-choice?m=i" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For jumping balloon instructions, press 1. For laser tag, press 2. For paddle boats, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=instructions&amp;q=again%3D1</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > it2-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=booked&amp;q=p%3D0</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-date 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="4" timeout="8" finishOnKey="*" actionOnEmptyResult="true" action="https://hupup.example/api/voice/date-heard?p=null&amp;s=it2&amp;n=null&amp;f=1" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Using your keypad, please enter your event date: two digits for the month, then two digits for the day. For example, for March fifth, press 0, 3, 0, 5.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=it2-date&amp;q=s%3D1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-dates 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-dates-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=it2-dates&amp;q=p%3D0%26s%3D1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-move 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-move-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=it2-move&amp;q=p%3D0%26s%3D1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-size 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/book</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > it2-size-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/idle?to=it2-size&amp;q=p%3D0</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > key5-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/no-key?to=key5-options&amp;np=1&amp;t0=1799859600000</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > key5-info 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ring?k=6</Redirect></Response>"`;
@@ -622,6 +638,14 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "idle-key",
   "incoming",
   "instructions",
+  "it2-choice",
+  "it2-date",
+  "it2-dates",
+  "it2-dates-choice",
+  "it2-move",
+  "it2-move-choice",
+  "it2-size",
+  "it2-size-choice",
   "key5-choice",
   "key5-info",
   "key5-options",

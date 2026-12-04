@@ -37,7 +37,7 @@ const call = (action: string, body: Record<string, string> = {}, query = "", fro
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace("https://hupup.example/api/voice/", "").replace(/&amp;/g, "&");
 const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].map((m) => m[1].replace(/&apos;/g, "'").replace(/&amp;/g, "&"));
 const OPTIONS = "To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star.";
-const PAID = "Your upcoming order for 1 Castle, and 2 Paddle Boats is fully paid. It will be delivered on Sunday, June sixth, and picked up on Monday, June seventh in the morning. Please make sure it is ready outside on time.";
+const PAID = "Welcome back! Your upcoming order for 1 Castle and 2 Paddle Boats is fully paid. It will be delivered on Sunday, June sixth, and picked up on Monday, June seventh in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!";
 
 let castle = 0;
 let boat = 0;
@@ -91,12 +91,12 @@ describe("P23: main menu key 5 order info", () => {
     expect(xml).not.toMatch(/Achird/);
     expect(xml).toMatch(/<Gather [^>]*action="[^"]*key5-choice/);
   });
-  it("balance due: the same line without 'is fully paid'; the balance sentence stays Off", async () => {
+  it("balance due: the approved balance line, the balance in dollars and cents", async () => {
     h.session.fromNumber = "+18455550124";
     expect(redirect(await call("menu-choice", { Digits: "5" }, "", "+18455550124"))).toBe("key5-info");
     const lines = said(await call("key5-info", {}, "", "+18455550124"));
-    expect(lines).toEqual(["Your upcoming order for 1 Castle will be delivered on Sunday, June sixth, and picked up on Monday, June seventh in the morning. Please make sure it is ready outside on time.", OPTIONS]);
-    expect(lines.join(" ")).not.toMatch(/fully paid|balance/i);
+    expect(lines).toEqual(["Welcome back! Your upcoming order for 1 Castle has a balance of 300 dollars still due. It will be delivered on Sunday, June sixth, and picked up on Monday, June seventh in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!", OPTIONS]);
+    expect(lines.join(" ")).not.toMatch(/fully paid/i);
   });
   it("no upcoming order: line 6 rings as today", async () => {
     h.session.fromNumber = "+18455550125";
@@ -110,11 +110,25 @@ describe("P23: main menu key 5 order info", () => {
       expect(redirect(await call("menu-choice", { Digits: "5" }, "", hidden)), hidden).toBe("ring?k=6");
     }
   });
-  it("order line still a draft (not approved): line 6 rings even with the switch on", async () => {
-    h.approved = false;
-    expect(PROMPTS.key5_order_paid.pending).toBe(true);
-    expect(PROMPTS.key5_order_balance.pending).toBe(true);
-    expect(redirect(await call("menu-choice", { Digits: "5" }))).toBe("ring?k=6");
+  it("the order lines are approved (no draft); on by default once its tests passed (Abraham's Dec 3 rule)", async () => {
+    h.approved = false; // no Admin approval needed: the words are approved in the code
+    expect((PROMPTS.key5_order_paid as { pending?: boolean }).pending).toBeUndefined();
+    expect((PROMPTS.key5_order_balance as { pending?: boolean }).pending).toBeUndefined();
+    expect(redirect(await call("menu-choice", { Digits: "5" }))).toBe("key5-info");
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).key5OrderInfo).toBe(true);
+  });
+  it("three items: 'and' before the last item only", async () => {
+    const three = await customer("+18455550126");
+    await order(three, "2027-06-06", "2027-06-07", "CONFIRMED", 60000, 60000, [[castle, 1], [boat, 2], [castle, 1]]);
+    h.session.fromNumber = "+18455550126";
+    expect(said(await call("key5-info", {}, "", "+18455550126"))[0]).toContain("for 2 Castles and 2 Paddle Boats is fully paid");
+  });
+  it("the slots: oi_a to oi_f, exact words", () => {
+    expect([PROMPTS.oi_a.text, PROMPTS.oi_b.text, PROMPTS.oi_c.text, PROMPTS.oi_d.text, PROMPTS.oi_e.text, PROMPTS.oi_f.text]).toEqual([
+      "Welcome back! Your upcoming order for", "is fully paid. It will be delivered on", "has a balance of", "still due. It will be delivered on", "and picked up on",
+      "in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!",
+    ]);
   });
   it("key 1: the order line again, then the options", async () => {
     expect(redirect(await call("key5-choice", { Digits: "1" }))).toBe("key5-info");

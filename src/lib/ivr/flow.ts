@@ -20,6 +20,7 @@ import {
   PAYMENT_HOLD_MINUTES,
   phoneHoldMinutes,
   cancelHold,
+  editOrderItems,
   getOrderWithItems,
   orderTextPhone,
   getPaymentGroup,
@@ -1949,7 +1950,10 @@ async function secondDay(p: { id: number; quantity: number; priceCents: number; 
 }
 
 /** Thursday to Sunday on the phone: offered once its two lines may play (preview, or live once Abraham approves them). */
-const thuSunPhoneOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "box18_thusun") || promptWaiting(ctx.prompts, "thusun_price")));
+const thuSunPhoneOn = (ctx: { prompts: PromptOverrides }, weekendWords = false) =>
+  !(process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "box18_thusun") || (!weekendWords && promptWaiting(ctx.prompts, "thusun_price"))));
+/** P21 (Abraham, Dec 3, 2026, 10:59 PM ET, exact words): Admin "thuSunWeekendWords" on = the weekend special line after key 4. */
+const thuSunWeekendOn = async () => (await getSettings()).thuSunWeekendWords === true;
 
 /**
  * Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): a rental booked for a Thursday can be kept to
@@ -2408,7 +2412,12 @@ async function key5Order(ctx: Ctx): Promise<{ line: "key5_order_paid" | "key5_or
   const balanceCents = Math.max(0, balanceDueCents(full.order));
   const line = balanceCents > 0 ? "key5_order_balance" : "key5_order_paid";
   if (promptWaiting(ctx.prompts, line)) return null;
-  return { line, balanceCents, vars: { items: itemsPhrase(full.items), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+  // Dec 3, 2026, 10:57 PM ET: "and" before the last item; the balance in dollars and cents
+  const merged = new Map<string, number>();
+  for (const i of full.items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
+  const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
+  const items = names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+  return { line, balanceCents, vars: { items, balance: spokenMoney(balanceCents), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
 }
 
 async function callOrders(ctx: Ctx) {
@@ -2625,6 +2634,49 @@ async function listItems(c: number, f: string | null) {
   const free = await Promise.all(items.map((p) => itemFreeOn(p, f, cal)));
   return items.filter((_, i) => free[i]);
 }
+
+/*
+ * Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET, final; Admin "itemTakenMenuV2", Off = today's menu).
+ * "The cart" here is the cart's order for the date asked (items held on other days stay where they are).
+ */
+const itemTakenV2On = async () => (await getSettings()).itemTakenMenuV2 === true;
+/** "jumping balloons", "laser tag sets", "paddle boats": the category, plural (lines 7, 8, 15, 16). */
+async function pluralCategory(categoryId: number) {
+  return pluralName(await singularCategory(categoryId));
+}
+/** The cart's order for this date, or null. */
+async function cartDayOf(ctx: Ctx, date: string) {
+  return (await callOrders(ctx)).find((o) => o.order.eventDate === date) ?? null;
+}
+/**
+ * Whether the taken item plus every item in the cart's order for `from` would be free on `to`: the date open and
+ * bookable, the taken item free, and the cart items that would not be (by product). The cart's own holds count as free
+ * where their days overlap the new ones (moving releases them first).
+ */
+async function it2Check(ctx: Ctx, p: { id: number; quantity: number }, from: string, to: string, cal: Awaited<ReturnType<typeof getSettings>>) {
+  const none = { dateOk: false, takenOk: false, blocked: [] as { productId: number; name: string }[] };
+  if (to < todayISO() || to > lastPhoneDate(todayISO()) || !checkEventDate(to, cal).ok || !sameDayOpen(to, calendarNow(), cal as never)) return none;
+  const day = await cartDayOf(ctx, from);
+  const pickup = pickupDateFor(to, cal);
+  const overlap = Boolean(day && day.order.eventDate <= pickup && to <= day.order.pickupDate);
+  const need = new Map<number, { qty: number; held: number; name: string }>();
+  for (const i of day?.items ?? []) {
+    const n = need.get(i.productId) ?? { qty: 0, held: 0, name: i.name };
+    need.set(i.productId, { ...n, qty: n.qty + i.qty, held: overlap ? n.held + i.qty : 0 });
+  }
+  const t = need.get(p.id);
+  need.set(p.id, t ? t : { qty: 1, held: 0, name: "" });
+  let takenOk = false;
+  const blocked: { productId: number; name: string }[] = [];
+  for (const [pid, n] of need) {
+    const prod = pid === p.id ? p : await getProduct(pid);
+    const free = prod ? (await checkBookable(pid, prod.quantity, to, db, pickup)) + n.held : 0;
+    if (pid === p.id) takenOk = free >= n.qty;
+    else if (free < n.qty) blocked.push({ productId: pid, name: n.name });
+  }
+  return { dateOk: true, takenOk, blocked };
+}
+const it2AllFree = (c: { dateOk: boolean; takenOk: boolean; blocked: unknown[] }) => c.dateOk && c.takenOk && !c.blocked.length;
 
 /** The kind of item, singular, for "the closest available {category}" (Abraham, Nov 19, 2026). */
 async function singularCategory(categoryId: number) {
@@ -4188,7 +4240,6 @@ const handlers: Record<string, Handler> = {
     if (!found) return back(vr, "ring", { k: "6" }); // the order changed during the call: the line rings as today
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { t0: Date.now() }), method: "POST" });
     sp(g, ctx, found.line, found.vars);
-    if (found.line === "key5_order_balance" && !promptWaiting(ctx.prompts, "key5_order_balance_due")) sp(g, ctx, "key5_order_balance_due", { balance: spokenMoney(found.balanceCents) });
     halfPause(g);
     sp(g, ctx, "key5_options");
     return repeatMenu(vr, ctx, "key5-options", {}, true);
@@ -4234,8 +4285,8 @@ const handlers: Record<string, Handler> = {
       case "4":
         return back(vr, "ring", { k: "5" });
       case "5": {
-        // P23 (Dec 4, 2026; Admin "key5OrderInfo", Off = today): the caller's nearest upcoming order first, once its
-        // order line is approved; no order, a hidden number, the switch off or a draft line: line 6 rings as today
+        // P23 (Admin "key5OrderInfo", on by Abraham's Dec 3 rule once its tests passed): the caller's nearest upcoming
+        // order first; no order, a hidden number or the switch off: line 6 rings as today
         if ((await getSettings()).key5OrderInfo === true && (await key5Order(ctx))) return back(vr, "key5-info");
         return back(vr, "ring", { k: "6" });
       }
@@ -5503,6 +5554,9 @@ const handlers: Record<string, Handler> = {
     const a = ctx.query.get("a") ?? undefined;
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
     const star = ctx.body.FinishedOnKey === "*" || digits.includes("*"); // item 44: star ends the entry at once
+    const it2 = ctx.query.get("s") === "it2" && p ? { p, n: ctx.query.get("n")!, s: ctx.query.get("f") ?? "1" } : null; // item taken menu v2, Screen 3 key 3
+    if (it2 && !digits && !star) return bookNoInput(vr, ctx, "it2-date", it2);
+    if (it2 && star) return back(vr, "it2-dates", { p: it2.p, d: it2.n, s: it2.s }); // star: the screen before (Screen 3)
     if (!digits && !star) {
       // no key (the screen now always answers, item 44): the same no-key handling as before, per screen
       const n = ctx.query.get("n");
@@ -5521,10 +5575,23 @@ const handlers: Record<string, Handler> = {
     if (!r.ok) {
       await track(ctx.callSid, "date_unclear", `Date not usable (${r.reason})`, { key: digits, reason: r.reason });
       sp(vr, ctx, r.reason === "past" ? "date_past" : r.reason === "too_far" ? "date_too_far" : "date_unclear");
-      return back(vr, "date", { p, a });
+      return it2 ? back(vr, "it2-date", it2) : back(vr, "date", { p, a });
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    if (it2 && (!chk.ok || !sameDayOpen(r.date, calendarNow(), cal as never))) {
+      // a closed day (or today after the cut-off): the usual line, then the same date question
+      if (!chk.ok) sp(vr, ctx, "date_closed", { date: spokenDate(r.date), reason: chk.day.reasonEn ?? chk.day.reason ?? "a holiday" });
+      else sp(vr, ctx, "same_day_closed");
+      return back(vr, "it2-date", it2);
+    }
+    if (it2) {
+      // the taken item taken on that date too: Screen 1 again with the new date; else Screen 4 for the caller's date
+      const prod = await getProduct(Number(it2.p));
+      if (!prod || !(await it2Check(ctx, prod, it2.n, r.date, cal)).takenOk) return back(vr, "booked", { p: it2.p, d: r.date });
+      await track(ctx.callSid, "date_asked", `Item taken menu v2: asked about ${spokenDate(r.date)}`, { date: r.date, key: digits });
+      return back(vr, "it2-move", { p: it2.p, d: r.date, o: it2.n, s: it2.s });
+    }
     // Main session, Nov 30: the Mutze Shabbos Saturday the phone books follows the same-day cut-off too (called on that
     // Saturday night after Shabbos: the same line as any day after the cut-off, never a booking for tonight)
     if (!chk.ok && !sameDayOpen(r.date, calendarNow(), cal as never)) {
@@ -5617,7 +5684,7 @@ const handlers: Record<string, Handler> = {
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
       const two = await secondDay(prod, date, ctx);
-      const ts = thuSunPhoneOn(ctx) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
+      const ts = thuSunPhoneOn(ctx, await thuSunWeekendOn()) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0, ...(ts ? { w: 1 } : {}) }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
@@ -5645,7 +5712,8 @@ const handlers: Record<string, Handler> = {
     const d = noKey ? "1" : ctx.body.Digits;
     if (d === "*" || d === "3") return back(vr, "date", { p }); // star: one step back; 3: a different date
     if (d === "2" && ctx.query.get("t") === "0") return back(vr, "date", { p }); // no second-day offer: 2 = a different date (Batch 3 item 26a)
-    if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx)) {
+    const weekendWords = await thuSunWeekendOn();
+    if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx, weekendWords)) {
       // Thursday to Sunday (A31 / #16): kept to Sunday, picked up Monday, at 1.5 times the rental
       const tp = await getProduct(Number(p));
       const ts = tp ? await thuSunOffer(tp, date) : null;
@@ -5660,7 +5728,9 @@ const handlers: Record<string, Handler> = {
       if (ctx.session) ctx.session.data.thuSunDays = [...kept];
       await chooseDay(ctx, date);
       await track(ctx.callSid, "step", `Box 18: ${spokenDate(date)} kept Thursday to Sunday (picked up ${spokenDate(ts.pickup)})`, { date, pickup: ts.pickup });
-      spPreviewDraft(vr, ctx, "thusun_price", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
+      // P21: the approved weekend special line (Puck; slots ws_a, ws_b, ws_c); off: today's draft line
+      if (weekendWords) sp(vr, ctx, "thusun_weekend", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
+      else spPreviewDraft(vr, ctx, "thusun_price", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
       return back(vr, "qty", { p, d: date });
     }
     if (d === "1" || d === "2") await dropThuSun(ctx, date); // key 1 or 2: never Thursday to Sunday from an earlier key 4
@@ -5717,6 +5787,13 @@ const handlers: Record<string, Handler> = {
     const p = await getProduct(Number(ctx.query.get("p")));
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "menu");
+    if (await itemTakenV2On()) {
+      // Item taken menu v2, Screen 1 (Abraham's approved line, unchanged), then the cart and star lines
+      const g1 = keypad(vr, url("it2-choice", { p: p.id, d: date }));
+      sp(g1, ctx, "item_taken", { item: p.name, date: spokenDate(date), category: await singularCategory(p.categoryId) });
+      menuRun(g1, ctx, "cart_key", ["cart_key", "star"]);
+      return bookNoInput(vr, ctx, "booked", { p: p.id, d: date });
+    }
     const g = keypad(vr, url("taken-choice", { p: p.id, d: date }));
     // Abraham's approved line (Nov 27, 2026, 12:01 AM): 1 closest sizes, 2 nearest days; PH-17: a category's own
     // approved line (nearest days first, or nearest days only) when the Owner chose one
@@ -5847,6 +5924,217 @@ const handlers: Record<string, Handler> = {
     if (!ctx.body.Digits) return bookNoInput(vr, ctx, "nearest-date", { p, d: date });
     sp(vr, ctx, "not_valid");
     return back(vr, "nearest-date", { p, d: date });
+  },
+
+  /* ---------- Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET; Admin "itemTakenMenuV2") ---------- */
+
+  async "it2-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const d = ctx.body.Digits;
+    if (d === "1") return back(vr, "it2-size", { p, d: date });
+    if (d === "2") return back(vr, "it2-dates", { p, d: date, s: 1 });
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return starToCategory(vr, p); // star: the screen before, the item's list
+    if (!d) return bookNoInput(vr, ctx, "booked", { p, d: date });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "booked", { p, d: date });
+  },
+
+  /** Screen 2: the smaller and larger options free that day, and every item of the category free that day (key 3). */
+  async "it2-size"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const date = ctx.query.get("d")!;
+    if (!p) return back(vr, "book");
+    const cal = await getSettings();
+    const kept = keptPickup(ctx, date);
+    const category = await pluralCategory(p.categoryId);
+    if (!(await listItems(p.categoryId, date)).length) {
+      // line 8: nothing of the category free that day; 2 = the nearest available date (Screen 3)
+      const g8 = keypad(vr, url("it2-size-choice", { p: p.id, d: date, n: 1 }));
+      sp(g8, ctx, "it_line08", { category, date: spokenDate(date) });
+      menuRun(g8, ctx, "cart_key", ["cart_key", "star"]);
+      return bookNoInput(vr, ctx, "it2-size", { p: p.id, d: date });
+    }
+    const [dn, up] = await Promise.all([nearestSize(p, date, -1, cal, kept), nearestSize(p, date, 1, cal, kept)]);
+    const k1 = dn ?? up;
+    const k2 = dn && up ? up : undefined;
+    const g = keypad(vr, url("it2-size-choice", { p: p.id, d: date, k1: k1?.id, k2: k2?.id }));
+    if (dn && up) {
+      sp(g, ctx, "taken_smaller", { item: dn.name });
+      sp(g, ctx, "taken_larger_after", { item: up.name });
+    } else if (up) sp(g, ctx, "taken_larger_only", { item: up.name });
+    else if (dn) {
+      sp(g, ctx, "taken_smaller", { item: dn.name });
+      sp(g, ctx, "taken_no_larger");
+    }
+    sp(g, ctx, "it_line07", { category });
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-size", { p: p.id, d: date });
+  },
+
+  async "it2-size-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const d = ctx.body.Digits;
+    const none = ctx.query.get("n") === "1"; // the line 8 screen: only 2, 0 and star
+    const pick = none ? null : ({ "1": ctx.query.get("k1"), "2": ctx.query.get("k2") } as Record<string, string | null>)[d ?? ""];
+    if (pick) {
+      await chooseDay(ctx, date);
+      return back(vr, "qty", { p: pick, d: date });
+    }
+    if (!none && d === "3") {
+      const prod = await getProduct(p);
+      await chooseDay(ctx, date);
+      return back(vr, "category", { c: prod?.categoryId, f: date }); // every item of the category free that day
+    }
+    if (none && d === "2") return back(vr, "it2-dates", { p, d: date, s: 2 });
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return back(vr, "booked", { p, d: date }); // the screen before: Screen 1
+    if (!d) return bookNoInput(vr, ctx, "it2-size", { p, d: date });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "it2-size", { p, d: date });
+  },
+
+  /** Screen 3: other dates, only where every item in the cart is free too. */
+  async "it2-dates"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const date = ctx.query.get("d")!;
+    const from = ctx.query.get("s") ?? "1"; // the screen before (1 or 2), for star
+    if (!p) return back(vr, "book");
+    const cal = await getSettings();
+    const ok = async (x: string | null) => Boolean(x) && it2AllFree(await it2Check(ctx, p, date, x!, cal));
+    const b = openDayNear(date, -1, cal);
+    const a = openDayNear(date, 1, cal);
+    const [okB, okA] = [await ok(b), await ok(a)];
+    const o = phoneOffers(cal as Record<string, unknown>);
+    let before = okB ? b : null;
+    let after = okA ? a : null;
+    if (!before) for (let i = 1; i <= o.nearestBefore; i++) {
+      const x = addDays(date, -i);
+      if (x < todayISO()) break;
+      if (await ok(x)) { before = x; break; }
+    }
+    if (!after) for (let i = 1; i <= o.nearestAfter; i++) {
+      const x = addDays(date, i);
+      if (x > lastPhoneDate(todayISO())) break;
+      if (await ok(x)) { after = x; break; }
+    }
+    const g = keypad(vr, url("it2-dates-choice", { p: p.id, d: date, s: from, b: before ?? undefined, a: after ?? undefined }));
+    if (before) sp(g, ctx, okB ? "it_line09" : "it_line11", { item: p.name, date: spokenDate(before) });
+    if (after) sp(g, ctx, okA ? "it_line10" : "it_line12", { date: spokenDate(after) });
+    sp(g, ctx, "it_l13");
+    sp(g, ctx, "it_l14");
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-dates", { p: p.id, d: date, s: from });
+  },
+
+  async "it2-dates-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const from = ctx.query.get("s") ?? "1";
+    const d = ctx.body.Digits;
+    const pick = ({ "1": ctx.query.get("b"), "2": ctx.query.get("a") } as Record<string, string | null>)[d ?? ""];
+    if (pick) return back(vr, "it2-move", { p, d: pick, o: date, s: from });
+    if (d === "3") return back(vr, "it2-date", { p, n: date, s: from });
+    if (d === "4") {
+      await chooseDay(ctx, date); // keep the date: the categories for it
+      return back(vr, "cats");
+    }
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return from === "2" ? back(vr, "it2-size", { p, d: date }) : back(vr, "booked", { p, d: date });
+    if (!d) return bookNoInput(vr, ctx, "it2-dates", { p, d: date, s: from });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "it2-dates", { p, d: date, s: from });
+  },
+
+  /** Screen 3 key 3: today's date question; the answer comes back through date-heard (s=it2). */
+  "it2-date"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const n = ctx.query.get("n")!;
+    const from = ctx.query.get("s") ?? "1";
+    const g = keypad(vr, url("date-heard", { p, s: "it2", n, f: from }), DATE_KEYS(vr));
+    menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
+    return bookNoInput(vr, ctx, "it2-date", { p, n, s: from });
+  },
+
+  /** Screen 4: every item in the cart moves to the new date (line 15), or one taken that day is named (line 16). */
+  async "it2-move"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const to = ctx.query.get("d")!;
+    const from = ctx.query.get("o")!;
+    const back3 = ctx.query.get("s") ?? "1";
+    if (!p) return back(vr, "book");
+    const c = await it2Check(ctx, p, from, to, await getSettings());
+    if (!c.dateOk || !c.takenOk) return back(vr, "booked", { p: p.id, d: to }); // taken there too: Screen 1 again
+    if (!(await cartDayOf(ctx, from))) {
+      // nothing in the cart for that day: nothing to move, the item on the new date as today
+      await clearSpan(ctx, to);
+      await chooseDay(ctx, to);
+      return back(vr, "qty", { p: p.id, d: to });
+    }
+    const category = await pluralCategory(p.categoryId);
+    const g = keypad(vr, url("it2-move-choice", { p: p.id, d: to, o: from, s: back3 }));
+    if (!c.blocked.length) sp(g, ctx, "it_line15", { date: spokenDate(to), category });
+    else {
+      sp(g, ctx, "it_line16_a", { date: spokenDate(to), item: c.blocked[0].name });
+      for (const x of c.blocked.slice(1)) sp(g, ctx, "it_line16_note", { item: x.name });
+      sp(g, ctx, "it_line16_b", { category });
+    }
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-move", { p: p.id, d: to, o: from, s: back3 });
+  },
+
+  async "it2-move-choice"(ctx, vr) {
+    const pid = Number(ctx.query.get("p"));
+    const to = ctx.query.get("d")!;
+    const from = ctx.query.get("o")!;
+    const back3 = ctx.query.get("s") ?? "1";
+    const d = ctx.body.Digits;
+    const again = { p: pid, d: to, o: from, s: back3 };
+    if (d === "2") {
+      const prod = await getProduct(pid);
+      await chooseDay(ctx, to);
+      return back(vr, "category", { c: prod?.categoryId, f: to }); // every item of the category free that day
+    }
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return back(vr, "it2-dates", { p: pid, d: from, s: back3 });
+    if (!d) return bookNoInput(vr, ctx, "it2-move", again);
+    if (d !== "1") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "it2-move", again);
+    }
+    const p = await getProduct(pid);
+    const cal = await getSettings();
+    const day = await cartDayOf(ctx, from);
+    if (!p || !day) return back(vr, "it2-move", again);
+    const c = await it2Check(ctx, p, from, to, cal);
+    if (!c.dateOk || !c.takenOk) return back(vr, "booked", { p: pid, d: to });
+    // every cart item of that day, less any taken on the new date (line 16), plus the taken item
+    const drop = new Set(c.blocked.map((x) => x.productId));
+    const merge = (lists: { productId: number; qty: number }[][]) => {
+      const m = new Map<number, number>();
+      for (const l of lists) for (const i of l) m.set(i.productId, (m.get(i.productId) ?? 0) + i.qty);
+      return [...m].map(([productId, qty]) => ({ productId, qty }));
+    };
+    const keep = day.items.filter((i) => !drop.has(i.productId)).map((i) => ({ productId: i.productId, qty: i.qty }));
+    if (!keep.some((i) => i.productId === pid)) keep.push({ productId: pid, qty: 1 });
+    const target = (await callOrders(ctx)).find((o) => o.order.eventDate === to && o.order.id !== day.order.id);
+    const r = target
+      ? await editOrderItems(target.order.id, { items: merge([target.items.map((i) => ({ productId: i.productId, qty: i.qty })), keep]), eventDate: to, pickupDate: target.order.pickupDate })
+      : await editOrderItems(day.order.id, { items: merge([keep]), eventDate: to, pickupDate: pickupDateFor(to, cal) });
+    if (!r.ok) {
+      await track(ctx.callSid, "unavailable", `Item taken menu v2: the cart could not be moved to ${spokenDate(to)}`, { date: to, reason: r.reason });
+      return back(vr, "it2-dates", { p: pid, d: from, s: back3 });
+    }
+    if (target) await cancelHold(day.order.id, "Moved to another date on the phone (item taken menu)");
+    await clearSpan(ctx, from);
+    await dropThuSun(ctx, from);
+    await clearSpan(ctx, to);
+    await chooseDay(ctx, to);
+    await track(ctx.callSid, "step", `Item taken menu v2: the cart moved from ${spokenDate(from)} to ${spokenDate(to)}${c.blocked.length ? ` (removed: ${c.blocked.map((x) => x.name).join(", ")})` : ""}`, { from, to, removed: c.blocked.map((x) => x.name) });
+    sp(vr, ctx, "it_line17", { date: spokenDate(to) });
+    return back(vr, "cart");
   },
 
   // Old screens (removed Nov 20, 2026): a call already in one of them goes to the item taken prompt

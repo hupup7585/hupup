@@ -66,6 +66,46 @@ export const PIECE_ALIAS: Record<string, string> = {
   "lset_maze_third_no4_full#2": "lset_maze_third_no4#2",
   // P18 (Abraham, Dec 3, 2026, 9:52 PM ET, exact words; Hark recorded in Puck): the Yom Tov cut-off line for each weekday
   // is piece a (that weekday, ending "... night, at"), the time spoken from the number recordings, then piece b
+  // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): each fixed part of a line is its own slot
+  "it_line07#1": "it_l07a",
+  "it_line07#2": "it_l07b",
+  "it_line08#1": "it_l08a",
+  "it_line08#2": "it_l08b",
+  "it_line08#3": "it_l08c",
+  "it_line09#1": "it_l09a",
+  "it_line09#2": "it_l09b",
+  "it_line09#3": "it_l09c",
+  "it_line10#1": "it_l10a",
+  "it_line10#2": "it_l10b",
+  "it_line11#1": "it_l11a",
+  "it_line11#2": "it_l11b",
+  "it_line12#1": "it_l12a",
+  "it_line12#2": "it_l12b",
+  "it_line15#1": "it_l15a",
+  "it_line15#2": "it_l15b",
+  "it_line15#3": "it_l15c",
+  "it_line16_a#1": "it_l15a",
+  "it_line16_a#2": "it_l16a",
+  "it_line16_a#3": "it_l16b",
+  "it_line16_note#1": "it_l16a",
+  "it_line16_note#2": "it_l16b",
+  "it_line16_b#1": "it_l15b",
+  "it_line16_b#2": "it_l15c",
+  "it_line17#1": "it_l17",
+  // P21 weekend special line (Dec 3, 2026, 10:59 PM ET)
+  "thusun_weekend#1": "ws_a",
+  "thusun_weekend#2": "ws_b",
+  "thusun_weekend#3": "ws_c",
+  // P23 key 5 order lines (Dec 3, 2026, 10:57 PM ET)
+  "key5_order_paid#1": "oi_a",
+  "key5_order_paid#2": "oi_b",
+  "key5_order_paid#3": "oi_e",
+  "key5_order_paid#4": "oi_f",
+  "key5_order_balance#1": "oi_a",
+  "key5_order_balance#2": "oi_c",
+  "key5_order_balance#3": "oi_d",
+  "key5_order_balance#4": "oi_e",
+  "key5_order_balance#5": "oi_f",
   "yomtov_cutoff_saved_sunday#1": "yomtov_cutoff_saved_a_sunday",
   "yomtov_cutoff_saved_sunday#2": "yomtov_cutoff_saved_b",
   "yomtov_cutoff_saved_monday#1": "yomtov_cutoff_saved_a_monday",
@@ -518,10 +558,45 @@ export const PROMPTS = {
   // Item taken (Abraham, Nov 19, 2026, 10:25 PM): ONE prompt for the whole phone system, also when someone just booked the
   // last one while the caller was choosing. Then the shared cart line and the shared star line.
   // Abraham's approved line (Nov 27, 2026, 12:01 AM): one recording, no changing parts
+  // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET, final; Admin "itemTakenMenuV2", Off = today): the lines, with
+  // their changing parts spoken live (Puck); each fixed part is its own recording slot (it_l07a ... it_l17)
+  it_line07: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 7 (Screen 2, always)", text: "To hear all {category} available on this date, press 3.", vars: ["category"] },
+  it_line08: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 8 (Screen 2, nothing free in the category that day)", text: "We are sorry, there are no more {category} available on {date}. For the nearest available date, press 2.", vars: ["category", "date"] },
+  it_line09: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 9 (Screen 3, the day before free)", text: "Good news! The {item} is available the day before, on {date}. To choose this date, press 1.", vars: ["item", "date"] },
+  it_line10: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 10 (Screen 3, the next day free)", text: "It is also available the next day, on {date}. To choose this date, press 2.", vars: ["date"] },
+  it_line11: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 11 (Screen 3, the first free date before)", text: "The first free date before your event date is {date}. To choose it, press 1.", vars: ["date"] },
+  it_line12: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 12 (Screen 3, the next free date after)", text: "The next free date after your event date is {date}. To choose it, press 2.", vars: ["date"] },
+  it_line15: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 15 (Screen 4, every cart item free)", text: "All the items in your cart will be moved to {date}. To confirm this change, press 1. To hear all {category} available on this date, press 2.", vars: ["date", "category"] },
+  it_line16_a: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 16, first part (Screen 4, a cart item taken on the caller's own date)", text: "All the items in your cart will be moved to {date}. Please note, the {item} is not available on this date and will be removed from your cart.", vars: ["date", "item"] },
+  it_line16_note: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 16, the note again for each further item taken that date", text: "Please note, the {item} is not available on this date and will be removed from your cart.", vars: ["item"] },
+  it_line16_b: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 16, last part", text: "To confirm this change, press 1. To hear all {category} available on this date, press 2.", vars: ["category"] },
+  it_line17: { group: "Booking by item (key 1)", label: "Item taken menu v2, line 17 (after key 1 on Screen 4)", text: "Your order date has been changed to {date}.", vars: ["date"] },
+  it_l07a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l07a", text: "To hear all" },
+  it_l07b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l07b", text: "available on this date, press 3." },
+  it_l08a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l08a", text: "We are sorry, there are no more" },
+  it_l08b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l08b", text: "available on" },
+  it_l08c: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l08c", text: "For the nearest available date, press 2." },
+  it_l09a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l09a", text: "Good news! The" },
+  it_l09b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l09b", text: "is available the day before, on" },
+  it_l09c: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l09c", text: "To choose this date, press 1." },
+  it_l10a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l10a", text: "It is also available the next day, on" },
+  it_l10b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l10b", text: "To choose this date, press 2." },
+  it_l11a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l11a", text: "The first free date before your event date is" },
+  it_l11b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l11b", text: "To choose it, press 1." },
+  it_l12a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l12a", text: "The next free date after your event date is" },
+  it_l12b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l12b", text: "To choose it, press 2." },
+  it_l13: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l13", text: "To choose another date, press 3." },
+  it_l14: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l14", text: "To choose another item, press 4." },
+  it_l15a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l15a", text: "All the items in your cart will be moved to" },
+  it_l15b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l15b", text: "To confirm this change, press 1. To hear all" },
+  it_l15c: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l15c", text: "available on this date, press 2." },
+  it_l16a: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l16a", text: "Please note, the" },
+  it_l16b: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l16b", text: "is not available on this date and will be removed from your cart." },
+  it_l17: { group: "Booking by item (key 1)", label: "Item taken menu v2, slot it_l17", text: "Your order date has been changed to" },
   item_not_available: { group: "Booking by item (key 1)", label: "Item taken (whole phone system, one recording)", text: "Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2." },
   item_not_available_dates_first: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days first, for the categories chosen in Phone settings (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. To hear the closest sizes, press 2." },
   item_not_available_days_only: { group: "Booking by item (key 1)", pending: true, label: "Item taken, nearest days only, for items with no other size (draft, waiting for Abraham)", text: "Sorry, that item is not available on that day. To hear the nearest days for this item, press 1." },
-  item_taken: { group: "Booking by item (key 1)", label: "Old item-taken line (replaced by item_not_available, Nov 27, 2026)", text: "We are sorry, the {item} is no longer available for {date}. To check the closest available {category} on the same date, press 1. For the nearest available date, press 2.", vars: ["item", "date", "category"] },
+  item_taken: { group: "Booking by item (key 1)", label: "Item taken menu v2, Screen 1 (the approved line; with the v2 switch off the phone plays item_not_available)", text: "We are sorry, the {item} is no longer available for {date}. To check the closest available {category} on the same date, press 1. For the nearest available date, press 2.", vars: ["item", "date", "category"] },
   // Key 2 on item taken: NOT APPROVED yet (draft for Abraham), on preview only; the live line goes to the date prompt
   // Item taken, nearest options (Abraham, Nov 25, 2026, 8:08 PM). Waiting for his OK on the wording: until then the
   // live voice says this exact text (the feature works now); recordings go in these slots
@@ -906,11 +981,16 @@ export const PROMPTS = {
   closed_shabbos_greeting_dated: { group: "Welcome & main menu", pending: true, label: "Whole hotline on Shabbes: closed greeting with the date (draft, waiting for Abraham)", text: "Thank you for calling Hup Up Attractions. We are closed now for Shabbes, and we will be open again on {day}, {date}, at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Shabbes. Good Shabbes!", vars: ["day", "date", "time"] },
   closed_yomtov_greeting_dated: { group: "Welcome & main menu", pending: true, label: "Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham)", text: "Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on {day}, {date}, at {time}. Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov!", vars: ["day", "date", "time"] },
   // PH-01 (Dec 2, 2026): main menu key 8 options (Admin "mainKey8Action"); drafts, waiting for Abraham's exact words
-  // P23 (Hark for Abraham, Dec 4, 2026): main menu key 5, the caller's nearest upcoming order (Admin "key5OrderInfo", Off).
-  // The order lines are drafts (computer voice, never recorded) until Abraham approves them; the options line is approved.
-  key5_order_paid: { group: "Welcome & main menu", pending: true, label: "Key 5 order info: the order line, fully paid (draft, waiting for Abraham)", text: "Your upcoming order for {items} is fully paid. It will be delivered on {delivery}, and picked up on {pickup} in the morning. Please make sure it is ready outside on time.", vars: ["items", "delivery", "pickup"] },
-  key5_order_balance: { group: "Welcome & main menu", pending: true, label: "Key 5 order info: the order line, balance due (draft, waiting for Abraham; the balance sentence is not decided)", text: "Your upcoming order for {items} will be delivered on {delivery}, and picked up on {pickup} in the morning. Please make sure it is ready outside on time.", vars: ["items", "delivery", "pickup"] },
-  key5_order_balance_due: { group: "Welcome & main menu", pending: true, label: "Key 5 order info: the balance sentence (placeholder, Off; words not decided)", text: "The balance sentence is waiting for Abraham's words ({balance}).", vars: ["balance"] },
+  // P23 (Hark for Abraham): main menu key 5, the caller's nearest upcoming order (Admin "key5OrderInfo"). Exact words
+  // approved Dec 3, 2026, 10:57 PM ET; the changing parts are spoken live (Puck), each fixed part is a slot (oi_a ... oi_f)
+  key5_order_paid: { group: "Welcome & main menu", label: "Key 5 order info: the order line, fully paid (approved Dec 3, 2026)", text: "Welcome back! Your upcoming order for {items} is fully paid. It will be delivered on {delivery}, and picked up on {pickup} in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!", vars: ["items", "delivery", "pickup"] },
+  key5_order_balance: { group: "Welcome & main menu", label: "Key 5 order info: the order line, balance due (approved Dec 3, 2026)", text: "Welcome back! Your upcoming order for {items} has a balance of {balance} still due. It will be delivered on {delivery}, and picked up on {pickup} in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!", vars: ["items", "balance", "delivery", "pickup"] },
+  oi_a: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_a", text: "Welcome back! Your upcoming order for" },
+  oi_b: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_b", text: "is fully paid. It will be delivered on" },
+  oi_c: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_c", text: "has a balance of" },
+  oi_d: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_d", text: "still due. It will be delivered on" },
+  oi_e: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_e", text: "and picked up on" },
+  oi_f: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_f", text: "in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!" },
   key5_options: { group: "Welcome & main menu", label: "Key 5 order info: the options after the order line (approved, Dec 4, 2026)", text: "To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star." },
   main_key8_schools: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham)", text: "For schools, corporate events and organizations, press 8." },
   ext_main_key: { group: "Welcome & main menu", pending: true, label: "Main menu: pound for the added extensions (draft, waiting for Abraham)", text: "If you know your party's extension, press pound." },
@@ -945,6 +1025,12 @@ export const PROMPTS = {
   // Thursday to Sunday on the phone (Abraham, Dec 1, 2026, open question A31 / #16: yes, never in Chanukah weeks, the
   // same rule as the website and offers). Words wait for his OK: the step plays on preview only until both are approved
   box18_thusun: { group: "Date & quantity", pending: true, label: "Box 18 on a Thursday: keep it Thursday to Sunday (picked up Monday), press 4", text: "To keep it from Thursday to Sunday, picked up on Monday, for {price}, press 4.", vars: ["price"] },
+  // P21 (Abraham, Dec 3, 2026, 10:59 PM ET, exact words): after Box 18 key 4 (Admin "thuSunWeekendWords"); the price and
+  // date are spoken live (Puck), each fixed part is a slot (ws_a, ws_b, ws_c)
+  thusun_weekend: { group: "Date & quantity", label: "Thursday to Sunday chosen: the weekend special line (approved Dec 3, 2026)", text: "Good news! Our weekend special was applied for you! You will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}. Please make sure it is ready outside on time.", vars: ["price", "date"] },
+  ws_a: { group: "Date & quantity", label: "Weekend special, slot ws_a", text: "Good news! Our weekend special was applied for you! You will be charged for only one and a half days, a total of" },
+  ws_b: { group: "Date & quantity", label: "Weekend special, slot ws_b", text: "Your rental will be picked up on" },
+  ws_c: { group: "Date & quantity", label: "Weekend special, slot ws_c", text: "Please make sure it is ready outside on time." },
   thusun_price: { group: "Date & quantity", pending: true, label: "Thursday to Sunday chosen: the price and the Monday pickup", text: "For Thursday to Sunday, you will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}. Please make sure it is ready outside on time.", vars: ["price", "date"] },
   box18_other_date: { group: "Date & quantity", label: "Box 18: To choose a different date, press 3", text: "To choose a different date, press 3." },
   address_outside_area: { group: "Checkout", label: "Address outside the delivery area", text: "Sorry, we only deliver in Kiryas Joel and nearby Orange County towns. Please say a delivery address in our area." },
@@ -1241,7 +1327,7 @@ export const PROMPTS = {
  *  (Dec 2026): second_laser was listed here but still plays (a laser set whose name gives no 6 or 4 size, after it is
  *  added), so Admin showed it as "Not used"; it is no longer listed. */
 // Hark's audit items 12 and 14 (Nov 24, 2026): lines no step plays any more were still shown as Live
-export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "item_taken", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "laser_third_set", "laser_packs", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
+export const RETIRED_PROMPTS = new Set<string>(["catalog_main_star", "book_note", "book_corporate", "box153", "no_input", "idle_warning", "only_some_left", "day_choice", "addr_rb_again", "type_email_symbols", "email_unclear", "thanks_order", "consent_unclear", "attraction_menu_back", "menu_category", "menu_empty", "retry_spoken", "addr_readback", "resume_added", "instr_intro", "menu_cart", "menu_operator", "menu_speech", "menu_repeat", "category_intro", "back_to_menu", "book_intro", "date_prompt", "date_confirm_day", "sold_out", "sold_out_options_cart", "sold_out_options", "after_add", "cart_summary", "consent_marketing_sent", "consent_marketing_yes", "consent_marketing_no", "transfer_failed", "menu_voicemail", "voicemail_offer", "voicemail_prompt", "voicemail_thanks", "voicemail_none", "catalog_text_which", "catalog_text_enter", "catalog_text_heard", "phonepay_link_option", "phone_confirm", "phone_enter", "phone_bad", "ask_email", "ask_email_required", "email_skip", "link_sent", "link_emailed", "link_emailed_consented", "link_call_back", "promo_enter", "promo_heard", "cart_expired", "addr_unit_skip", "ask_directions", "directions_saved", "addr_price", "vma_charge_amount", "vma_charge_readback", "vma_charge_bad", "address_outside_area", "phonepay_approved_join", "phonepay_back", "ocean_balls", "cart_add_balls", "instr_laser", "automated_only", "nearest_date", "laser_second_set", "laser_third_set", "laser_packs", "whole_ocean_200", "whole_pay_approved_text", "whole_pay_approved_optin", "catalog_keypad_help", "address_keypad_help", "taken_size_down", "taken_size_up", "mutze_delivery_lead"]); // mutze_delivery_lead: the phone says saturday_mutze_notice instead (Abraham, Dec 1, 2026, 12:58 AM final); kept with its history
 
 /** The extension (or part of the call) each group of lines belongs to, for the Admin filter. New groups fall into "Other". */
 export const PROMPT_AREAS: Record<string, string> = {

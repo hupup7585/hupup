@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1823 keys.
+1825 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -637,6 +637,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | itemFieldList | Item Tools: Own Fields | Catalog | All Settings |
 | itemImportOn | Item Tools: Add Items From a Spreadsheet | Catalog | All Settings |
 | itemSearchOn | Staff Item Search with Free, Price, Accessories, Alternatives and Conflicts | Bookings | All Settings |
+| itemTakenMenuV2 | Item Taken Menu v2 | Phone: menus | All Settings |
 | itemTotalsOn | Item Tools: Totals | Catalog | All Settings |
 | itemTypes | Item types (what each category and laser item is) | Catalog | its own page |
 | itemTypesLocked | Catalog > Item types: locked (no changes until the phone line and prices read them) | Bookings | All Settings |
@@ -1694,6 +1695,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | threeDigitDate | Typed Dates: Three Digits | Phone: dates | All Settings |
 | thuSunRepriceOn | Show Reprice of Unpaid Thursday to Sunday Bookings | Offers | All Settings |
 | thuSunTimes | Thursday to Sunday: times the rental | Offers and discounts | its own page |
+| thuSunWeekendWords | Thursday to Sunday: Weekend Special Words | Phone: menus | All Settings |
 | timeClockOn | Team: Time Clock | Staff | All Settings |
 | timerAddressDigits | Typing a house number, unit or zip code: seconds to wait | Phone: timing | All Settings |
 | timerAddressLookup | Delivery address: seconds to wait for the price lookup | Phone: timing | All Settings |

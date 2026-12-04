@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1343 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1374 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -114,6 +114,12 @@ Thank you for choosing Hup Up Attractions! |
 | closed_yomtov_greeting_dated#1 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 1 | Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on |
 | closed_yomtov_greeting_dated#2 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 2 | at |
 | closed_yomtov_greeting_dated#3 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 3 | . Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov! |
+| oi_a | Key 5 order info, slot oi_a | Welcome back! Your upcoming order for |
+| oi_b | Key 5 order info, slot oi_b | is fully paid. It will be delivered on |
+| oi_c | Key 5 order info, slot oi_c | has a balance of |
+| oi_d | Key 5 order info, slot oi_d | still due. It will be delivered on |
+| oi_e | Key 5 order info, slot oi_e | and picked up on |
+| oi_f | Key 5 order info, slot oi_f | in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions! |
 | key5_options | Key 5 order info: the options after the order line (approved, Dec 4, 2026) | To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |
@@ -220,13 +226,35 @@ Thank you for choosing Hup Up Attractions! |
 | resume_offer#1 | Welcome back: last call's unfinished cart, piece 1 | Welcome back! On your last call you had in your cart |
 | resume_offer#2 | Welcome back: last call's unfinished cart, piece 2 | for |
 | resume_offer#3 | Welcome back: last call's unfinished cart, piece 3 | . To check if they are still available, press 1. To start a new order, press 2. |
+| it_l07a | Item taken menu v2, slot it_l07a | To hear all |
+| it_l07b | Item taken menu v2, slot it_l07b | available on this date, press 3. |
+| it_l08a | Item taken menu v2, slot it_l08a | We are sorry, there are no more |
+| it_l08b | Item taken menu v2, slot it_l08b | available on |
+| it_l08c | Item taken menu v2, slot it_l08c | For the nearest available date, press 2. |
+| it_l09a | Item taken menu v2, slot it_l09a | Good news! The |
+| it_l09b | Item taken menu v2, slot it_l09b | is available the day before, on |
+| it_l09c | Item taken menu v2, slot it_l09c | To choose this date, press 1. |
+| it_l10a | Item taken menu v2, slot it_l10a | It is also available the next day, on |
+| it_l10b | Item taken menu v2, slot it_l10b | To choose this date, press 2. |
+| it_l11a | Item taken menu v2, slot it_l11a | The first free date before your event date is |
+| it_l11b | Item taken menu v2, slot it_l11b | To choose it, press 1. |
+| it_l12a | Item taken menu v2, slot it_l12a | The next free date after your event date is |
+| it_l12b | Item taken menu v2, slot it_l12b | To choose it, press 2. |
+| it_l13 | Item taken menu v2, slot it_l13 | To choose another date, press 3. |
+| it_l14 | Item taken menu v2, slot it_l14 | To choose another item, press 4. |
+| it_l15a | Item taken menu v2, slot it_l15a | All the items in your cart will be moved to |
+| it_l15b | Item taken menu v2, slot it_l15b | To confirm this change, press 1. To hear all |
+| it_l15c | Item taken menu v2, slot it_l15c | available on this date, press 2. |
+| it_l16a | Item taken menu v2, slot it_l16a | Please note, the |
+| it_l16b | Item taken menu v2, slot it_l16b | is not available on this date and will be removed from your cart. |
+| it_l17 | Item taken menu v2, slot it_l17 | Your order date has been changed to |
 | item_not_available | Item taken (whole phone system, one recording) | Sorry, that item is not available on that day. To hear the closest sizes, press 1. To hear the nearest days for this item, press 2. |
 | item_not_available_dates_first | Item taken, nearest days first, for the categories chosen in Phone settings (draft, waiting for Abraham) | Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. To hear the closest sizes, press 2. |
 | item_not_available_days_only | Item taken, nearest days only, for items with no other size (draft, waiting for Abraham) | Sorry, that item is not available on that day. To hear the nearest days for this item, press 1. |
-| item_taken#1 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 1 | We are sorry, the |
-| item_taken#2 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 2 | is no longer available for |
-| item_taken#3 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 3 | . To check the closest available |
-| item_taken#4 | Old item-taken line (replaced by item_not_available, Nov 27, 2026), piece 4 | on the same date, press 1. For the nearest available date, press 2. |
+| item_taken#1 | Item taken menu v2, Screen 1 (the approved line; with the v2 switch off the phone plays item_not_available), piece 1 | We are sorry, the |
+| item_taken#2 | Item taken menu v2, Screen 1 (the approved line; with the v2 switch off the phone plays item_not_available), piece 2 | is no longer available for |
+| item_taken#3 | Item taken menu v2, Screen 1 (the approved line; with the v2 switch off the phone plays item_not_available), piece 3 | . To check the closest available |
+| item_taken#4 | Item taken menu v2, Screen 1 (the approved line; with the v2 switch off the phone plays item_not_available), piece 4 | on the same date, press 1. For the nearest available date, press 2. |
 | taken_size_down#1 | Item taken, key 1: the next size down (replaced Nov 30, 2026), piece 1 | For the next size down, the |
 | taken_size_down#2 | Item taken, key 1: the next size down (replaced Nov 30, 2026), piece 2 | press 1. |
 | taken_size_up#1 | Item taken, key 1: the next size up (replaced Nov 30, 2026), piece 1 | For the next size up, the |
@@ -486,6 +514,9 @@ Thank you for choosing Hup Up Attractions! |
 | box18_second#3 | Box 18: To add it also for {weekday} for only {price} more, press 2, piece 3 | more, press 2. |
 | box18_thusun#1 | Box 18 on a Thursday: keep it Thursday to Sunday (picked up Monday), press 4, piece 1 | To keep it from Thursday to Sunday, picked up on Monday, for |
 | box18_thusun#2 | Box 18 on a Thursday: keep it Thursday to Sunday (picked up Monday), press 4, piece 2 | press 4. |
+| ws_a | Weekend special, slot ws_a | Good news! Our weekend special was applied for you! You will be charged for only one and a half days, a total of |
+| ws_b | Weekend special, slot ws_b | Your rental will be picked up on |
+| ws_c | Weekend special, slot ws_c | Please make sure it is ready outside on time. |
 | thusun_price#1 | Thursday to Sunday chosen: the price and the Monday pickup, piece 1 | For Thursday to Sunday, you will be charged for only one and a half days, a total of |
 | thusun_price#2 | Thursday to Sunday chosen: the price and the Monday pickup, piece 2 | . Your rental will be picked up on |
 | thusun_price#3 | Thursday to Sunday chosen: the price and the Monday pickup, piece 3 | . Please make sure it is ready outside on time. |

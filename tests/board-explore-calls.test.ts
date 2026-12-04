@@ -80,7 +80,7 @@ describe("steps no other whole call reached: no crash, no dead end, no loop", ()
     for (const k of ["1", "2", "3"]) {
       const r = await run(`x-taken-${k}`, ["1", "1", "2", "1", "0310", "1", k, "1", "1", null, null]);
       ok(r);
-      expect(visited(r)).toContain("taken-choice");
+      expect(visited(r).some((x: string) => x === "taken-choice" || x === "it2-choice")).toBe(true); // it2: item taken menu v2 (on by default, Dec 3, 2026)
     }
   });
 

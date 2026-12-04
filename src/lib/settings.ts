@@ -1731,7 +1731,8 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
-  key5OrderInfo: false, // P23 (Dec 4, 2026): main menu key 5 says the caller's nearest upcoming order first; Off = rings line 6 as today
+  itemTakenMenuV2: true, // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): Screens 1 to 4, on once its tests passed (his Dec 3 rule); Off = the menu before v2
+  key5OrderInfo: true, // P23: main menu key 5 says the caller's nearest upcoming order first (words approved Dec 3, 10:57 PM; on once its tests passed); Off = rings line 6 as today
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
   cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
   cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
@@ -1754,6 +1755,7 @@ export const SETTING_DEFAULTS = {
   checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
   phoneOfferTakenPerCategory: "", // PH-17: {"category id": "sizes" | "dates" | "days_only"}; blank = the order above (today)
   phoneOfferTakenDaysOnlySingle: false, // PH-17: items with no other size get the nearest-days-only menu (off = today)
+  thuSunWeekendWords: true, // P21 (Abraham, Dec 3, 2026, 10:59 PM ET): Box 18 key 4 says the weekend special line; on once its tests passed. Off = the line before
   phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
   unpaidExitGoodbye: "thanks_bye", // PH-19: "thanks_bye" (today), "silent", "disconnect" or "offer_link"
   catalogGotKeys: "today", // PH-20: "today" (pound, 1, 2), "confirm_ending" (1, 2, 3 once approved) or "custom" (the words' keys)

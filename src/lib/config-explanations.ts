@@ -216,8 +216,18 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The call journey on the Calls page, and the nightly cleanup.",
     ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
   },
+  itemTakenMenuV2: {
+    what: "On (Abraham's final menu, Dec 3, 2026, 10:50 PM ET; turned on once its tests passed). Off: the item taken menu as it was before. On: Screen 1 \"We are sorry, the {item} is no longer available for {date}...\" (1 the closest size that day, 2 the nearest date); Screen 2 the smaller and larger options free that day and 3 for every item in the category free that day (or \"there are no more ... available\" with 2 for the nearest date); Screen 3 only dates where every item in the cart is free too (the day before and the next day, else the first free date before and after), 3 another date, 4 another item; Screen 4 moves every item in the cart to the new date (an item taken that date is named and removed) and says \"Your order date has been changed to {date}.\" 0 is the cart and star the screen before, on every screen.",
+    where: "The hotline, whenever an item is taken on the date asked.",
+    ifChanged: "On: the new four screens. Off: today's item taken menu.",
+  },
+  thuSunWeekendWords: {
+    what: "On (Abraham's exact words, Dec 3, 2026, 10:59 PM ET; turned on once its tests passed): after Box 18 key 4 (a Thursday kept to Sunday) the phone says \"Good news! Our weekend special was applied for you! You will be charged for only one and a half days, a total of {price}. Your rental will be picked up on {date}. Please make sure it is ready outside on time.\" Off: the line before (\"For Thursday to Sunday, ...\", a draft heard on preview only). Key 4 itself still follows the Thursday to Sunday switches (Offers, Phone Thursday to Sunday) and is never offered in Chanukah or Chol Hamoed weeks.",
+    where: "The hotline, Box 18 on a Thursday.",
+    ifChanged: "On: the weekend special line. Off: the line before.",
+  },
   key5OrderInfo: {
-    what: "Off (today): main menu key 5 rings line 6, Delivery and Pickup. On: a caller whose number has an upcoming order (delivery day today or later, not cancelled; the nearest one) first hears the order line (the items, fully paid or not, the delivery day and the pickup day), then \"To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star.\" 1 says it again, 2 rings line 4 Customer Service, star goes back to the main menu. A caller with no upcoming order, or with a hidden number, still rings line 6. Stays Off until Abraham approves the order line words; while the order line is still a draft, key 5 rings line 6 even with this on.",
+    what: "On (Abraham's words approved Dec 3, 2026, 10:57 PM ET; turned on once its tests passed): a caller whose number has an upcoming order (delivery day today or later, not cancelled; the nearest one) first hears the order line (the items, fully paid or not, the delivery day and the pickup day), then \"To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star.\" 1 says it again, 2 rings line 4 Customer Service, star goes back to the main menu. A caller with no upcoming order, or with a hidden number, still rings line 6. Off: main menu key 5 rings line 6, Delivery and Pickup, as before.",
     where: "The hotline, main menu key 5.",
     ifChanged: "On: callers with an upcoming order hear it before anything rings. Off: key 5 rings line 6 as today.",
   },

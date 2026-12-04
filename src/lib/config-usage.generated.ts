@@ -6138,6 +6138,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "lib/call-journey.ts"
  ],
+ "itemTakenMenuV2": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "key5OrderInfo": [
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
@@ -6229,6 +6233,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneOfferTakenDaysOnlySingle": [
   "lib/phone-offers.ts"
+ ],
+ "thuSunWeekendWords": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
  ],
  "phoneThuSunOn": [
   "lib/ivr/flow.ts"
