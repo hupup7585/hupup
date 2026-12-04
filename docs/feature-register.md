@@ -563,7 +563,7 @@ Status words:
 | A537 | Admin | Testimonials (IO) | Behind switch | `siteReviewsOn`; `siteReviews` |  | reviews only when approved (website plan A) |
 | A538 | Admin | Referral program (IO) | Behind switch | `referralRewardsOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Who referred whom; reward marked given, no money moves |
 | A539 | Admin | UTM, QR code and short link generator (IO) | Behind switch | `trackingLinksOn`; `src/lib/links.ts` | `tests/a513-links.test.ts` | Campaign-tagged link and square barcode |
-| A540 | Admin | Mailchimp integration (ERS, BQ) | Owner decision |  |  | Mailchimp is a third-party service |
+| A540 | Admin | Mailchimp integration (ERS, BQ) | Behind switch | `mailchimpExportOn`; `src/lib/mailchimp-export.ts` | `tests/a540-mailchimp-export.test.ts` | Free part only: a download for a Mailchimp contact import; no Mailchimp link. Open question: may emails go to Mailchimp? |
 | A541 | Admin | HighLevel integration (texts, popups, campaigns) (ERS) | Owner decision |  |  | HighLevel is a paid third-party service |
 | A542 | Admin | Promotions for past customers (IO) | Behind switch | `pastCustomerPromoOn`; `src/lib/marketing-extras.ts` | `tests/a528-marketing-extras.test.ts` | Suggested discount for repeat customers, never automatic |
 | A543 | Admin | Map of all deliveries with pins (IO, GS) | Behind switch | `routePlannerOn`; `src/lib/route-planner.ts` | `tests/a543-route-planner.test.ts` | Map of all deliveries with pins |
@@ -879,10 +879,10 @@ Status words:
 | Status | Items |
 |---|---|
 | Included | 186 |
-| Behind switch | 511 |
+| Behind switch | 512 |
 | NA | 4 |
 | Deferred (future phase) | 66 |
-| Owner decision | 33 |
+| Owner decision | 32 |
 | Rejected | 49 |
 | Needs section check | 0 |
 | **Total** | **849** |
@@ -893,7 +893,7 @@ Status words:
 |---|---|---|---|---|---|---|---|---|
 | Phone Line | 24 | 29 | 0 | 1 | 0 | 0 | 0 | 54 |
 | Payments | 10 | 44 | 0 | 0 | 1 | 0 | 0 | 55 |
-| Admin | 114 | 366 | 2 | 34 | 9 | 1 | 0 | 526 |
+| Admin | 114 | 367 | 2 | 34 | 8 | 1 | 0 | 526 |
 | Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
 | Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
 | Other | 8 | 10 | 2 | 30 | 13 | 1 | 0 | 64 |

@@ -35,7 +35,7 @@ export async function contractionGate(texts: (string | null | undefined)[], o: {
   const allowLets = await letsAllowed();
   const bad = texts.filter((t): t is string => Boolean(t) && hasContraction(String(t), allowLets));
   if (!bad.length) return null;
-  if (!o.exception) return `Not saved. ${NO_CONTRACTIONS_MESSAGE} If these exact words are an approved exception, tick "Approved exception: keep the contraction" and save again.`;
+  if (!o.exception) return `Not saved. ${NO_CONTRACTIONS_MESSAGE} If these exact words are an approved exception, tick "Approved Exception: Keep the Contraction" and save again.`;
   const { db, schema } = await import("@/lib/db");
   await db.insert(schema.auditLog).values({ userId: o.userId, action: "phone.spoken_words_contraction_allowed", entityType: o.entityType, entityId: o.entityId, after: { words: bad } });
   return null;

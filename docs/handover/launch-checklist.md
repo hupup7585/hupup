@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (492; money or costs: 17)
+## Switches That Start Off (494; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -217,6 +217,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] jobGuardOn: Two safety rules for the timed jobs. A job that is already running is not started a second time (for example when two checks start at the same moment). A job that failed the set number of runs in a row is Stopped: it is 
 - [ ] jobRerunButtons: A Run Again button next to a failed timed job in System Status, so you can run it now instead of waiting for the next run. Only jobs that are safe to run twice have it (each one does only what is due). Pausing a job is a
 - [ ] joinInviteOn: The JOIN invitation by text: one separate text per customer who gets order texts and is not on promotions, inviting them to reply JOIN. Off today.
+- [ ] key7NoBoatLine: Open question for Abraham (Dec 4, 2026): when the extra paddle boat charge is turned off, key 7 would say plus 0 dollars for each extra boat. On: in that case key 7 plays the draft line delivery_charges_live_noboat (the 
 - [ ] key7OceanLineP14: Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_l
 - [ ] laserPackHolidayOff: When on, the laser every Nth pack price is not given in Chanukah and Chol Hamoed weeks. Off (today): it stays on those weeks.
 - [ ] lateReturnsOn: Whether the Dashboard lists late returns: orders still marked Delivered after their pickup day, the most overdue first, with the items and how many days late.
@@ -226,8 +227,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] liveRefundsOn: Live refunds: whether the Refund button on an order sends real money back to the customer's card (Stripe phone payments and Sola website payments). Off: only test (sandbox) refunds work. It was set in the code (off) unti
 - [ ] lockLinePricesWhenConfirmed: Whether an order that is confirmed, delivered, picked up or has any payment keeps the prices it was booked at. Off (the starting value, today): the laser and paddle boat prices and the offer are worked out again whenever
 - [ ] loyaltyOn: Payments item A101. Loyalty points for each customer, added for paid orders or by hand.
+- [ ] mailchimpExportOn: Lets the Owner download the customers who agreed to promotions (email, name, phone and the date they agreed) in the columns Mailchimp reads, to upload by hand to a free Mailchimp account. Never includes an address that u
 - [ ] makeRecordingOn (money or costs): Shows a Make Recording button on each confirmed slot of the Recording text list. The Google voice reads the slot's exact confirmed words in the hotline voice and saves the file on the slot, waiting: the Owner listens to 
-- [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers and the review request) are skipped, and each skip is noted in the activity log. M
+- [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers, the review request and the automatic on-the-way text) are skipped, and each skip 
 - [ ] mfaRequiredOn: Whether signing in to Admin needs a second step: a 6-digit code from a free authenticator app on the person's phone, after the password, the texted or emailed code or Google. Required for the Owner and for anyone whose r
 - [ ] mileagePayOn: On the pay sheet, the miles each driver logged in the week (Bookkeeping, Mileage, by driver name) times the pay per mile the Owner enters. A record only.
 - [ ] minOrderOn: Whether New Booking refuses an order whose rentals (the catalog prices of the items) come to less than the amount set below; staff see the rentals total and the minimum.

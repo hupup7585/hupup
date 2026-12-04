@@ -9,7 +9,9 @@ export default async function ProfileBox({ customerId, role, st }: { customerId:
   const files = X.recordFilesOn(st) ? await X.filesForCustomer(customerId) : null;
   if (!P.anyProfileOn(st) && !last && !files) return null;
   const p = await P.profileOf(customerId);
-  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  // Admin deep audit (Dec 4, 2026): the New York date (before, a contact after 7 PM showed the next day)
+  const { todayISO } = await import("@/lib/dates");
+  const iso = (d: Date | null) => (d ? todayISO(d) : null);
   return (
     <section id="profile" className="card mt-3 p-3 text-sm" data-customer-profile>
       <h2 className="text-lg font-extrabold">Profile</h2>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MAX_PHOTOS, MAX_PHOTO_BYTES_TOTAL } from "@/lib/inquiry-photos";
 
 /** Shrinks one photo to at most 1600 pixels as a JPEG in the browser (a phone photo is often 3 to 8 MB). */
@@ -26,6 +26,7 @@ async function shrink(file: File): Promise<File> {
  */
 export default function InquiryPhotoField({ className, invalid, tooBig }: { className: string; invalid?: boolean; tooBig: string }) {
   const [err, setErr] = useState(false);
+  const pick = useRef(0); // audit Dec 4: only the latest pick counts (a slow earlier one never overwrites it)
   return (
     <>
       <input
@@ -37,10 +38,12 @@ export default function InquiryPhotoField({ className, invalid, tooBig }: { clas
         aria-invalid={invalid || err || undefined}
         onChange={async (e) => {
           const input = e.currentTarget;
+          const mine = ++pick.current;
           const picked = [...(input.files ?? [])];
           setErr(false);
           if (!picked.length) return;
           const small = picked.length > MAX_PHOTOS ? [] : await Promise.all(picked.map(shrink));
+          if (mine !== pick.current) return;
           const total = small.reduce((n, f) => n + f.size, 0);
           if (!small.length || total > MAX_PHOTO_BYTES_TOTAL) {
             input.value = "";

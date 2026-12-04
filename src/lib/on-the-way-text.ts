@@ -4,7 +4,8 @@
  * his own templates (Messages and Triggers > Templates, like custom.c3), so only words he wrote and approved are sent;
  * a draft, turned-off or removed template sends nothing. When a delivery stop is marked Out for Delivery, the customer
  * gets that text once, at the order's text number; {window} in the words becomes the order's delivery time. Order-text
- * consent only (transactional; STOP always wins), never on Shabbos or Yom Tov.
+ * consent only (transactional; STOP always wins), never on Shabbos or Yom Tov, and not while the order's automatic
+ * messages are paused (CR-20-2).
  */
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -30,6 +31,8 @@ export async function sendOnTheWayText(order: { id: number; textPhone?: string |
   const to = order.textPhone || customerPhone;
   if (!to) return "skipped";
   if ((await import("@/lib/sms")).restNow(now)) return "skipped";
+  // audit Dec 4 (Other): Pause Automatic Messages on this order (CR-20-2, messagePauseOn Off) skips it too, logged once
+  if (await (await import("@/lib/message-pause")).skipPaused(st, order.id, ON_THE_WAY_EVENT)) return "skipped";
   const [before] = await db.select({ id: schema.messages.id }).from(schema.messages).where(and(eq(schema.messages.orderId, order.id), eq(schema.messages.event, ON_THE_WAY_EVENT))).limit(1);
   if (before) return "skipped";
   const { sendMessage } = await import("@/lib/sms");
