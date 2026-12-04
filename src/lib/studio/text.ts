@@ -1,4 +1,4 @@
-import { hasContraction } from "@/lib/no-contractions";
+import { hasContraction } from "@/lib/contraction-check";
 import { ordinalWords } from "@/lib/spoken-words";
 
 /**
