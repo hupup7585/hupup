@@ -11,6 +11,7 @@ export const PAID_SWITCHES: Record<string, string> = {
   callRecording: "Call recording (the phone company charges for recording minutes)",
   solaPhonePayOn: "Card payments on the phone (card fees per payment)",
   stripeProvider: "Stripe as the phone card provider (card fees per payment)",
+  routeGoogleTimesOn: "Route Planner: Check Drive Time With Google (Google Routes, about $0.005 per check)",
   studioPhoneRecordOn: "Recording Studio: record a slot by phone (Twilio minutes, about $0.0085 a minute to call in plus $0.0025 a minute to record)",
 };
 

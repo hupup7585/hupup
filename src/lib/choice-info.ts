@@ -927,6 +927,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   phoneStarHouseMode: STAR,
   phoneStarUnitMode: STAR,
+  // Admin idea #12 (Dec 4, 2026)
+  excelBackupVia: {
+    download: { label: "Download", note: "The workbook downloads in the browser (to start; up to about 4.4 MB)." },
+    email: { label: "Email", note: "The workbook is emailed to the Owner's own address." },
+  },
+  // Admin idea #6 (Dec 4, 2026)
+  routeMapVia: {
+    grid: { label: "Plain Grid", note: "The plain grid of pins, no map service (as today)." },
+    link: { label: "Google Maps Link", note: "An Open in Google Maps link for each route; free, no key." },
+    embed: { label: "Google Map on the Page", note: "A Google map of each route on the page; needs a browser key, else the link shows." },
+  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */

@@ -15,7 +15,7 @@ import CampaignComposer from "./CampaignComposer";
 import { formatPhone } from "@/lib/phone";
 import { loadWords, word } from "@/lib/customer-words";
 import { alertDateTime } from "@/lib/voicemail";
-import { approveCampaignAction, cancelCampaignAction, saveJoinInviteAction, saveJoinInviteOnAction, savePromoRuleAction, sendCampaignAction, undoPromoRuleAction, sendKeepOffersAction } from "./actions";
+import { approveCampaignAction, cancelCampaignAction, saveTargetAction, saveJoinInviteAction, saveJoinInviteOnAction, savePromoRuleAction, sendCampaignAction, undoPromoRuleAction, sendKeepOffersAction } from "./actions";
 import Segmented from "@/components/Segmented";
 import { getSettings } from "@/lib/settings";
 
@@ -39,6 +39,12 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const unproven = owner ? await listUnproven() : [];
   const uMode = unprovenMode(liveSettings as unknown as Record<string, unknown>);
   const eligible = eligibleOf(signups);
+  // Admin idea #8 (campaignTemplatesOn, campaignTargetingOn, both Off): templates and the list narrowed by tags
+  const ext = await import("@/lib/campaign-extras");
+  const stx = liveSettings as unknown as Record<string, unknown>;
+  const audience = new Map<number, typeof eligible>();
+  if (ext.targetingOn(stx)) for (const c of campaigns) audience.set(c.id, await ext.narrowToTarget(stx, c.id, eligible));
+  const templates = ext.templatesOn(stx) ? ext.parseTemplates(stx.campaignTemplates) : [];
   // plan O43 (Dec 3, 2026): the yearly limit shown is the Admin setting, the same number the send uses
   const yearCap = await (await import("@/lib/promo-limit")).promosPerYear();
   const canSend = campaignsCanSend();
@@ -130,7 +136,8 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
               const m = messages.get(c.id)!;
               const text = m.text;
               const seg = segments(text);
-              const cost = promoCostEstimate(text, m.pictures.length, eligible.length);
+              const aud = audience.get(c.id) ?? eligible; // Admin idea #8: narrowed by the campaign's tags while targeting is on
+              const cost = promoCostEstimate(text, m.pictures.length, aud.length);
               return (
                 <li key={c.id} className="py-4" data-campaign={c.id}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -159,7 +166,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                   <p className="mt-2 whitespace-pre-wrap break-words rounded-lg bg-bg p-3 text-sm" data-campaign-preview>{text}</p>
                   <p className="mt-1 text-xs text-muted">
                     {seg.chars.toLocaleString("en-US")} of {PROMO_MAX_CHARS.toLocaleString("en-US")} characters. Sends as {cost.kind}
-                    {cost.kind === "SMS" ? ` (${seg.segments} segment${seg.segments === 1 ? "" : "s"})` : ` with ${m.pictures.length} picture${m.pictures.length === 1 ? "" : "s"}`} from {smsNumberDisplay()}. Estimated cost {dollars(cost.perCustomer)} per customer, about {dollars(cost.total)} for {eligible.length}. Written {alertDateTime(c.createdAt)}
+                    {cost.kind === "SMS" ? ` (${seg.segments} segment${seg.segments === 1 ? "" : "s"})` : ` with ${m.pictures.length} picture${m.pictures.length === 1 ? "" : "s"}`} from {smsNumberDisplay()}. Estimated cost {dollars(cost.perCustomer)} per customer, about {dollars(cost.total)} for {aud.length}. Written {alertDateTime(c.createdAt)}
                     {c.approvedAt ? `. Approved ${alertDateTime(c.approvedAt)}` : ""}
                     {c.sentAt ? `. Sent ${alertDateTime(c.sentAt)}: ${c.sentCount ?? 0} sent, ${c.heldCount ?? 0} waiting for 8 AM, ${c.skippedCount ?? 0} skipped` : ""}.
                   </p>
@@ -170,9 +177,16 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                     {(c.status === "approved" || c.status === "sending") && (
                       <form action={sendCampaignAction}>
                         <input type="hidden" name="id" value={c.id} />
-                        <ConfirmSubmit message={`Send this campaign to ${eligible.length} customer${eligible.length === 1 ? "" : "s"} now, as ${cost.kind}? Estimated cost about ${dollars(cost.total)}. This can't be undone.`} className="btn" disabled={!canSend || eligible.length === 0} title={!canSend ? CAMPAIGNS_NOT_ACTIVE : eligible.length === 0 ? "No customer can get a promo right now" : undefined}>
-                          Send to {eligible.length} customer{eligible.length === 1 ? "" : "s"}
+                        <ConfirmSubmit message={`Send this campaign to ${aud.length} customer${aud.length === 1 ? "" : "s"} now, as ${cost.kind}? Estimated cost about ${dollars(cost.total)}. This can't be undone.`} className="btn" disabled={!canSend || aud.length === 0} title={!canSend ? CAMPAIGNS_NOT_ACTIVE : aud.length === 0 ? "No customer can get a promo right now" : undefined}>
+                          Send to {aud.length} customer{aud.length === 1 ? "" : "s"}
                         </ConfirmSubmit>
+                      </form>
+                    )}
+                    {owner && ext.targetingOn(stx) && (c.status === "draft" || c.status === "approved") && (
+                      <form action={saveTargetAction} className="flex flex-wrap items-end gap-2" data-campaign-target={c.id}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <label className="block text-sm"><span className="label">Send Only to Customers Tagged (Commas; Empty = Everyone Signed Up)</span><input name="tags" className="input" defaultValue={ext.targetOf(stx, c.id).join(", ")} placeholder="school, repeat" /></label>
+                        <button className="btn-ghost">Save Tags</button>
                       </form>
                     )}
                     {(c.status === "sent" || c.status === "sending") && <CampaignHistory id={c.id} />}
@@ -191,7 +205,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         <div className="card p-5">
           <h2 className="mb-1 text-lg font-extrabold">{word("campaigns.write")}</h2>
           <p className="mb-3 text-sm text-muted">{word("campaigns.writeHelp", { chars: PROMO_MAX_CHARS.toLocaleString("en-US") })}</p>
-          <CampaignComposer products={catalog} eligibleCount={eligible.length} baseUrl={config.baseUrl()} fromNumber={smsNumberDisplay()} />
+          <CampaignComposer templates={templates} products={catalog} eligibleCount={eligible.length} baseUrl={config.baseUrl()} fromNumber={smsNumberDisplay()} />
         </div>
       )}
 

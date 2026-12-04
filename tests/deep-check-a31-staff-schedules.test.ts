@@ -25,7 +25,8 @@ describe("A-31: staff schedules", () => {
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain("data-driver-off");
     const a = readFileSync("src/app/admin/(app)/orders/[id]/driver-actions.ts", "utf8");
     expect(a).toContain("is off on ${day} by the staff schedule.");
-    expect(a.indexOf("await assignDriver(orderId, stop")).toBeLessThan(a.indexOf("by the staff schedule"));
+    // the note (default) comes after the stop is saved; Admin idea #5's refusal (staffScheduleBlockOff, Off) comes before
+    expect(a.indexOf("await assignDriver(orderId, stop")).toBeLessThan(a.indexOf("Saved, but ${u.name} is off on ${day} by the staff schedule."));
     expect(readFileSync("src/app/admin/(app)/calendar/page.tsx", "utf8")).toContain("data-working");
   });
 });

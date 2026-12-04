@@ -149,6 +149,8 @@ export const SETTING_DEFAULTS = {
   routeSkipVehicles: "", // new plan A549 vehicles left out of the one-click order
   vehicleWeightLimits: "", // new plan A553 vehicle weight limits
   vehicleFuel: "", // new plan A554 fuel per vehicle
+  routeMapVia: "grid" as "grid" | "link" | "embed", // Admin idea #6 (Dec 4, 2026): grid (today), link (free Google Maps link), embed (Google map, needs a key)
+  routeGoogleTimesOn: false, // Admin idea #6: PAID Google Routes drive-time check, about $0.005 a check; Off = estimates only
   routeCostPerMile: "", // new plan CR-B127 cost per mile estimate
   dailyDeliveryLimit: "0", // new plan A588 daily delivery limit warning
   orderLostOn: false, // new plan A331 mark an order lost with a reason
@@ -910,6 +912,10 @@ export const SETTING_DEFAULTS = {
   excelBackupVia: "download" as "download" | "email", // Admin idea #12: download, or email to the Owner
   excelBackupTables: "", // Admin idea #12: empty = every table, or table names separated by commas
   seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
+  campaignTemplatesOn: false, // Admin idea #8 (Dec 4, 2026): Use a Template on Write a Campaign; Off = as today
+  campaignTemplates: "", // Admin idea #8: one per line, "Name | offer text" (each campaign still needs Approve Wording)
+  campaignTargetingOn: false, // Admin idea #8: send a campaign only to customers with chosen tags; Off = everyone signed up
+  campaignTargets: "", // Admin idea #8: JSON {"campaign id": ["tag"]}, saved on the Campaigns page
   cleanOnReturnOn: false, // Admin idea #4 (Dec 4, 2026): a picked-up unit waits for Cleaned before its next booking; Off = as today
   careChecklists: "", // Admin idea #4: cleaning steps per item, one line each: "item ID: step, step"
   careChecklistRequired: false, // Admin idea #4: every cleaning step must be ticked before Cleaned is saved; Off = steps optional
