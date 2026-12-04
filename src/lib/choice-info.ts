@@ -176,6 +176,18 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneTestCallMode: {
+    off: { label: "Off", note: "Every call as today." },
+    on: { label: "On for Test Numbers", note: "Calls from the test numbers never place an order or charge, and send no alerts or texts." },
+  },
+  phoneTestCallRing: {
+    ring: { label: "Ring Staff", note: "A test call rings staff as usual." },
+    skip: { label: "Skip Ringing", note: "A test call hears which line would ring, then the main menu." },
+  },
+  phoneTestCallAnnounce: {
+    off: { label: "Off", note: "No line at the start." },
+    start: { label: "At the Start", note: "A test call hears that it is a test call." },
+  },
   phoneCallSummary: {
     off: { label: "Off", note: "No call summary (today)." },
     text: { label: "Text", note: "A text to staff after each chosen call (about $0.0083 a text plus carrier fees)." },

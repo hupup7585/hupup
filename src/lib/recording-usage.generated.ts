@@ -781,6 +781,24 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/screen-explanations.ts",
   "lib/phonepay-watch.ts"
  ],
+ "holiday_chanukah": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "holiday_chol_hamoed": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "holiday_erev_shabbes": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "holiday_erev_yomtov": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "holiday_lag_baomer": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "holiday_purim": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
  "hours_next_open": [
   "lib/ivr/hours-today.ts"
  ],
@@ -1783,6 +1801,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "terms_required": [
   "lib/ivr/flow.ts"
+ ],
+ "test_call_no_order": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/test-call.ts"
+ ],
+ "test_call_ring": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/test-call.ts"
+ ],
+ "test_call_start": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/test-call.ts"
  ],
  "text_enter": [
   "lib/ivr/flow.ts"

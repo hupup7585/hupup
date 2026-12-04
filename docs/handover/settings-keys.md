@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1962 keys.
+1977 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1009,6 +1009,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneCallbackLines | Call Back Offer: Lines That Offer It | Phone: ringing | All Settings |
 | phoneCallbackOffer | Call Back Offer Instead of Waiting on Hold | Phone: ringing | All Settings |
 | phoneCallbackOfferSeconds | Call Back Offer: Seconds of Waiting Before It Plays | Phone: ringing | All Settings |
+| phoneCallSummary | Call Summary to Staff | Phone: ringing | All Settings |
+| phoneCallSummaryEmails | Call Summary: Staff Emails, One a Line | Phone: ringing | All Settings |
+| phoneCallSummaryPhones | Call Summary: Staff Numbers, One a Line | Phone: ringing | All Settings |
+| phoneCallSummaryTo | Call Summary: Send To | Phone: ringing | All Settings |
+| phoneCallSummaryWhen | Call Summary: Which Calls | Phone: ringing | All Settings |
 | phoneCardOptionNoKey | Card payment offer (box 140), no key: the card or the payment link | Phone: timing | All Settings |
 | phoneCardProvider | Card payment service on the phone | Payments | its own page |
 | phoneCardStopMinutes | Phone card payments: minutes before the Shabbos cut-off with no new card payment | Payments | All Settings |
@@ -1031,6 +1036,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneHangupBackupMinutes | Caller hung up during a phone card payment: last backup Sola check (minutes) | Payments | All Settings |
 | phoneHangupCheck1Minutes | Caller hung up during a phone card payment: first Sola check (minutes after the hang-up) | Payments | All Settings |
 | phoneHangupCheck2Minutes | Caller hung up during a phone card payment: second Sola check, then the hold is released if not paid (minutes) | Payments | All Settings |
+| phoneHolidayGreeting | Holiday Wish After the Greeting | Phone: menus | All Settings |
+| phoneHolidayGreetingDays | Holiday Wish: Which Days (chanukah, chol_hamoed, purim, lag_baomer, erev_yomtov, erev_shabbes) | Phone: menus | All Settings |
 | phoneHoursNextWhen | Key 7 Hours Today: When to Say the Next Open Day | Phone: booking | All Settings |
 | phoneHoursTodayLine | Key 7 Hours Today: Whose Hours | Phone: booking | All Settings |
 | phoneKey9Mode | Main Menu Key 9: Feedback and Comments | Phone: menus | All Settings |
@@ -1105,11 +1112,19 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneStreetLetters | Letters compared in the keypad street search | Phone: address | its own page |
 | phoneStreetMatchesMax | Street search: most matches read | Phone: address steps | its own page |
 | phoneTermsTries | Rental terms: tries (no key or a wrong key) before the call ends | Phone: timing | All Settings |
+| phoneTestCallAnnounce | Test Call Mode: Line at the Start | Phone: booking | All Settings |
+| phoneTestCallMode | Test Call Mode | Phone: booking | All Settings |
+| phoneTestCallNumbers | Test Call Mode: Test Numbers, One a Line | Phone: booking | All Settings |
+| phoneTestCallRing | Test Call Mode: Staff Ringing | Phone: booking | All Settings |
 | phoneTextPhotoTerms | Photo of the Item by Text | Phone: booking | All Settings |
 | phoneThuSunOn | Thursday to Sunday on the Phone | Phone: offers | All Settings |
 | phoneUnitRequiredOn | Unit required when the directory lists units | Phone: checkout | its own page |
 | phoneUnknownStepAction | After an unknown step | Phone: errors | its own page |
 | phoneUnknownStepLine | Line on an unknown step | Phone: errors | its own page |
+| phoneVipAction | VIP Callers | Phone: ringing | All Settings |
+| phoneVipCallers | VIP Callers: Numbers, One a Line (\| Note) | Phone: ringing | All Settings |
+| phoneVipLine | VIP Callers: Staff Line | Phone: ringing | All Settings |
+| phoneVipWhenClosed | VIP Callers: When That Line Is Closed | Phone: ringing | All Settings |
 | phoneVmAccessCode | Staff voicemail by phone: the access code pressed during the general voicemail greeting | Phone: timing | All Settings |
 | phoneWaitOutLines | Lines that wait out a call ended early with ringing (ring keys, comma between; 4 = customer service) | Phone: timing | All Settings |
 | phoneWelcomeBackCalls | Welcome back: earlier calls counted | Phone: bookings | its own page |

@@ -423,6 +423,8 @@ export type CallData = {
   photoBack?: "balloon" | "product";
   /** P-D (Dec 4, 2026): the office was closed when the call came in (the missed-call text's after hours case) */
   closedAtStart?: boolean;
+  /** Idea #15: a call from one of the Owner's test numbers with test call mode on (never an order, never a charge). */
+  testCall?: boolean;
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

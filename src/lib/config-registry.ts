@@ -619,6 +619,10 @@ const EXACT: Record<string, Spec> = {
   phoneRepeatKey: { mode: "edit", label: "Repeat Key on Every Screen", group: "Phone: menus", type: "choice", choices: ["off", "#", "0", "7", "8", "9"] }, // idea #2
   phoneRepeatMax: { mode: "edit", label: "Repeat Key: Times in a Row", group: "Phone: menus", type: "number", min: 1, max: 5 }, // idea #2
   phoneRepeatHint: { mode: "edit", label: "Repeat Key: Hint After the Main Menu", group: "Phone: menus", type: "choice", choices: ["off", "menu"] }, // idea #2
+  phoneTestCallMode: { mode: "edit", label: "Test Call Mode", group: "Phone: booking", type: "choice", choices: ["off", "on"] }, // idea #15
+  phoneTestCallNumbers: { mode: "edit", label: "Test Call Mode: Test Numbers, One a Line", group: "Phone: booking", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim() && !/^[+\d\s().-]{10,20}$/.test(t.trim())) ? "One phone number a line." : null) }, // idea #15
+  phoneTestCallRing: { mode: "edit", label: "Test Call Mode: Staff Ringing", group: "Phone: booking", type: "choice", choices: ["ring", "skip"] }, // idea #15
+  phoneTestCallAnnounce: { mode: "edit", label: "Test Call Mode: Line at the Start", group: "Phone: booking", type: "choice", choices: ["off", "start"] }, // idea #15
   phoneCallSummary: { mode: "edit", label: "Call Summary to Staff", group: "Phone: ringing", type: "choice", choices: ["off", "text", "email", "both"] }, // idea #13 (texts cost money)
   phoneCallSummaryWhen: { mode: "edit", label: "Call Summary: Which Calls", group: "Phone: ringing", type: "choice", choices: ["all", "booked", "not_booked", "missed"] }, // idea #13
   phoneCallSummaryTo: { mode: "edit", label: "Call Summary: Send To", group: "Phone: ringing", type: "choice", choices: ["owner", "list"] }, // idea #13

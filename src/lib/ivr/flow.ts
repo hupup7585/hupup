@@ -18,6 +18,7 @@ import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
 import { holidayGreetingLine } from "@/lib/ivr/holiday-greeting";
+import { isTestCall, testAnnounce, testRingSkip } from "@/lib/ivr/test-call";
 import { vipRoute } from "@/lib/ivr/vip-callers";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
@@ -4560,6 +4561,12 @@ const handlers: Record<string, Handler> = {
       return vr;
     }
     await ensureSession(ctx.callSid, ctx.from);
+    // Idea #15 (Admin "phoneTestCallMode", off): the Owner's test numbers walk every path with no order and no charge
+    if (isTestCall(callSettings as Record<string, unknown>, ctx.from)) {
+      await updateSession(ctx.callSid, { data: { testCall: true } });
+      await track(ctx.callSid, "step", "Test call (no order, no charge)").catch(() => undefined);
+      if (testAnnounce(callSettings as Record<string, unknown>)) sp(vr, ctx, "test_call_start", undefined, { draftOk: true });
+    }
     // Shabbes and Yom Tov (Abraham, Nov 14, 2026, choice A): the whole hotline is closed. A closed greeting with the
     // day and time we open again, then the tone; every message goes to the general voicemail (key 9's box), without
     // that box's own greeting. Draft wording: on preview now, on the live line once Abraham approves it.
@@ -8904,6 +8911,14 @@ const handlers: Record<string, Handler> = {
     const stop = await shabbesStop(ctx, vr, "checkout");
     if (stop) return stop;
     const days = await callOrders(ctx);
+    // Idea #15: a test call never places an order: the held items are released and the call goes back to the menu
+    if (ctx.session?.data.testCall) {
+      for (const d of days) await cancelHold(d.order.id).catch(() => undefined);
+      await updateSession(ctx.callSid, { orderId: null, data: { dayOrderIds: [] } }, ctx.session);
+      await track(ctx.callSid, "step", `Test call: checkout reached, no order placed (${days.length} held day(s) released)`, { days: days.length }, "finalize");
+      sp(vr, ctx, "test_call_no_order", undefined, { draftOk: true });
+      return back(vr, "menu");
+    }
     const data = ctx.session?.data ?? {};
     if (!days.length) return cartGone(vr, ctx);
     if (!data.name || !data.address) return back(vr, "ask", { f: !data.name ? "name" : "address" });
@@ -10180,6 +10195,12 @@ const handlers: Record<string, Handler> = {
   async ring(ctx, vr) {
     const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "0";
     const settings = await getSettings();
+    // Idea #15: a test call with "skip" says which line would ring, then the main menu (nobody is rung)
+    if (ctx.session?.data.testCall && testRingSkip(settings as Record<string, unknown>)) {
+      await track(ctx.callSid, "step", `Test call: ringing line ${k} skipped`, { k }, "ring");
+      sp(vr, ctx, "test_call_ring", { key: k }, { draftOk: true });
+      return back(vr, "menu");
+    }
     // New plan F9/F10 (RS #2, #3): the caller's assigned staff member or event-day driver, found once per call (off)
     if (ctx.session && (ctx.session.data.ringFirst === undefined || ctx.session.data.ringFirstKey !== k)) {
       const first = await (await import("@/lib/ring-first")).ringFirstFor(settings as Record<string, unknown>, ctx.session.fromNumber ?? ctx.from, k).catch(() => null);
@@ -11782,9 +11803,9 @@ export async function handleCallStatus(callSid: string, status: string) {
     .catch(() => []); // journey logging must never break the hang-up handling
   const booked = s.outcome === "checked_out";
   // New plan F7 (RS #49): one order text with the Owner's own approved template (Admin "phoneCartLeftTemplate", empty = off)
-  if (left.length && !booked) await (await import("@/lib/cart-left-text")).sendCartLeftText({ callSid, from: s.fromNumber, cartLeft: left, booked }).catch((e) => console.error("[cart left text]", (e as Error).message));
+  if (left.length && !booked && !s.data?.testCall) await (await import("@/lib/cart-left-text")).sendCartLeftText({ callSid, from: s.fromNumber, cartLeft: left, booked }).catch((e) => console.error("[cart left text]", (e as Error).message));
   // P-D (Admin "phoneMissedCallText", off): one text after a missed call, only to a number with order-text consent
-  if (!booked) {
+  if (!booked && !s.data?.testCall) {
     const md = await (await import("@/lib/missed-call-text")).sendMissedCallText({ callSid, from: s.fromNumber, data: s.data, booked }).catch((e) => ({ sent: false, reason: (e as Error).message }));
     if (md.reason !== "off" && md.reason !== "not a missed call") await track(callSid, "step", `Missed-call text: ${md.sent || ("held" in md && md.held) ? "sent" : `not sent (${md.reason})`}`).catch(() => undefined);
   }
@@ -11795,7 +11816,7 @@ export async function handleCallStatus(callSid: string, status: string) {
   // Key 9 (Abraham, Nov 16, 2026): a message box only, nobody is called there, so it is never a missed call. A
   // message left on key 9 gets the usual voicemail alert; hanging up without one sends nothing.
   const feedbackBox = s.data?.vmEntry === "9" && !s.data?.missed;
-  if (!feedbackBox && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
+  if (!feedbackBox && !s.data?.testCall && !s.data?.missedAlerted && !s.data?.leftMessage && !keptMessages) {
     // Deep check Nov 29 08:58 D11: a caller with items in the cart who reached voicemail (outcome stays "carted") too
     const how = s.outcome === "voicemail" || last?.step === "voicemail" || s.data?.vmReached ? "voicemail_no_message" : ringingLast(last?.step, s.data) ? "hung_up_ringing" : null;
     // Deep check Nov 30 03:00 Z27: a caller who hangs up while recording: Twilio's note that the call ended can arrive
@@ -11817,7 +11838,7 @@ export async function handleCallStatus(callSid: string, status: string) {
     status,
   });
   // Idea #13 (Admin "phoneCallSummary", off): a short summary of the call to staff (text, email or both)
-  {
+  if (!s.data?.testCall) {
     const missed = !booked && (!(s.data?.menuKeys?.length) || ringingLast(last?.step, s.data) || (Boolean(s.data?.vmReached) && !s.data?.leftMessage && !keptMessages));
     const r = await (await import("@/lib/call-summary"))
       .sendCallSummary({ callSid, from: s.fromNumber, startedAt: new Date(s.startedAt), endedAt: new Date(), menuKeys: s.data?.menuKeys ?? [], booked, orderId: s.orderId ?? null, endedAtLabel: booked ? "after booking" : last ? (STEP_LABELS[last.step ?? ""] ?? last.label) : "before any menu", missed })

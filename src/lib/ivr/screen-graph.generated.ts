@@ -8,6 +8,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "attraction-options",
    "book",
    "booked",
+   "catalog-final",
+   "catalog-final-choice",
    "catalog-send",
    "closed-offer",
    "date",
@@ -21,7 +23,9 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "product",
    "qty-ask",
    "resume",
-   "taken-size"
+   "sms-consent",
+   "taken-size",
+   "terms"
   ],
   "next": [
    "book",
@@ -159,6 +163,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-final-choice",
    "catalog-part",
    "catalog-save",
+   "menu",
    "promo-consent",
    "terms",
    "tx-which"
@@ -707,6 +712,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog-final",
    "catalog-part",
    "catalog-save",
+   "menu",
    "phonepay-go",
    "promo-consent",
    "terms",
@@ -916,6 +922,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "ask",
    "booked",
    "directions",
+   "menu",
    "pay-approved",
    "paylink",
    "phonepay-go",
@@ -962,7 +969,9 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "phone-heard",
    "terms"
   ],
-  "next": []
+  "next": [
+   "menu"
+  ]
  },
  "paylink": {
   "from": [

@@ -1065,6 +1065,14 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #15 (Dec 4, 2026): test call mode: "off" (today) or "on" for the numbers below. */
+  phoneTestCallMode: "off",
+  /** Idea #15: the Owner's test numbers, one a line. */
+  phoneTestCallNumbers: "",
+  /** Idea #15: on a test call, "ring" staff as usual or "skip" (say which line would ring). */
+  phoneTestCallRing: "ring",
+  /** Idea #15: "off" or "start" (a line at the start says it is a test call). */
+  phoneTestCallAnnounce: "off",
   /** Idea #13 (Dec 4, 2026): a call summary to staff when a call ends: "off" (today), "text", "email" or "both". */
   phoneCallSummary: "off",
   /** Idea #13: which calls: "all", "booked", "not_booked" or "missed". */

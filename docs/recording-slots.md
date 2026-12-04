@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1470 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1479 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -152,6 +152,15 @@ Thank you for choosing Hup Up Attractions! |
 | order_status_order#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 1 | Your order for |
 | order_status_order#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 2 | includes |
 | repeat_hint#1 | Repeat key hint after the main menu (draft, waiting for Abraham; Admin phoneRepeatHint, idea #2 Dec 4, 2026), piece 1 | On any other menu, to hear it again, press |
+| test_call_start | Test call mode: at the start, only to the Owner's test numbers (draft; Admin phoneTestCallAnnounce, idea #15 Dec 4, 2026) | This is a test call. No order will be placed, and nothing will be charged. |
+| test_call_no_order | Test call mode: checkout reached, only to the Owner's test numbers (draft, idea #15) | Test call: the order was not placed, and the items were released. |
+| test_call_ring#1 | Test call mode: ringing skipped, only to the Owner's test numbers (draft, idea #15), piece 1 | Test call: this would ring line |
+| holiday_chanukah | Holiday wish after the greeting: Chanukah (draft, waiting for Abraham; Admin phoneHolidayGreeting, idea #12 Dec 4, 2026) | We wish you a freilichen Chanukah! |
+| holiday_chol_hamoed | Holiday wish after the greeting: Chol Hamoed (draft, idea #12) | We wish you a good Moed! |
+| holiday_purim | Holiday wish after the greeting: Purim (draft, idea #12) | We wish you a freilichen Purim! |
+| holiday_lag_baomer | Holiday wish after the greeting: Lag BaOmer (draft, idea #12) | We wish you a freilichen Lag BaOmer! |
+| holiday_erev_yomtov | Holiday wish after the greeting: Erev Yom Tov (draft, idea #12) | We wish you a good Yom Tov! |
+| holiday_erev_shabbes | Holiday wish after the greeting: Erev Shabbes, Friday (draft, idea #12) | We wish you a good Shabbes! |
 | zipchk_offer | ZIP check after the key 7 hours (draft, waiting for Abraham; Admin phoneZipCheck, idea #4 Dec 4, 2026): the offer | To check if we deliver to your zip code, press 1. |
 | zipchk_enter | ZIP check (draft, idea #4): type the ZIP code | Please enter the five digit zip code. |
 | zipchk_yes#1 | ZIP check (draft, idea #4): we deliver there (no charge said), piece 1 | Yes, we deliver to |

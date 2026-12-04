@@ -3838,6 +3838,67 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/prompts.ts",
   "lib/ivr/repeat-key.ts"
  ],
+ "phoneTestCallMode": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/test-call.ts"
+ ],
+ "phoneTestCallNumbers": [
+  "lib/ivr/test-call.ts"
+ ],
+ "phoneTestCallRing": [
+  "lib/choice-info.ts",
+  "lib/ivr/test-call.ts"
+ ],
+ "phoneTestCallAnnounce": [
+  "lib/choice-info.ts",
+  "lib/ivr/prompts.ts",
+  "lib/ivr/test-call.ts"
+ ],
+ "phoneCallSummary": [
+  "lib/call-summary.ts",
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phoneCallSummaryWhen": [
+  "lib/call-summary.ts",
+  "lib/choice-info.ts"
+ ],
+ "phoneCallSummaryTo": [
+  "lib/call-summary.ts",
+  "lib/choice-info.ts"
+ ],
+ "phoneCallSummaryPhones": [
+  "lib/call-summary.ts"
+ ],
+ "phoneCallSummaryEmails": [
+  "lib/call-summary.ts"
+ ],
+ "phoneHolidayGreeting": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/holiday-greeting.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneHolidayGreetingDays": [
+  "lib/ivr/holiday-greeting.ts"
+ ],
+ "phoneVipCallers": [
+  "lib/ivr/vip-callers.ts"
+ ],
+ "phoneVipAction": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/vip-callers.ts"
+ ],
+ "phoneVipLine": [
+  "lib/choice-info.ts",
+  "lib/ivr/vip-callers.ts"
+ ],
+ "phoneVipWhenClosed": [
+  "lib/choice-info.ts",
+  "lib/ivr/vip-callers.ts"
+ ],
  "phoneZipCheck": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
@@ -5802,6 +5863,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
+  "lib/ivr/test-call.ts",
   "lib/phonepay-safety.ts",
   "lib/sola-phonepay.ts"
  ],
