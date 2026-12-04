@@ -8,6 +8,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 import { saveSetting } from "@/lib/settings";
 import { exemptReminders, parseYears } from "@/lib/books-exempt-review";
 import { reminders } from "@/lib/books";
@@ -45,7 +46,7 @@ describe("Books Spec P2-27: exempt certificate check", () => {
     const r = await exemptReminders("2026-12-03");
     expect(r.map((x) => x.due)).toEqual(["2026-12-10", "2026-12-12"]);
     expect(r[0].label).toContain("no certificate on file");
-    expect(r[1].label).toBe(`Order ${old}: exempt certificate on file since 2022-06-01, over 3 years old; check it is still good`);
+    expect(r[1].label).toBe(`Order ${orderNumber(old)}: exempt certificate on file since 2022-06-01, over 3 years old; check it is still good`);
     expect((await reminders(30, "2026-12-03")).filter((x) => x.label.includes("exempt")).length).toBe(2);
   });
 
@@ -53,7 +54,7 @@ describe("Books Spec P2-27: exempt certificate check", () => {
     await saveSetting("booksExemptReview", "3");
     const id = await order("2026-12-20", await file("2022-08-02T01:00:00Z")); // Aug 1, 2022, 9 PM in New York
     const r = await exemptReminders("2026-12-03");
-    expect(r.find((x) => x.label.startsWith(`Order ${id}:`))!.label).toContain("on file since 2022-08-01,");
+    expect(r.find((x) => x.label.startsWith(`Order ${orderNumber(id)}:`))!.label).toContain("on file since 2022-08-01,");
   });
   it("look-ahead days set in Books Options (empty = 30)", async () => {
     await saveSetting("booksExemptRemindDays", "70");

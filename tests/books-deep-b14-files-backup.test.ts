@@ -10,6 +10,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 import { makeZip, readZip } from "@/lib/zip";
 import { BOOKS_FILES_ATTACH_MAX, BOOKS_FILES_R2_KEY, booksFilesForBackupEmail, buildBooksFilesZip } from "@/lib/books-files-backup";
 import { saveSetting } from "@/lib/settings";
@@ -34,7 +35,8 @@ describe("the Books files zip", () => {
     expect(files.map((f) => f.name)).toEqual(["index.csv", `files/${f1.id}-gas receipt.pdf`, `files/${f2.id}-st119_cert.jpg`]);
     expect(files[1].data.toString()).toBe("PDF1");
     const index = files[0].data.toString();
-    expect(index).toContain(`"Order ${o.id} (tax exempt)"`);
+    expect(index).toContain(`"Order ${orderNumber(o.id)} (tax exempt)"`); // the order number staff see, not the id
+    expect(orderNumber(o.id)).not.toBe(String(o.id));
     expect(index).toContain('"Nothing (not attached)"');
   });
 
