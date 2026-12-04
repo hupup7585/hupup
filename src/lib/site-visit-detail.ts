@@ -30,3 +30,5 @@ export function countedTarget(href: unknown): string | null {
   return countedPath(h);
 }
 export const DETAIL_PREFIX = { page: "page:", click: "click:" } as const;
+/** At most this many different pages (and, separately, tapped links) are counted a day (audit Dec 3). */
+export const DETAIL_KINDS_PER_DAY = 300;

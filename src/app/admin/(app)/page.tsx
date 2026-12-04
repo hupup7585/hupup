@@ -1,4 +1,5 @@
 import InboxCard from "./InboxCard";
+import TodayOpsCard from "./TodayOpsCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
 import PaymentExceptionsCard from "./PaymentExceptionsCard";
@@ -95,7 +96,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const moneyOk = staff.role === "owner" || (await can(staff, "action:dashboardMoney"));
   const csvOk = staff.role === "owner" || (await (await import("@/lib/books")).canUseBooks(staff));
   // decided item A13 (Off): with per-user layouts on, each person's own Cards Shown
-  const mine = cardsFor((await getSettings()) as unknown as Record<string, unknown>, staff.userId);
+  const mine0 = cardsFor((await getSettings()) as unknown as Record<string, unknown>, staff.userId);
+  // New plan A378 (Dec 3, 2026, Off): a ready Cards Shown for this role, unless the person saved their own
+  const preset = mine0.own ? null : (await import("@/lib/calendar-reports")).presetFor((await getSettings()) as unknown as Record<string, unknown>, staff.role, Object.keys(DASHBOARD_CARDS), Object.keys(OPT_IN_CARDS));
+  const mine = preset ? { ...preset, own: false } : mine0;
   const off = dashboardCardsOff(mine.off);
   if (!moneyOk) for (const c of ["numbers", "charts"] as DashboardCard[]) off.add(c);
   const cap = (await import("@/lib/pay-label")).payStateOpts((await getSettings()) as unknown as Record<string, unknown>, staff.role); // Card statuses and PA-13: Admin settings, as today by default // the cards the Owner switched off
@@ -183,6 +187,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <InboundQuietWarning />
       {onOpt("officeQueue") && <OfficeQueueCard staff={staff} today={today} />}
       {onOpt("quotesWaiting") && csvOk && <QuotesWaitingCard today={today} />}
+      {onOpt("todayOps") && <TodayOpsCard today={today} />}
       <NotActive k="sms" />
       <NotActive k="payments" />
 
@@ -243,6 +248,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             <span className="text-xs font-semibold text-muted">by revenue · {rangeName(range).toLowerCase()}</span>
           </div>
           {board.length === 0 && <p className="py-8 text-center text-muted">No booked orders in this period yet.</p>}
+          {/* New plan A380 (Dec 3, 2026, Off): the chart numbers as a file to send on */}
+          {(await import("@/lib/calendar-reports")).chartShareOn((await getSettings()) as unknown as Record<string, unknown>) && (
+            <p className="mt-2 flex gap-3 text-xs" data-chart-share>
+              <a className="text-navy underline" href={`/api/admin/chart-data?chart=weeks`} download>Download Revenue by Week</a>
+              <a className="text-navy underline" href={`/api/admin/chart-data?chart=board&from=${from}&to=${to}`} download>Download Leaderboard</a>
+            </p>
+          )}
           {board.map((b, i) => (
             <div key={b.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
               <div className={`grid h-7 w-7 place-items-center rounded-lg text-sm font-black ${i === 0 ? "bg-sun" : "bg-bg"}`}>{i + 1}</div>

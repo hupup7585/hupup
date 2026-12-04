@@ -28,6 +28,13 @@ describe("A690 filters", () => {
     expect(applyFilter(items, null, "Indoor").items).toBe(items);
     expect(itemFilters({ ...s, siteItemFilterAllLabel: "Everything" }, prod)!.all).toBe("Everything");
   });
+  it("a pill keeps the visitor's search, sort and view (audit Dec 3)", async () => {
+    const { filterHref } = await import("@/lib/site-browse");
+    expect(filterHref("")).toBe("?");
+    expect(filterHref("Toddlers & Up")).toBe("?f=Toddlers+%26+Up");
+    expect(filterHref("Indoor", { q: "castle", sort: "price", view: "list" })).toBe("?f=Indoor&q=castle&sort=price&view=list");
+    expect(filterHref("", { q: "", sort: "order", view: "grid" })).toBe("?");
+  });
   it("checks the Admin text", () => {
     expect(checkItemFilters("A | b, c\nD|e")).toBeNull();
     expect(checkItemFilters("no tags")).toMatch(/Item name \| Tag/);

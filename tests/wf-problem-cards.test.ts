@@ -40,7 +40,7 @@ describe("Inventory Problems and Money Problems cards (WF-4.1, off until ticked)
   it("both cards are off by default and the existing cards stay on", async () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).dashboardCardsOptIn).toBe("");
     expect(dashboardCardsOptIn("").size).toBe(0);
-    expect(Object.keys(OPT_IN_CARDS)).toEqual(["inventoryProblems", "moneyProblems", "officeQueue", "quotesWaiting"]);
+    expect(Object.keys(OPT_IN_CARDS)).toEqual(["inventoryProblems", "moneyProblems", "officeQueue", "quotesWaiting", "todayOps"]);
   });
   it("Inventory Problems: overbooked day, sold-out day, unit out of service", async () => {
     await order({ eventDate: "2027-03-03", pickupDate: "2027-03-03" }, [[castle, 3]]); // 3 booked, 2 owned

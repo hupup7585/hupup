@@ -71,6 +71,17 @@ export function applyFilter<T extends { name: string }>(items: T[], f: Filters |
   return { items: items.filter((i) => (f.tags.get(key(i.name)) ?? []).some((t) => key(t) === want)), tag: hit };
 }
 
+/** A filter pill's link: the tag, keeping the visitor's search, sort and view (defaults left out); "?" = all. */
+export function filterHref(tag: string, keep: { q?: string; sort?: string; view?: string } = {}): string {
+  const p = new URLSearchParams();
+  if (tag) p.set("f", tag);
+  if (keep.q) p.set("q", keep.q);
+  if (keep.sort && keep.sort !== "order") p.set("sort", keep.sort);
+  if (keep.view && keep.view !== "grid") p.set("view", keep.view);
+  const s = p.toString();
+  return s ? `?${s}` : "?";
+}
+
 /* ---------- A683 booked up ---------- */
 export function soldOut(s: Record<string, unknown>, env: Env = process.env): { label: string; names: Set<string> } | null {
   if (!on(s.siteSoldOutOn)) return null;

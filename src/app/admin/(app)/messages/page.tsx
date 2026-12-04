@@ -148,7 +148,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                 ))}
               </ol>
               {staff.role === "owner" ? (
-                <ReplyForm phone={phone} />
+                <ReplyForm phone={phone} scheduleOn={(await import("@/lib/scheduled-texts")).scheduledTextsOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)} />
               ) : (
                 <p className="mt-4 text-sm text-muted">Secretaries send approved messages (booking confirmation, payment link) from the order page.</p>
               )}

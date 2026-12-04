@@ -12,11 +12,13 @@ import { balanceDueCents } from "@/lib/balance-due";
 
 export const DEPOSIT_CONNECTED = true;
 type St = Record<string, unknown> | null | undefined;
-export type DepositRule = { on: boolean; kind: "percent" | "amount"; value: number; balanceDaysBefore: number };
+export type DepositRule = { on: boolean; kind: "percent" | "amount" | "perItem"; value: number; balanceDaysBefore: number };
 
 export function depositRule(st: St): DepositRule {
   const on = String(st?.depositOn ?? "no") === "yes";
-  const kind = String(st?.depositKind ?? "percent") === "amount" ? "amount" : "percent";
+  // Payments A57 (Dec 3, 2026): "perItem" = each item's own deposit (Catalog item deposit), summed on the order
+  const k = String(st?.depositKind ?? "percent");
+  const kind = k === "amount" ? "amount" : k === "perItem" ? "perItem" : "percent";
   const raw = Number(String(st?.depositValue ?? "").trim());
   const value = Number.isInteger(raw) && raw > 0 ? (kind === "percent" ? Math.min(100, raw) : Math.min(100_000_00, raw)) : kind === "percent" ? 50 : 50_00;
   const d = Number(String(st?.depositBalanceDaysBefore ?? "0").trim());
@@ -27,6 +29,7 @@ export function depositRule(st: St): DepositRule {
 export function depositFor(totalCents: number, st: St): number | null {
   const r = depositRule(st);
   if (!r.on || totalCents <= 0) return null;
+  if (r.kind === "perItem") return null; // needs the order's items: perItemDeposit (the payment link asks the balance, as today)
   const cents = r.kind === "percent" ? Math.round((totalCents * r.value) / 100) : r.value;
   return Math.max(1, Math.min(totalCents, cents));
 }
@@ -57,7 +60,7 @@ export function depositOnRefusal(value: unknown, approvedWords: unknown): string
   return on && !cleanWords(approvedWords) ? DEPOSIT_WORDS_REFUSAL : null;
 }
 
-type PlanDay = { total: number; paid: number; due: number };
+type PlanDay = { total: number; paid: number; due: number; /** A61: the Owner's own deposit for this order */ override?: number | null };
 
 /**
  * B-20: the deposit for the days paid together (one day, or every day of a payment group still waiting). Percent: each
@@ -109,11 +112,19 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   const T = days.reduce((n, d) => n + Math.max(0, d.total), 0);
   if (T <= 0) return null;
   const r = depositRule(st);
+  // Payments A61 (depositPerOrderOn, Off = as today): an order with the Owner's own deposit uses it instead
+  const perOrder = st?.depositPerOrderOn === true || st?.depositPerOrderOn === "true";
+  const own = (d: PlanDay) => (perOrder && d.override != null && d.override >= 1 ? Math.min(Math.max(0, d.total), d.override) : null);
+  // A57: a per-item deposit is reached by payments as markPaid counts them; the link asks the balance (unless every
+  // day has the Owner's own deposit, which the link then asks for)
+  if (r.kind === "perItem" && !days.every((d) => own(d) !== null)) return null;
   let thresholds: number[];
-  if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
+  if (r.kind === "perItem") thresholds = days.map((d) => own(d)!);
+  else if (r.kind === "percent") thresholds = days.map((d) => (d.total > 0 ? depositFor(d.total, st)! : 0));
   else {
     thresholds = splitSetDeposit(depositFor(T, st)!, days.map((d) => d.total), String(st?.depositSplitRule ?? "firstDay"));
   }
+  thresholds = thresholds.map((t, i) => own(days[i]) ?? t);
   const needs = days.map((d, i) => Math.max(0, Math.min(d.due, thresholds[i] - d.paid)));
   const needCents = needs.reduce((n, x) => n + x, 0);
   const due = days.reduce((n, d) => n + Math.max(0, d.due), 0);
@@ -121,9 +132,9 @@ export function depositPlan(days: PlanDay[], st: St): { thresholds: number[]; ne
   return { thresholds, needs, needCents };
 }
 
-type LinkDay = { order: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null } };
+type LinkDay = { order: { status: string; totalCents: number | null; subtotalCents: number; paidCents: number; refundDueAgainCents?: number | null; depositOverrideCents?: number | null } };
 /** A day for depositPlan: paid as markPaid counts it, due as the link and markGroupPaid count it (balanceDueCents). */
-export const planDay = (o: LinkDay["order"]): PlanDay => ({ total: o.totalCents ?? o.subtotalCents, paid: o.paidCents, due: Math.max(0, balanceDueCents(o)) });
+export const planDay = (o: LinkDay["order"]): PlanDay => ({ total: o.totalCents ?? o.subtotalCents, paid: o.paidCents, due: Math.max(0, balanceDueCents(o)), override: o.depositOverrideCents ?? null });
 const dayOf = (d: LinkDay): PlanDay => planDay(d.order);
 
 /**
@@ -157,4 +168,29 @@ export function depositWordsText(st: St, v: { depositCents: number; balanceCents
   if (!w) return null;
   const m = (c: number) => `$${(c / 100).toFixed(2)}`;
   return w.replace(/\{deposit\}/g, m(v.depositCents)).replace(/\{balance\}/g, m(v.balanceCents)).replace(/\{date\}/g, writtenDay(v.dueDate));
+}
+
+/**
+ * Payments A57 (Dec 3, 2026): the deposit for one order with depositKind "perItem": each line's quantity times its
+ * item's own deposit (Catalog, products.deposit_cents; an item with none adds nothing), never more than what is owed.
+ * Null when no item has a deposit (the order is paid as today).
+ */
+export async function perItemDeposit(orderId: number, owedCents: number): Promise<number | null> {
+  const { db } = await import("@/lib/db");
+  const { sql } = await import("drizzle-orm");
+  const r = (await db.execute(sql`SELECT COALESCE(SUM(oi.qty * p.deposit_cents), 0)::int AS c FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = ${orderId} AND p.deposit_cents > 0`)).rows[0] as { c?: number } | undefined;
+  const c = Number(r?.c ?? 0);
+  if (c <= 0 || owedCents <= 0) return null;
+  return Math.max(1, Math.min(owedCents, c));
+}
+
+/** A57: saves an item's own deposit (cents; 0 = none). Owner only (checked by the caller); logged. */
+export async function setItemDeposit(productId: number, cents: number, by: { userId: number | null; name: string }): Promise<{ ok: boolean; message: string }> {
+  const { db, schema } = await import("@/lib/db");
+  const { eq } = await import("drizzle-orm");
+  const [p] = await db.select({ id: schema.products.id, name: schema.products.name, was: schema.products.depositCents }).from(schema.products).where(eq(schema.products.id, productId)).limit(1);
+  if (!p) return { ok: false, message: "Item not found." };
+  await db.update(schema.products).set({ depositCents: cents > 0 ? cents : null }).where(eq(schema.products.id, productId));
+  await db.insert(schema.auditLog).values({ userId: by.userId, action: "product.deposit", entityType: "product", entityId: String(productId), before: { cents: p.was }, after: { cents: cents > 0 ? cents : null, by: by.name } });
+  return { ok: true, message: cents > 0 ? `${p.name}: deposit $${(cents / 100).toFixed(2)} each.` : `${p.name}: no deposit of its own.` };
 }

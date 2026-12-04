@@ -1,0 +1,106 @@
+import { desc, eq, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { db, schema } from "@/lib/db";
+
+/**
+ * Payments A98, A99 and A215 (Abraham's approved list, Dec 3, 2026): gift cards. Admin switch giftCardsOn (Payments),
+ * Off by default (today: no gift cards). Owner only.
+ *  - A98: issue a gift card (a code and an amount; optionally the customer and the order it was sold on, A215).
+ *  - A99: look up a code: its balance and every use.
+ *  - Use on an order: the card's balance goes down here and the payment is recorded on the order through the usual
+ *    Record Payment (method "other", reference "Gift card CODE"); if that is refused, the card's balance is put back.
+ * Records only: no card is charged, nothing is refunded, nothing is sent to anyone. Never deleted (a card is voided).
+ */
+type S = Record<string, unknown>;
+const on = (v: unknown) => v === true || v === "true";
+const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+type By = { userId: number | null; name: string };
+
+export function giftCardsOn(s: S): boolean {
+  return on(s.giftCardsOn);
+}
+
+/** A readable code: 12 letters and digits in groups of four (no 0, O, 1 or I). */
+export function newGiftCode(): string {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const b = randomBytes(12);
+  const s = Array.from(b, (x) => A[x % A.length]).join("");
+  return `${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+}
+
+export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{4})(.{4})(.{4})$/, "$1-$2-$3");
+
+/** A98/A215: issue a gift card. */
+export async function issueGiftCard(input: { cents: number; customerId?: number | null; soldOnOrderId?: number | null; note?: string }, by: By): Promise<{ ok: boolean; message: string; code?: string }> {
+  if (!Number.isInteger(input.cents) || input.cents <= 0 || input.cents > 1_000_000) return { ok: false, message: "Enter the gift card amount (more than $0, up to $10,000)." };
+  if (input.soldOnOrderId) {
+    const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, input.soldOnOrderId)).limit(1);
+    if (!o) return { ok: false, message: "The order it was sold on was not found." };
+  }
+  let code = newGiftCode();
+  for (let i = 0; i < 5; i++) {
+    const [dup] = await db.select({ id: schema.giftCards.id }).from(schema.giftCards).where(eq(schema.giftCards.code, code)).limit(1);
+    if (!dup) break;
+    code = newGiftCode();
+  }
+  const [g] = await db.insert(schema.giftCards).values({ code, initialCents: input.cents, balanceCents: input.cents, customerId: input.customerId ?? null, soldOnOrderId: input.soldOnOrderId ?? null, note: input.note?.trim().slice(0, 300) || null, issuedBy: by.userId }).returning();
+  await db.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.issued", entityType: "gift_card", entityId: String(g.id), after: { code, cents: input.cents, soldOnOrderId: input.soldOnOrderId ?? null, by: by.name } });
+  return { ok: true, message: `Gift card ${code} issued for ${usd(input.cents)}. Nothing was charged here.`, code };
+}
+
+/** A99: a card and its uses (newest first), or null. */
+export async function lookupGiftCard(code: string) {
+  const [g] = await db.select().from(schema.giftCards).where(eq(schema.giftCards.code, cleanCode(code))).limit(1);
+  if (!g) return null;
+  const uses = await db.select().from(schema.giftCardUses).where(eq(schema.giftCardUses.giftCardId, g.id)).orderBy(desc(schema.giftCardUses.id));
+  return { card: g, uses };
+}
+
+export async function listGiftCards(limit = 50) {
+  return db.select().from(schema.giftCards).orderBy(desc(schema.giftCards.id)).limit(limit);
+}
+
+/**
+ * Takes `cents` off the card for an order (locked, never below zero). Returns the use id so it can be put back when
+ * the order's payment is refused. The caller records the payment on the order.
+ */
+export async function takeFromGiftCard(code: string, orderId: number, cents: number, by: By): Promise<{ ok: true; useId: number; left: number; code: string } | { ok: false; message: string }> {
+  if (!Number.isInteger(cents) || cents <= 0) return { ok: false, message: "Enter the amount to use (more than $0)." };
+  const c = cleanCode(code);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT id FROM gift_cards WHERE code = ${c} FOR UPDATE`);
+    const [g] = await tx.select().from(schema.giftCards).where(eq(schema.giftCards.code, c)).limit(1);
+    if (!g) return { ok: false as const, message: "No gift card has this code." };
+    if (g.status !== "active") return { ok: false as const, message: "This gift card is voided." };
+    if (cents > g.balanceCents) return { ok: false as const, message: `This gift card has ${usd(g.balanceCents)} left.` };
+    const [o] = await tx.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    if (!o) return { ok: false as const, message: "Order not found." };
+    await tx.update(schema.giftCards).set({ balanceCents: g.balanceCents - cents }).where(eq(schema.giftCards.id, g.id));
+    const [u] = await tx.insert(schema.giftCardUses).values({ giftCardId: g.id, orderId, cents, note: "Used on the order", byUser: by.userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.used", entityType: "gift_card", entityId: String(g.id), after: { code: c, orderId, cents, left: g.balanceCents - cents, by: by.name } });
+    return { ok: true as const, useId: u.id, left: g.balanceCents - cents, code: c };
+  });
+}
+
+/** Puts a use back (the order's payment was refused): a line with the opposite amount, never a delete. */
+export async function putBackGiftCardUse(useId: number, why: string, by: By): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [u] = await tx.select().from(schema.giftCardUses).where(eq(schema.giftCardUses.id, useId)).limit(1);
+    if (!u || u.cents <= 0) return;
+    await tx.execute(sql`SELECT id FROM gift_cards WHERE id = ${u.giftCardId} FOR UPDATE`);
+    await tx.execute(sql`UPDATE gift_cards SET balance_cents = balance_cents + ${u.cents} WHERE id = ${u.giftCardId}`);
+    await tx.insert(schema.giftCardUses).values({ giftCardId: u.giftCardId, orderId: u.orderId, cents: -u.cents, note: `Put back: ${why.slice(0, 200)}`, byUser: by.userId });
+  });
+}
+
+/** Voids a card (Owner): its balance can no longer be used. Never deleted. */
+export async function voidGiftCard(code: string, reason: string, by: By): Promise<{ ok: boolean; message: string }> {
+  const why = reason.trim().slice(0, 300);
+  if (!why) return { ok: false, message: "Say why the gift card is voided." };
+  const [g] = await db.select().from(schema.giftCards).where(eq(schema.giftCards.code, cleanCode(code))).limit(1);
+  if (!g) return { ok: false, message: "No gift card has this code." };
+  if (g.status !== "active") return { ok: false, message: "This gift card is already voided." };
+  await db.update(schema.giftCards).set({ status: "voided", note: `${g.note ? `${g.note} | ` : ""}Voided: ${why}` }).where(eq(schema.giftCards.id, g.id));
+  await db.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.voided", entityType: "gift_card", entityId: String(g.id), after: { code: g.code, balanceCents: g.balanceCents, reason: why, by: by.name } });
+  return { ok: true, message: `Gift card ${g.code} voided (${usd(g.balanceCents)} was left). Nothing was refunded.` };
+}

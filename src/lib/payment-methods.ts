@@ -56,9 +56,17 @@ export function connected(m: Pick<PayMethod, "key" | "builtIn">, p: Placement): 
  * Only methods that are on, tick Payment Link and have words; nothing at all unless the Owner's switch
  * (payLinkOwnMethodsOn, off to start) is on: the words are new customer wording, so turning it on is Abraham's OK.
  */
-export function payLinkMethods(s: { paymentMethodList?: unknown; payLinkOwnMethodsOn?: unknown }): PayMethod[] {
+export function payLinkMethods(s: { paymentMethodList?: unknown; payLinkOwnMethodsOn?: unknown; hideCashInstructions?: unknown; cashPerOrderOn?: unknown }, order: { cashHidden?: boolean | null } = {}): PayMethod[] {
   if (!(s.payLinkOwnMethodsOn === true || s.payLinkOwnMethodsOn === "true")) return [];
-  return parseMethods(s.paymentMethodList).filter((m) => !m.builtIn && m.on && m.shows.includes("payLink") && m.instructions.trim());
+  // Payments A86 (Dec 3, 2026): "Hide Cash Payment Instructions" (Off = today) leaves out any cash method and its words;
+  // A85 (cashPerOrderOn, Off = as today): also for one order the staff marked
+  const hideCash = s.hideCashInstructions === true || s.hideCashInstructions === "true" || ((s.cashPerOrderOn === true || s.cashPerOrderOn === "true") && order.cashHidden === true);
+  return parseMethods(s.paymentMethodList).filter((m) => !m.builtIn && m.on && m.shows.includes("payLink") && m.instructions.trim() && !(hideCash && isCashMethod(m)));
+}
+
+/** A method that is cash, by its key or its name ("Cash", "Cash on Delivery", "cash at pickup"). */
+export function isCashMethod(m: { key: string; name: string }): boolean {
+  return m.key === "cash" || /\bcash\b/i.test(m.name);
 }
 
 export const PAY_LINK_TITLE_DEFAULT = "Other Ways to Pay";

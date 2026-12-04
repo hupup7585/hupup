@@ -54,9 +54,108 @@ export const SETTING_DEFAULTS = {
   authAppOn: false, // decided item A35: password or a sent code (the decision); an authenticator app is the alternative (Owner and Secretary)
   reauthOn: false, // new plan EA-3: the password or PIN again before refunds, role changes and downloads; Off = as today
   reauthMinutes: "10", // new plan EA-3: how long a sign-in or a right password counts before it is asked again
+  jobGuardOn: false, // new plan CR-3.2-4: timed jobs run one at a time and stop after repeated failures; Off = as today
+  jobStopAfterFails: "3", // new plan CR-3.2-4: failed runs in a row before a job is Stopped
   authAppSecrets: "", // decided item A35: each person's authenticator key, encrypted (set up under My Account; never shown in All Settings)
   staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
+  driverActionIdsOn: false, // new plan EA-13: a driver button press sent twice is done once; Off = as today
+  photoTypesOn: false, // new plan CR-12-9: each delivery photo gets a type (Setup, Condition, Damage, Other); Off = not asked
+  problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
+  payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
+  returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
+  orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
+  leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
+  leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line
+  orderTbdOn: false, // new plan A336 delivery or pickup time To Be Decided (staff only)
+  incompleteOrdersOn: false, // new plan A352 list of checkouts started but not finished (read only)
+  autoCheckInOn: false, // new plan A461 list delivered orders whose pickup day passed (Run Check-in)
+  autoCheckInMarkOn: false, // new plan A461 second switch: Run Check-in marks those orders Picked Up
+  autoCheckInDays: "2", // new plan A461 days after the pickup day before an order is listed
+  pickupSheetOn: false, // new plan A581 printable customer pickup sheet
+  salesRepsOn: false, // new plan A313 A634 sales rep on orders and each rep's leads
+  orderDuplicateOn: false, // new plan A293 Duplicate Order: New Booking filled from an old order's chosen parts
+  orderTemplatesOn: false, // new plan A294 order templates: a named set of items loaded on New Booking
+  ordersColumnsPickOn: false, // new plan A346 choose which columns the Orders list shows
+  ordersSavedViewsOn: false, // new plan A347 saved views of the Orders list per staff member
+  ordersTermsFilterOn: false, // new plan A351 filter the Orders list by Terms signed or not
+  ordersDueColumnOn: false, // new plan A765 Amount Due column on the Orders list
+  ordersBulkOn: false, // new plan A349 bulk team note or to-do on ticked orders, show only ticked
+  screenLabelsOn: false, // new plan A837 rename words on the Admin screens (for example Quote to Estimate)
+  screenLabelRenames: "", // new plan A837 the renames, one Old = New a line
+  sunsetDefaultOn: false, // new plan A306 default time at sunset in Event Details
+  sunsetLeadMinutes: "0", // new plan A306 minutes before sunset for the Arrive By default
+  serviceToItemOn: false, // new plan A301 make a Catalog item from a custom line
+  pullOnlyOn: false, // new plan A303 things to bring that are not charged
+  pullSheetOn: false, // new plan A448 pull sheet page with stages, close, categories, team member, export, report
+  pullStages: "", // new plan A449 the pull sheet stages, one a line
+  pullKits: "", // new plan A457 packing list templates, Item = things that go with it
+  pullSheetImageSize: "none", // new plan A455 item picture size on the pull sheet
+  pullSplitMultiples: false, // new plan A577 list multiples one by one on the pull sheet
+  staffShiftsOn: false, // new plan A615 workers ask for open stops or trade their stops, the office approves
+  staffTimeOffOn: false, // new plan A619 time-off requests
+  staffTrainingOn: false, // new plan A627 training items with a quiz question
+  staffTrainingList: "", // new plan A627 Title | Question | Answer, one a line
+  staffSafetyOn: false, // new plan A628 safety records per worker with dates that run out
+  staffSurveyOn: false, // new plan A629 manager post-event survey per order
+  browserAlertsOn: false, // new plan A526 browser pop-up for a new website order or inquiry while Admin is open
+  staffEventReportOn: false, // new plan A630 worker event report per order
+  staffPositionsOn: false, // new plan A632 positions list and each worker's position
+  staffPositions: "", // new plan A632 the positions, one a line
+  timeClockOn: false, // new plan A620 time clock, clock in and out and breaks, hours per week
+  driverPayOn: false, // new plan A624 driver pay sheet per delivery and pickup
+  mileagePayOn: false, // new plan A625 mileage pay sheet from the mileage log
+  workerTipsOn: false, // new plan A626 tips paid to workers, entered by hand
+  itemExtrasOn: false, // new plan A195 A198 A216 A222 CR-4-6 CR-5.4-1 staff details per item
+  itemFieldList: "", // new plan A198 own field names for items, one a line
+  itemDuplicateOn: false, // new plan A234 duplicate an item
+  itemImportOn: false, // new plan A232 add items from spreadsheet rows
+  itemBulkOn: false, // new plan A233 bulk edit items: category, turn off, add a tag
+  itemTotalsOn: false, // new plan A771 totals under the item list
+  catParentsOn: false, // new plan A191 parent categories (sub-categories) in Admin
+  catCollectionsOn: false, // new plan A194 collections (hand-picked item sets) in Admin
+  catGiftCardOn: false, // new plan A215 gift card sale item mark (record only)
+  catVideoOn: false, // new plan A218 a video link per item (staff details)
+  catPhotoCropOn: false, // new plan A220 photo crop settings (focus point and zoom) per item
+  catBadgesOn: false, // new plan A224 badge per item (New, Popular or the Owner's words)
+  catExportOn: false, // new plan A236 download the item list as a spreadsheet file
+  catStaffOnlyOn: false, // new plan A238 Staff Only items left off the website
+  signDocsOn: false, // new plan WF-168 CR-B107 CR-B108 CR-B125 A388-A412 A340-A342 documents to sign
+  docMarksOn: false, // new plan A405 bold and highlight marks in documents and terms
+  calendarRevenueOn: false, // new plan A369 daily sales on the Calendar
+  calendarJobsOn: false, // new plan A370 coloured job counts per day
+  calendarHoverParts: "", // new plan A371 what the Calendar hover shows
+  calendarConflictsOn: false, // new plan A372 over-booked mark on the Calendar
+  parkEventsOn: false, // new plan A367 park events mark
+  parkPlaces: "", // new plan A367 park names, one a line
+  dashboardRolePresetsOn: false, // new plan A378 ready dashboards per role
+  dashboardRolePresets: "", // new plan A378 role: card, card lines
+  chartShareOn: false, // new plan A380 download chart numbers
+  deliveryReportOn: false, // new plan ED-28 delivery report
+  quoteToolsOn: false, // new plan CR-B56 CR-B57 A302 A414 A421-A424 A428 A429 quote tools
+  quoteExpiryDays: "0", // new plan A421 days a quote stays open
+  quoteExpiryFrom: "first", // new plan A421 count from first or latest send
+  quoteReminderDays: "0", // new plan A422 days before the end to remind
+  quoteExpiryLineDraft: "", // new plan A424 draft expiry line for the quote email
+  quoteAcceptOnlineOn: false, // new plan A413 A415 A426 accept a quote online (conflict with Part 0: Off)
+  quoteExpiryListOn: false, // new plan A425 every open quote with its end date, soonest first
+  quoteHoldsInquiryOn: false, // new plan A427 a quote holds a website inquiry
+  eventPlanFormOn: false, // new plan A430 customer event planning form on the quote link (draft words)
+  scanOn: false, // new plan A278-A289 CR-B104 ED-15 A849 scanning and labels
+  routePlannerOn: false, // new plan WF-146 CR-B98 CR-B100 CR-B101 CR-B127 A543-A588 route planner
+  routeAvgMph: "30", // new plan A587 average speed for drive estimates
+  routeRoadFactor: "1.3", // new plan A587 straight line to road miles
+  routeStopMinutes: "20", // new plan A559 default minutes on site
+  routeSkipVehicles: "", // new plan A549 vehicles left out of the one-click order
+  vehicleWeightLimits: "", // new plan A553 vehicle weight limits
+  vehicleFuel: "", // new plan A554 fuel per vehicle
+  routeCostPerMile: "", // new plan CR-B127 cost per mile estimate
+  dailyDeliveryLimit: "0", // new plan A588 daily delivery limit warning
+  orderLostOn: false, // new plan A331 mark an order lost with a reason
+  orderChecklistOn: false, // new plan A324 color-coded checklist on each order
+  recordFilesOn: false, // new plan A318 / A319 / A477 files on an order or a customer
+  orderThreadOn: false, // new plan A317 / A522 team notes thread on each order
+  unitConflictsOn: false, // new plan CR-A-253: a Conflicts list on Equipment Units (bookings short of a unit); Off = not shown
   quoteSendOn: false, // decided item A19: the Quote tab is read only (the decision); emailing it is the alternative
   quoteSubjectDraft: "", // decided item A19: the quote email subject (customer words, draft until approved)
   quoteWordsDraft: "", // decided item A19: the quote email words (customer words, draft until approved)
@@ -623,6 +722,53 @@ export const SETTING_DEFAULTS = {
   liveRefundsWho: "permitted",
   everyVoidWaitsForOwner: false, // Payments Q5: the system's own Sola voids wait for the Owner (Off = today: they void as decided before)
   payLinkQrOn: false, // Payments second step: the order's payment link as a QR code on the Admin order page (Off = today)
+  solaWaitBeforeDeclineOn: false, // Abraham, Dec 3, 2026, 3:19 PM ET: wait for Sola (hold music, looks every 2 s) before the not-approved line (Off = today)
+  solaWaitBeforeDeclineSeconds: "15", // how long that wait may last (5 to 60 seconds)
+  // Payments, Abraham's approved list of 26 (Dec 3, 2026, 2:52 PM ET): every one Off (today's behavior) until switched on
+  paymentPoliciesOn: false, // A63/A67/A68/A73/A60: named payment policies and a standing policy per customer (Off = none)
+  paymentPolicies: "", // the policies list (JSON), edited on Payments > More Payment Tools
+  depositPerItemOn: false, // A57: the deposit may be each item's own deposit (Catalog), summed (Off = percent or amount as today)
+  securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
+  securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
+  securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
+  invoicePoLabelDraft: "", // A74: draft invoice PO line
+  invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)
+  hideCashInstructions: false, // A86: the payment link page leaves out cash methods (Off = shown as today)
+  paymentReminderTextsOn: false, // A45: payment reminders as texts too (Off = email only; costs about $0.0083 a segment)
+  paymentReminderTextWordsDraft: "", // A45: draft text words
+  paymentReminderTextWords: "", // A45: approved text words (empty = no text)
+  splitPaymentOn: false, // A92: one payment recorded in 2 to 4 parts (Off = one at a time, as today)
+  combinedBillingOn: false, // A102/A103/CR-B68: a customer's statement of open balances (Off = one order at a time)
+  monthlyBillingOn: false, // A104: a customer's statement for one month (Off = none)
+  combinedSummaryTitleDraft: "", // A103: draft statement title
+  combinedSummaryTitle: "", // A103: approved statement title
+  giftCardsOn: false, // A98/A99/A215: gift cards (Off = none)
+  loyaltyOn: false, // A101: loyalty points ledger (Off = none)
+  loyaltyPointsPerDollar: "1", // A101: points per whole dollar paid
+  loyaltyPointValueCents: "1", // A101: what one point is worth (cents, staff only)
+  postEventChargesOn: false, // CR-B07/CR-B70/A106: charges after the event, Owner review (Off = service lines by hand, as today)
+  // Payments, parked items built around Abraham's open questions (Dec 3, 2026): each Off; new customer words are drafts
+  depositPerOrderOn: false, // A61: the Owner types this order's own deposit (Off = the deposit rule, as today)
+  paymentPolicyPerOrderOn: false, // A65/A66: a payment policy for one order, and a new policy made from the order (Off = the customer's)
+  offlineReceiptOn: false, // A84: an email receipt when cash, a check or another hand payment is recorded (Off = none, as today)
+  offlineReceiptSubjectDraft: "", // A84: draft subject
+  offlineReceiptSubject: "", // A84: approved subject (empty = no email)
+  offlineReceiptWordsDraft: "", // A84: draft words
+  offlineReceiptWords: "", // A84: approved words (empty = no email)
+  cashPerOrderOn: false, // A85: cash can be left off one order's payment page (Off = as today)
+  giftCardPayPageOn: false, // A97: a gift card code box on the payment page (Off = none; also needs gift cards On and approved words)
+  giftCardPayPageWordsDraft: "", // A97: draft words above the box
+  giftCardPayPageWords: "", // A97: approved words (empty = no box)
+  giftCardPayPageDoneDraft: "", // A97: draft line after a gift card is used ({amount})
+  giftCardPayPageDone: "", // A97: approved (empty = no box)
+  giftCardPayPageNoDraft: "", // A97: draft line when a gift card cannot be used
+  giftCardPayPageNo: "", // A97: approved (empty = no box)
+  damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
+  orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  tipLineNameDraft: "", // A109: draft name of the tip line customers see
+  tipLineName: "", // A109: approved name (empty = no tip line)
+  notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
   chargeCardOwnerOnly: false, // Y42: Charge Card Now follows Money and charges (today)
@@ -636,6 +782,15 @@ export const SETTING_DEFAULTS = {
   invoiceAfterChangeStyle: "today", // Y49: one invoice, Paid lines then Total due (today)
   invoiceCreditNoteWords: "", // Y49: draft words for the credit note line (empty = today)
   invoiceBadgeOn: true, // Y50: Paid or Unpaid badge on invoices (today)
+  docItemPhotosOn: false, // new plan A418 item photos on printed quotes
+  docHidePriceQtyOn: false, // new plan A435 hide unit price and quantity on invoices and quotes
+  docHideLineDetailOn: false, // new plan A436 hide the line under each item on invoices and quotes
+  docShowEventOn: false, // new plan A439 guest count and event type on invoices and quotes
+  docShowSenderOn: false, // new plan A440 sales rep or sender name on invoices and quotes
+  docPrintDetails: "", // new plan A442 which equipment details print under each item
+  docAccentColor: "today", // new plan A443 accent color on documents from a fixed list
+  docFontSize: "normal", // new plan A443 print size on documents
+  docLanguage: "english", // new plan A444 document headings language (draft translations)
   oldSolaSalesMode: "list",
   cardApprovedShowPaidWho: "everyone",
   declinedLineStyle: "today",
@@ -741,6 +896,7 @@ export const SETTING_DEFAULTS = {
   rentalBufferDays: "",
   /** New plan CR-2 (Complete Rental p5 §4, p8 §5.4, plan item 9): packages are counted by their contents (two packages sharing the only maze never both go out). Off = today. */
   packagesOn: false,
+  packageLinkOn: false, // new plan A250 a New Booking link that fills in one package
   /** CR-2: JSON, package product id -> { item product id: units per package } (e.g. {"40": {"12": 1, "13": 2}}). Empty = no packages. */
   packageContents: "",
   /** New plan WF-19 (Website-First p6 §5, p10 test 6; plan item 4): the pickup day also counts against stock, on every channel. Reverses Abraham's Nov 24, 2026 rule (the pickup day is free for a new booking) only while On. Off = today. */
@@ -840,8 +996,21 @@ export const SETTING_DEFAULTS = {
   equipmentDetailFields: "Jumping balloons: Capacity, Blower, Outlet Distance, Anchoring, Surface, Wind Limit, Wet or Dry, Cleaning\nMaze: Modules, Footprint, Compatible Pieces, Power, Staffing\nLaser: Sets, Guns, Vests, Headsets, Chargers, Batteries\nPaddle: Boat Number, Capacity, Safety Equipment, Launch Location", // WF-5-13..16 field names per category
   eventDetailsOn: false, // new plan WF-4.4-3: venue, on-site contact and phone, event type, surface, power, guests; Off = none
   customerNoteOn: false, // new plan CR-A-315: a Note for the Customer on the order, shown on the pay page as typed; Off = none
+  messagePauseOn: false, // new plan CR-20-2: Pause Automatic Messages on an order; Off = hidden, nothing skipped
   customerTimelineOn: false, // new plan WF-4.2-5: orders, Bookkeeping documents, emails and inquiries in the customer timeline
   customerContactsOn: false, // new plan WF-4.2-3 / WF-4.2-4: more contacts and a type on each customer; Off = not shown
+  customerTagsOn: false, // new plan A468 / CR-4-3 tags on each customer
+  customerFieldsOn: false, // new plan A469 own customer fields
+  customerFieldList: "", // new plan A469 the names of the own fields, one a line
+  customerReferralOn: false, // new plan A474 referred by
+  customerSurveyOn: false, // new plan A533 customer satisfaction survey answers taken by phone
+  referralRewardsOn: false, // new plan A538 referral program, who referred whom and rewards marked as given
+  referralRewardDollars: "0", // new plan A538 the reward for a referral, in dollars
+  customerBlockOn: false, // new plan A478 / CR-A-478 block a customer with a reason; Owner override
+  customerIdNoteOn: false, // new plan A475 ID on file, a short note only (waits for Abraham's decision)
+  customerChecklistOn: false, // new plan A483 customer checklist of tick boxes
+  customerChecklistItems: "", // new plan A483 the customer checklist items, one a line
+  customerLastContactOn: false, // new plan A467 last contact and last customer action dates
   savedVenuesOn: false, // Main's plan CR-3 (Dec 3, 2026): On = an order can be linked to one of its customer's saved addresses as its venue (src/lib/saved-venues.ts); Off = as today
   customerTypes: "Family\nSchool\nShul\nCamp\nCompany\nOrganization", // new plan WF-4.2-4: the customer types staff choose from, one a line
   vehiclesOn: false, // new plan WF-8-2 / WF-8-6: vehicles and helpers on stops; Off = not shown
@@ -945,6 +1114,8 @@ export const SETTING_DEFAULTS = {
   reviewEveryMonths: "6", // A-20: at most once per customer in this many months
   reviewChannel: "text", // A-20: text, email or both (only with order-text consent)
   privacyEraseOn: false, // A-33: the Owner's Erase Personal Details button on the customer page
+  customerImportOn: false, // new plan A484 import customers
+  customerLinksOn: false, // new plan A480 link customers together (family or business)
   bookingsRangeOn: false, // decided item A15: Bookings by Date shows one date (the decision); On adds a range, print and CSV
   routeStartTime: "", // decided item A43: empty = no start time shown (deliveries start 9 AM until done, as decided)
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
@@ -982,6 +1153,15 @@ export const SETTING_DEFAULTS = {
   uptimeAlertsOn: false,
   /** O47: no email to an address that bounced or marked us as spam (until cleared); sign-in codes always go. */
   emailSkipBadAddresses: false,
+  emailCcOn: false, // new plan A508 copy others on staff-written emails from the Admin inbox
+  orderEmailHistoryOn: false, // new plan A511 list of emails sent about the order on the order page
+  shortLinksOn: false, // new plan A513 our own short links with a click count
+  shortLinkHosts: "", // new plan A513 other websites a short link may send visitors to
+  trackingLinksOn: false, // new plan A539 tracking links with campaign tags and square barcodes for flyers
+  campaignFiltersOn: false, // new plan A528 choose promotion recipients by filters, preview only
+  upsellAfterBookingOn: false, // new plan A530 add-on offer after booking, staff preview with draft words
+  upsellAtCheckoutOn: false, // new plan A531 add-on offer before checkout, staff preview with draft words
+  upsellRules: "", // new plan A530 A531 offer rules, Item = Add-on, one a line
   /** Plan O48 (Dec 3, 2026): keep Resend's "opened" and "clicked" notices and show them (Off = not kept, as today; Abraham: yes or no?). */
   emailReadReceiptsOn: false,
   /** O23: how often the backup runs: weekly on the backup day (Abraham's decision, item 70) or daily. */
@@ -1586,6 +1766,9 @@ export const SETTING_DEFAULTS = {
   staffMutzeEveryWeek: true,
   /** Abraham, Nov 26, 2026: at most this many promo texts per customer per calendar year (the wording says 5) */
   promosPerYear: "5",
+  pastCustomerPromoOn: false, // new plan A542 suggested discount for past customers, staff apply it by hand
+  pastCustomerMinOrders: "3", // new plan A542 past orders needed for the suggested discount
+  pastCustomerPercent: "10", // new plan A542 the suggested percent off for past customers
   /** Mutze Shabbes by staff: delivery this many minutes after Shabbes ends (150 = two and a half hours) */
   staffMutzeDeliveryAfterMin: "150",
   /** Mutze Shabbos after midnight (Abraham, Dec 1, 2026, 4:54 PM ET): a delivery time from midnight until this time belongs to the Saturday before */
@@ -1633,6 +1816,14 @@ export const SETTING_DEFAULTS = {
   phoneCouponOn: false, // A175 (RS A-checklist p.29): a coupon code typed on the phone keypad in the cart; Off; also needs couponsOn and the approved lines
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
+  onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
+  shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
+  scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)
+  secondPhoneTextsOn: false, // A43 (RS A-checklist p.24): texts from and to a customer's saved extra phones are filed under that customer (needs More Contacts on); Off
+  textingRegistryCheckOn: false, // A52 (RS A-checklist p.24): Campaigns asks Twilio for the 10DLC campaign status each time it opens; Off
+  bookingAlertPhones: "", // A51 (RS A-checklist p.24): more staff phones texted for every new paid booking; empty = only the Owner (today); costs money per text
+  shortNoticeAlertHours: "0", // A50: an order for a day within these hours also texts "Short notice"; 0 = Off (today)
   adminCallTransferOn: false, // A12 (RS A-checklist p.23): move a live call to another ring line from Calls on the Line; Off (today: the keypad only)
   softphoneOn: false, // A30 (RS A-checklist p.24): the in-Admin phone bar (browser calls showing the business number); costs money per minute, Off
   callRecordingKeepDays: "0", // New plan C3 (RS 10.2): days call recordings are kept; 0 = kept (today; recording itself is off)
@@ -1804,6 +1995,7 @@ export const SETTING_DEFAULTS = {
   siteVisitDetailOn: false, // coverage A492/A383: totals only (today)
   siteLeadPagesOn: false, // coverage A493: nothing kept (today)
   catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
+  siteSeasonCloseWords: "", // empty = Abraham's words (Dec 3, 2026)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

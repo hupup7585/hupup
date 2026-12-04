@@ -31,6 +31,9 @@ export default async function PaymentRemindersPage() {
       </section>
       <DraftWordsForm id="paymentReminderSubject" title={DRAFT_WORDS.paymentReminderSubject.title} help={DRAFT_WORDS.paymentReminderSubject.help} {...draftWordsState("paymentReminderSubject", st)} />
       <DraftWordsForm id="paymentReminder" title={DRAFT_WORDS.paymentReminder.title} help={DRAFT_WORDS.paymentReminder.help} {...draftWordsState("paymentReminder", st)} />
+      {/* Payments A45 (Dec 3, 2026): the reminder by text, its own switch (paymentReminderTextsOn, Off) and draft words */}
+      <p className="mt-6 text-sm" data-reminder-text-state><b>Payment Reminder Texts:</b> {st.paymentReminderTextsOn === true || st.paymentReminderTextsOn === "true" ? "On" : "Off"} (about $0.0083 per text segment through Twilio; nothing is sent until the words are approved)</p>
+      <DraftWordsForm id="paymentReminderText" title={DRAFT_WORDS.paymentReminderText.title} help={DRAFT_WORDS.paymentReminderText.help} {...draftWordsState("paymentReminderText", st)} />
     </div>
   );
 }

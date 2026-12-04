@@ -50,10 +50,34 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   return (
     <div className="w-full">
       <h1 className="text-2xl font-black sm:text-3xl">Equipment Units</h1>
+      {((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).scanOn === true && <p className="mt-1 text-sm" data-scan-labels-link><a className="text-navy underline" href="/admin/scan/labels">Labels and Barcodes</a> · <a className="text-navy underline" href="/admin/scan">Scan</a></p>}
       <p className="mb-4 mt-1 text-muted">
         Each physical unit has its own ID. An item&rsquo;s stock is the number of its Available units. A unit that is damaged, missing, under maintenance or unavailable can&rsquo;t be booked. Items with no units here keep the quantity typed in Catalog.
       </p>
       {m && <p className="card mb-4 p-3 text-sm font-semibold" data-units-message>{m}</p>}
+      {await (async () => {
+        // New plan CR-A-253–255 + CR-16-3 (Dec 3, 2026): bookings short of a unit, while unitConflictsOn is on (Off)
+        const UC = await import("@/lib/unit-conflicts");
+        if (!UC.unitConflictsOn(stl as unknown as Record<string, unknown>)) return null;
+        const list = await UC.listUnitConflicts(todayISO()).catch(() => []);
+        return (
+          <section className="card mb-4 p-4" data-unit-conflicts>
+            <h2 className="font-bold">Conflicts ({list.length})</h2>
+            {list.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">Every upcoming booking has its units for the next 60 days.</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {list.map((c) => (
+                  <li key={`${c.orderId}-${c.product}-${c.day}`} data-unit-conflict>
+                    <a className="font-semibold underline" href={orderPath(c.orderId)}>Order Number {1000 + c.orderId}</a> · {c.product} · {dualDate(c.day, "short")} · needs {c.needed}, has {c.booked - c.notAvailable}
+                    {c.notAvailable > 0 ? ` (${c.notAvailable} on a unit that is not available)` : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })()}
 
       <div className="card overflow-x-auto" data-units-list>
         <table className="w-full text-sm">

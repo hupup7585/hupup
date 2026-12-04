@@ -6,7 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { configHistory } from "@/lib/config-versions";
 import { loadTemplates } from "@/lib/message-templates";
 import { BUILTIN_TRIGGERS, NEW_EVENTS, TRIGGERS_KEY, loadTriggers, triggerStatus, type CustomTrigger } from "@/lib/message-triggers";
-import { isOwnTriggersOn } from "@/lib/own-triggers";
+import { isOwnTriggersOn, triggerJobLast, triggerLastSent } from "@/lib/own-triggers";
 import { addTriggerAction, editTriggerAction, moveTriggerAction, removeTriggerAction, toggleTriggerAction, undoTriggersAction } from "./actions";
 
 const CH = { text: "Text", email: "Email", both: "Text and Email" } as const;
@@ -20,6 +20,8 @@ export default async function TriggersTab() {
   const choices = templates.custom.filter((c) => c.use === "other");
   const sendOn = isOwnTriggersOn(settings); // deep check A-23
   const approved = (key: string) => Boolean(templates.custom.find((c) => `custom.${c.id}` === key)?.text);
+  // new plan CR-20-1: last send per trigger and the job's last run and error (read only)
+  const [lastSent, jobLast] = await Promise.all([triggerLastSent(mine.map((t) => t.id)).catch(() => new Map<string, { at: Date; count: number }>()), triggerJobLast().catch(() => null)]);
   return (
     <div data-tab="triggers">
       <section className="card mb-4 p-4" data-builtin-triggers>
@@ -58,6 +60,7 @@ export default async function TriggersTab() {
       <section className="card mb-4 p-4" data-custom-triggers>
         <h2 className="text-lg font-bold">Your Own Triggers</h2>
         <p className="text-sm text-muted">Add a trigger for anything you want sent, for example a reminder the day before delivery or a thank-you after pickup. They send by themselves only while the switch “Your own triggers send” (All Settings, Texts and emails) is on, and only with template words you approved; it is {sendOn ? "on" : "off"} now. Each is sent once per order, never on Shabbos or Yom Tov (it waits until after). “Something else” still needs Claude to connect it. Write the words first under <Link className="font-semibold text-navy underline" href="/admin/message-triggers?tab=templates">Templates</Link> (Used for: Other).</p>
+        {jobLast && <p className="mt-2 text-xs" data-trigger-job-last>Last check: {eastern(jobLast.at)}{jobLast.ok === false ? ` · last error: ${jobLast.error ?? "unknown"}` : ""}</p>}
         {mine.length > 0 && (
           <ol className="mt-3 grid gap-2">
             {mine.map((t, i) => (
@@ -73,6 +76,7 @@ export default async function TriggersTab() {
                   </span>
                 </div>
                 <p className="mt-1 text-sm">{NEW_EVENTS[t.event]} · to the {t.who} · {CH[t.channel]} · {t.template ? (choices.find((c) => `custom.${c.id}` === t.template)?.label ?? "a removed template") : "no template yet"} · {t.delayMinutes ? `${t.delayMinutes} minutes later` : "right away"}</p>
+                <p className="mt-1 text-xs text-muted" data-trigger-last>{(() => { const l = lastSent.get(t.id); return l ? `Last sent ${eastern(l.at)} · ${l.count} ${l.count === 1 ? "order" : "orders"} so far` : "Not sent yet"; })()}</p>
                 <details className="mt-1 text-sm"><summary className="cursor-pointer font-semibold text-navy">Edit</summary><TriggerForm action={editTriggerAction} t={t} choices={choices} button="Save" /></details>
                 <form action={removeTriggerAction} className="mt-1"><input type="hidden" name="id" value={t.id} /><ConfirmSubmit message={`Remove "${t.name}"? Undo the Last Change brings it back.`} className="text-xs font-semibold text-[#C83A2F] underline">Remove</ConfirmSubmit></form>
               </li>

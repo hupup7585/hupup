@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, gte, sql } from "drizzle-orm";
+import { and, eq, gte, like, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 /**
@@ -83,9 +83,9 @@ export async function visitTotals(days: number, now = new Date()): Promise<Recor
  * Coverage A492/A383 (switch siteVisitDetailOn, Off): one count for a page ("page:/path") or a tapped link
  * ("click:phone", "click:/faq"), under the same rules as countVisit (live site, visits on, the hourly limit).
  */
-export async function countVisitDetail(kind: "page" | "click", value: unknown, opts: { now?: Date; live?: boolean; ip?: string | null } = {}): Promise<boolean> {
+export async function countVisitDetail(kind_: "page" | "click", value: unknown, opts: { now?: Date; live?: boolean; ip?: string | null } = {}): Promise<boolean> {
   const d = await import("@/lib/site-visit-detail");
-  const v = kind === "page" ? d.countedPath(value) : d.countedTarget(value);
+  const v = kind_ === "page" ? d.countedPath(value) : d.countedTarget(value);
   if (!v) return false;
   const live = opts.live ?? (await import("@/lib/seo")).isLiveSite();
   if (!live || !(await visitsOn())) return false;
@@ -93,9 +93,14 @@ export async function countVisitDetail(kind: "page" | "click", value: unknown, o
     const { getSettings } = await import("@/lib/settings");
     const s = (await getSettings()) as Record<string, unknown>;
     if (!d.visitDetailOn(s) || !visitAllowed(opts.ip, visitLimitFrom(s), opts.now)) return false;
+    // audit Dec 3: at most DETAIL_KINDS_PER_DAY different pages and links a day, so made-up addresses cannot fill the table
+    const day = nyDay(opts.now);
+    const kind = `${d.DETAIL_PREFIX[kind_]}${v}`;
+    const today = await db.select({ kind: schema.siteVisitDays.kind }).from(schema.siteVisitDays).where(and(eq(schema.siteVisitDays.day, day), like(schema.siteVisitDays.kind, `${d.DETAIL_PREFIX[kind_]}%`)));
+    if (!today.some((r) => r.kind === kind) && today.length >= d.DETAIL_KINDS_PER_DAY) return false;
     await db
       .insert(schema.siteVisitDays)
-      .values({ day: nyDay(opts.now), kind: `${d.DETAIL_PREFIX[kind]}${v}`, count: 1 })
+      .values({ day, kind, count: 1 })
       .onConflictDoUpdate({ target: [schema.siteVisitDays.day, schema.siteVisitDays.kind], set: { count: sql`${schema.siteVisitDays.count} + 1` } });
     return true;
   } catch {
