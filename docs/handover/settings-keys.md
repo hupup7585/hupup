@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1887 keys.
+1888 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -261,6 +261,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
+| calendarDaysAhead | Google Calendar sync: days ahead | System | All Settings |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
 | calendarHoverParts | Calendar: Hover Details | Calendar | All Settings |
 | calendarJobsOn | Calendar: Job Colors per Day | Calendar | All Settings |
