@@ -36,4 +36,12 @@ describe("Admin deep audit: order numbers, never the inside id", () => {
     expect(rows[0][0]).toBe(orderNumber(5));
     expect(orderNumber(5)).not.toBe("5");
   });
+  it("boxes where staff type an order number read it as the order number (Scan, Post-Event Survey)", () => {
+    const scan = readFileSync("src/app/admin/(app)/scan/actions.ts", "utf8");
+    expect(scan).toMatch(/orderIdFromParam\(String\(fd\.get\("orderId"\)/);
+    const team = readFileSync("src/app/admin/(app)/team/actions.ts", "utf8");
+    const survey = team.slice(team.indexOf("export async function surveyAction"), team.indexOf("export async function eventReportAction"));
+    expect(survey).toContain("orderIdFromParam(");
+    expect(survey).not.toContain('id(fd, "orderId")');
+  });
 });
