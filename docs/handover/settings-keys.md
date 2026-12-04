@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1937 keys.
+1938 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -971,6 +971,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentTestNumbers | Card payment test numbers | Payments | its own page |
 | payMethodChangeOn | Change Payment Method After Payment | Payments | All Settings |
 | payMethodChangeOwnerOnly | Change Payment Method: Owner Only | Payments | All Settings |
+| payNowNoCardGo | Payment Link Email Failed, No Card Payment by Phone: What the Caller Gets | Phone: after payment | All Settings |
 | payPreviousTrySlackSeconds | Card Try: Gap Before the Previous Try (seconds) | Payments | All Settings |
 | payQrOn | Orders: Pay Link QR Code on the Order Page | Orders | All Settings |
 | payRefusedShabbesOrder | Friday Order Refused for Shabbos: Pay After Shabbos or Cancel | Payments | All Settings |
