@@ -37,15 +37,22 @@ export async function issueGiftCard(input: { cents: number; customerId?: number 
     const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, input.soldOnOrderId)).limit(1);
     if (!o) return { ok: false, message: "The order it was sold on was not found." };
   }
-  let code = newGiftCode();
-  for (let i = 0; i < 5; i++) {
-    const [dup] = await db.select({ id: schema.giftCards.id }).from(schema.giftCards).where(eq(schema.giftCards.code, code)).limit(1);
-    if (!dup) break;
-    code = newGiftCode();
-  }
-  const [g] = await db.insert(schema.giftCards).values({ code, initialCents: input.cents, balanceCents: input.cents, customerId: input.customerId ?? null, soldOnOrderId: input.soldOnOrderId ?? null, note: input.note?.trim().slice(0, 300) || null, issuedBy: by.userId }).returning();
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.issued", entityType: "gift_card", entityId: String(g.id), after: { code, cents: input.cents, soldOnOrderId: input.soldOnOrderId ?? null, by: by.name } });
-  return { ok: true, message: `Gift card ${code} issued for ${usd(input.cents)}. Nothing was charged here.`, code };
+  // Payments audit (Dec 4, 2026): a double click issued two cards. Under one lock, a card of the same amount, by the same
+  // person, for the same customer and order in the last 15 seconds is looked for; the first click issues it.
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(771102, ${by.userId ?? 0})`);
+    const twice = await tx.execute(sql`SELECT 1 FROM gift_cards WHERE initial_cents = ${input.cents} AND issued_by IS NOT DISTINCT FROM ${by.userId}::int AND customer_id IS NOT DISTINCT FROM ${input.customerId ?? null}::int AND sold_on_order_id IS NOT DISTINCT FROM ${input.soldOnOrderId ?? null}::int AND created_at > now() - interval '15 seconds' LIMIT 1`);
+    if (twice.rows.length) return { ok: false, message: "This gift card was just issued (the button was pressed twice). To issue a second card of the same amount, wait 15 seconds and issue it again." };
+    let code = newGiftCode();
+    for (let i = 0; i < 5; i++) {
+      const [dup] = await tx.select({ id: schema.giftCards.id }).from(schema.giftCards).where(eq(schema.giftCards.code, code)).limit(1);
+      if (!dup) break;
+      code = newGiftCode();
+    }
+    const [g] = await tx.insert(schema.giftCards).values({ code, initialCents: input.cents, balanceCents: input.cents, customerId: input.customerId ?? null, soldOnOrderId: input.soldOnOrderId ?? null, note: input.note?.trim().slice(0, 300) || null, issuedBy: by.userId }).returning();
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.issued", entityType: "gift_card", entityId: String(g.id), after: { code, cents: input.cents, soldOnOrderId: input.soldOnOrderId ?? null, by: by.name } });
+    return { ok: true, message: `Gift card ${code} issued for ${usd(input.cents)}. Nothing was charged here.`, code };
+  });
 }
 
 /** A99: a card and its uses (newest first), or null. */

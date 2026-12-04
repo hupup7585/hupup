@@ -61,3 +61,18 @@ describe("gift card void", () => {
     expect(await takeFromGiftCard(g.code!, o.id, 100, by)).toMatchObject({ ok: false, message: "This gift card is voided." });
   });
 });
+
+describe("gift card issue: a double click issues one card", () => {
+  it("the same amount by the same person within 15 seconds is refused; another amount is not", async () => {
+    const who = { userId: 7, name: "Owner" };
+    const a = await issueGiftCard({ cents: 3300, customerId: 41 }, who);
+    expect(a.ok).toBe(true);
+    const b = await issueGiftCard({ cents: 3300, customerId: 41 }, who);
+    expect(b.ok).toBe(false);
+    expect(b.message).toContain("pressed twice");
+    expect((await issueGiftCard({ cents: 3400, customerId: 41 }, who)).ok).toBe(true);
+    expect((await issueGiftCard({ cents: 3300, customerId: 42 }, who)).ok).toBe(true);
+    const n = (await db.select().from(schema.giftCards).where(eq(schema.giftCards.initialCents, 3300))).length;
+    expect(n).toBe(2);
+  });
+});
