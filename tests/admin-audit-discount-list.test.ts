@@ -55,7 +55,7 @@ describe("Admin deep audit: the Discounts list", () => {
   });
 });
 
-describe("sameSettingValue (both Undo buttons)", () => {
+describe("sameSettingValue (both Undo buttons, Settings History approve and roll back)", () => {
   it("a list matches its text, however spaced; numbers and true match their text; a real change does not", async () => {
     const { sameSettingValue } = await import("@/lib/settings");
     expect(sameSettingValue([{ a: 1 }], '[{"a":1}]')).toBe(true);
