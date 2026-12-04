@@ -51,3 +51,20 @@ describe("Books plan N3, N4: money exceptions and daily reconciliation", () => {
     expect(readFileSync("src/lib/money-exceptions.ts", "utf8")).not.toMatch(/\.insert\(|\.update\(|\.delete\(|refundOrder|refundPayment|chargeCard/);
   });
 });
+
+describe("Books audit Dec 4: Unmatched Deposit Days (Books Option)", () => {
+  it("empty: 7 days as before; set: the list follows it; a wrong number is refused", async () => {
+    const opt = BOOKS_OPTIONS.find((x) => x.key === "booksDepositLateDays")!;
+    expect(opt.text!.check("0")).toBeTruthy();
+    expect(opt.text!.check("61")).toBeTruthy();
+    expect(opt.text!.check("3")).toBeNull();
+    await db.insert(schema.bookBankLines).values({ account: "bank", lineDate: "2027-02-05", description: "DEPOSIT FOUR DAYS", amountCents: 4400 });
+    const listed = async () => (await moneyExceptions("2027-02-09")).filter((e) => e.kind === "deposit" && e.cents === 4400).length;
+    expect(await listed()).toBe(0);
+    await saveSetting("booksDepositLateDays" as never, "3" as never);
+    expect(await listed()).toBe(1);
+    await saveSetting("booksDepositLateDays" as never, "" as never);
+    expect(await listed()).toBe(0);
+  });
+});
+

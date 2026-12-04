@@ -12,7 +12,7 @@ import { addDaysISO } from "@/lib/jewish-calendar";
  *  - Refund requests waiting for the Owner, and requests whose refund failed.
  *  - Chargebacks and disputes still open (with their evidence deadline).
  *  - Card payouts that do not match a bank deposit.
- *  - Bank deposits not matched to the books for over 7 days.
+ *  - Bank deposits not matched to the books for over 7 days (Books Option Unmatched Deposit Days).
  *  - Orders whose money paid is not the money in the books (last 5 weeks).
  */
 export type MoneyException = { kind: string; label: string; date: string; cents: number | null; orderId: number | null; href: string };
@@ -44,7 +44,11 @@ export async function moneyExceptions(today: string): Promise<MoneyException[]> 
   for (const p of await payoutReconciliation(addDaysISO(today, -35), addDaysISO(today, -3)))
     if (!p.matched) out.push({ kind: "payout", label: `${p.provider} payout ${p.ref} not matched to a bank deposit${p.differenceCents ? ` (difference ${(p.differenceCents / 100).toFixed(2)})` : ""}`, date: p.date, cents: p.expectedCents, orderId: null, href: books("bank") });
 
-  for (const l of await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.status, "unmatched"), lt(schema.bookBankLines.lineDate, addDaysISO(today, -7)), sql`${schema.bookBankLines.amountCents} > 0`)))
+  // Books audit (Dec 4, 2026): the days a deposit may wait is a Books Option (Unmatched Deposit Days; empty = 7, as before)
+  const { booksOptionNow } = await import("@/lib/books-options");
+  const { parseDays } = await import("@/lib/books-list-parse");
+  const lateDays = parseDays(await booksOptionNow("booksDepositLateDays"), 1, 60).days ?? 7;
+  for (const l of await db.select().from(schema.bookBankLines).where(and(eq(schema.bookBankLines.status, "unmatched"), lt(schema.bookBankLines.lineDate, addDaysISO(today, -lateDays)), sql`${schema.bookBankLines.amountCents} > 0`)))
     out.push({ kind: "deposit", label: `Bank deposit not matched to the books: ${l.description}`, date: l.lineDate, cents: l.amountCents, orderId: null, href: books("bank") });
   // Books Spec P1-24: lines flagged for the Owner
   const { FLAG_PREFIX } = await import("@/lib/bank-line-tools");

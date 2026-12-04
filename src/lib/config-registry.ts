@@ -32,6 +32,10 @@ import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
 import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkWeglotCode } from "@/lib/site-translate";
+import { checkChoicesLabel } from "@/lib/site-analytics";
+import { checkAnalyticsPrivacyLine } from "@/lib/site-analytics";
+import { checkClarity } from "@/lib/site-analytics";
+import { checkPrivacyLine } from "@/lib/lead-pages";
 import { checkItemFilters, checkShortLabel, checkSoldOutItems } from "@/lib/site-browse";
 import { checkQuantityLabel } from "@/lib/item-quantity";
 import { checkCityWords } from "@/lib/site-visitor-city";
@@ -1179,6 +1183,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksDepositLateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before an unmatched bank deposit is listed" }),
   booksDocNamedTerms: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: named payment terms on invoices" }),
   booksQuoteValidDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a quote is good for" }),
   booksExpectedWindow: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: money expected window" }),
@@ -1740,6 +1745,10 @@ EXACT.siteVisitDetailOn = { mode: "edit", label: "Website visits: also count eac
 EXACT.siteLeadPagesOn = { mode: "edit", label: "Website Inquiries: note how many website pages the visitor saw before asking (Off = today)", group: "Website: inquiry forms", type: "bool" };
 EXACT.catalogPhotoCrop = { mode: "edit", label: "Catalog photos: cut each new photo to one shape from its middle (off = kept as uploaded, today)", group: "Catalog", type: "choice", choices: ["off", "4:3", "1:1", "16:9"] };
 EXACT.siteSeasonCloseWords = { mode: "edit", label: "Hours: the words for a day that ends at the season's closing time (empty = your words: the season's closing time)", group: "Website: words", type: "text", wording: true, rule: (v) => (String(v).length > 60 || /[<>]|\n/.test(String(v)) ? "One line of plain words, up to 60 characters." : null) };
+EXACT.siteLeadPagesPrivacyLine = { mode: "edit", label: "Privacy Policy: your line about the pages-seen count (shown only while that count is on; empty = draft on previews, none on the live site)", group: "Website: words", type: "text", wording: true, rule: (v) => checkPrivacyLine(String(v)) };
+EXACT.siteClarityId = { mode: "edit", label: "Microsoft Clarity project code (free heat maps), empty = none", group: "Website: switches", type: "text", rule: (v) => checkClarity(String(v)) };
+EXACT.siteAnalyticsPrivacyLine = { mode: "edit", label: "Privacy Policy: your line about analytics, ad codes and heat maps (shown only while analytics is on; empty = draft on previews, none on the live site)", group: "Website: words", type: "text", wording: true, rule: (v) => checkAnalyticsPrivacyLine(String(v)) };
+EXACT.siteCookieChoicesLabel = { mode: "edit", label: "Cookie notice: your label for the link under the footer that shows the notice again (empty = no link)", group: "Website: words", type: "text", wording: true, rule: (v) => checkChoicesLabel(String(v)) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

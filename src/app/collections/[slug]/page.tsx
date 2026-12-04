@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { cutAtWord } from "@/lib/meta-description";
 import { brandTitle } from "@/lib/title-style";
 import { getSiteContent } from "@/lib/site-content";
 import { getSettings } from "@/lib/settings";
@@ -24,7 +25,8 @@ async function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const f = await find((await params).slug);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: brandTitle(titleCase(f.col.name), f.s), alternates: { canonical: `/collections/${f.col.slug}` } };
+  // audit Dec 4: the Owner's own description, or none (never the home page's, so every page's description is its own)
+  return { title: brandTitle(titleCase(f.col.name), f.s), description: cutAtWord(f.col.description) || null, alternates: { canonical: `/collections/${f.col.slug}` } };
 }
 
 /** Coverage A194 (switch siteCollectionsOn, Off): the Owner's curated group of rentals. */
@@ -34,6 +36,8 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
   const { s, col, items } = f;
   const c = await getSiteContent();
   const links = itemPagesOn(s);
+  const browse = await import("@/lib/site-browse"); // coverage A683 (switch siteSoldOutOn, Off): the same booked up badge as category pages
+  const so = browse.soldOut(s);
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
@@ -43,9 +47,10 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
           {items.map((i) => {
             const price = priceLine(s, i.priceCents);
             return (
-              <li key={i.id} className="rounded-2xl border border-hu-deep/10 bg-white p-4">
+              <li key={i.id} className="relative rounded-2xl border border-hu-deep/10 bg-white p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {i.imageUrl && <img src={i.imageUrl} alt={i.name} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
+                {browse.isSoldOut(so, i.name) && <p data-sold-out className="absolute left-6 top-6 rounded-full bg-hu-deep px-3 py-1 text-sm font-bold text-white">{titleCase(so!.label)}</p>}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
                 {price !== null && <p className="font-semibold">{price}</p>}
               </li>

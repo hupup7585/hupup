@@ -31,7 +31,9 @@ export async function sendInfoDigest(now = new Date()): Promise<{ sent: boolean;
   const since = last?.at ?? new Date(now.getTime() - 24 * 3600_000);
   if (mode === "daily" && last && now.getTime() - last.at.getTime() < DAY_GAP_MS) return { sent: false, count: 0, mode, why: "sent less than a day ago" };
   const e = schema.inboxEmails;
-  const list = await db.select({ fromName: e.fromName, fromAddress: e.fromAddress, subject: e.subject }).from(e).where(and(gt(e.receivedAt, since), isNull(e.trashedAt), isNull(e.spamAt))).orderBy(e.receivedAt);
+  // A516 audit (Dec 4, 2026): while the Owner's hide switch is on, an email the Owner hid is not listed (the text may go to staff)
+  const hide = await (await import("@/lib/inbox-hide")).inboxHideOn();
+  const list = await db.select({ fromName: e.fromName, fromAddress: e.fromAddress, subject: e.subject }).from(e).where(and(gt(e.receivedAt, since), isNull(e.trashedAt), isNull(e.spamAt), hide ? isNull(e.hiddenAt) : undefined)).orderBy(e.receivedAt);
   if (!list.length) return { sent: false, count: 0, mode, why: "no new email" };
   const { sendSms } = await import("@/lib/notify");
   const r = await sendSms(await routes.infoTextPhone(), digestText(list, since), { kind: "system", event: "info_email_alert" });

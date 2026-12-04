@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1894 keys.
+1899 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -118,6 +118,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDailyReconInvoices | Bookkeeping: invoices in the daily reconciliation | Bookkeeping | its own page |
 | booksDba | Bookkeeping: doing business as | Bookkeeping | its own page |
 | booksDepositCategory | Bookkeeping: deposits in the books | Bookkeeping | its own page |
+| booksDepositLateDays | Bookkeeping: days before an unmatched bank deposit is listed | Bookkeeping | its own page |
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
@@ -1388,6 +1389,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteAdsId | Google Ads code (AW-...), empty = none | Website: switches | All Settings |
 | siteAfterHoursLine | After-hours line under the hours (your words; empty = none) | Website: pages | All Settings |
 | siteAnalyticsOn | Google Analytics, Google Ads or Meta pixel, after a cookie notice (free; live site only; Off = none, today) | Website: switches | All Settings |
+| siteAnalyticsPrivacyLine | Privacy Policy: your line about analytics, ad codes and heat maps (shown only while analytics is on; empty = draft on previews, none on the live site) | Website: words | All Settings |
 | siteAnnouncements | Seasonal announcements: one per line, start date \| end date \| words | Website: pages | All Settings |
 | siteAnnouncementsOn | Seasonal announcements on the home page (each shows only between its dates) | Website: pages | All Settings |
 | siteAnnouncementStyle | Announcements: a banner at the top (today) or a popup window once per visit | Website: pages | All Settings |
@@ -1443,6 +1445,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteCatalogToolsWords | Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteCategoryPagesOn | Category pages: a page for each active catalog category (/categories/name) | Website: pages | All Settings |
 | siteCategorySeo | Category pages: category name \| search title \| search description, one per line | Website: pages | All Settings |
+| siteClarityId | Microsoft Clarity project code (free heat maps), empty = none | Website: switches | All Settings |
 | siteClosures | Closures: one per line, start date \| end date \| words (shown in the hours list between those dates) | Website: pages | All Settings |
 | siteClosuresOn | Hours section: holiday and temporary closure lines with dates, and an after-hours line (today: none, the phone handles holidays) | Website: pages | All Settings |
 | siteCollections | Collections: one per line as Collection name \| address-word \| item, item, item | Website: pages | All Settings |
@@ -1457,6 +1460,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteContactKicker | Contact Us: small label above the title | Website: home page | All Settings |
 | siteContactPhoneLabel | Contact Us: label above the phone number | Website: home page | All Settings |
 | siteContactTitle | Contact Us: title | Website: home page | All Settings |
+| siteCookieChoicesLabel | Cookie notice: your label for the link under the footer that shows the notice again (empty = no link) | Website: words | All Settings |
 | siteCookieWords | Cookie notice: your words (text, accept, decline), one per line as name: words (empty = nothing shows or loads) | Website: switches | All Settings |
 | siteCustomerServiceLabel | Our Hours: label above customer service's hours | Website: home page | All Settings |
 | siteErrorHeadingOwn | Page not found: your own heading (empty = Abraham's words) | Website: look | All Settings |
@@ -1523,6 +1527,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteItemVideos | Item videos: one per line as item name \| YouTube or Vimeo link | Website: pages | All Settings |
 | siteItemVideosOn | Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today) | Website: pages | All Settings |
 | siteLeadPagesOn | Website Inquiries: note how many website pages the visitor saw before asking (Off = today) | Website: inquiry forms | All Settings |
+| siteLeadPagesPrivacyLine | Privacy Policy: your line about the pages-seen count (shown only while that count is on; empty = draft on previews, none on the live site) | Website: words | All Settings |
 | siteLeadScoreOn | Website Inquiries: show a lead score (Hot, Warm, Cool) on each inquiry | Website: inquiry forms | All Settings |
 | siteLogoSizePct | Website logo: size in percent (100 = today) | Website: look | All Settings |
 | siteLogoSkyFooter | Logo on light blue: in the website footer (instead of the written name) | Website: switches | All Settings |

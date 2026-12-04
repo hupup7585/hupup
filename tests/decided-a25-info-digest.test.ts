@@ -70,6 +70,18 @@ describe("A25: info@ email texts", () => {
     expect((await sendInfoDigest(T0)).why).toBe("info@ texts are off on Owner Alerts");
   });
 
+  it("A516 audit (Dec 4): while the hide switch is on, an email the Owner hid is left out", async () => {
+    const at = new Date(Date.now() + 60_000);
+    await db.insert(schema.inboxEmails).values([
+      { fromAddress: "a@example.com", fromName: "Shown", subject: "Party", receivedAt: at } as typeof schema.inboxEmails.$inferInsert,
+      { fromAddress: "b@example.com", fromName: "Hidden One", subject: "Private", receivedAt: at, hiddenAt: at } as typeof schema.inboxEmails.$inferInsert,
+    ]);
+    h.st = { infoTextMode: "digest", inboxHideOn: true };
+    expect(await sendInfoDigest(new Date(Date.now() + 120_000))).toMatchObject({ sent: true, count: 1 });
+    expect(h.texts[0].body).toContain("Shown");
+    expect(h.texts[0].body).not.toContain("Hidden One");
+  });
+
   it("lists at most 8 and says how many more", () => {
     const list = Array.from({ length: 10 }, (_, i) => ({ fromName: `N${i}`, fromAddress: "a@b.c", subject: "S" }));
     const t = digestText(list, T0);

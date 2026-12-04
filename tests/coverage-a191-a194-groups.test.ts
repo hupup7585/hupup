@@ -55,12 +55,19 @@ describe("A194 collections", () => {
     expect(checkCollections("Summer Favorites | summer")).toMatch(/one collection per line/);
     expect(checkCollections("A | a | x\nB | a | y")).toMatch(/twice/);
     expect(checkCollections("A <b> | a | x")).toMatch(/Plain words/);
-    expect(parseCollections("Summer | summer | Castle, Slide")).toEqual([{ name: "Summer", slug: "summer", items: ["Castle", "Slide"] }]);
+    expect(parseCollections("Summer | summer | Castle, Slide")).toEqual([{ name: "Summer", slug: "summer", items: ["Castle", "Slide"], description: "" }]);
+    // audit Dec 4: an optional fourth part is the page's description for Google (the Owner's own words)
+    expect(parseCollections("Summer | summer | Castle | Our summer picks.")[0].description).toBe("Our summer picks.");
+    expect(checkCollections("Summer | summer | Castle | Our summer picks.")).toBeNull();
+    expect(checkCollections(`Summer | summer | Castle | ${"x".repeat(301)}`)).toMatch(/300 characters/);
+    expect(checkCollections("Summer | summer | Castle | a | b")).toMatch(/one collection per line/);
+    const page = readFileSync("src/app/collections/[slug]/page.tsx", "utf8");
+    expect(page).toMatch(/description: cutAtWord\(f\.col\.description\) \|\| null/);
     expect(collectionsShown({ siteCollections: "Summer | summer | Castle" })).toEqual([]);
   });
   it("items in the Owner's order; unknown names left out", () => {
     const items = [{ name: "Castle" }, { name: "Slide" }, { name: "Maze" }];
-    expect(collectionItems({ name: "S", slug: "s", items: ["slide", "Nope", "castle"] }, items)).toEqual([{ name: "Slide" }, { name: "Castle" }]);
+    expect(collectionItems({ name: "S", slug: "s", items: ["slide", "Nope", "castle"], description: "" }, items)).toEqual([{ name: "Slide" }, { name: "Castle" }]);
   });
   it("On: the page lists the public items; Off or unknown: not found; the sitemap lists it only while on", async () => {
     const [c] = await db.insert(schema.categories).values({ name: "Bounce Houses", ivrDigit: 1, sortOrder: 1, active: true }).returning();
