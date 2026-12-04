@@ -2276,6 +2276,16 @@ export const SETTING_DEFAULTS = {
   safetyRulesRemindOn: false, // Off
   safetyRulesRemindWords: "", // empty = no reminder
   safetyRulesPageWords: "", // draft words on previews only
+  siteGiftCardsOn: false, // Off (today: gift cards issued in Admin only)
+  siteGiftCardAmounts: "", // none
+  siteGiftCardCustomOn: false, // Off
+  siteGiftCardMin: "10", // $10
+  siteGiftCardMax: "500", // $500
+  siteGiftCardSendBy: "buyer", // the buyer picks
+  siteGiftCardRecipientOn: false, // Off
+  siteGiftCardExpiryYears: "none", // none (no end date)
+  siteGiftCardCodeWords: "", // empty = no code sent (draft waits for Abraham)
+  siteGiftCardWords: "", // draft words on previews only
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

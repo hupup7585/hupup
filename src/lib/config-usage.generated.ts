@@ -2698,6 +2698,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/page.tsx",
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",
+  "lib/gift-card-sale.ts",
   "lib/gift-cards.ts",
   "lib/payments-parked.ts"
  ],
@@ -2766,6 +2767,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "giftCardPayPageOn": [
   "app/pay/[orderId]/actions.ts",
   "app/pay/[orderId]/page.tsx",
+  "lib/gift-card-sale.ts",
   "lib/payments-parked.ts"
  ],
  "giftCardPayPageWordsDraft": [
@@ -8345,6 +8347,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "deliveryTrackLocationOn": [
+  "lib/db/schema.ts",
   "lib/delivery-track.ts",
   "lib/website-preview.ts"
  ],
@@ -8403,6 +8406,49 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "safetyRulesPageWords": [
   "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardsOn": [
+  "app/api/cron/frequent/route.ts",
+  "app/gift-cards/page.tsx",
+  "lib/db/schema.ts",
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardAmounts": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardCustomOn": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardMin": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardMax": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardSendBy": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardRecipientOn": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardExpiryYears": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardCodeWords": [
+  "lib/gift-card-sale.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGiftCardWords": [
+  "lib/gift-card-sale.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

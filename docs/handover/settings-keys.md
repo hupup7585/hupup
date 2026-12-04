@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1958 keys.
+1968 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1523,6 +1523,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteFormDownLineOwn | Sign-up and catalog forms: your own line when something fails ({phone} = our number) | Website: switches | All Settings |
 | siteFunnelOn | Website Inquiries: show the website funnel (visits, inquiries, orders, sources; last 30 days) | Website: inquiry forms | All Settings |
 | siteGa4Id | Google Analytics 4 code (G-...), empty = none | Website: switches | All Settings |
+| siteGiftCardAmounts | Website gift cards: the amounts (whole dollars, commas) | Website: switches | All Settings |
+| siteGiftCardCodeWords | Website gift cards: your words with the code ({code}, {amount}, {message}, {from}, {expires}, {phone}) | Website: words | All Settings |
+| siteGiftCardCustomOn | Website gift cards: let the buyer type another amount | Website: switches | All Settings |
+| siteGiftCardExpiryYears | Website gift cards: end date (none, or 9 years or more) | Website: switches | All Settings |
+| siteGiftCardMax | Website gift cards: highest typed amount (dollars) | Website: switches | All Settings |
+| siteGiftCardMin | Website gift cards: lowest typed amount (dollars) | Website: switches | All Settings |
+| siteGiftCardRecipientOn | Website gift cards: ask who it is for and a short message | Website: switches | All Settings |
+| siteGiftCardSendBy | Website gift cards: send the code by | Website: switches | All Settings |
+| siteGiftCardsOn | Gift cards bought on the website (W3; needs Gift Cards on) | Website: switches | All Settings |
+| siteGiftCardWords | Website gift cards page: your words (one 'name: words' per line) | Website: words | All Settings |
 | siteGoogleFriday | Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos) | Website: Google business details | All Settings |
 | siteHeroCallButton | Home page: the Call button at the top | Website: home page | All Settings |
 | siteHeroDelivery | Home page: delivery line in the Call to book card | Website: home page | All Settings |

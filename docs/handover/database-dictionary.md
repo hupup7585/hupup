@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 132 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 134 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -714,6 +714,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | result | jsonb |  |  |  |
 | at | timestamp with time zone | yes | now() |  |
 
+## driver_locations
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('driver_locations_id_seq') |  |
+| order_id | integer | yes |  |  |
+| user_id | integer |  |  |  |
+| lat | double precision | yes |  |  |
+| lng | double precision | yes |  |  |
+| accuracy_m | integer |  |  |  |
+| at | timestamp with time zone | yes | now() |  |
+
 ## email_events
 
 | Column | Type | Required | Default | Links to |
@@ -770,6 +782,27 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | lat | double precision |  |  |  |
 | lng | double precision |  |  |  |
 | source | text | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+
+## gift_card_sales
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('gift_card_sales_id_seq') |  |
+| cents | integer | yes |  |  |
+| buyer_name | text | yes |  |  |
+| buyer_email | text |  |  |  |
+| buyer_phone | text |  |  |  |
+| to_name | text |  |  |  |
+| to_email | text |  |  |  |
+| to_phone | text |  |  |  |
+| message | text |  |  |  |
+| send_by | text | yes | 'email' |  |
+| status | text | yes | 'waiting' |  |
+| sola_ref | text |  |  |  |
+| gift_card_id | integer |  |  |  |
+| sent_at | timestamp with time zone |  |  |  |
+| paid_at | timestamp with time zone |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
 
 ## gift_card_uses

@@ -4810,6 +4810,56 @@ const OTHER: Record<string, Explanation> = {
     where: "The signing page /sign/<link>.",
     ifChanged: "Shown from the next page view.",
   },
+  siteGiftCardsOn: {
+    what: "When On (with Gift Cards on), the page /gift-cards sells gift cards in your amounts. The buyer pays on the Sola card page like any order (invoice GC-number); the card is issued only after Sola approves exactly that amount, and the code is sent with your own words. Costs: Sola's usual card fee per sale (as on every card payment); a text with the code costs one Twilio text (email is free). Waits for Payments to pass Sola's notice for GC- invoices to the website (giftCardSaleFromSola).",
+    where: "The page /gift-cards, Sola, the 3-hourly job.",
+    ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteGiftCardAmounts: {
+    what: "The amounts the website sells, for example: 25, 50, 100. Empty: only 'another amount' (when on).",
+    where: "The page /gift-cards.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGiftCardCustomOn: {
+    what: "When On, the buyer may type another whole-dollar amount between your minimum and maximum.",
+    where: "The page /gift-cards.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGiftCardMin: {
+    what: "The lowest amount a buyer may type (5 to 2000).",
+    where: "The page /gift-cards.",
+    ifChanged: "Used from the next purchase.",
+  },
+  siteGiftCardMax: {
+    what: "The highest amount a buyer may type (5 to 2000).",
+    where: "The page /gift-cards.",
+    ifChanged: "Used from the next purchase.",
+  },
+  siteGiftCardSendBy: {
+    what: "How the code is sent: the buyer picks, or always email, text or both. A text goes only to a number with order-text consent; otherwise by email.",
+    where: "The gift card code message.",
+    ifChanged: "Used from the next purchase.",
+  },
+  siteGiftCardRecipientOn: {
+    what: "When On, the buyer may write who the gift is for and a short message ({message} in your words).",
+    where: "The page /gift-cards.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGiftCardExpiryYears: {
+    what: "New York law (General Business Law 396-i): a gift card may not expire sooner than 9 years after it is issued, and no dormancy, inactivity or service fee may be charged. 'none' (now): no end date. A number of years (9 or more) is shown as {expires} in your words.",
+    where: "The gift card code message.",
+    ifChanged: "Used for cards issued from then on.",
+  },
+  siteGiftCardCodeWords: {
+    what: "Your words for the message with the gift card code. {code} is needed. Empty (now): the card is issued and listed in Admin, but the code is not sent until your words are saved.",
+    where: "The gift card email or text.",
+    ifChanged: "Used from the next run.",
+  },
+  siteGiftCardWords: {
+    what: "Your words for the gift cards page, one per line: heading, intro, amount, other, buyer, email, phone, forName, message, sendBy, pay, thanks, notReady ({phone}). The live site shows the page only when all are yours.",
+    where: "The page /gift-cards.",
+    ifChanged: "Shown from the next page view.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

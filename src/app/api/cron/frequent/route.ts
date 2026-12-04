@@ -121,6 +121,8 @@ export async function GET(req: Request) {
   await runJob("Rain alerts the day before (every 3 hours)", async () => (await import("@/lib/rain-alert")).runRainAlerts());
   // W2 (Website): safety rules signing link after booking, and the optional reminder (switch safetyRulesOnline, Off = nothing runs)
   await runJob("Safety rules signing links (every 3 hours)", async () => (await import("@/lib/safety-rules")).runSafetyRules());
+  // W3 (Website): website gift cards paid at Sola and not issued or sent yet (switch siteGiftCardsOn, Off = none exist)
+  await runJob("Website gift cards to issue (every 3 hours)", async () => (await import("@/lib/gift-card-sale")).issuePaidSales());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
   // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)

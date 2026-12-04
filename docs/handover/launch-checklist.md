@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (500; money or costs: 17)
+## Switches That Start Off (503; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -419,6 +419,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteFaqOn: A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; 
 - [ ] siteFooterHoursAreaOn: The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new wo
 - [ ] siteFunnelOn: Shows a box at the top of Website Inquiries with the last 30 days: page views and taps (while the visit counter is on), inquiries, inquiries turned into orders, and inquiries by source. Off (now): no box.
+- [ ] siteGiftCardCustomOn: When On, the buyer may type another whole-dollar amount between your minimum and maximum.
+- [ ] siteGiftCardRecipientOn: When On, the buyer may write who the gift is for and a short message ({message} in your words).
+- [ ] siteGiftCardsOn: When On (with Gift Cards on), the page /gift-cards sells gift cards in your amounts. The buyer pays on the Sola card page like any order (invoice GC-number); the card is issued only after Sola approves exactly that amoun
 - [ ] siteHoverPreviewOn: On a category page, an item's catalog description shows over its card while the mouse is on it, or while it is selected with the keyboard. It uses the description already in the catalog, so there are no new words. Off (n
 - [ ] siteInquiryExtraOn: Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to ti
 - [ ] siteInquiryFormOn: A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. E

@@ -2735,6 +2735,39 @@ export const giftCards = pgTable("gift_cards", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** W3 (migration 0198): a gift card bought on the website (siteGiftCardsOn, Off); issued only after Sola approves. */
+export const giftCardSales = pgTable("gift_card_sales", {
+  id: serial("id").primaryKey(),
+  cents: integer("cents").notNull(),
+  buyerName: text("buyer_name").notNull(),
+  buyerEmail: text("buyer_email"),
+  buyerPhone: text("buyer_phone"),
+  toName: text("to_name"),
+  toEmail: text("to_email"),
+  toPhone: text("to_phone"),
+  message: text("message"),
+  /** email | text | both */
+  sendBy: text("send_by").notNull().default("email"),
+  /** waiting | paid | issued | cancelled */
+  status: text("status").notNull().default("waiting"),
+  solaRef: text("sola_ref"),
+  giftCardId: integer("gift_card_id"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [uniqueIndex("gift_card_sales_ref_idx").on(t.solaRef)]);
+
+/** W1 (migration 0198): the driver's last shared location while a delivery is on the way (deliveryTrackLocationOn, Off). */
+export const driverLocations = pgTable("driver_locations", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  userId: integer("user_id"),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  accuracyM: integer("accuracy_m"),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("driver_locations_order_idx").on(t.orderId, t.at)]);
+
 /** A99: each gift card change (issued +, used on an order -), its history. */
 export const giftCardUses = pgTable("gift_card_uses", {
   id: serial("id").primaryKey(),
