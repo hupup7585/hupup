@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (501; money or costs: 19)
+## Switches That Start Off (502; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -275,6 +275,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] overrideReasonRequiredOn: Whether staff must type a reason for every discount (Add Discount on an order, Edit Order and New Booking). Price by hand and tax-exempt already ask for their own reason or certificate.
 - [ ] ownTriggersSendOn: Lets your own triggers (Messages and triggers > Triggers) send by themselves: a trigger that is on, with template words you approved, goes out once per order when its time comes (checked every 3 hours). Off to start.
 - [ ] ownerPastDayBooking: Lets the Owner book a day that is already over (up to 60 days back), for example an order that was missed. Each one is written in the Activity log. The Secretary, the phone and the website still can't.
+- [ ] ownerSummarySkipQuiet: Whether the Owner daily summary is left out on a day with no orders, no calls, no voicemails and no problems. Off (to start): it is sent every day.
 - [ ] packageExtrasOn: Whether New Booking reminds staff, after booking a package, of its optional add-ons to offer and the service to add (such as Setup). Nothing is added by itself.
 - [ ] packageLinkOn: Gives each package on the Stock Rules page a New Booking link that opens New Booking with that package already filled in. Staff can save or share the link with other staff.
 - [ ] packageUnpackOn: Whether staff can change a package on one order only: the package becomes its items on that order at the package's price, and an item can be swapped for another of its choices in the list below. The package's usual conte

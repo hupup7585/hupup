@@ -1,3 +1,4 @@
+import { sectionsRule } from "@/lib/owner-day-summary-parts";
 import { seasonRulesRule } from "@/lib/season-rules-parse";
 import { checkMenuText } from "@/lib/nav-arrange";
 import { checkShiftLines } from "@/lib/shift-lines";
@@ -505,6 +506,8 @@ const EXACT: Record<string, Spec> = {
   lockLinePricesWhenConfirmed: { mode: "edit", label: "Confirmed or Paid Orders Keep Their Prices When Prices Change Later", group: "Payments", type: "bool" },
   accessoryStockCheck: { mode: "edit", label: "Accessories Are Limited Stock (a Booking Needs Its Accessories Free)", group: "Bookings", type: "bool" }, // WF-16
   accessoryNeeds: { mode: "edit", label: "Accessories Each Item Needs (Item Number: Accessory Item Number and How Many per Unit)", group: "Bookings", type: "text", rule: (v) => accessoryNeedsRule(v) }, // WF-16
+  ownerSummarySections: { mode: "edit", label: "Owner Daily Summary: Parts (orders, money, calls, problems)", group: "Owner alerts", type: "text", rule: (v) => sectionsRule(v) }, // Admin idea #2
+  ownerSummarySkipQuiet: { mode: "edit", label: "Owner Daily Summary: No Email on a Quiet Day", group: "Owner alerts", type: "bool" },
   seasonRulesOn: { mode: "edit", label: "Season Rules: Close Items for the Season", group: "Bookings", type: "bool" }, // Admin idea #10
   seasonRules: { mode: "edit", label: "Season Rules (One per Line: Item ID or c:Category ID, Then MM-DD to MM-DD)", group: "Bookings", type: "text", rule: (v) => seasonRulesRule(v) },
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7

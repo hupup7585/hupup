@@ -104,6 +104,8 @@ export async function GET(req: Request) {
   await runJob("Slow or failed phone steps email", async () => (await import("@/lib/phone-health")).emailProblemSummary());
   // Books deep check B-41 (Dec 3, 2026): the daily money summary for the day before (Off until turned on in Owner alerts)
   const dailyMoney = await runJob("Daily money summary", async () => (await import("@/lib/books-daily-summary")).sendDailySummaries());
+  // Admin idea #2 (owner_day_summary alert, Off): yesterday's orders, money, calls and problems in one email
+  const ownerDay = await runJob("Owner daily summary", async () => (await import("@/lib/owner-day-summary")).sendOwnerDaySummary());
   // Books deep check BK-09: the weekly list of orders missing from the books (Off until chosen in Books Options)
   const missingOrders = await runJob("Orders missing from the books", async () => (await import("@/lib/books-missing-orders")).weeklyMissingOrdersEmail());
   // Books request B-20 (Dec 3, 2026): balances due after a deposit, to the Owner only (does nothing while deposits are off)
@@ -114,5 +116,5 @@ export async function GET(req: Request) {
   const reportEmails = await runJob("Scheduled Books report emails", async () => (await import("@/lib/books-report-emails")).sendScheduledReports());
   // Q17 (built, Off): the Owner's Books alerts by email once a day (nothing until chosen in Books Options)
   const alertsEmail = await runJob("Books alerts email", async () => (await import("@/lib/books-alerts-email")).sendAlertsEmail());
-  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, missingOrders, depositBalances, paymentReminders, reportEmails, alertsEmail });
+  return Response.json({ released, voicemailAlerts, joinInvites, backup: Boolean(backup), failedSends, dailyMoney, ownerDay, missingOrders, depositBalances, paymentReminders, reportEmails, alertsEmail });
 }

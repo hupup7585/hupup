@@ -32,6 +32,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "books_failed", label: "Books could not record a payment (once per order)", today: "Email to the Owner" },
   // Books deep check B-41 (Dec 3, 2026): Off until the Owner turns it on
   { id: "daily_money", label: "Daily money summary (money in by method, refunds, new bookings, balances due tomorrow, missing tax-exempt certificates)", today: "Off. When on: one email early each morning for the day before (the daily job runs once a day); held on Shabbos and Yom Tov, then sent together", defaultOff: true },
+  // Admin idea #2 (Abraham, Dec 4, 2026): one email for yesterday: orders, money, calls, problems (free, Resend)
+  { id: "owner_day_summary", label: "Owner daily summary (yesterday's orders, money, calls and problems in one email; parts chosen in All Settings)", today: "Off. When on: one email early each morning for the day before; held on Shabbos and Yom Tov, then sent together", defaultOff: true },
   { id: "photo_storage", label: "Photo storage at 8 GB", today: "Email to the Owner" },
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
   // P6 (Abraham, Dec 3, 2026): on a call, the payment link email failed: a text to the Owner's phone (ADMIN_PHONE)

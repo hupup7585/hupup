@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1955 keys.
+1957 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -881,6 +881,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ownerCodeEmail | Sign-in: email for the Owner's sign-in codes (blank = today's address) | Sign-in | All Settings |
 | ownerPastDayBooking | New Booking: the Owner Can Book a Past Day (Logged) | Bookings | All Settings |
 | ownerPhoneFallback | Owner's Phone for Payment Tests (When Not Set in Vercel) | Payments | All Settings |
+| ownerSummarySections | Owner Daily Summary: Parts (orders, money, calls, problems) | Owner alerts | All Settings |
+| ownerSummarySkipQuiet | Owner Daily Summary: No Email on a Quiet Day | Owner alerts | All Settings |
 | ownerUsername | Owner sign-in username | Sign-in | its own page |
 | ownTriggersSendOn | Messages and triggers: your own triggers send | Texts and emails | All Settings |
 | packageChoices | Package Choices, One a Line (Party Pack: Castle Bounce House \| Princess Bounce House) | Bookings | All Settings |

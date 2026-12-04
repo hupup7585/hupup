@@ -904,6 +904,8 @@ export const SETTING_DEFAULTS = {
   /** WF-16: JSON, item product id -> [{ accessoryProductId, qtyPerUnit }] (e.g. {"12": [{"accessoryProductId": 30, "qtyPerUnit": 1}]}). Empty = no needs. */
   accessoryNeeds: "",
   /** New plan CR-7 (Complete Rental p7, plan item 10): cleaning or turnaround days after pickup hold the unit. Off = today. */
+  ownerSummarySections: "orders, money, calls, problems", // Admin idea #2: the parts of the Owner daily summary (the alert is Off)
+  ownerSummarySkipQuiet: false, // Admin idea #2: Off = the summary is sent even on a quiet day
   seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
   seasonRules: "", // one rule per line: "item ID: MM-DD to MM-DD", "c:category ID: ...", or one time YYYY-MM-DD
   rentalBuffersOn: false,
