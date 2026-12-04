@@ -110,7 +110,7 @@ async function claimLate(orderId: number, stop: string, max: number, now: Date):
 }
 
 async function sendLate(input: Parameters<typeof sendRunningLate>[0], st: St, r: ReturnType<typeof runningLateRules>, words: string, needsMinutes: boolean, now: Date): Promise<LateResult> {
-  const { getOrderWithItems, orderNumber } = await import("@/lib/orders");
+  const { getOrderWithItems, orderNumber } = await import("@/lib/services/orders");
   const full = await getOrderWithItems(input.orderId);
   if (!full?.customer) return { ok: false, message: "Order not found." };
   const body = fillLate(words, needsMinutes ? input.minutes : null);

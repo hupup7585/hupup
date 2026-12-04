@@ -12,7 +12,7 @@ export { createOrderWithItems, reserveItem } from "@/lib/orders";
 export type { ReserveResult } from "@/lib/orders";
 
 // Read
-export { getOrderWithItems, orderTextPhone } from "@/lib/orders";
+export { getOrderWithItems, orderNumber, orderTextPhone } from "@/lib/orders";
 
 // Edit (items, and the event and pickup dates: editOrderItems takes both)
 export { editOrderItems, tryOrdersUndone } from "@/lib/orders";
