@@ -64,7 +64,8 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 - **Look-only sign-ins** (Main A599) and **sales items from supplies** (Main A212): turn on?
 - **Accessories the customer chooses** (Main A206): today staff add them; mark it as your decision instead?
 - **Gift card sales counted twice** (Books, for the accountant): if staff book a gift card sale as income, the same money
-  counts again when the card is used.
+  counts again when the card is used. For the accountant: should a gift card sale count once, from Payments (the card
+  payment) or from the entry staff type in? Today both are kept and Books lists possible doubles for review only.
 - Other's list of 16 (backups weekly or daily, who must use two-step sign-in, wind alert mph, monthly text budget,
   read receipts, page speed target, privacy request days, years before erasing records, GPS, newsletter audience,
   damage waiver percent and words, promo texts a year, branch protection, training): see `docs/open-decisions-for-abraham.md`.
