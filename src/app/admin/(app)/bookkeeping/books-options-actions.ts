@@ -114,7 +114,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDocLanguage: true,
   booksDocWordsApproved: true,
   booksDepositLateDays: true,
-  booksGiftSoldFrom: true,
+  booksGiftSoldFrom: true, booksPnlPercent: true, booksReceiptCamera: true, booksItemCostCategories: true, booksByItemOrder: true, booksRptVendors: true, booksYearEndPdf: true, booksCashByStaff: true,
   booksUsageAlerts: true,
   booksUsageAlertLevels: true,
   booksCostPackets: true,

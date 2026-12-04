@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1945 keys.
+1952 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -97,7 +97,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksBudget | Bookkeeping: monthly budget | Bookkeeping | its own page |
 | booksBusinessAddress | Bookkeeping: business address for reports | Bookkeeping | its own page |
 | booksBusinessReports | Bookkeeping: repeat customers, quote conversion and item utilization reports | Bookkeeping | its own page |
+| booksByItemOrder | Bookkeeping: by item order | Bookkeeping | its own page |
 | booksCancelFeeTax | Bookkeeping: sales tax on a kept cancellation fee | Bookkeeping | its own page |
+| booksCashByStaff | Bookkeeping: cash by staff | Bookkeeping | its own page |
 | booksCashCount | Bookkeeping: end-of-day cash count | Bookkeeping | its own page |
 | booksCashCushion | Bookkeeping: cash cushion | Bookkeeping | its own page |
 | booksChargebackCases | Bookkeeping: chargeback cases | Bookkeeping | its own page |
@@ -159,6 +161,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksInvoiceTermsLine | Invoices: terms line | Bookkeeping | its own page |
 | booksInvoiceTracking | Bookkeeping: invoice tracking | Bookkeeping | its own page |
 | booksInvoiceYear | Bookkeeping: year in the invoice number | Bookkeeping | its own page |
+| booksItemCostCategories | Bookkeeping: item costs by category | Bookkeeping | its own page |
 | booksLateFee | Bookkeeping: late fee on overdue invoices | Bookkeeping | its own page |
 | booksLegalName | Bookkeeping: business legal name | Bookkeeping | its own page |
 | booksLocations | Bookkeeping: business locations | Bookkeeping | its own page |
@@ -182,6 +185,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
+| booksPnlPercent | Bookkeeping: P&L percent of income | Bookkeeping | its own page |
 | booksPoExport | Bookkeeping: purchase orders in accounting downloads | Bookkeeping | its own page |
 | booksProfitBy | Bookkeeping: profit by customer, channel, staff, offer, season or category | Bookkeeping | its own page |
 | booksProtectAccounts | Bookkeeping: protect accounts in use | Bookkeeping | its own page |
@@ -189,6 +193,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
 | booksQuoteValidDays | Bookkeeping: days a quote is good for | Bookkeeping | its own page |
+| booksReceiptCamera | Bookkeeping: receipt camera | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
 | booksReceiptText | Bookkeeping: paste receipt text suggestion | Bookkeeping | its own page |
 | booksReconciliation | Bookkeeping: statement reconciliation | Bookkeeping | its own page |
@@ -217,6 +222,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksRptStaff | Bookkeeping: sales by staff report | Bookkeeping | its own page |
 | booksRptTelecom | Bookkeeping: phone and text costs report | Bookkeeping | its own page |
 | booksRptTowns | Bookkeeping: top towns report | Bookkeeping | its own page |
+| booksRptVendors | Bookkeeping: vendor list download | Bookkeeping | its own page |
 | booksRptYearCompare | Bookkeeping: year against year report | Bookkeeping | its own page |
 | booksSalesTaxFrequency | Bookkeeping: how often sales tax is filed | Bookkeeping | its own page |
 | booksSeasonReport | Bookkeeping: income by season | Bookkeeping | its own page |
@@ -254,6 +260,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksVendorEmails | Bookkeeping: vendor email templates | Bookkeeping | its own page |
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
+| booksYearEndPdf | Bookkeeping: year-end PDF | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
 | browserAlertsOn | Admin: Browser Pop-Up for New Website Orders | Admin | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |

@@ -1892,6 +1892,42 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Gift Cards. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The Gift Cards card follows it at once; nothing in the books changes.",
   },
+  booksPnlPercent: {
+    what: "Empty: the P&L download as today. Net: adds the net profit as a percent of income. All: also each expense line.",
+    where: "Staff with the books: Reports, Profit and Loss download and print; the year-end and month-end packages.",
+    ifChanged: "The next download follows it; nothing in the books changes.",
+  },
+  booksReceiptCamera: {
+    what: "Empty: the file picker (today). Expense: the receipt field on Add Expense opens the back camera. All: every Books file field does.",
+    where: "Staff with the books: Bookkeeping, Add Expense (and the other file fields with All).",
+    ifChanged: "Takes effect the next time the page opens.",
+  },
+  booksItemCostCategories: {
+    what: "Empty: one Repairs column per item (today). On: each item's costs also split by expense category (repairs, cleaning, ...).",
+    where: "Staff with the books: Reports, Income by Item and the By Item download.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksByItemOrder: {
+    what: "Empty: items in order of income (today). Profit, Margin (profit as a percent of income, with a column) or Costs.",
+    where: "Staff with the books: Reports, Income by Item and the By Item download.",
+    ifChanged: "Takes effect at once; nothing in the books changes.",
+  },
+  booksRptVendors: {
+    what: "Empty: no vendor list (today). By vendor, or by vendor and category: each supplier, what was bought and how much was paid, with open bills beside it.",
+    where: "Staff with the books: Reports, Accounting Downloads, Vendor List.",
+    ifChanged: "The download shows or hides at once; nothing in the books changes.",
+  },
+  booksYearEndPdf: {
+    what: "Empty: the year-end package in Excel (today). Summary: adds one PDF with the profit and loss and the balance sheet. All: a PDF beside every Excel report.",
+    where: "Owner and accountant: Reports, Year-End Package.",
+    ifChanged: "The next package made follows it; nothing in the books changes.",
+    askAccountant: true,
+  },
+  booksCashByStaff: {
+    what: "Empty: not shown (today). Day: the cash each staff member entered today. Until deposited: the cash each one entered that is not deposited yet.",
+    where: "Staff with the books: Bookkeeping, Payments, Cash by Staff.",
+    ifChanged: "Takes effect at once; read only.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -848,6 +848,42 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksPnlPercent": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksReceiptCamera": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksItemCostCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksByItemOrder": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptVendors": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksYearEndPdf": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksCashByStaff": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
  "booksGiftSoldFrom": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-gift-cards.ts",
