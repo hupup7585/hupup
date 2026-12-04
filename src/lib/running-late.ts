@@ -60,10 +60,10 @@ export async function runningLateWords(st: St): Promise<string | null> {
 }
 
 /** Sends today for this stop (the activity log, one row per send). */
-async function sentToday(orderId: number, stop: string, now: Date): Promise<number> {
+async function sentToday(orderId: number, stop: string, now: Date, ex: Pick<typeof db, "select"> = db): Promise<number> {
   const day = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const since = new Date(now.getTime() - 36 * 3_600_000);
-  const rows = await db
+  const rows = await ex
     .select({ after: schema.auditLog.after, at: schema.auditLog.createdAt })
     .from(schema.auditLog)
     .where(and(eq(schema.auditLog.action, "delivery.running_late"), eq(schema.auditLog.entityId, String(orderId)), gte(schema.auditLog.createdAt, since)));
@@ -88,6 +88,28 @@ export async function sendRunningLate(input: { orderId: number; stop: "delivery"
   if (needsMinutes && (!input.minutes || !r.minutes.includes(input.minutes))) return { ok: false, message: "Choose how many minutes late." };
   if ((await import("@/lib/sms")).restNow(now)) return { ok: false, message: "Not sent: it is Shabbos or Yom Tov." };
   if ((await sentToday(input.orderId, input.stop, now)) >= r.max) return { ok: false, message: `Already sent ${r.max} time${r.max === 1 ? "" : "s"} for this stop today.` };
+  // two quick taps (or two people) never send twice: one send per stop at a time, the limit counted again under the lock
+  const claim = await claimLate(input.orderId, input.stop, r.max, now);
+  if (!claim) return { ok: false, message: "Already being sent for this stop. Check the order's messages in a moment." };
+  try {
+    return await sendLate(input, st, r, words, needsMinutes, now);
+  } finally {
+    await (await import("@/lib/action-claims")).releaseClaim(claim);
+  }
+}
+
+async function claimLate(orderId: number, stop: string, max: number, now: Date): Promise<number | null> {
+  const { sql } = await import("drizzle-orm");
+  const { claimKey } = await import("@/lib/action-claims");
+  const key = `running-late:${orderId}:${stop}`;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+    if ((await sentToday(orderId, stop, now, tx as never)) >= max) return null;
+    return claimKey(tx as never, key, 2 * 60, now);
+  });
+}
+
+async function sendLate(input: Parameters<typeof sendRunningLate>[0], st: St, r: ReturnType<typeof runningLateRules>, words: string, needsMinutes: boolean, now: Date): Promise<LateResult> {
   const { getOrderWithItems, orderNumber } = await import("@/lib/orders");
   const full = await getOrderWithItems(input.orderId);
   if (!full?.customer) return { ok: false, message: "Order not found." };

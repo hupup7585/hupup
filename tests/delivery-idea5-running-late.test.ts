@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   emails: [] as { to: string; body: string }[],
   alerts: [] as string[],
   consent: true,
+  gate: null as Promise<void> | null,
   tpl: { off: [] as string[], custom: [] as { id: string; label: string; text: string; use: string }[] },
 }));
 vi.mock("@/lib/db", async () => {
@@ -38,6 +39,7 @@ vi.mock("@/lib/delivery-text-words", () => ({ deliveryTextBody: async () => "Hel
 vi.mock("@/lib/notify", () => ({
   sendOrderText: async (i: { phone: string; body: string; email?: string | null; event: string }) => {
     h.texts.push({ phone: i.phone, body: i.body, email: i.email, event: i.event });
+    if (h.gate) await h.gate;
     if (h.consent) return { texted: true, emailed: false, message: "Texted" };
     if (i.email) return (h.emails.push({ to: i.email, body: i.body }), { texted: false, emailed: true, message: "emailed" });
     return { texted: false, emailed: false, message: "No text consent; call or email." };
@@ -142,6 +144,26 @@ describe("Delivery idea #5: Running Late", () => {
     h.st = { runningLateButton: "delay", runningLateMaxPerStop: "1" };
     expect((await sendRunningLate({ orderId: o.id, stop: "pickup", minutes: null, staff: driver, now: THU })).ok).toBe(false);
     expect((await sendRunningLate({ orderId: o.id, stop: "delivery", minutes: null, staff: driver, now: new Date("2026-12-04T17:00:00Z") })).ok).toBe(true); // the next day
+  });
+
+  it("a second tap while the first is still sending is refused (one send); a send that fails frees the stop for the next tap", async () => {
+    const [c] = await db.insert(schema.customers).values({ name: "Double Tap", phone: "+18455550712" }).returning();
+    const [o] = await db.insert(schema.orders).values({ channel: "PHONE", status: "CONFIRMED", customerId: c.id, eventDate: "2026-12-03", pickupDate: "2026-12-04" }).returning();
+    h.st = { runningLateButton: "delay", runningLateMaxPerStop: "1" };
+    let open = () => {};
+    h.gate = new Promise<void>((r) => (open = r));
+    const first = sendRunningLate({ orderId: o.id, stop: "delivery", minutes: null, staff: driver, now: THU });
+    for (let i = 0; i < 200 && h.texts.length === 0; i++) await new Promise((r) => setTimeout(r, 5)); // the first send is under way
+    expect(await sendRunningLate({ orderId: o.id, stop: "delivery", minutes: null, staff: office, now: THU })).toEqual({ ok: false, message: "Already being sent for this stop. Check the order's messages in a moment." });
+    open();
+    h.gate = null;
+    expect((await first).ok).toBe(true);
+    expect(h.texts).toHaveLength(1);
+    expect((await sendRunningLate({ orderId: o.id, stop: "delivery", minutes: null, staff: driver, now: THU })).message).toBe("Already sent 1 time for this stop today.");
+    h.consent = false; // no consent and no email: nothing goes out, and the claim is let go
+    expect((await sendRunningLate({ orderId: o.id, stop: "pickup", minutes: null, staff: driver, now: THU })).ok).toBe(false);
+    h.consent = true;
+    expect((await sendRunningLate({ orderId: o.id, stop: "pickup", minutes: null, staff: driver, now: THU })).ok).toBe(true);
   });
 
   it("channel: text (email only without text consent), email, both", async () => {
