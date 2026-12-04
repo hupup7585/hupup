@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { rawSetting, unwrapValue, wrapValue, writeSettingValue } from "@/lib/settings";
+import { rawSetting, sameSettingValue, unwrapValue, wrapValue, writeSettingValue } from "@/lib/settings";
 import { configDef, validateConfig } from "@/lib/config-registry";
 
 /**
@@ -14,7 +14,8 @@ export class ConfigError extends Error {}
 
 export const wrap = wrapValue;
 export const unwrap = unwrapValue;
-const same = (a: unknown, b: unknown) => (typeof a === "object" || typeof b === "object" ? JSON.stringify(a) === JSON.stringify(b) : String(a) === String(b));
+// Admin deep audit (Dec 4, 2026): the same comparison as both Undo buttons (a list matches its text however spaced)
+const same = (a: unknown, b: unknown) => sameSettingValue(a, b);
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const inTx = <T>(fn: (tx: Tx) => Promise<T>): Promise<T> => (typeof db.transaction === "function" ? db.transaction(fn) : fn(db as unknown as Tx));
 

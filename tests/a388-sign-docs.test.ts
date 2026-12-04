@@ -11,6 +11,7 @@ vi.mock("@/lib/db", async () => {
 
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import * as D from "@/lib/sign-docs";
 
@@ -57,7 +58,7 @@ describe("documents to sign", () => {
     const d = (await D.docById(id))!;
     expect(d.sections.map((s) => s.title)).toEqual(["Your Rentals", "Rental for Doc Customer", "Cancellation Policy", "Safety"]);
     expect(d.sections[0].body).toContain("(15 by 30 feet)");
-    expect(d.sections[1].body).toBe(`For Order number ${o.id} on 2027-06-01.`);
+    expect(d.sections[1].body).toBe(`For Order number ${orderNumber(o.id)} on 2027-06-01.`); // Admin deep audit (Dec 4, 2026): the number the customer sees everywhere else
     const left = await D.makeDoc(tid, o.id, ["Cancellation Policy"], owner);
     expect((await D.docById(left.id))!.sections.map((s) => s.title)).not.toContain("Cancellation Policy");
     // initials (index 2, 3), tick (3) and the needed field are all checked

@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import * as X from "@/lib/order-extras";
 import { dualDateTime } from "@/lib/dual-date";
 import { addChecklistAction, addOrderFileAction, addThreadNoteAction, attachTextFileAction, removeOrderFileAction, setCoordinatorAction, setLostAction, toggleChecklistAction } from "./extras-actions";
+import { orderNumber } from "@/lib/order-number";
 
 const DOT: Record<string, string> = { red: "bg-coral", yellow: "bg-yellow-400", green: "bg-green-600", blue: "bg-navy", gray: "bg-muted" };
 
@@ -24,7 +25,7 @@ export default async function OrderExtrasBox({ orderId, customerId, role, st }: 
             <label>Coordinator<select name="coordinatorId" defaultValue={ex.coordinatorId ?? ""} className="input mt-1 w-full"><option value="">None</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
             <label>Project Name<input name="project" maxLength={80} defaultValue={ex.project ?? ""} className="input mt-1 w-full" /></label>
             {canSave && <button className="btn-ghost self-end">Save Coordinator</button>}
-            {others.length > 0 && <p className="text-muted sm:col-span-3" data-project-orders>Other orders in this project: {others.map((i) => <a key={i} className="mr-2 underline" href={`/admin/orders/${i}`}>Order number {1000 + i}</a>)}</p>}
+            {others.length > 0 && <p className="text-muted sm:col-span-3" data-project-orders>Other orders in this project: {others.map((i) => <a key={i} className="mr-2 underline" href={`/admin/orders/${i}`}>Order number {orderNumber(i)}</a>)}</p>}
           </form>
         );
       })())}

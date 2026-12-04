@@ -6,6 +6,7 @@ import { trustedMsg } from "@/lib/url-message";
 import { dualDateTime } from "@/lib/dual-date";
 import { orderPath } from "@/lib/order-path";
 import { linkTokenAction, makeDocAction, removeTemplateAction, saveTemplateAction } from "./actions";
+import { orderNumber } from "@/lib/order-number";
 
 export const metadata = { title: "Documents · Admin" };
 
@@ -25,7 +26,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const row = (d: (typeof need.waitingSignature)[number]) => (
     <li key={d.id}>
       <Link className="font-semibold text-navy underline" href={`/admin/documents/${d.id}`}>{d.title}</Link>
-      {d.orderId ? <> for <Link className="text-navy underline" href={orderPath(d.orderId)}>Order number {d.orderId}</Link></> : " (guest)"}, {dualDateTime(d.createdAt)}
+      {d.orderId ? <> for <Link className="text-navy underline" href={orderPath(d.orderId)}>Order number {orderNumber(d.orderId)}</Link></> : " (guest)"}, {dualDateTime(d.createdAt)}
     </li>
   );
   return (
