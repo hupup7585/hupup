@@ -62,6 +62,8 @@ export async function GET(req: Request) {
   );
   // WB-38: the same list as an Excel file (the button shows when the Owner turns Excel downloads on)
   if (u.searchParams.get("format") === "xlsx") {
+    // Admin deep audit (Dec 4, 2026): Off means off here too (before, typing the address gave the file with the switch off)
+    if (!(await import("@/lib/export-buttons")).exportButtons((await getSettings()) as unknown as Record<string, unknown>).excel) return new Response("The Excel download is off (Settings).", { status: 404 });
     const { XLSX_MIME, buildXlsx } = await import("@/lib/xlsx");
     return new Response(new Uint8Array(buildXlsx([{ name: "Orders", header, rows: lines }])), {
       headers: { "Content-Type": XLSX_MIME, "Content-Disposition": `attachment; filename="hupup-orders.xlsx"`, "Cache-Control": "no-store" },

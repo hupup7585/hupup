@@ -10,6 +10,7 @@ import { currentStockBlocks } from "@/lib/stock-blocks";
 import { todayISO } from "@/lib/dates";
 import { dualDate } from "@/lib/dual-date";
 import { orderPath } from "@/lib/order-path";
+import { orderNumber } from "@/lib/order-number";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Equipment units · Hup Up Attractions", robots: { index: false } };
@@ -72,7 +73,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               <ul className="mt-2 space-y-1 text-sm">
                 {list.map((c) => (
                   <li key={`${c.orderId}-${c.product}-${c.day}`} data-unit-conflict>
-                    <a className="font-semibold underline" href={orderPath(c.orderId)}>Order Number {1000 + c.orderId}</a> · {c.product} · {dualDate(c.day, "short")} · needs {c.needed}, has {c.booked - c.notAvailable}
+                    <a className="font-semibold underline" href={orderPath(c.orderId)}>Order Number {orderNumber(c.orderId)}</a> · {c.product} · {dualDate(c.day, "short")} · needs {c.needed}, has {c.booked - c.notAvailable}
                     {c.notAvailable > 0 ? ` (${c.notAvailable} on a unit that is not available)` : ""}
                   </li>
                 ))}
@@ -169,7 +170,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
               )}
             </div>
           )}
-          {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {1000 + id}</a>)}</p>}
+          {hist.orderIds.length > 0 && <p className="mt-3 text-sm">Orders: {hist.orderIds.map((id) => <a key={id} className="mr-2 underline" href={orderPath(id)}>Order Number {orderNumber(id)}</a>)}</p>}
         </section>
       )}
 

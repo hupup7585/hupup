@@ -5,6 +5,7 @@ import { getSettings } from "@/lib/settings";
 import { dualDate } from "@/lib/dual-date";
 import { formatMoney } from "@/lib/money";
 import { orderPath } from "@/lib/order-path";
+import { orderNumber } from "@/lib/order-number";
 
 export const metadata = { title: "Sales Reps · Admin" };
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function SalesRepsPage() {
             {r.orders.length > 0 && (
               <ul className="mt-2">
                 {r.orders.slice(0, 25).map((o) => (
-                  <li key={o.id}><Link className="text-navy underline" href={orderPath(o.id)}>Order number {o.id}</Link>, {dualDate(o.eventDate)}</li>
+                  <li key={o.id}><Link className="text-navy underline" href={orderPath(o.id)}>Order number {orderNumber(o.id)}</Link>, {dualDate(o.eventDate)}</li>
                 ))}
               </ul>
             )}
