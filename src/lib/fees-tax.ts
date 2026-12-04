@@ -63,7 +63,10 @@ export function orphanTaxZones(rates: { zone: string }[], mapZones: string[]): s
  * no zone rate pays its delivery county's rate (the Owner's list, Bookkeeping, Settings, Books Options), found from the
  * address the same way the books find the county; a county not on the list keeps the business-wide rate.
  */
-export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown; salesTaxByCounty?: unknown; salesTaxCountyRates?: unknown; booksCountyTowns?: unknown; booksCountyTownsAll?: unknown }, address?: string | null): string {
+export function taxPercentFor(zone: string | null | undefined, s: { salesTaxPercent: string; taxRatesByZone?: unknown; salesTaxByCounty?: unknown; salesTaxCountyRates?: unknown; booksCountyTowns?: unknown; booksCountyTownsAll?: unknown; taxBasis?: unknown }, address?: string | null): string {
+  // Main proof 3 (checklist A179; setting taxBasis, "destination" by default = today: the event address's zone or
+  // county rate): "origin" charges the business's own rate (the warehouse's) on every booking
+  if (s.taxBasis === "origin") return s.salesTaxPercent;
   if (zone && s.taxRatesByZone !== undefined) {
     // payments audit: with no delivery map, orders carry the plain codes; they use the built-in zones' rates
     const rates = parseTaxRates(s.taxRatesByZone);

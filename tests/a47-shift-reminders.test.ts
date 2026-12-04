@@ -39,13 +39,29 @@ describe("A47: shift reminder texts", () => {
 
   it("due inside the window before the start, once a day, only on working days, never on Shabbos", () => {
     expect(dueShiftReminders(on, at("2026-12-03T06:59:00"), all)).toEqual([]);
-    expect(dueShiftReminders(on, at("2026-12-03T07:00:00"), all)).toEqual([{ key: "yossi|2026-12-03", to: "+18455550101", body: "Hup Up Attractions: a reminder, your shift starts today at 8:00 AM." }]);
+    expect(dueShiftReminders(on, at("2026-12-03T07:00:00"), all)).toEqual([{ key: "yossi|+18455550101|2026-12-03", to: "+18455550101", body: "Hup Up Attractions: a reminder, your shift starts today at 8:00 AM." }]);
     expect(dueShiftReminders(on, at("2026-12-03T08:00:00"), all)).toEqual([]); // the shift started: too late
-    expect(dueShiftReminders(on, at("2026-12-03T07:30:00"), { ...all, alreadySent: new Set(["yossi|2026-12-03"]) })).toEqual([]);
+    expect(dueShiftReminders(on, at("2026-12-03T07:30:00"), { ...all, alreadySent: new Set(["yossi|+18455550101|2026-12-03"]) })).toEqual([]);
     expect(dueShiftReminders(on, at("2026-12-03T07:30:00"), { ...all, worksToday: (n) => n !== "Yossi" })).toEqual([]);
     expect(dueShiftReminders(on, at("2026-12-03T07:30:00"), { ...all, rest: true })).toEqual([]);
     expect(dueShiftReminders(on, at("2026-12-03T14:00:00"), all).map((r) => r.body)).toEqual([shiftText(870)]);
     expect(shiftText(870)).toBe("Hup Up Attractions: a reminder, your shift starts today at 2:30 PM.");
+  });
+
+  it("audit Dec 4: two workers with the same name each get their own reminder", () => {
+    const two = { ...on, shiftReminderLines: "Yossi | 845-555-0101 | 8:00 AM\nYossi | 845-555-0103 | 8:00 AM" };
+    const due = dueShiftReminders(two, at("2026-12-03T07:30:00"), all);
+    expect(due.map((r) => r.to)).toEqual(["+18455550101", "+18455550103"]);
+    expect(dueShiftReminders(two, at("2026-12-03T07:30:00"), { ...all, alreadySent: new Set([due[0].key]) }).map((r) => r.to)).toEqual(["+18455550103"]);
+  });
+
+  it("audit Dec 4: the words are editable in Admin; empty or without {time} = the built-in words", () => {
+    expect(SETTING_DEFAULTS.shiftReminderWords).toBe("");
+    expect(shiftText(480, "Shift at {time}, see you!")).toBe("Shift at 8:00 AM, see you!");
+    expect(shiftText(480, "no time here")).toBe(shiftText(480));
+    expect(dueShiftReminders({ ...on, shiftReminderWords: "Yossi, {time} today." }, at("2026-12-03T07:30:00"), all)[0].body).toBe("Yossi, 8:00 AM today.");
+    expect(validateConfig(configDef("shiftReminderWords")!, "no time here")).toMatchObject({ ok: false });
+    expect(validateConfig(configDef("shiftReminderWords")!, "Shift at {time}")).toMatchObject({ ok: true });
   });
 
   it("the wake timer: the next reminder today, else the first one tomorrow", () => {

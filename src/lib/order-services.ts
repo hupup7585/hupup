@@ -2,6 +2,7 @@ import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { taxOn } from "@/lib/pricing";
 import { parseMoneyToCents } from "@/lib/money";
+import { recordSalesItemMove } from "@/lib/sales-items";
 
 /**
  * Custom-amount services on any order (Abraham, Nov 26, 2026, 13:54 ET).
@@ -154,9 +155,11 @@ async function historyLine(tx: Exec, orderId: number, userId: number | null, rea
 export async function addService(orderId: number, input: ServiceInput, userId: number | null): Promise<OrderService> {
   const p = parseService(input);
   if (!p.ok) throw new ServiceError(p.message);
+  const st = await salesItemSettings(); // A212: read before the transaction (Off = today, nothing read is used)
   return db.transaction(async (tx) => {
     await orderFor(tx, orderId);
     const [row] = await tx.insert(schema.orderServices).values({ orderId, ...p.value, createdBy: userId }).returning();
+    if (row.amountCents > 0) await recordSalesItemMove(tx, st, orderId, row.name, "used", userId);
     await syncServiceTotals(tx, orderId);
     await audit(tx, userId, "order.service_added", orderId, null, { id: row.id, name: row.name, amountCents: row.amountCents, taxable: row.taxable, note: row.note });
     await historyLine(tx, orderId, userId, `Service added: ${row.name} ${money(row.amountCents)}${row.taxable ? " (taxable)" : ""}`);
@@ -190,14 +193,26 @@ export async function updateService(orderId: number, serviceId: number, input: S
 }
 
 export async function removeService(orderId: number, serviceId: number, userId: number | null): Promise<void> {
+  const st = await salesItemSettings();
   await db.transaction(async (tx) => {
     await orderFor(tx, orderId);
     const before = await editable(tx, orderId, serviceId, true);
     await tx.delete(schema.orderServices).where(eq(schema.orderServices.id, serviceId));
+    if (before.amountCents > 0) await recordSalesItemMove(tx, st, orderId, before.name, "received", userId);
     await syncServiceTotals(tx, orderId);
     await audit(tx, userId, "order.service_removed", orderId, { id: serviceId, name: before.name, amountCents: before.amountCents, wasPaid: Boolean(before.lockedAt) }, null);
     await historyLine(tx, orderId, userId, `Service removed: ${before.name} ${money(before.amountCents)}`);
   });
+}
+
+/** A212 (salesItemsOn): the two settings sales items read; {} when settings cannot be read (= Off, today). */
+async function salesItemSettings(): Promise<Record<string, unknown>> {
+  try {
+    const s = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
+    return { salesItemsOn: s.salesItemsOn, salesItemSupplies: s.salesItemSupplies };
+  } catch {
+    return {};
+  }
 }
 
 const money = (c: number) => `${c < 0 ? "-" : ""}$${(Math.abs(c) / 100).toFixed(2)}`;

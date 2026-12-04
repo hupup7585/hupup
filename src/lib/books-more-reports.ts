@@ -106,9 +106,25 @@ export async function itemsRentedReport(from: string, to: string) {
   return [...m.values()].map((r) => ({ name: r.name, bookings: r.bookings.size, qty: r.qty, listCents: r.listCents })).sort((a, b) => b.bookings - a.bookings || b.qty - a.qty || a.name.localeCompare(b.name));
 }
 
+/** A762: the window Money Expected looks at. "" (today): the next 92 days; "thisQuarter": from today to the end of this
+ *  calendar quarter; "nextQuarter": the whole next calendar quarter. */
+export function expectedWindow(today: string, choice: string, addDaysISO: (d: string, n: number) => string): { from: string; to: string } {
+  const y = Number(today.slice(0, 4));
+  const q = Math.floor((Number(today.slice(5, 7)) - 1) / 3); // 0 to 3
+  const end = (yy: number, qq: number) => `${yy}-${String(qq * 3 + 3).padStart(2, "0")}-${["31", "30", "30", "31"][qq]}`;
+  if (choice === "thisQuarter") return { from: today, to: end(y, q) };
+  if (choice === "nextQuarter") {
+    const [ny, nq] = q === 3 ? [y + 1, 0] : [y, q + 1];
+    return { from: `${ny}-${String(nq * 3 + 1).padStart(2, "0")}-01`, to: end(ny, nq) };
+  }
+  return { from: today, to: addDaysISO(today, 92) };
+}
+
 export async function moneyExpected(today: string) {
   const { addDaysISO } = await import("@/lib/jewish-calendar");
-  const until = addDaysISO(today, 92);
+  const w = expectedWindow(today, await (await import("@/lib/books-options")).booksOptionNow("booksExpectedWindow"), addDaysISO);
+  const until = w.to;
+  today = w.from;
   const os = await db
     .select({ eventDate: schema.orders.eventDate, totalCents: schema.orders.totalCents, subtotalCents: schema.orders.subtotalCents, paidCents: schema.orders.paidCents, refundDueAgainCents: schema.orders.refundDueAgainCents })
     .from(schema.orders)

@@ -90,7 +90,8 @@ describe("extra check J: text messages", () => {
     ]);
     expect(await promosThisYear(phone)).toBe(1);
     const src = readFileSync("src/lib/sms.ts", "utf8");
-    expect(src).toContain("retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true })");
+    // Main proof 3 (consolidation review): the resend goes through the one-send path, the earlier sendMessage body
+    expect(src).toContain("retry: () => sendOneMessage({ ...input, mediaUrls: [], mmsResend: true })");
     expect(src).toContain('if (kind === "marketing" && !input.mmsResend) input = { ...input, body: marketingBody(input.body) };');
   });
 });

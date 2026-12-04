@@ -600,10 +600,26 @@ async function sectionGate(s: StaffUser, ownerPage: boolean, at?: string): Promi
     const { pathAllowed, homeOf } = await import("@/lib/staff-perms");
     const ok = await pathAllowed(s, at ?? (await adminPath()), ownerPage);
     if (ok === false) redirect(await homeOf(s));
+    await readOnlyGate(s);
     return ok;
   } catch (e) {
     if (isRedirect(e)) throw e;
+    if (e instanceof Error && e.name === "ReadOnlyError") throw e;
     return null;
+  }
+}
+
+/** Feature register A599 (readOnlyUsersOn, Off = today): a look-only sign-in's button presses are refused here. */
+async function readOnlyGate(s: StaffUser): Promise<void> {
+  if (!(await isButtonPress())) return;
+  const { readOnlyUsersOn, readOnlyRefusal, ReadOnlyError } = await import("@/lib/read-only-users");
+  if (!readOnlyUsersOn((await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>)) return;
+  const { permsFor } = await import("@/lib/staff-perms");
+  const no = readOnlyRefusal(true, await permsFor(s), true);
+  if (no) {
+    const err = new ReadOnlyError(no);
+    err.name = "ReadOnlyError";
+    throw err;
   }
 }
 

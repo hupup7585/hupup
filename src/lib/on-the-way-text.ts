@@ -21,7 +21,7 @@ export async function onTheWayWords(s: Record<string, unknown>): Promise<string 
   return c?.text ?? null;
 }
 
-export const fillWindow = (words: string, deliveryTime: string | null | undefined) => words.replace(/\{window\}/g, String(deliveryTime ?? "").trim()).replace(/\s{2,}/g, " ").trim();
+export const fillWindow = (words: string, deliveryTime: string | null | undefined) => words.replace(/\{window\}/g, String(deliveryTime ?? "").trim()).replace(/\s{2,}/g, " ").replace(/[ ,]+([.!?])/g, "$1").trim();
 
 export async function sendOnTheWayText(order: { id: number; textPhone?: string | null; deliveryTime?: string | null; customerId?: number | null }, customerPhone: string | null | undefined, now = new Date()): Promise<"sent" | "skipped" | "blocked"> {
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;

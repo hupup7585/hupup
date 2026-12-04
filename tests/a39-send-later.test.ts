@@ -32,7 +32,9 @@ const send = async (body: string, sendAt = "") => {
 };
 const last = async () => (await db.select().from(schema.messages).where(eq(schema.messages.contactPhone, PHONE)).orderBy(desc(schema.messages.id)).limit(1))[0];
 const inDays = (d: number) => {
-  const t = new Date(Date.now() + d * 86_400_000);
+  let t = new Date(Date.now() + d * 86_400_000);
+  // a Saturday is Shabbos, which Send Later refuses (audit Dec 4): use the Sunday after
+  if (new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(t) === "Sat") t = new Date(t.getTime() + 86_400_000);
   const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(t);
   return `${p}T10:30`;
 };
@@ -64,6 +66,18 @@ describe("A39: Send Later", () => {
     expect(sendLaterTime("2026-12-03T11:00", on, now).error).toMatch(/at least a minute/);
     expect(sendLaterTime("2027-01-20T09:00", on, now).error).toMatch(/30 days/);
     expect(sendLaterTime("tomorrow", on, now).error).toMatch(/choose a date/);
+  });
+
+  it("audit Dec 4: never a Send Later time inside Shabbos or Yom Tov; Twilio is never handed one", async () => {
+    const on = { scheduledTextsOn: true };
+    const now = new Date("2026-12-03T17:00:00Z");
+    const { restNow } = await vi.importActual<typeof import("@/lib/sms")>("@/lib/sms");
+    expect(restNow(new Date("2026-12-05T17:00:00Z"))).toBe(true); // Shabbos Dec 5, noon
+    expect(sendLaterTime("2026-12-05T12:00", on, now, restNow).error).toMatch(/Shabbos or Yom Tov/);
+    expect(sendLaterTime("2026-12-04T09:00", on, now, restNow).at?.toISOString()).toBe("2026-12-04T14:00:00.000Z"); // Friday morning
+    expect(sendLaterTime("2026-12-06T09:00", on, now, restNow).at).not.toBeNull(); // Sunday
+    expect(readFileSync("src/app/admin/(app)/messages/actions.ts", "utf8")).toContain('new Date(), (await import("@/lib/sms")).restNow)');
+    expect(readFileSync("src/lib/sms.ts", "utf8")).toContain("if (restNow(sendAt)) return false;");
   });
 
   it("On: the text is saved as held with that time, not sent now; empty sends at once", async () => {
