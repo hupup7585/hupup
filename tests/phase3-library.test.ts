@@ -45,7 +45,7 @@ describe("the recording library", () => {
   it("the generated where-used files are current", () => {
     execSync("node scripts/recording-usage.mjs --check", { stdio: "pipe" });
     execSync("node scripts/config-usage.mjs --check", { stdio: "pipe" });
-  });
+  }, 120_000); // Dec 4, 2026: the two scans take about 30 s now (more settings and files); the default limit cut them off
   it("the Admin page: Owner only, the counts, each kind explained, search, screen links, edit links", () => {
     const page = readFileSync("src/app/admin/(app)/phone/library/page.tsx", "utf8");
     for (const s of ["await requireOwner(", "The Counts Add Up", "KIND_HELP", "Not played now", "/admin/phone/screens/", "Edit in Hotline Prompts"]) expect(page).toContain(s);
