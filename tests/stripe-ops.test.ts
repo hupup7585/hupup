@@ -126,7 +126,7 @@ describe("disputes", () => {
     const ev = await disputeEvidence(orderId);
     expect(ev.uncategorized_text).toContain("Your total is 232 dollars and 47 cents");
     expect(ev.uncategorized_text).toContain("card ending 4242");
-    expect(ev.uncategorized_text).toContain("DELIVERY PHOTOS");
+    expect(ev.uncategorized_text).toContain("Delivery Photos");
     const f = fakeStripe(() => ({ id: "dp_1" }));
     await sendDisputeEvidence(d.id, 7, f);
     expect(calls.at(-1)!.key).toBe("Bearer rk_test_disputes");

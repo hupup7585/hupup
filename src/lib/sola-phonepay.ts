@@ -338,7 +338,7 @@ export function classifyTry(
   // This try's own window: from when its call to Sola started to now (Abraham, Nov 18, 2026: never guess)
   let mine = txns
     // Extra check HS1: never a charge from before this call's previous try ended (that try already handled it: a wrong
-    // amount it voided is not voided again, with a false "could NOT be voided" email)
+    // amount it voided is not voided again, with a false "could not be voided" email)
     // Deep check Nov 30 W (V39-2 rest): only a card sale that still stands; a refund or voided sale in the window is never
     // the caller's payment (it marked the order Paid with no money) and never a "wrong amount" to void (a refund cancelled)
     .filter((t) => t.approved && isSaleTxn(t) && t.refNum && !used.has(t.refNum) && (isPhonePayInvoice(t.invoice) || forOrder(t)) && t.at >= new Date(want.from.getTime() - 30_000) && (!want.notBefore || t.at >= want.notBefore) && t.at <= new Date(want.to.getTime() + 60_000))
@@ -386,7 +386,7 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
   try {
     const res = await fetcher("https://x1.cardknox.com/gatewayjson", {
       method: "POST",
-      // Phone Line item 3 (Dec 1, 2026): a void never holds the caller's line; no answer in time = "could NOT be voided"
+      // Phone Line item 3 (Dec 1, 2026): a void never holds the caller's line; no answer in time = "could not be voided"
       // (the Owner is emailed to check it in Sola), never a dropped call
       signal: AbortSignal.timeout(timeoutMs),
       headers: { "Content-Type": "application/json" },
@@ -404,7 +404,7 @@ export async function solaVoid(refNum: string, fetcher: typeof fetch = fetch, en
  * 2026): Admin "Every Void Waits for the Owner" (everyVoidWaitsForOwner, Off = today). The system's own voids (a wrong
  * phone amount, an unconfirmed phone charge after a link payment, a charge found on a released order, a late Sola sale
  * after a Stripe backup payment) go through here. On: Sola is never asked; the void is refused like one Sola did not
- * answer, so each caller's own "could NOT be voided, please void or refund it in Sola" email reaches the Owner. A void
+ * answer, so each caller's own "could not be voided, please void or refund it in Sola" email reaches the Owner. A void
  * staff start themselves (Admin's Sola void) does not come here.
  */
 export const VOID_WAITS_MESSAGE = 'the Owner\'s switch "Every Void Waits for the Owner" is on, so nothing was voided automatically';
@@ -588,11 +588,11 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   const voids: string[] = [];
   for (const t of c?.wrong ?? []) {
     if (!safeToVoid) {
-      voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): NOT voided, because ${someoneElse ? "another caller was paying by phone at the same time" : (c?.wrong.length ?? 0) > 1 ? "more than one such charge was found" : "it does not carry this caller's phone number (it may be a charge typed in Sola by staff)"}. Please check it in Sola`);
+      voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): not voided, because ${someoneElse ? "another caller was paying by phone at the same time" : (c?.wrong.length ?? 0) > 1 ? "more than one such charge was found" : "it does not carry this caller's phone number (it may be a charge typed in Sola by staff)"}. Please check it in Sola`);
       continue;
     }
     const v = await autoSolaVoid(t.refNum, deps.fetcher, orderId);
-    voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
+    voids.push(`$${(t.amountCents / 100).toFixed(2)} (Sola reference ${t.refNum}): ${v.ok ? "voided" : `could not be voided (${v.error}), please void or refund it in Sola`}`);
   }
   if (voids.length) await mail(`Hup Up Attractions: wrong phone payment amount, order #${num}`, `A caller paying order #${num} by phone was charged an amount that is not the order total ($${(dueCents / 100).toFixed(2)}).\n\n${voids.join("\n")}\n\nThat charge does not count as payment.`);
   if (c?.kind === "paid" && c.paid) {
@@ -740,7 +740,7 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
       }
     }
   targets.delete(paidRef);
-  const checkLines = checkOnly.filter((c) => c.ref !== paidRef && !targets.has(c.ref)).map((c) => `$${(c.cents / 100).toFixed(2)} (Sola reference ${c.ref}): a sale with no invoice in the time of a declined phone try; NOT voided (it may be another sale typed in Sola), please check it in Sola`);
+  const checkLines = checkOnly.filter((c) => c.ref !== paidRef && !targets.has(c.ref)).map((c) => `$${(c.cents / 100).toFixed(2)} (Sola reference ${c.ref}): a sale with no invoice in the time of a declined phone try; not voided (it may be another sale typed in Sola), please check it in Sola`);
   if (!targets.size && approved && !checkLines.length) return;
   const { orderNumber } = await import("@/lib/orders");
   const [o] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId));
@@ -765,21 +765,21 @@ export async function voidUnclearAfterPaid(orderId: number, paidRef: string, mai
     }
     else if (!voidOn) {
       const amount = `$${(t.amountCents / 100).toFixed(2)}`;
-      lines.push(`${amount} (Sola reference ${ref}): NOT voided (the Owner's switch "void unconfirmed phone charges after a link payment" is off); please check it in Sola and void or refund it if the customer was charged twice`);
+      lines.push(`${amount} (Sola reference ${ref}): not voided (the Owner's switch "void unconfirmed phone charges after a link payment" is off); please check it in Sola and void or refund it if the customer was charged twice`);
       failed = true;
       await note(`Unconfirmed phone charge ${amount} not voided (switch off; reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: false, reason: "switch_off" });
     }
     else {
       const v = await autoSolaVoid(ref, fetcher, orderId);
       const amount = `$${(t.amountCents / 100).toFixed(2)}`;
-      lines.push(`${amount} (Sola reference ${ref}): ${v.ok ? "voided" : `could NOT be voided (${v.error}), please void or refund it in Sola`}`);
+      lines.push(`${amount} (Sola reference ${ref}): ${v.ok ? "voided" : `could not be voided (${v.error}), please void or refund it in Sola`}`);
       if (!v.ok) failed = true;
-      await note(v.ok ? `Unconfirmed phone charge ${amount} voided in Sola (reference ${ref}); paid by the link (${paidRef})` : `Unconfirmed phone charge ${amount} could NOT be voided in Sola (reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: v.ok, error: v.error });
+      await note(v.ok ? `Unconfirmed phone charge ${amount} voided in Sola (reference ${ref}); paid by the link (${paidRef})` : `Unconfirmed phone charge ${amount} could not be voided in Sola (reference ${ref}): Owner emailed`, { ref, cents: t.amountCents, paidRef, voided: v.ok, error: v.error });
     }
   }
   if (approved && voidOn) await db.update(schema.phonepayAttempts).set({ unclearRefs: null }).where(inArray(schema.phonepayAttempts.id, tries.map((a) => a.id)));
   await mail(
-    failed ? `Hup Up Attractions: phone charge NOT voided, order #${orderNumber(orderId)}` : `Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`,
+    failed ? `Hup Up Attractions: phone charge not voided, order #${orderNumber(orderId)}` : `Hup Up Attractions: unclear phone payment checked, order #${orderNumber(orderId)}`,
     `Order #${orderNumber(orderId)} was paid by the link (Sola reference ${paidRef}). The earlier phone charges that could not be confirmed:\n\n${lines.join("\n")}`,
   );
 }
