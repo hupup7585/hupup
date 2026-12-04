@@ -38,7 +38,8 @@ export function dueShiftReminders(
   return parseShiftLines(s.shiftReminderLines)
     .lines.filter((l) => minutes >= l.start - before && minutes < l.start)
     .filter((l) => opts.worksToday(l.name, date))
-    .map((l) => ({ key: `${l.name.toLowerCase()}|${date}`, to: l.phone, body: shiftText(l.start, s.shiftReminderWords) }))
+    .map((l) => ({ key: `${l.name.toLowerCase()}|${l.phone}|${date}`, // audit Dec 4: two workers with one name each get theirs
+      to: l.phone, body: shiftText(l.start, s.shiftReminderWords) }))
     .filter((r) => !opts.alreadySent.has(r.key));
 }
 
