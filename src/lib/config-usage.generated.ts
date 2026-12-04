@@ -7196,6 +7196,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/inquiry-photo/route.ts",
   "app/contact/InquiryForm.tsx",
   "app/contact/actions.ts",
+  "components/site/InquiryPhotoField.tsx",
   "lib/choice-notes.ts",
   "lib/inquiry-photos-save.ts",
   "lib/inquiry-photos.ts",

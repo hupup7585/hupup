@@ -35,3 +35,13 @@ describe("A218 item videos", () => {
     expect(page).toContain("title={item.name}");
   });
 });
+
+describe("A218: unlisted Vimeo links keep their privacy code (audit Dec 3)", () => {
+  it("vimeo.com/<id>/<hash> and ?h= keep the hash; public links unchanged", async () => {
+    const { videoEmbed } = await import("@/lib/site-videos");
+    expect(videoEmbed("https://vimeo.com/123456789")).toBe("https://player.vimeo.com/video/123456789");
+    expect(videoEmbed("https://vimeo.com/123456789/abcdef1234")).toBe("https://player.vimeo.com/video/123456789?h=abcdef1234");
+    expect(videoEmbed("https://player.vimeo.com/video/123456789?h=abcdef1234")).toBe("https://player.vimeo.com/video/123456789?h=abcdef1234");
+    expect(videoEmbed("https://player.vimeo.com/video/123456789?h=<bad>")).toBe("https://player.vimeo.com/video/123456789");
+  });
+});
