@@ -39,6 +39,10 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 - **After-sale messages** (survey, add-on, referral): should they go to customers automatically?
 - **Phone "thank you" said twice**: in the unpaid phone ending the caller hears "Thank you for calling Hup Up
   Attractions" twice (the payment-failed line already ends with it). Change it?
+- **Other phone payment endings** (Payments Q-P4b): two endings keep their own approved lines today: (a) card by
+  phone blocked for a number after too many tries, and (b) "we could not confirm your payment" (a charge may have gone
+  through; the caller is offered the link by text). Should either also end with "Please try again later." and "Bye
+  for now!"? Today: no change. For (b), "try again later" could lead to a second charge.
 - **Staff time clock**: should every staff member clock themselves in (drivers and helpers too)?
 - **Commissions and contractor split** (Books A622, A623): turn on?
 - **Security deposits** (Payments CR-B169): are they used?
