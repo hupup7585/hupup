@@ -2390,6 +2390,23 @@ type Tx = Pick<typeof db, "select" | "insert" | "update">;
  * The value really stored for a setting (or its default), with no fallbacks filled in from the server (Hark's review
  * M6: a blank forward phone must not be recorded as the server's phone number).
  */
+/**
+ * Whether a setting's current value is the one a history row saved (Admin deep audit, Dec 4, 2026): a list setting
+ * (Discounts, Offers) is kept as the list but its history as the list's text, maybe spaced differently, so text that
+ * reads as JSON is compared by what it holds. Used by both Undo buttons.
+ */
+export function sameSettingValue(a: unknown, b: unknown): boolean {
+  const asJson = (v: unknown) => {
+    if (typeof v !== "string") return JSON.stringify(v ?? null);
+    try {
+      return JSON.stringify(JSON.parse(v));
+    } catch {
+      return JSON.stringify(v);
+    }
+  };
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a != null && b != null && typeof a !== "object" && typeof b !== "object" && String(a) === String(b)) || asJson(a) === asJson(b);
+}
+
 export async function rawSetting(key: string, tx: Tx = db): Promise<unknown> {
   const [row] = await tx.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, key)).limit(1);
   // customer words (words.<id>): their original text when never changed (Nov 28, 2026)

@@ -54,3 +54,17 @@ describe("Admin deep audit: the Discounts list", () => {
     expect(log.length).toBe(8); // 2 adds, 1 edit, 3 commands that changed something (on, combine, move), 1 remove, 1 undo
   });
 });
+
+describe("sameSettingValue (both Undo buttons)", () => {
+  it("a list matches its text, however spaced; numbers and true match their text; a real change does not", async () => {
+    const { sameSettingValue } = await import("@/lib/settings");
+    expect(sameSettingValue([{ a: 1 }], '[{"a":1}]')).toBe(true);
+    expect(sameSettingValue('[{"a":1}]', '[\n  { "a": 1 }\n]')).toBe(true);
+    expect(sameSettingValue(5, "5")).toBe(true);
+    expect(sameSettingValue(true, "true")).toBe(true);
+    expect(sameSettingValue(null, undefined)).toBe(true);
+    expect(sameSettingValue([{ a: 1 }], '[{"a":2}]')).toBe(false);
+    expect(sameSettingValue("Monroe", "Monroe ")).toBe(false);
+    expect(sameSettingValue({ a: 1 }, "[object Object]")).toBe(false);
+  });
+});

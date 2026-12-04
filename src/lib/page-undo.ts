@@ -1,6 +1,6 @@
 import { and, desc, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { saveSetting, unwrapValue } from "@/lib/settings";
+import { sameSettingValue, saveSetting, unwrapValue } from "@/lib/settings";
 
 /**
  * "Undo the last change" for a whole Admin page (new plan rule R6, Abraham, Dec 2, 2026): every save on the page is
@@ -41,17 +41,7 @@ export async function undoLastPageChange(keys: string[], userId: number | null):
   const last = await lastSave(keys);
   if (!last) throw new UndoError("Nothing has been changed on this page yet.");
   const current = new Map((await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, last.group.map((g) => g.key)))).map((r) => [r.key, r.value]));
-  // Admin deep audit (Dec 4, 2026): a list setting (Discounts, Offers) is kept as the list but its history as the list's
-  // text, so text that reads as JSON is compared by what it holds (before, Undo always said it had changed)
-  const asJson = (v: unknown) => {
-    if (typeof v !== "string") return JSON.stringify(v ?? null);
-    try {
-      return JSON.stringify(JSON.parse(v));
-    } catch {
-      return JSON.stringify(v);
-    }
-  };
-  const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || String(a) === String(b) || asJson(a) === asJson(b);
+  const same = sameSettingValue;
   for (const g of last.group) if (!same(current.get(g.key), unwrapValue(g.value))) throw new UndoError("A setting on this page changed since that save (on another page or by the system). Nothing changed.");
   for (const g of last.group) await saveSetting(g.key as never, unwrapValue(g.previous) as never, userId, `${UNDO}${last.reason}`);
   return last.group.map((g) => g.key);
