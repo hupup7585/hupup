@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1927 keys.
+1929 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -687,6 +687,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | invoicePoLabel | Invoice PO number line (approved) | Payments | its own page |
 | invoicePoLabelDraft | Invoice PO number line (draft) | Payments | its own page |
 | invoiceTermsDays | Payment terms new invoices start with (days) | Bookkeeping | its own page |
+| invoiceTextMessageWords | Invoice text message (approved) | Settings | its own page |
+| invoiceTextMessageWordsDraft | Invoice text message (draft) | Settings | its own page |
 | itemBulkOn | Item Tools: Change Many Items | Catalog | All Settings |
 | itemDuplicateOn | Item Tools: Duplicate an Item | Catalog | All Settings |
 | itemExtrasOn | Item Tools: Staff Details | Catalog | All Settings |
