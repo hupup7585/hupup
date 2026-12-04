@@ -281,11 +281,23 @@ async function mailOwner(subject: string, text: string) {
   await sendEmail(to, subject, text).catch(() => null);
 }
 
-/** Sola failed: logged every time; the Owner is emailed once per 30 minutes per place (website or phone) and kind. */
+/**
+ * Payments audit (Dec 4, 2026): how many minutes apart the "Sola failed" email may come, per place and kind
+ * (stripeBackupAlertMinutes in All Settings, 5 to 240; 30, as before, when blank or out of range).
+ */
+export function solaFailedEmailMinutes(s: Record<string, unknown>): number {
+  const t = String(s.stripeBackupAlertMinutes ?? "").trim();
+  const n = Number(t);
+  return /^\d{1,3}$/.test(t) && n >= 5 && n <= 240 ? n : 30;
+}
+
+/** Sola failed: logged every time; the Owner is emailed once per 30 minutes (editable) per place (website or phone) and kind. */
 export async function solaFailed(where: "website" | "phone", failure: SolaFailure, opts: { orderId?: number | null; backupUsed: boolean }) {
   const action = `payment.sola_failed_${where}`;
-  // once per 30 minutes per place and per kind (backup used or not), so turning the backup on is never left unreported
-  const recent = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = ${action} AND after->>'backupUsed' = ${String(opts.backupUsed)} AND created_at > now() - interval '30 minutes' LIMIT 1`);
+  // once per 30 minutes (editable) per place and per kind (backup used or not), so turning the backup on is never left unreported
+  const { getSettings } = await import("@/lib/settings");
+  const minutes = solaFailedEmailMinutes((await getSettings().catch(() => ({}))) as Record<string, unknown>);
+  const recent = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = ${action} AND after->>'backupUsed' = ${String(opts.backupUsed)} AND created_at > now() - make_interval(mins => ${minutes}::int) LIMIT 1`);
   await db.insert(schema.auditLog).values({ action, entityType: "order", entityId: opts.orderId ? String(opts.orderId) : null, after: { failure, why: FAILURE_WORDS[failure], backupUsed: opts.backupUsed } });
   if (recent.rows.length) return;
   const { orderNumber } = await import("@/lib/orders");
@@ -298,7 +310,7 @@ export async function solaFailed(where: "website" | "phone", failure: SolaFailur
         : where === "website"
           ? "Stripe backup is Off, so the customer was sent to Sola's card page as usual."
           : "Stripe backup is Off, so the caller was handled as usual (the payment line again, then the payment link).") +
-      `\n\nStripe backup settings: ${config.baseUrl()}/admin/owner-settings/stripe-backup\nThis email is sent at most once every 30 minutes.`,
+      `\n\nStripe backup settings: ${config.baseUrl()}/admin/owner-settings/stripe-backup\nThis email is sent at most once every ${minutes} minutes.`,
   );
 }
 

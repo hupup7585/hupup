@@ -235,7 +235,7 @@ async function backupFound(r: Rec) {
       await db.insert(schema.auditLog).values({ action: "pay.hangup_auto_void", entityType: "order", entityId: String(r.orderId), after: { attempt: r.attemptId, solaRef: a.solaRef, cents: a.amountCents, voided: v.ok, error: v.error ?? null, switch: "hangupAutoVoid" } });
       voidLine = v.ok
         ? `The charge was voided in Sola (the Owner's switch "void a charge found on a released order" is on). The payment recorded on the order was not changed: please correct it on the order.`
-        : `The charge could NOT be voided in Sola (${v.error}). Please void or refund it in Sola.`;
+        : `The charge could not be voided in Sola (${v.error}). Please void or refund it in Sola.`;
     }
   }
   const to = config.adminEmail();

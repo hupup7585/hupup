@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1935 keys.
+1939 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1673,8 +1673,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaDownAutoLinkOnly | Sola Down: Payment Link Only | Payments | All Settings |
 | solaFeeCents | Sola Fee Cents | Bookkeeping | its own page |
 | solaFeePercent | Sola Fee Percent | Bookkeeping | its own page |
-| solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
+| solaHealthCheck | Sola Health Check | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
+| solaHealthEveryMinutes | Sola Health Check: Every How Many Minutes | Payments | All Settings |
+| solaHealthFromHour | Sola Health Check: First Hour (Eastern) | Payments | All Settings |
+| solaHealthToHour | Sola Health Check: End Hour (Eastern) | Payments | All Settings |
 | solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
 | solaListenKeyGraceHours | Sola listening helper: hours the old key still works | Payments | its own page |
 | solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
@@ -1747,6 +1750,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | storeCreditOn | Store credit (Owner gives it on a weather day; shown on the customer until marked used) | Bookings | All Settings |
 | streetMoreLettersLine | Street Keypad Search: Line When More Than Nine Streets Match | Phone: address | All Settings |
 | streetSearchP20 | Street Keypad Search: Approved Lines (P20) | Phone: address | All Settings |
+| stripeBackupAlertMinutes | Sola Failed Email: Minutes Between Emails | Payments | All Settings |
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |

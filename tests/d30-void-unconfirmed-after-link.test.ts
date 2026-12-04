@@ -87,14 +87,14 @@ describe("D30: unconfirmed phone charges voided after the link payment", () => {
     expect(h.voids).not.toContain("LINK-B"); // never the link's own charge
   });
 
-  it("a void Sola refuses: the Owner is alerted ('NOT voided'), and it is written on the order", async () => {
+  it("a void Sola refuses: the Owner is alerted ('not voided'), and it is written on the order", async () => {
     const { o } = await booking("+18455550303");
     h.voidFails = true;
     h.report = [charge("PH-C", "8455550303")];
     await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAd30c", amountCents: 15000, startedAt: new Date(Date.now() - 6 * 60_000), endedAt: new Date(Date.now() - 4 * 60_000), tryNumber: 1, callerPhone: "+18455550303", result: "unclear", unclearRefs: "PH-C" });
     await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-C", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
-    expect(h.emails.some((s) => s.includes("phone charge NOT voided"))).toBe(true);
-    expect((await history(o.id)).some((x) => /could NOT be voided in Sola \(reference PH-C\)/.test(x))).toBe(true);
+    expect(h.emails.some((s) => s.includes("phone charge not voided"))).toBe(true);
+    expect((await history(o.id)).some((x) => /could not be voided in Sola \(reference PH-C\)/.test(x))).toBe(true);
     expect((await audits(o.id))[0].after).toMatchObject({ ref: "PH-C", voided: false });
   });
 
@@ -117,7 +117,7 @@ describe("D30 switch (long list item 8): Off by default, nothing voided", () => 
     await db.insert(schema.phonepayAttempts).values({ orderId: o.id, callSid: "CAd30e", amountCents: 15000, startedAt: new Date(Date.now() - 6 * 60_000), endedAt: new Date(Date.now() - 4 * 60_000), tryNumber: 1, callerPhone: "+18455550305", result: "unclear", unclearRefs: "PH-E" });
     await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-E", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
     expect(h.voids).toEqual([]);
-    expect(h.emails.some((s) => s.includes("phone charge NOT voided"))).toBe(true);
+    expect(h.emails.some((s) => s.includes("phone charge not voided"))).toBe(true);
     expect((await history(o.id)).some((x) => /not voided \(switch off; reference PH-E\)/.test(x))).toBe(true);
     expect((await audits(o.id))[0].after).toMatchObject({ ref: "PH-E", voided: false, reason: "switch_off" });
     const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.callSid, "CAd30e"));
@@ -158,7 +158,7 @@ describe("Payments deep check Dec 2 item 6: a no-invoice sale in a declined try'
       await declinedTry(o, "CAd6b", "+18455550312");
       await post({ xCommand: "cc:sale", xResult: "A", xStatus: "Approved", xRefNum: "LINK-6B", xAmount: "150.00", xInvoice: invoiceFor(o.id), xMaskedCardNumber: "4xxxxxxxxxxx1111" });
       expect(h.voids).toEqual(["PH-6B"]);
-      expect(h.emails.some((x) => x.includes("phone charge NOT voided"))).toBe(true);
+      expect(h.emails.some((x) => x.includes("phone charge not voided"))).toBe(true);
     } finally {
       await saveSetting("voidNoInvoiceAfterDecline" as never, true as never);
     }
