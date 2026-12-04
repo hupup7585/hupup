@@ -103,7 +103,7 @@ function refOf(note: string | null): string | null {
   return /Sola Ref # (\w+)/.exec(note ?? "")?.[1] ?? null;
 }
 
-async function gateway(body: Record<string, string>, fetcher: Fetch): Promise<{ ok: true; ref: string | null } | { ok: false; message: string }> {
+async function gateway(body: Record<string, string>, fetcher: Fetch): Promise<{ ok: true; ref: string | null } | { ok: false; message: string; unknown?: boolean }> {
   const pm = await import("@/lib/preview-money");
   if (await pm.previewBlocksMoney()) return { ok: false, message: pm.PREVIEW_MONEY_MESSAGE };
   const key = process.env.SOLA_API_KEY;
@@ -112,7 +112,7 @@ async function gateway(body: Record<string, string>, fetcher: Fetch): Promise<{ 
   try {
     res = await fetcher(GATEWAY, { method: "POST", signal: AbortSignal.timeout(25_000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ xKey: key, xVersion: "5.0.0", xSoftwareName: "Hup Up Attractions", xSoftwareVersion: "1.0", ...body }) });
   } catch (e) {
-    return { ok: false, message: `No answer from Sola (${e instanceof Error ? e.message : String(e)}). Check the hold in Sola before trying again.` };
+    return { ok: false, unknown: true, message: `No answer from Sola (${e instanceof Error ? e.message : String(e)}). Check the hold in Sola before trying again.` };
   }
   const j = (await res.json().catch(() => ({}))) as { xResult?: string; xError?: string; xStatus?: string; xRefNum?: string };
   return j.xResult === "A" ? { ok: true, ref: j.xRefNum ?? null } : { ok: false, message: `Sola says: ${j.xError || j.xStatus || `answered ${res.status}`}` };
@@ -152,6 +152,12 @@ export async function keepFromCardHold(s: S, depositId: number, cents: number, r
   const claim = await db.execute(sql`UPDATE security_deposits SET status = 'kept', kept_cents = ${cents}, decided_by = ${by.userId}, decided_at = now(), note = COALESCE(note, '') || ${` | Keeping ${usd(cents)}: ${why}`} WHERE id = ${depositId} AND status = 'held' RETURNING id`);
   if (!claim.rows.length) return { ok: false, message: "This card hold was already released or kept." };
   const r = await gateway({ xCommand: "cc:capture", xRefNum: ref, xAmount: (cents / 100).toFixed(2) }, fetcher);
+  if (!r.ok && r.unknown) {
+    // no answer: the capture may have gone through, so it stays marked kept (never captured twice); staff check Sola
+    await db.execute(sql`UPDATE security_deposits SET note = COALESCE(note, '') || ${` | Sola did not answer; check Sola for this capture`} WHERE id = ${depositId}`);
+    await db.insert(schema.auditLog).values({ userId: by.userId, action: "order.card_hold_keep_unknown", entityType: "order", entityId: String(d.orderId), after: { id: depositId, ref, cents } });
+    return { ok: false, message: `${r.message} It stays marked kept so it is never taken twice; if Sola shows no capture, release the hold in Sola.` };
+  }
   if (!r.ok) {
     await db.execute(sql`UPDATE security_deposits SET status = 'held', kept_cents = 0, decided_by = NULL, decided_at = NULL, note = COALESCE(note, '') || ${` | Not kept: ${r.message}`} WHERE id = ${depositId}`);
     return r;

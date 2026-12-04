@@ -156,6 +156,23 @@ describe("#4 card hold: release and keep (fake Sola only)", () => {
   });
 });
 
+describe("#4 card hold: no answer from Sola on a keep", () => {
+  it("stays marked kept (never taken twice), with a note to check Sola", async () => {
+    const o = await mkOrder();
+    await hold(o.id, 15000, "R14");
+    const [d] = await deposits(o.id);
+    const f = (async () => {
+      throw new Error("timeout");
+    }) as unknown as typeof fetch;
+    const r = await H.keepFromCardHold(ON, d.id, 5000, "torn", owner, f);
+    expect(r.ok).toBe(false);
+    expect(r.message).toContain("It stays marked kept");
+    const [after] = await deposits(o.id);
+    expect([after.status, after.keptCents]).toEqual(["kept", 5000]);
+    expect(after.note).toContain("Sola did not answer");
+  });
+});
+
 describe("#4 card hold: the release rule (daily check)", () => {
   it("after pickup (default): only picked-up orders", async () => {
     const a = await mkOrder({ status: "PICKED_UP" });
