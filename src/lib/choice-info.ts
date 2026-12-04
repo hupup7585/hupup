@@ -704,7 +704,8 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     operator: { label: "Catalog, and the Schools Staff Ring with Key 0", note: "Key 8 stays the catalog; the schools staff are added to the operator's ring list." },
   },
   cartKey4Mode: {
-    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once, as today." },
+    confirm_existing: { label: "Ask First with the Recorded Warning", note: "Key 4 plays the recorded warning; 1 clears the cart, any other key, star or no key keeps it (Abraham, Dec 3, 2026)." },
+    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once (before Dec 3, 2026)." },
     confirm: { label: "Ask First", note: "Key 4 asks the caller to press 1 to confirm, once the line is approved." },
     confirm_timed: { label: "Ask First, with a Time Limit", note: "As Ask First; with no key in the seconds set below, the cart is kept." },
     remove_list: { label: "Show the Remove List", note: "Key 4 opens the list to remove one item, with a remove-all choice." },

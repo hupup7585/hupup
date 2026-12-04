@@ -242,7 +242,7 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     ifChanged: "Callers pressing 8 reach the new choice. With \"schools\", remove the catalog sentence from the main menu words when approving the new line.",
   },
   cartKey4Mode: {
-    what: "What cart key 4 does. \"now\" (today): the warning plays and the cart is cleared at once. \"confirm\": after the warning the caller presses 1 to clear; star, any other key or no key keeps the cart. \"confirm_timed\": the same, with the seconds below before the cart is kept. \"remove_list\": key 4 opens the remove-an-item list, with remove everything as the last choice. Each choice starts only once its line is approved on Hotline prompts.",
+    what: "What cart key 4 does. \"confirm_existing\" (Abraham, Dec 3, 2026, the starting value): the recorded warning plays; 1 clears the cart and goes on as before; star, any other key or no key keeps the cart and the cart menu plays again. \"now\" (today): the warning plays and the cart is cleared at once. \"confirm\": after the warning the caller presses 1 to clear; star, any other key or no key keeps the cart. \"confirm_timed\": the same, with the seconds below before the cart is kept. \"remove_list\": key 4 opens the remove-an-item list, with remove everything as the last choice. Each choice starts only once its line is approved on Hotline prompts.",
     where: "The cart menu on the hotline.",
     ifChanged: "Callers who press 4 by mistake keep their cart.",
   },
@@ -251,8 +251,23 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The cart menu on the hotline.",
     ifChanged: "A shorter or longer wait before the caller is sent back to the cart.",
   },
+  resumeTakenEach: {
+    what: "On welcome back, when items in the saved cart were booked by someone else meanwhile: On (Abraham, Dec 3, 2026): the item taken screen plays for each of them, one after the other (key 0 on that screen goes to the next one, then the cart). Off: only the first one gets the screen; the others are named with the just booked line.",
+    where: "Welcome back, a returning caller's saved cart.",
+    ifChanged: "The next returning caller with taken items uses it.",
+  },
+  cartHoldP30: {
+    what: "On (Abraham, Dec 3, 2026): a phone cart is held for the minutes in Phone Cart Hold (P30), 25 to start; only a key press starts the minutes again. With 5 minutes and 1 minute left the caller hears the approved warning, and any key keeps the items. When the caller hangs up, the cart is released at once. Off: the cart hold minutes before, renewed by every step.",
+    where: "Every phone booking.",
+    ifChanged: "The next call uses it.",
+  },
+  catsKey0Cart: {
+    what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
+    where: "The categories list on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
   smsConsentWrongKeys: {
-    what: "How many wrong keys a caller may press on the order texts question before the call moves on. 0 (today): no limit; the not valid line and the question repeat each time.",
+    what: "How many wrong keys a caller may press on the order texts question before the call moves on. 3 (Abraham, Dec 3, 2026, the starting value): after the third wrong key in a row no texts are recorded and the order summary plays, as with no key. 0: no limit; the not valid line and the question repeat each time.",
     where: "The order texts question in phone checkout.",
     ifChanged: "After that many wrong keys the choice below happens. A wrong key never counts as yes to texts.",
   },

@@ -29,6 +29,7 @@ export const NOT_RECORDED: readonly string[] = ["product_intro", "product_option
   "yomtov_cutoff_saved",
   // P33: empty until Abraham writes and approves the words (nothing to record yet)
   "ext33_menu_key", "ext33_enter_number", "ext33_typed"];
+// P32's draft empty-cart line is listed like any draft (recorded once Abraham approves it)
 
 /**
  * Hark's 33 number clips (Nov 19, 2026): live numbers, item digits and prices, each its own row, in his order.

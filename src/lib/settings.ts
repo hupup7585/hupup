@@ -1808,9 +1808,11 @@ export const SETTING_DEFAULTS = {
   itemTakenMenuV2: true, // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): Screens 1 to 4, on once its tests passed (his Dec 3 rule); Off = the menu before v2
   key5OrderInfo: true, // P23: main menu key 5 says the caller's nearest upcoming order first (words approved Dec 3, 10:57 PM; on once its tests passed); Off = rings line 6 as today
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
-  cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
+  cartKey4Mode: "confirm_existing", // P8 (Abraham, Dec 3, 2026, 9:02 PM ET; on once its tests passed): the recorded clear_cart_confirm, then 1 clears
+  // PH-02 choices before P8: "now", PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
   cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
-  smsConsentWrongKeys: "0", // PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
+  smsConsentWrongKeys: "3", // P9 (Abraham, Dec 3, 2026): 3 wrong keys in a row = no texts, on to Box 56 (was 0 = no limit)
+  // PH-03 before P9: PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
   smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
   resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
   laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
@@ -1824,6 +1826,9 @@ export const SETTING_DEFAULTS = {
   phoneCatsMoreKey: "9", // PH-12: the categories menu key for more categories ("9" today, or "8")
   phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
   newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
+  resumeTakenEach: true, // P12 (Abraham, Dec 3, 2026, 9:16 PM ET): welcome back plays the item-taken screen for each taken item
+  cartHoldP30: true, // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): 25-minute hold renewed only by keys, warnings at 20 and 24 minutes, released at hang-up
+  catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
   checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)

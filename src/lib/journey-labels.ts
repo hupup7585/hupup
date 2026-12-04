@@ -15,6 +15,7 @@ export const SHORT_STEP: Record<string, string> = {
   incoming: "Call started",
   "ext33-pick": "Asked for the extension number",
   "ext33-choice": "Extension number typed",
+  "cart-warn-key": "Kept the cart after the warning",
   "key5-info": "Upcoming order info heard",
   "key5-options": "Order info options",
   "key5-choice": "Order info choice",

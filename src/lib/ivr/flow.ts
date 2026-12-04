@@ -2538,8 +2538,9 @@ function couponPhoneKey(ctx: Ctx, st: Record<string, unknown>): string | null {
   return ["5", "6", "7", "8", "0"].includes(k) ? k : null;
 }
 
-function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" {
+function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" | "confirm_existing" {
   const m = String(st.cartKey4Mode ?? "now");
+  if (m === "confirm_existing") return m; // P8: only the recorded clear_cart_confirm (no waiting line)
   if ((m === "confirm" || m === "confirm_timed") && !promptWaiting(ctx.prompts, "clear_cart_press1")) return m;
   if (m === "remove_list" && !promptWaiting(ctx.prompts, "remove_all_option")) return m;
   return "now";
@@ -4512,6 +4513,12 @@ const handlers: Record<string, Handler> = {
     return toStep(vr, ctx);
   },
 
+  /** P30: a key after the cart hold warning (the key already renewed the hold): back to the same step. */
+  async "cart-warn-key"(ctx, vr) {
+    await track(ctx.callSid, "step", "Cart hold warning: a key was pressed, items kept");
+    return toStep(vr, ctx);
+  },
+
   /** Old links (the 9-minute warning is gone): back to the same step. */
   "idle-key"(ctx, vr) {
     return toStep(vr, ctx);
@@ -5240,6 +5247,14 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 43: every old item no longer free is named (the approved just_booked line, one per item), not
       // only the first; then the item taken menu for the first one, as before
       const taken = lines.map((x, j) => ({ x, j })).filter(({ x }) => x.state === "taken");
+      // P12 (Admin "resumeTakenEach", Abraham, Dec 3, 2026, 9:16 PM ET): the item taken screen for each taken item, one
+      // at a time; key 0 (the cart) on that screen goes on to the next one, then to the cart
+      if (((await getSettings()) as Record<string, unknown>).resumeTakenEach === true) {
+        lines[t] = { ...lines[t], state: "done" };
+        await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
+        await track(ctx.callSid, "step", `Welcome back: item taken screen for ${l.name} (${taken.length - 1} more)`, { item: l.name, d: l.d }, "resume-items");
+        return back(vr, "booked", { p: l.p, d: l.d, rq: taken.length > 1 ? 1 : undefined });
+      }
       if (taken.length > 1) for (const { x } of taken) sp(vr, ctx, "just_booked", { item: x.name });
       for (const { j } of taken) lines[j] = { ...lines[j], state: "done" };
       await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
@@ -5375,7 +5390,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
-    if (d === "0") return back(vr, "cart");
+    if (d === "0") return back(vr, "cart", { fc: ((await getSettings()) as Record<string, unknown>).catsKey0Cart === true ? 1 : undefined }); // P32
     if (d === catsMoreKey((await getSettings()) as Record<string, unknown>) && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default); PH-12: key 8 or 9
     // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
@@ -5911,19 +5926,20 @@ const handlers: Record<string, Handler> = {
     const p = await getProduct(Number(ctx.query.get("p")));
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "menu");
+    const rq = ctx.query.get("rq") === "1" ? 1 : undefined; // P12: more taken items from welcome back come after this one
     if (await itemTakenV2On()) {
       // Item taken menu v2, Screen 1 (Abraham's approved line, unchanged), then the cart and star lines
-      const g1 = keypad(vr, url("it2-choice", { p: p.id, d: date }));
+      const g1 = keypad(vr, url("it2-choice", { p: p.id, d: date, rq }));
       sp(g1, ctx, "item_taken", { item: p.name, date: spokenDate(date), category: await singularCategory(p.categoryId) });
       menuRun(g1, ctx, "cart_key", ["cart_key", "star"]);
-      return bookNoInput(vr, ctx, "booked", { p: p.id, d: date });
+      return bookNoInput(vr, ctx, "booked", { p: p.id, d: date, rq });
     }
-    const g = keypad(vr, url("taken-choice", { p: p.id, d: date }));
+    const g = keypad(vr, url("taken-choice", { p: p.id, d: date, rq }));
     // Abraham's approved line (Nov 27, 2026, 12:01 AM): 1 closest sizes, 2 nearest days; PH-17: a category's own
     // approved line (nearest days first, or nearest days only) when the Owner chose one
     sp(g, ctx, (await takenPlanFor(ctx, p)).line);
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
-    return bookNoInput(vr, ctx, "booked", { p: p.id, d: date });
+    return bookNoInput(vr, ctx, "booked", { p: p.id, d: date, rq });
   },
 
   async "taken-choice"(ctx, vr) {
@@ -5935,10 +5951,10 @@ const handlers: Record<string, Handler> = {
     const keys = prod ? await takenPlanFor(ctx, prod) : takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
     if (keys.sizes && d === keys.sizes) return back(vr, "taken-size", { p, d: date });
     if (d === keys.dates) return back(vr, "nearest-date", { p, d: date });
-    if (d === "0") return back(vr, "cart");
+    if (d === "0") return back(vr, ctx.query.get("rq") === "1" ? "resume-items" : "cart"); // P12: the next taken item, then the cart
     if (d === "*") return starToCategory(vr, p); // star: one menu back, the item's list
     sp(vr, ctx, "not_valid");
-    return back(vr, "booked", { p, d: date });
+    return back(vr, "booked", { p, d: date, rq: ctx.query.get("rq") === "1" ? 1 : undefined });
   },
 
   /**
@@ -6058,11 +6074,12 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (d === "1") return back(vr, "it2-size", { p, d: date });
     if (d === "2") return back(vr, "it2-dates", { p, d: date, s: 1 });
-    if (d === "0") return back(vr, "cart");
+    const rq = ctx.query.get("rq") === "1" ? 1 : undefined; // P12
+    if (d === "0") return back(vr, rq ? "resume-items" : "cart"); // P12: the next taken item from welcome back, then the cart
     if (d === "*") return starToCategory(vr, p); // star: the screen before, the item's list
-    if (!d) return bookNoInput(vr, ctx, "booked", { p, d: date });
+    if (!d) return bookNoInput(vr, ctx, "booked", { p, d: date, rq });
     sp(vr, ctx, "not_valid");
-    return back(vr, "booked", { p, d: date });
+    return back(vr, "booked", { p, d: date, rq });
   },
 
   /** Screen 2: the smaller and larger options free that day, and every item of the category free that day (key 3). */
@@ -6644,6 +6661,12 @@ const handlers: Record<string, Handler> = {
     const c = ctx.query.get("c") ?? undefined; // the item list the caller came from (Abraham, Phone Menu v3)
     const f = ctx.query.get("f") ?? undefined; // P21: and its "free that date" filter
     if (!days.length) {
+      // P32: from the categories list, the empty cart line (the draft once approved; until then the approved cart_empty)
+      // and the categories list again
+      if (ctx.query.get("fc") === "1") {
+        sp(vr, ctx, promptWaiting(ctx.prompts, "cart_empty_cats") ? "cart_empty" : "cart_empty_cats");
+        return back(vr, "cats");
+      }
       sp(vr, ctx, "cart_empty");
       return c ? back(vr, "category", { c, f }) : back(vr, "book");
     }
@@ -6689,7 +6712,7 @@ const handlers: Record<string, Handler> = {
     if (d === "4") {
       // refresh the cart and start over (box 29); PH-02: Admin "cartKey4Mode" (default "now", today)
       const mode = cartKey4Mode(ctx, (await getSettings()) as Record<string, unknown>);
-      if (mode === "confirm" || mode === "confirm_timed") return back(vr, "cart-clear", { c, f });
+      if (mode === "confirm" || mode === "confirm_timed" || mode === "confirm_existing") return back(vr, "cart-clear", { c, f });
       if (mode === "remove_list") return back(vr, "remove", { c, f, ra: 1 });
       sp(vr, ctx, "clear_cart_confirm"); // Abraham y, Nov 27, 2026, 10:31 AM ET: the warning, before the cart is cleared
       return clearCartNow(ctx, vr);
@@ -6744,7 +6767,7 @@ const handlers: Record<string, Handler> = {
     const wait = cartKey4Mode(ctx, st) === "confirm_timed" && Number.isFinite(n) && n >= 1 && n <= 15 ? Math.round(n) : T(vr, "timerMenuWait");
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: wait, action: url("cart-clear-choice", listOf(ctx)), method: "POST", actionOnEmptyResult: true });
     sp(g, ctx, "clear_cart_confirm");
-    sp(g, ctx, "clear_cart_press1");
+    if (cartKey4Mode(ctx, st) !== "confirm_existing") sp(g, ctx, "clear_cart_press1"); // P8: the recorded warning only
     return vr;
   },
 
@@ -10620,6 +10643,9 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     const full = { ...ctx, session: current ?? session ?? (await getSession(ctx.callSid)) };
     // New plan 3B item 1g: the facts a line's "when it plays" needs, worked out only when a live line asks (switch on)
     await loadWhenFacts(full);
+    // P30: the cart hold warnings (5 minutes and 1 minute left with no key), before the step itself
+    // (never breaks a call: a failed check just skips the warning)
+    if (!ctx.body.Digits && !(ctx.body.SpeechResult || "").trim() && (await cartWarnStep(full, vr).catch((e) => (console.error("[cart warning]", e), false)))) return vr.toString();
     // A key the Owner set for this screen in Admin (Nov 26, 2026); star and pound always stay as built
     const screen = screenForChoice(ctx.action, ctx.query);
     const own = screen ? activeKey(editorOf(ctx).e, screen, ctx.body.Digits) : null;
@@ -10674,6 +10700,38 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   return vr.toString();
 }
 
+/** P30: steps where the cart warning never cuts in (the staff wait, payments, the hold check itself, the call's start). */
+const P30_NO_WARN = new Set(["incoming", "record-start", "staff-hold", "staff-queue-exit", "cart-hold-key", "cart-hold-release", "cart-warn-key", "disconnect-key", "idle-key", "voicemail", "goodbye"]);
+
+/**
+ * P30 (Abraham, Dec 3, 2026, 11:30 PM ET, approved words): with 5 minutes and then 1 minute left on the cart hold and
+ * no key, the warning plays once each (any key keeps the items: the key renews the hold), then the same step again.
+ */
+async function cartWarnStep(ctx: Ctx, vr: VR): Promise<boolean> {
+  if (!ctx.session || P30_NO_WARN.has(ctx.action) || /^(phonepay|pay-|sola|stripe)/.test(ctx.action)) return false;
+  const ids = callCartIds(ctx);
+  if (!ids.length) return false;
+  const { cartHoldP30On } = await import("@/lib/orders");
+  if (!(await cartHoldP30On())) return false;
+  const rows = await db.select({ e: orders.holdExpiresAt }).from(orders).where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
+  const ends = rows.map((r) => (r.e instanceof Date ? r.e.getTime() : NaN)).filter(Number.isFinite);
+  if (!ends.length) return false;
+  const exp = Math.min(...ends);
+  const left = exp - Date.now();
+  const n = left <= 60_000 ? 1 : left <= 5 * 60_000 ? 5 : 0;
+  if (!n) return false;
+  const was = (ctx.session.data as { cartWarn?: { e: number; n: number[] } }).cartWarn;
+  const given = was && was.e === exp ? was.n : [];
+  if (given.includes(n)) return false;
+  await updateSession(ctx.callSid, { data: { cartWarn: { e: exp, n: [...given, n] } } as never }, ctx.session);
+  await track(ctx.callSid, "step", `Cart hold warning: ${n === 5 ? "five minutes" : "one minute"} left`, { left: Math.round(left / 1000) }, "cart-warn");
+  const q = new URLSearchParams(ctx.query).toString();
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("cart-warn-key", { to: ctx.action, q: q || undefined }), method: "POST" });
+  void sp(g, ctx, n === 5 ? "cart_warn_5" : "cart_warn_1");
+  vr.redirect({ method: "POST" }, url(ctx.action, Object.fromEntries(new URLSearchParams(q))));
+  return true;
+}
+
 /** Item 11: an unpaid cart's holds (HOLD only) run until `minutes` from now instead of being released at hang-up. */
 async function keepAfterHangup(ids: number[], minutes: number, callSid: string) {
   await updateSession(callSid, { data: { keptAfterHangup: true } }).catch(() => null);
@@ -10718,7 +10776,7 @@ async function releaseIfCallEnded(callSid: string) {
   // runs (before "completed" is written at its end) still releases its new hold
   if (!s || !(s.status === "completed" || s.data?.ending) || s.data?.shabbesSaved || s.data?.closingLine) return;
   // item 11: a hung-up cart kept held by the Owner's setting is not released here either
-  if (timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
+  if (((await getSettings()) as Record<string, unknown>).cartHoldP30 !== true && timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
     const ids = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
     if (ids.length) await keepAfterHangup(ids, timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup, callSid);
     return;
@@ -10757,7 +10815,8 @@ export async function handleCallStatus(callSid: string, status: string) {
   // The closing line / call-back line (Abraham, Dec 1, 2026): a held order stays held until the line's end time, also
   // when the caller pressed 1 and then hung up before paying
   // New plan 9A item 11: the Owner can keep a hung-up cart held for some minutes (a call back gets it); 0 = release now
-  const keep = timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
+  // P30: with the cart hold warnings on, a hung-up cart is released right away (no hold after hang-up)
+  const keep = ((await getSettings()) as Record<string, unknown>).cartHoldP30 === true ? 0 : timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
   if (!s.data?.shabbesSaved && !s.data?.closingLine) {
     if (keep > 0 && dayIds.length) await keepAfterHangup(dayIds, keep, callSid).catch((e) => console.error("[call ended] keep cart held", e));
     else for (const id of dayIds) await release(id);

@@ -697,6 +697,11 @@ export const PROMPTS = {
   laser_packs: { group: "Cart", label: "Laser guns add-on (only right after an inflatable maze is added)", text: "Would you like to add more laser guns? To add a six-pack laser tag for $75, press 1. To add a four-pack laser tag for $50, press 2." }, // Nov 19, 2026: only after an inflatable maze; then the shared skip line
   added: { group: "Cart", label: "Item added to cart", text: "Woohoo! I added {items} to your cart for {date}. It is saved just for you while we are on the phone.", vars: ["items", "date"] },
   after_add: { group: "Cart", label: "After adding", text: "To keep shopping, press 1. To check out, press 9." },
+  // P30 (Abraham, Dec 3, 2026, 11:31 PM ET, approved exact; Hark recorded them in Puck)
+  cart_warn_5: { group: "Cart", label: "Cart hold: 5 minutes left with no key (P30)", text: "Your cart will be released in five minutes. To keep your items, please press any key." },
+  cart_warn_1: { group: "Cart", label: "Cart hold: 1 minute left with no key (P30)", text: "Your cart will be released in one minute. To keep your items, please press any key now." },
+  // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): draft; until approved, the approved cart_empty line plays instead
+  cart_empty_cats: { group: "Cart", pending: true, label: "Categories key 0 with an empty cart (draft, waiting for Abraham)", text: "Your shopping cart is empty. Let us start shopping!" },
   cart_empty: { group: "Cart", label: "Cart is empty (0 in an item list; then the same list again)", text: "Your shopping cart is empty right now. Let us start shopping!" }, // Abraham, Nov 30, 2026, 10:19 PM ET: NO short forms in any phone line (the approved words; the recording says them)
   bounce_water_note: { group: "Cart", label: "Before a bounce house is added (Abraham, Phone Menu v3)", text: "Please note, our bounce houses are not for water use." },
   checkout_tax_note: { group: "Cart", label: "Before checkout (Abraham, Phone Menu v3)", text: "Taxes will be calculated after checkout." },
