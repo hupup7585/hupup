@@ -5,6 +5,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   created: [] as { to: string; url: string; statusCallback: string }[],
   updated: [] as { sid: string; body: Record<string, unknown> }[],
+  fail: [] as string[], // numbers whose call cannot be placed (a bad number)
+  onCreate: null as null | (() => Promise<void>),
   session: { callSid: "CAp29", fromNumber: "+18455550616", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "browsing" },
 }));
 vi.mock("@/lib/db", async () => {
@@ -24,7 +26,12 @@ vi.mock("@/lib/jewish-calendar", async (orig) => ({ ...(await orig<typeof import
 vi.mock("@/lib/twilio-client", () => ({
   getTwilio: () => ({
     calls: Object.assign((sid: string) => ({ update: async (body: Record<string, unknown>) => (h.updated.push({ sid, body }), {}) }), {
-      create: async (p: { to: string; url: string; statusCallback: string; from?: string; timeout?: number }) => (h.created.push(p), { sid: `CAstaff${h.created.length}` }),
+      create: async (p: { to: string; url: string; statusCallback: string; from?: string; timeout?: number }) => {
+        if (h.fail.includes(p.to)) throw new Error("invalid number");
+        h.created.push(p);
+        if (h.onCreate) await h.onCreate();
+        return { sid: `CAstaff${h.created.length}` };
+      },
     }),
   }),
 }));
@@ -60,7 +67,7 @@ beforeAll(async () => {
   await saveSetting("ringAttempts0" as never, "2" as never);
 });
 beforeEach(async () => {
-  h.created.length = 0; h.updated.length = 0; waits.length = 0; pending.length = 0;
+  h.created.length = 0; h.updated.length = 0; waits.length = 0; pending.length = 0; h.fail.length = 0; h.onCreate = null;
   h.session.data = {};
   await db.update(schema.callSessions).set({ data: {}, status: "in_progress" }).where(eq(schema.callSessions.callSid, "CAp29"));
 });
@@ -143,6 +150,55 @@ describe("P29: the staff wait rules", () => {
     await saveSetting("timerStaffRingBeforeMusic" as never, "30" as never);
     expect(await call("staff-hold", { QueueTime: "5" }, "k=0")).toContain("ring-on-1s");
     await saveSetting("timerStaffRingBeforeMusic" as never, "0" as never);
+    await saveSetting("staffWaitP29" as never, true as never);
+  });
+  // Phone audit (Dec 4, 2026)
+  it("a phone that cannot be rung is skipped: the next phone rings, not voicemail", async () => {
+    h.fail.push("+18455550102"); // Ben's number fails
+    await call("ring", {}, "k=0");
+    now += 20_000; await legEnds(0); await runWaits();
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550101", "+18455550103"]);
+    expect(voicemail()).toBe(false);
+  });
+
+  it("the first phone cannot be rung: the music still starts and the second phone rings", async () => {
+    h.fail.push("+18455550101");
+    const xml = await call("ring", {}, "k=0");
+    expect(xml).toMatch(/<Enqueue [^>]*waitUrl="[^"]*staff-hold\?k=0"/);
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550102"]);
+  });
+
+  it("a staff phone that answered past its 20 seconds still leaves the 10-second gap", async () => {
+    await call("ring", {}, "k=0");
+    now += 40_000; // answered at 15 s, the announcement ran on; the leg ends at 40 s
+    await legEnds(0, "completed");
+    expect(waits).toEqual([10_000]);
+  });
+
+  it("the caller hangs up while the next phone is being called: that phone is stopped at once", async () => {
+    await call("ring", {}, "k=0");
+    h.onCreate = async () => { await db.update(schema.callSessions).set({ data: { ...(h.session.data as object), callerLeftQueue: true } }).where(eq(schema.callSessions.callSid, "CAp29")); };
+    now += 20_000; await legEnds(0); await runWaits();
+    expect(h.created).toHaveLength(2);
+    expect(h.updated).toContainEqual({ sid: "CAstaff2", body: { status: "completed" } });
+    expect(voicemail()).toBe(false);
+  });
+
+  it("a line without hold music keeps its ringing: all phones at once in ring all, never one at a time", async () => {
+    await saveSetting("staffHoldMusicLines" as never, "4" as never);
+    const xml = await call("ring", {}, "k=0");
+    expect(xml).toMatch(/staff-hold\?k=0&amp;rb=1/);
+    expect(h.created).toHaveLength(3);
+    await saveSetting("staffHoldMusicLines" as never, "all" as never);
+  });
+
+  it("turning the switch off mid-call does not change a call already waiting", async () => {
+    await call("ring", {}, "k=0");
+    await saveSetting("staffWaitP29" as never, false as never);
+    now += 20_000; await legEnds(0);
+    expect(waits).toEqual([10_000]);
+    await runWaits();
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550101", "+18455550102"]);
     await saveSetting("staffWaitP29" as never, true as never);
   });
 });

@@ -126,9 +126,26 @@ describe("P33: how callers reach new extensions", () => {
     expect(gatherOf(menu)).not.toContain("numDigits");
     expect(redirect(await press("61#"))).toBe("ext?n=61");
     expect(redirect(await press("61"))).toBe("ext?n=61");
-    expect(redirect(await press("99"))).toBe("menu");
+    // phone audit (Dec 4, 2026): a number that is not an extension is the first key pressed, as the main menu takes it
+    expect(redirect(await press("99"))).toBe(redirect(await press("9")));
+    expect(redirect(await press("11"))).toBe(redirect(await press("1")));
     expect(redirect(await press("3"))).toBe("ring?k=4");
     expect(redirect(await press("3#"))).toBe("ring?k=4");
+  });
+
+  it("phone audit (Dec 4, 2026): only an extension with a line to ring; a one-digit extension or none keeps Operator Only", async () => {
+    const { newExtSetupProblem } = await import("@/lib/ivr/new-ext-reach");
+    const base = { ringExtraLines: "61 | Party Planning\n62 | Warehouse", ringExtraRoutes: JSON.stringify({ "61": "6", "62": "5" }), extMainKey: "#" };
+    expect(newExtSetupProblem(base, "typed")).toBeNull();
+    expect(newExtSetupProblem({ ...base, ringExtraLines: "6 | Party Planning", ringExtraRoutes: JSON.stringify({ "6": "6" }) }, "typed")).toMatch(/one-digit/);
+    expect(newExtSetupProblem({ ...base, ringExtraRoutes: "{}" }, "menu_key")).toMatch(/no added extension with a line/);
+    expect(newExtSetupProblem({ ...base, extMainKey: "9" }, "menu_key")).toMatch(/pound/);
+    // an extension listed with no line to ring is not reached (it used to fall into the comments box)
+    await set("newExtReach", "typed");
+    approve("ext33_typed");
+    await set("ringExtraLines", "61 | Party Planning\n62 | Warehouse\n63 | Office");
+    expect(redirect(await press("63"))).not.toBe("ext?n=63");
+    await set("ringExtraLines", "61 | Party Planning\n62 | Warehouse");
   });
 
   it("star and no key work the same as today with every option", async () => {
