@@ -22,8 +22,9 @@ import type { CategoryKind } from "@/lib/item-types";
  */
 
 // "other": Other catalog items at their own delivery price (pricing audit PA-20, only with the Owner's "own" choice)
-export type DeliveryKind = "bounce" | "laser" | "paddle" | "ocean" | "other";
-export type KindCounts = Record<Exclude<DeliveryKind, "other">, number> & { other?: number };
+export type DeliveryKind = "bounce" | "laser" | "paddle" | "ocean" | "other" | "free";
+/** free: Other items with "no delivery charge" (PA-20); they add nothing, like ocean balls, but are not ocean balls (P14) */
+export type KindCounts = Record<Exclude<DeliveryKind, "other" | "free">, number> & { other?: number; free?: number };
 export type FlatLine = { productId: number; qty: number; day?: string | number };
 export type FlatPrices = Record<string, unknown>;
 
@@ -67,7 +68,7 @@ export function deliveryKindOf(kind: CategoryKind, other: "bounce" | "own" | "no
   if (kind === "ocean_balls") return "ocean";
   // Pricing audit PA-20: "Other" items at the bounce house price (today), their own price, or no delivery charge
   if (kind === "other" && other === "own") return "other";
-  if (kind === "other" && other === "none") return "ocean";
+  if (kind === "other" && other === "none") return "free";
   return "bounce";
 }
 
@@ -110,7 +111,7 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   // delivery price (deliveryFeeKjCents / deliveryFeeAreaCents), whatever items are on it. Off = the item rules below.
   if (on(s.deliveryTwoZoneOnly, false)) {
     // open question for Abraham (Dec 3, 2026), built as a choice: an ocean balls only booking stays free (Off = zone fee)
-    const oceanOnly = count.ocean > 0 && count.bounce + count.laser + count.paddle + (count.other ?? 0) === 0;
+    const oceanOnly = count.ocean + (count.free ?? 0) > 0 && count.bounce + count.laser + count.paddle + (count.other ?? 0) === 0;
     if (oceanOnly && on(s.deliveryTwoZoneOceanFree, false)) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0, itemExtrasCents: 0 };
     const fee = inKj ? zoneFee(s.deliveryFeeKjCents, "1000") : zoneFee(s.deliveryFeeAreaCents, "1500");
     return { cents: fee, baseCents: fee, extras: 0, extraCents: 0, itemExtrasCents: 0 };
@@ -122,6 +123,9 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   const laserItems = String(s.deliveryLaserPackExtra ?? "each") === "laserAsOne" ? Math.min(1, count.laser) : count.laser;
   const others = count.bounce + laserItems + other; // items that are neither paddle boats nor ocean balls
   const base = count.laser > 0 ? z(p.laser) : count.bounce > 0 ? z(p.bounce) : other > 0 ? z(p.other) : count.paddle > 0 ? z(p.paddle) : 0;
+  // P14 (Abraham, Dec 3, 2026, 9:27-9:29 PM; Admin "deliveryOceanAloneAsBalloon", on): ocean balls only pay the jumping
+  // balloon delivery charge, one per booking; off: free, as before
+  if (base === 0 && count.ocean > 0 && !count.free && count.laser + count.bounce + count.paddle + other === 0 && on(s.deliveryOceanAloneAsBalloon, true)) return { cents: z(p.bounce), baseCents: z(p.bounce), extras: 0, extraCents: 0, itemExtrasCents: 0 };
   if (base === 0 && count.laser + count.bounce + count.paddle + other === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 }; // ocean balls only
   // extra paddle boats: every boat after the first, the extra-boat amount (Abraham's examples)
   const boatExtras = Math.max(0, count.paddle - 1);

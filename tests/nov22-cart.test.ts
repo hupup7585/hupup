@@ -134,3 +134,10 @@ describe("the cart (Nov 19 and 22, 2026)", () => {
     expect(wordSlotsFor("paddle boats", [{ id: boat, name: "paddle boat" }])).toEqual([`item:${boat}:plural`]);
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("cartKey4Mode" as never, "now" as never); // P8 (Dec 3, 2026): this test checks the behavior before it
+});

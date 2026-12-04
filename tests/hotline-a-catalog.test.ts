@@ -75,21 +75,21 @@ describe("item 58: the no-pictures alert once an hour, never the same catalog tw
 
 describe("item 56: the failure lines say what really happens", () => {
   afterEach(() => void delete process.env.VERCEL_ENV);
-  it("catalog email failed, live line (new line still waiting): 'head back to the main menu' and it really goes to the main menu", async () => {
+  // Abraham, Dec 3, 2026, 10:39 PM ET: catalog_email_failed approved (1 try again, 2 main menu), on live and preview
+  it("catalog email failed, live: Abraham's line with keys 1 and 2, never the went_wrong line", async () => {
     process.env.VERCEL_ENV = "production";
     h.emailOk = false;
     h.session.data = { catLocal: "john", catDomain: "gmail.com" };
     const xml = await call("catalog-send");
-    expect(said(xml)).toEqual([PROMPTS.went_wrong.text]);
-    expect(redirect(xml)).toBe("menu");
+    expect(said(xml)).toEqual([]);
+    expect(redirect(xml)).toBe("catalog-email-failed");
+    expect(said(await call("catalog-email-failed"))).toEqual([PROMPTS.catalog_email_failed.text]);
+    expect((PROMPTS.catalog_email_failed as { pending?: boolean }).pending).toBeUndefined();
   });
-  it("catalog email failed, preview: the new catalog line (draft) and the catalog choices again", async () => {
+  it("catalog email failed, preview: the same", async () => {
     h.emailOk = false;
     h.session.data = { catLocal: "john", catDomain: "gmail.com" };
-    const xml = await call("catalog-send");
-    expect(said(xml)).toEqual([PROMPTS.catalog_email_failed.text]);
-    expect(redirect(xml)).toBe("catalog");
-    expect(PROMPTS.catalog_email_failed).toMatchObject({ pending: true });
+    expect(redirect(await call("catalog-send"))).toBe("catalog-email-failed");
   });
   it("payment link by email with no order on the call: never 'We could not send the text'; the Owner is emailed to call back", async () => {
     process.env.VERCEL_ENV = "production";
@@ -162,12 +162,11 @@ describe("item 54: star, 9 and pound work while saying the email", () => {
   });
 });
 
-describe("item 53: 'start pressing keys now' means any key starts typing the email", () => {
-  it("2 (a letter key) starts typing and is kept as the first typed key", async () => {
+describe("P22 (Dec 3, 2026): no 'start pressing keys' words, so only 9 starts typing the email", () => {
+  it("2 (a letter key) gets the wrong-key line and the same question", async () => {
     h.session.data = { catLocal: "", catDomain: "" };
-    expect(redirect(await call("catalog-key", { Digits: "2" }, "part=local"))).toBe("catalog-type?part=local");
-    expect(redirect(await call("catalog-typed", { Digits: "#" }, "part=local"))).toBe("catalog-got?part=local");
-    expect(h.session.data.catLocal).toBe("a");
+    expect(redirect(await call("catalog-key", { Digits: "2" }, "part=local"))).toBe("catalog-part?part=local");
+    expect(h.session.data.catKeys ?? "").toBe("");
   });
   it("9 still switches to typing without being a letter; star and pound keep their jobs", async () => {
     h.session.data = { catLocal: "", catDomain: "" };
@@ -176,7 +175,8 @@ describe("item 53: 'start pressing keys now' means any key starts typing the ema
     expect(redirect(await call("catalog-key", { Digits: "*" }, "part=domain"))).toBe("catalog-ending");
     expect(redirect(await call("catalog-key", { Digits: "#" }, "part=local"))).toBe("catalog-got?part=local");
   });
-  it("the lines that promise it", () => {
-    expect(PROMPTS.catalog_email_local.text).toContain("start pressing keys on your keypad now");
+  it("the lines no longer say it", () => {
+    expect(PROMPTS.catalog_email_local.text).not.toContain("start pressing keys");
+    expect(PROMPTS.catalog_domain.text).not.toContain("start pressing keys");
   });
 });

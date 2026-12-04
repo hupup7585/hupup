@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { rawSetting, unwrapValue, wrapValue, writeSettingValue } from "@/lib/settings";
+import { rawSetting, sameSettingValue, unwrapValue, wrapValue, writeSettingValue } from "@/lib/settings";
 import { configDef, validateConfig } from "@/lib/config-registry";
 
 /**
@@ -14,7 +14,8 @@ export class ConfigError extends Error {}
 
 export const wrap = wrapValue;
 export const unwrap = unwrapValue;
-const same = (a: unknown, b: unknown) => (typeof a === "object" || typeof b === "object" ? JSON.stringify(a) === JSON.stringify(b) : String(a) === String(b));
+// Admin deep audit (Dec 4, 2026): the same comparison as both Undo buttons (a list matches its text however spaced)
+const same = (a: unknown, b: unknown) => sameSettingValue(a, b);
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const inTx = <T>(fn: (tx: Tx) => Promise<T>): Promise<T> => (typeof db.transaction === "function" ? db.transaction(fn) : fn(db as unknown as Tx));
 
@@ -93,6 +94,11 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
+  // P33: options 2 and 3 for new extensions need approved main-menu words (read before the locked step)
+  if (waiting && waiting.status === "draft") {
+    const blocked = await (await import("@/lib/ivr/new-ext-reach")).refuseNewExtReach(key, unwrap(waiting.value));
+    if (blocked) throw new ConfigError(blocked);
+  }
   // audit (Dec 2, 2026): the delivery zones come from the map, so a new map link (from any page, Undo included) is
   // read first and its zones are used at once; a map that cannot be read leaves the link as it was
   // audit (Dec 2, 2026): an extra STOP, HELP or NOPROMO word can mean only one thing (it is not in the other two lists)

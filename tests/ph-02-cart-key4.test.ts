@@ -130,3 +130,33 @@ describe("PH-02: cart key 4", () => {
     expect(said(await call("remove-choice", { Digits: "4" }))).toContain("Sorry, that is not a valid selection.");
   });
 });
+
+/* P8 (Abraham, Dec 3, 2026, 9:02 PM ET): key 4 plays the recorded clear_cart_confirm first; 1 empties the cart. */
+describe("P8: cart key 4 asks first (the starting value)", () => {
+  it("the starting value is confirm_existing", async () => {
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).cartKey4Mode).toBe("confirm_existing");
+  });
+  it("key 4 then 1 empties the cart and goes on as today", async () => {
+    await mode("confirm_existing");
+    const ids = await freshCart();
+    expect(redirect(await call("cart-choice", { Digits: "4" }))).toBe("cart-clear");
+    const q = await call("cart-clear");
+    expect(said(q)).toEqual(["This will remove every item from your cart."]); // the recorded slot only, no new words
+    const r = await call("cart-clear-choice", { Digits: "1" });
+    expect(said(r)).toEqual(["Your cart has been cleared. It is now empty. Let us start shopping."]);
+    expect(redirect(r)).toBe("book");
+    expect((await holds(ids)).every((s) => s !== "HOLD")).toBe(true);
+  });
+  for (const [what, body] of [["star", { Digits: "*" }], ["no input", {}], ["a wrong key", { Digits: "7" }]] as const) {
+    it(`key 4 then ${what}: the cart stays and the cart menu plays again`, async () => {
+      await mode("confirm_existing");
+      const ids = await freshCart();
+      await call("cart-choice", { Digits: "4" });
+      const r = await call("cart-clear-choice", body as Record<string, string>);
+      expect(redirect(r)).toBe("cart");
+      expect(said(r)).not.toContain("Your cart has been cleared. It is now empty. Let us start shopping.");
+      expect(await holds(ids)).toEqual(["HOLD", "HOLD"]);
+    });
+  }
+});

@@ -35,9 +35,10 @@ describe("deep check 09:00 P38: the Terms link is texted once per call", () => {
     const r = await simulateCall({ sid: "CAp38", from: "+18455550338", keys, before: () => { vi.setSystemTime(new Date(Date.now() + 8000)); process.env.HUP_CALENDAR_NOW = new Date().toISOString(); } });
     expect(r.problems).toEqual([]);
     expect(h.texts.filter((t) => t.event === "terms_link")).toHaveLength(1);
-    const lines = r.steps.filter((s) => s.action === "terms-answer" && s.body.Digits === "1").map((s) => s.said.join(" "));
+    // Dec 3, 2026: each press of 1 leads to the approved "has been sent" line (terms-link-sent), with no new text
+    const lines = r.steps.filter((s) => s.action === "terms-link-sent").map((s) => s.said.join(" "));
     expect(lines).toHaveLength(3);
-    for (const l of lines) expect(l).toContain("We just texted you the link to our Terms and Conditions.");
+    for (const l of lines) expect(l).toContain("A link to our Terms and Conditions has been sent to you.");
     expect(r.steps.some((s) => s.action === "finalize" && s.said.join(" ").includes("Your total is"))).toBe(true);
   });
 });

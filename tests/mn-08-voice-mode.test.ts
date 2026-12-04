@@ -62,14 +62,14 @@ describe("MN-08 the choice", () => {
     const table = (m: VoiceMode) => (["fixed_recorded", "fixed_unrecorded", "live_recorded", "live_unrecorded"] as const).map((p) => voiceForPart(p, m, true));
     expect(table("puck_until_all")).toEqual(["recording", "computer_voice", "recording", "google_achird"]);
     expect(table("achird_fixed_puck_live")).toEqual(["recording", "computer_voice", "computer_voice", "computer_voice"]);
-    expect(table("achird_everywhere")).toEqual(["recording", "google_achird", "recording", "google_achird"]);
+    expect(table("achird_everywhere")).toEqual(table("puck_until_all")); // P24: Achird is never used
   });
-  it("Admin refuses achird_everywhere while the paid Google voice is off", async () => {
+  it("Admin always refuses achird_everywhere (P24, Dec 3: Puck forever)", async () => {
     expect(voiceModeRefusal("achird_everywhere", false)).toMatch(/cannot be turned on/);
-    expect(voiceModeRefusal("achird_everywhere", true)).toBeNull();
+    expect(voiceModeRefusal("achird_everywhere", true)).toMatch(/not used \(Abraham, Dec 3\)/);
     expect(voiceModeRefusal("achird_fixed_puck_live", false)).toBeNull();
     const d = await saveDraft("voiceSwitchMode", "achird_everywhere", null, "test");
-    await expect(publishDraft("voiceSwitchMode", d.id, null)).rejects.toThrow(/paid Google voice/);
+    await expect(publishDraft("voiceSwitchMode", d.id, null)).rejects.toThrow(/not used \(Abraham, Dec 3\)/);
     clearSettingsCache();
   });
   it("Hotline prompts, slots page shows Missing Clips: N", () => {
@@ -90,11 +90,11 @@ describe("MN-08 on the phone line", () => {
   it("a fixed line with no recording: the computer voice in every answer while the Google voice is off", async () => {
     for (const m of [null, ...VOICE_MODES]) expect((await speak(m, "cart_cleared")).every((p) => p.startsWith("say:")), String(m)).toBe(true);
   });
-  it("with the paid Google voice on (switched on elsewhere): achird_everywhere puts a fixed line with no recording in Achird", async () => {
+  it("with the paid Google voice on (switched on elsewhere): achird_everywhere still plays as today (P24, Dec 3)", async () => {
     process.env.GOOGLE_TTS_API_KEY = "test-key";
     await setGoogle(true);
     try {
-      expect(await speak("achird_everywhere", "cart_cleared")).toEqual(["google"]);
+      expect((await speak("achird_everywhere", "cart_cleared")).every((p) => p.startsWith("say:"))).toBe(true);
       expect((await speak("puck_until_all", "cart_cleared")).every((p) => p.startsWith("say:"))).toBe(true);
       expect(await speak("achird_fixed_puck_live", "addr_price", PRICE)).toEqual(["play", "say:Highland Mills New York", "play", "say:25 dollars"]);
     } finally {

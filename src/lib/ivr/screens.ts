@@ -922,6 +922,19 @@ export function screenLabel(id: string): string {
  * the phone line changes.
  */
 export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = {
+  // Dec 3, 2026 phone batch
+  "it2-choice": { screen: "booked", what: "Item taken menu v2, screen 1: other sizes, other dates, all items free that day, or the cart." },
+  "it2-size-choice": { screen: "booked", what: "Item taken menu v2, screen 2: one key for each other size free that day." },
+  "it2-dates-choice": { screen: "booked", what: "Item taken menu v2, screen 3: one key for each of the nearest free dates, or another date." },
+  "it2-move-choice": { screen: "booked", what: "Item taken menu v2, screen 4: move the cart's order to the new date, or keep it." },
+  "ocean-taken-choice": { screen: "ocean", what: "P13: the ocean balls just taken: key 1 hears the sizes still free that day." },
+  "catalog-email-failed-choice": { screen: "catalog", what: "The catalog email could not be sent: 1 tries again, 2 goes to the main menu." },
+  "hall-ways-choice": { screen: "addr-lookup", what: "P28: key 4 (off until Abraham approves the words), how to find the hall: name, letters, list or phone number." },
+  "hall-letter-got": { screen: "addr-lookup", what: "P28: key 4 (off), the first letter of the hall typed on the keypad." },
+  "hall-list-choice": { screen: "addr-lookup", what: "P28: key 4 (off), the hall picked from the list (two-digit keys) or the short list (one-digit keys)." },
+  "hall-phone-got": { screen: "addr-lookup", what: "P28: key 4 (off), the hall's phone number typed; a shared number lists its halls." },
+  "id-house-got": { screen: "menu", what: "P36: key 5 caller check (off until Abraham approves the words), the house number typed." },
+  "id-other-got": { screen: "menu", what: "P36: key 5 caller check (off), from another phone: the order's phone number or the house number typed." },
   "box18-choice": { screen: "date-ask", what: "Box 18: book the item on this date, add the next day, or choose another date (when the item is already chosen)." },
   "nearest-choice": { screen: "nearest-date", what: "The item is taken: choose one of the nearest free days." },
   "balloon-extra-choice": { screen: "balloon", what: "PH-11: the short added balloons screen (off by default), one key for each balloon set." },

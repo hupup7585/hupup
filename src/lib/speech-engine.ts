@@ -43,6 +43,14 @@ export function googleTimeoutMs(s: Record<string, unknown>): number {
   return Math.round((Number.isFinite(n) && n > 0 ? Math.min(10, Math.max(1, n)) : 3) * 1000);
 }
 
+/** The wait, kept 2 seconds inside the step deadline when the Owner set one (Phone Timing), at least 1 second. */
+export function googleWaitMs(s: Record<string, unknown>): number {
+  const d = Number(s.phoneStepDeadlineSeconds ?? 0);
+  const deadline = Number.isFinite(d) && d >= 1 && d <= 14 ? d : 0;
+  const wait = googleTimeoutMs(s);
+  return deadline ? Math.max(1000, Math.min(wait, (deadline - 2) * 1000)) : wait;
+}
+
 /** The key and the stream relay are both set (otherwise every mode runs as Twilio). */
 export function googleSpeechReady(env: Env = process.env): boolean {
   return Boolean(env.GOOGLE_STT_API_KEY && /^wss:\/\/[^\s]+$/.test(env.STT_STREAM_URL ?? "") && env.TWILIO_AUTH_TOKEN);
@@ -247,6 +255,17 @@ export async function resolveStepWords(
     await db.insert(schema.auditLog).values({ userId: null, action: "phone.speech_fallback", entityType: "call", entityId: input.callSid, after: { step: input.step, stream: input.name, reason: out.fallback } });
   }
   return out;
+}
+
+/** Streams whose step ended without an answer: marked first (so their audio is never typed up or counted), then stopped. */
+export async function abandonStreams(callSid: string, names: string[], stop: (callSid: string, name: string) => Promise<void> = stopStream): Promise<void> {
+  for (const name of names) {
+    if (!/^g[a-z0-9]{3,20}$/.test(name)) continue;
+    const field = `${STREAM_FIELD}${name}`;
+    const [seen] = await db.select({ id: schema.spokenAnswers.id }).from(schema.spokenAnswers).where(and(eq(schema.spokenAnswers.callSid, callSid), eq(schema.spokenAnswers.field, field))).limit(1);
+    if (!seen) await db.insert(schema.spokenAnswers).values({ callSid, field, durationSec: 0, status: "skipped" });
+    await stop(callSid, name).catch(() => undefined);
+  }
 }
 
 /** Stops one step's stream at Twilio (the relay then sends that step's audio). */

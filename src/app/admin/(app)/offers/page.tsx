@@ -12,6 +12,7 @@ import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOfferWordsDraft, parseOffers } fro
 import OfferList from "./OfferList";
 import { canUndoPage } from "@/lib/page-undo";
 import Segmented from "@/components/Segmented";
+import { orderNumber } from "@/lib/order-number";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string }> }) {
@@ -46,7 +47,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             ) : (
               <form action={thuSunRepriceAction} className="grid gap-2">
                 {rows.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="id" value={r.id} defaultChecked /> Order {r.id}, {r.eventDate}: rentals {money(r.rentalsNowCents)} to {money(r.rentalsAfterCents)}</label>
+                  <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="id" value={r.id} defaultChecked /> Order number {orderNumber(r.id)}, {r.eventDate}: rentals {money(r.rentalsNowCents)} to {money(r.rentalsAfterCents)}</label>
                 ))}
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="confirm" value="yes" /> I confirm: reprice the ticked bookings (nothing is charged or refunded)</label>
                 <div><button className="btn-dark">Reprice</button></div>

@@ -39,7 +39,7 @@ describe("PH-30: technical error after the payment went through", () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
     expect((SETTING_DEFAULTS as Record<string, unknown>).errorAfterPaid).toBe("today");
     const xml = await brokenCall();
-    expect(xml).toContain("Oops, something went wrong on our end.");
+    expect(xml).toContain("Our phone system is having a technical problem right now.");
     expect(xml).toContain(PROMPTS.goodbye_thanks_calling.text);
     expect(xml).not.toContain("Your payment was approved");
   });
@@ -54,12 +54,12 @@ describe("PH-30: technical error after the payment went through", () => {
   });
   it("nothing paid yet: the usual error lines", async () => {
     h.paid = false;
-    expect(await brokenCall()).toContain("Oops, something went wrong on our end.");
+    expect(await brokenCall()).toContain("Our phone system is having a technical problem right now.");
     h.paid = true;
   });
   it("(c) its own line only once approved", async () => {
     await saveSetting("errorAfterPaid" as never, "own_words" as never);
-    expect(await brokenCall()).toContain("Oops, something went wrong on our end. Please call back");
+    expect(await brokenCall()).toContain("Our phone system is having a technical problem right now. Please call us back");
     h.overrides = { tech_error_paid: { text: PROMPTS.tech_error_paid.text, approvedAt: new Date() } };
     const xml = await brokenCall();
     expect(xml).toContain("Oops, something went wrong on our end, but your payment was approved and your booking is confirmed. Your order number is");

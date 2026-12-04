@@ -37,7 +37,7 @@ describe("9C item 31: errors", () => {
     const s = await getSettings();
     expect([s.phoneErrorLine, s.phoneErrorAction, s.phoneUnknownStepLine, s.phoneUnknownStepAction]).toEqual(["tech_error", "hangup", "went_wrong", "menu"]);
     const xml = await broken();
-    expect(xml).toContain("Oops, something went wrong on our end.");
+    expect(xml).toContain("Our phone system is having a technical problem right now.");
     expect(xml).toContain("<Hangup/>");
     const u = await unknown();
     expect(redirectOf(u)).toBe("menu");
@@ -45,7 +45,7 @@ describe("9C item 31: errors", () => {
   it("operator chosen: the line, then ring the operator; a second failure in the same call hangs up", async () => {
     await expect(saveErrorStepsAction(form({ phoneErrorAction: "operator" }))).rejects.toThrow(/Saved/);
     const xml = await broken();
-    expect(xml).toContain("Oops, something went wrong on our end.");
+    expect(xml).toContain("Our phone system is having a technical problem right now.");
     expect(xml).not.toContain("<Hangup/>");
     expect(redirectOf(xml)).toBe("ring?k=0&er=1");
     const again = await broken("k=0&er=1");
@@ -55,7 +55,7 @@ describe("9C item 31: errors", () => {
   it("unknown step to voicemail, with another line; Undo goes back", async () => {
     await expect(saveErrorStepsAction(form({ phoneErrorAction: "operator", phoneUnknownStepLine: "tech_error", phoneUnknownStepAction: "voicemail" }))).rejects.toThrow(/Saved/);
     const u = await unknown();
-    expect(u).toContain("Oops, something went wrong on our end.");
+    expect(u).toContain("Our phone system is having a technical problem right now.");
     expect(redirectOf(u)).toBe("voicemail?er=1");
     await expect(undoErrorStepsAction()).rejects.toThrow(/Undone/);
     expect(redirectOf(await unknown())).toBe("menu");

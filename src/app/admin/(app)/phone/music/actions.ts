@@ -23,11 +23,17 @@ async function storageFull(adding = 0) {
   return (await r2Used()) + adding > R2_STOP_BYTES;
 }
 
+/** O26 (Main's audit sweep, Dec 4, 2026): who changed which song, and what. */
+async function auditMusic(userId: number | null | undefined, action: string, id: number, after: Record<string, unknown>) {
+  await db.insert(schema.auditLog).values({ userId: userId ?? null, action, entityType: "music_track", entityId: String(id), after });
+}
+
 export async function startTrackAction(name: string): Promise<{ id: number }> {
-  await requireOwner("/admin/phone/music");
+  const owner = await requireOwner("/admin/phone/music");
   if (await storageFull()) throw new Error("The free file storage is nearly full, so no new song can be uploaded. Remove old files or ask Hark.");
   const clean = name.replace(/\.[a-z0-9]+$/i, "").trim().slice(0, 120) || "Song";
   const [t] = await db.insert(schema.musicTracks).values({ name: clean, pieceSeconds: PIECE_SECONDS }).returning({ id: schema.musicTracks.id });
+  await auditMusic(owner.userId, "music.track_started", t.id, { name: clean });
   return t;
 }
 
@@ -63,28 +69,33 @@ export async function saveOriginalPieceAction(fd: FormData): Promise<{ ok: boole
 /** The original file is all in: its name, type, size and number of pieces. */
 export async function finishOriginalAction(id: number, info: { name: string; type: string; bytes: number; pieces: number }): Promise<{ ok: boolean }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner("/admin/phone/music");
+  const owner = await requireOwner("/admin/phone/music");
   if (!(info.bytes > 0 && info.bytes <= ORIGINAL_MAX_BYTES) || info.pieces !== Math.ceil(info.bytes / ORIGINAL_PIECE_BYTES)) return { ok: false };
   await db
     .update(schema.musicTracks)
     .set({ originalName: info.name.slice(0, 200), originalType: (info.type || "audio/mpeg").slice(0, 80), originalBytes: info.bytes, originalPieces: info.pieces })
     .where(eq(schema.musicTracks.id, id));
+  await auditMusic(owner.userId, "music.original_saved", id, { originalName: info.name.slice(0, 200), bytes: info.bytes });
   revalidatePath("/admin/phone/music");
   return { ok: true };
 }
 
 export async function finishTrackAction(id: number, pieces: number, durationSec: number): Promise<{ ok: boolean }> {
   if (!isDbId(id)) return { ok: false }; // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
-  await requireOwner("/admin/phone/music");
+  const owner = await requireOwner("/admin/phone/music");
   await db.update(schema.musicTracks).set({ pieces, durationSec: Math.round(durationSec), complete: pieces > 0 }).where(eq(schema.musicTracks.id, id));
+  await auditMusic(owner.userId, "music.track_finished", id, { pieces, durationSec: Math.round(durationSec) });
   revalidatePath("/admin/phone/music");
   return { ok: true };
 }
 
 export async function trashTrackAction(fd: FormData) {
-  await requireOwner("/admin/phone/music");
+  const owner = await requireOwner("/admin/phone/music");
   const id = Number(fd.get("id"));
-  if (isDbId(id)) await db.update(schema.musicTracks).set({ trashedAt: new Date() }).where(eq(schema.musicTracks.id, id)); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+  if (isDbId(id)) {
+    await db.update(schema.musicTracks).set({ trashedAt: new Date() }).where(eq(schema.musicTracks.id, id)); // deep audit (Dec 1, 2026): a crafted id never reaches the database (Z24)
+    await auditMusic(owner.userId, "music.track_trashed", id, { trashed: true });
+  }
   revalidatePath("/admin/phone/music");
 }
 

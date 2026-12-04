@@ -36,6 +36,7 @@ import { handleVoice } from "@/lib/ivr/flow";
 const call = (action: string, body: Record<string, string> = {}, q = "", sid = "CAhold") => handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: sid, ...body }, callSid: sid, from: "+18455550616" });
 
 beforeAll(async () => {
+  await saveSetting("staffWaitP29" as never, false as never); // the staff waits before P29 (Dec 3, 2026); P29 has its own test
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   process.env.TWILIO_PHONE_NUMBER = "+18454157585";
   await db.insert(schema.musicTracks).values({ name: "2 Phone Holding Music", pieces: 3, pieceSeconds: 8, complete: true });
@@ -57,7 +58,7 @@ describe("PH-25: hold music options", () => {
   it("(a) today: defaults are music off, all lines, staff hear only the extension", async () => {
     const { SETTING_DEFAULTS } = await import("@/lib/settings");
     const d = SETTING_DEFAULTS as Record<string, unknown>;
-    expect(d.staffHoldMusicOn).toBe(false);
+    expect(d.staffHoldMusicOn).toBe(true); // P29 (Abraham, Dec 3, 2026): on once its tests passed
     expect(d.staffHoldMusicLines).toBe("all");
     expect(d.staffWhisperCaller).toBe("off");
   });

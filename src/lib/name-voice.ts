@@ -17,7 +17,8 @@ export async function nameVoiceSetting(): Promise<string> {
   try {
     const { getSettings } = await import("@/lib/settings");
     const v = String((await getSettings()).nameVoice ?? "").trim();
-    return /^en-US-Chirp3-HD-[A-Z][a-z]+$/.test(v) ? v : NAME_VOICE;
+    // P24 (Abraham, Dec 3, 2026, 9:50 PM ET): Puck forever; a saved Achird is never used
+    return /^en-US-Chirp3-HD-[A-Z][a-z]+$/.test(v) && v !== "en-US-Chirp3-HD-Achird" ? v : NAME_VOICE;
   } catch {
     return NAME_VOICE;
   }
