@@ -4940,6 +4940,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "pauseWeather": [
   "app/admin/(app)/pauses/page.tsx",
   "lib/automation-pause.ts",
+  "lib/rain-alert.ts",
   "lib/weather-alerts.ts"
  ],
  "deadLetterListOn": [
@@ -7456,6 +7457,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "onTheWayAutoTemplate": [
+  "lib/delivery-track.ts",
   "lib/on-the-way-text.ts"
  ],
  "yomTovCutoffLine": [
@@ -8311,6 +8313,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteCookieChoicesLabel": [
   "components/site/CookieConsent.tsx",
   "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "deliveryOnTheWayText": [
+  "app/track/[order]/page.tsx",
+  "lib/delivery-track.ts",
+  "lib/on-the-way-text.ts",
+  "lib/website-preview.ts"
+ ],
+ "deliveryTrackWords": [
+  "lib/delivery-track.ts",
+  "lib/website-preview.ts"
+ ],
+ "deliveryTrackLocationOn": [
+  "lib/delivery-track.ts",
+  "lib/website-preview.ts"
+ ],
+ "rainAlert": [
+  "app/admin/(app)/RainAlertsCard.tsx",
+  "app/admin/(app)/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "lib/rain-alert.ts",
+  "lib/website-preview.ts"
+ ],
+ "rainAlertPercent": [
+  "lib/rain-alert.ts",
+  "lib/website-preview.ts"
+ ],
+ "rainAlertCustomer": [
+  "lib/rain-alert.ts",
+  "lib/website-preview.ts"
+ ],
+ "rainAlertChannel": [
+  "lib/rain-alert.ts",
+  "lib/website-preview.ts"
+ ],
+ "rainAlertWords": [
+  "lib/rain-alert.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

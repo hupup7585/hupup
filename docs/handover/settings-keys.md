@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1938 keys.
+1946 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -455,6 +455,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryMilesOn | Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services) | Delivery | All Settings |
 | deliveryOceanAloneAsBalloon | Ocean Balls Only: Delivery Like a Jumping Balloon | Delivery | All Settings |
 | deliveryOnlyTotal | Phone: Say Only the Delivery Total | Phone: menus | All Settings |
+| deliveryOnTheWayText | Delivery: on-the-way link and page (W1) | Website: switches | All Settings |
 | deliveryOtherKjCents | Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherOutCents | Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherPrice | Delivery Price of Other Catalog Items | Delivery | All Settings |
@@ -479,6 +480,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryRulesOnly | ZIP and Town Delivery Rules: No Price Outside Every Rule | Delivery | All Settings |
 | deliveryStopOrder | Deliveries: the stop order set by hand, per day (set on Deliveries) | Delivery | All Settings |
 | deliveryTaxFree | No Sales Tax on Delivery | Payments | All Settings |
+| deliveryTrackLocationOn | Delivery: show the driver's live location on the on-the-way page (W1, needs the driver's phone to share it) | Website: switches | All Settings |
+| deliveryTrackWords | Delivery: on-the-way page words (W1, one 'name: words' per line) | Website: words | All Settings |
 | deliveryTwoZoneOceanFree | Two-Zone Fee: Ocean Balls Only Bookings Free | Delivery | All Settings |
 | deliveryTwoZoneOnly | One Two-Zone Delivery Fee for Every Booking | Delivery | All Settings |
 | deliveryTwoZonePhoneWords | Two-Zone Fee: Phone Key 7 Delivery Charges Words | Delivery | All Settings |
@@ -1170,6 +1173,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | quoteToolsOn | Quote Tools | Bookings | All Settings |
 | quoteWordsApproved | Quote email: subject and words approved (only then can it be sent) | Customer words | All Settings |
 | quoteWordsDraft | Quote email words above the items (draft words) | Customer words | All Settings |
+| rainAlert | Rain alert the day before (W5) | Website: switches | All Settings |
+| rainAlertChannel | Rain alert: by text, email or both | Website: switches | All Settings |
+| rainAlertCustomer | Rain alert: tell the customer (needs your own words below) | Website: switches | All Settings |
+| rainAlertPercent | Rain alert: chance of rain that counts (percent, 10 to 100) | Website: switches | All Settings |
+| rainAlertWords | Rain alert: your words to the customer ({date}, {chance}, {phone}) | Website: words | All Settings |
 | rateRules | More Item Price Rules, One a Line (Castle Bounce House: hour = $40) | Payments | All Settings |
 | rateRulesOn | More Item Price Rules (Hourly, Weekly, Fixed, Area, Customer Type, Package) | Payments | All Settings |
 | readOnlyUsersOn | Look-Only Sign-Ins (Read-Only Staff) | System | All Settings |

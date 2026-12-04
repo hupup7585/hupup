@@ -23,6 +23,13 @@ export async function onTheWayWords(s: Record<string, unknown>): Promise<string 
 
 export const fillWindow = (words: string, deliveryTime: string | null | undefined) => words.replace(/\{window\}/g, String(deliveryTime ?? "").trim()).replace(/\s{2,}/g, " ").replace(/[ ,]+([.!?])/g, "$1").trim();
 
+/** W1 (deliveryOnTheWayText, Off): {link} becomes the private on-the-way page link; Off, or no approved page words on the live site: {link} is taken out. */
+async function withLink(st: Record<string, unknown>, words: string, orderId: number, now: Date): Promise<string> {
+  if (!words.includes("{link}")) return words;
+  const t = await import("@/lib/delivery-track");
+  return t.withTrackLink(words, t.trackWords(st) ? t.trackLink(orderId, now.getTime()) : null);
+}
+
 export async function sendOnTheWayText(order: { id: number; textPhone?: string | null; deliveryTime?: string | null; customerId?: number | null }, customerPhone: string | null | undefined, now = new Date()): Promise<"sent" | "skipped" | "blocked"> {
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   const words = await onTheWayWords(st);
@@ -33,6 +40,6 @@ export async function sendOnTheWayText(order: { id: number; textPhone?: string |
   const [before] = await db.select({ id: schema.messages.id }).from(schema.messages).where(and(eq(schema.messages.orderId, order.id), eq(schema.messages.event, ON_THE_WAY_EVENT))).limit(1);
   if (before) return "skipped";
   const { sendMessage } = await import("@/lib/sms");
-  const r = await sendMessage({ to, body: fillWindow(words, order.deliveryTime), kind: "transactional", event: ON_THE_WAY_EVENT, orderId: order.id, customerId: order.customerId ?? null });
+  const r = await sendMessage({ to, body: await withLink(st, fillWindow(words, order.deliveryTime), order.id, now), kind: "transactional", event: ON_THE_WAY_EVENT, orderId: order.id, customerId: order.customerId ?? null });
   return r.sent ? "sent" : "blocked";
 }

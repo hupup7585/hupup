@@ -4722,6 +4722,46 @@ const OTHER: Record<string, Explanation> = {
     where: "The bottom of every public page, under the footer, while analytics is on.",
     ifChanged: "Shown from the next page. Every change is in the history and Undo puts back the setting before.",
   },
+  deliveryOnTheWayText: {
+    what: "When On, {link} in your on-the-way text (the template picked in onTheWayAutoTemplate) becomes a private link to a simple page that says the driver is on the way and the expected arrival (the order's delivery time). The link is signed and stops working after delivery or after 18 hours. Only customers who agreed to order texts get it; STOP always wins; never on Shabbos or Yom Tov. On the live site the page and link wait until every page line in deliveryTrackWords is yours. Cost: one Twilio text per order (the text already sent today; the link adds no new text).",
+    where: "The automatic on-the-way text and the page /track/<order> it links to.",
+    ifChanged: "Used from the next stop marked Out for Delivery. Every change is in the history and Undo puts back the setting before.",
+  },
+  deliveryTrackWords: {
+    what: "Your words for the on-the-way page, one per line: heading, onWay, eta ({eta} = the delivery time), delivered, expired ({phone} = our phone number), map. Empty lines use the draft words on previews only; the live site shows the page only when all six are yours.",
+    where: "The private on-the-way page /track/<order>.",
+    ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  deliveryTrackLocationOn: {
+    what: "When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. Not built yet: waits for the location table.",
+    where: "The private on-the-way page.",
+    ifChanged: "Used from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  rainAlert: {
+    what: "When On, the day before each booked event the free National Weather Service forecast is checked for the delivery address (free map services only; the business area when the house cannot be placed). When the chance of rain reaches your level, staff see it on the dashboard (Rain in the Forecast). Customers are told only with 'Rain alert: tell the customer' on and your own words saved. Nothing is moved, charged or refunded by itself. Never on Shabbos or Yom Tov (a Sunday event is checked on Friday). Free.",
+    where: "The dashboard card Rain in the Forecast, and the 3-hourly job.",
+    ifChanged: "Used from the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  rainAlertPercent: {
+    what: "The chance of rain (percent) that day, from the forecast, at which the alert shows. 60 to start.",
+    where: "The rain alert the day before.",
+    ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
+  },
+  rainAlertCustomer: {
+    what: "When On, and your words are saved below, the customer gets one message about the rain, asking them to reply or call to keep the date or move it to another free date (staff move it by the usual rules; any price difference goes to the Owner). Order-text consent only; STOP always wins. Cost: one Twilio text per alert when sent by text; email is free.",
+    where: "A text and/or email to the customer the day before.",
+    ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
+  },
+  rainAlertChannel: {
+    what: "How the customer is told: text, email or both.",
+    where: "The rain alert to the customer.",
+    ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
+  },
+  rainAlertWords: {
+    what: "Your words for the rain message. {date} becomes the day (like Sunday, December sixth), {chance} the chance of rain, {phone} our phone number. Empty (now): nothing is sent to customers.",
+    where: "The rain alert text or email.",
+    ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

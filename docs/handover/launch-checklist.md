@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (492; money or costs: 17)
+## Switches That Start Off (496; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -136,6 +136,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] deliveryFreeTextOn: Adds Write Your Own Message to each stop on Deliveries. The driver's message is not sent: it waits on your Deliveries page under Messages Waiting for Your OK, and only Approve and Send texts it to that order's customer (
 - [ ] deliveryMethodsOn: Whether an order can go by another method than delivery: customer pickup or staffed service, each with its own fee and, if set, only for certain items. The method's fee replaces the delivery charge when the order is pric
 - [ ] deliveryMilesOn (money or costs): Whether delivery rules by miles can be used: distance bands (Miles 0-10: $15), a rate per mile one way or round trip (Per mile: $2), and no automatic price past a distance (Max miles: 30). The miles are the straight line
+- [ ] deliveryOnTheWayText: When On, {link} in your on-the-way text (the template picked in onTheWayAutoTemplate) becomes a private link to a simple page that says the driver is on the way and the expected arrival (the order's delivery time). The l
 - [ ] deliveryOwnerOverrideOn: When on, the Owner can set one order's delivery price by hand on the order page, with a reason. Each change is saved in Activity with the old and new price, who and why. Off (today): nobody changes a delivery price by ha
 - [ ] deliveryPhotoRequired: When on, the driver (or staff) must add a photo of the stop with Add photo before pressing Delivered or Picked up.
 - [ ] deliveryPromoOn (money or costs): Turns on the free-delivery offer: Kiryas Joel free and the nearby towns $10.00 between the start and end dates below. The farther area keeps its price.
@@ -144,6 +145,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] deliveryRulesOn: When on, your ZIP and town delivery rules (the list below) are checked first for every address. The first rule that fits gives the booking's whole delivery charge, exactly as you set it. Off (today): the delivery charge 
 - [ ] deliveryRulesOnly: Only matters while ZIP and Town Delivery Rules is on. It decides what happens to an address that fits none of your rules.
 - [ ] deliveryTaxFree: When on, delivery charges have no sales tax; only the rentals and taxable services are taxed. Off (today): delivery is taxed with the rentals.
+- [ ] deliveryTrackLocationOn: When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. Not built yet: waits for the location table.
 - [ ] deliveryTwoZoneOceanFree: Only matters while One Two-Zone Delivery Fee for Every Booking is on. It decides whether a booking with only ocean balls still has free delivery.
 - [ ] deliveryTwoZoneOnly: When on, every booking pays one delivery fee by zone: the Kiryas Joel price or the Nearby Towns price set in Delivery settings, whatever items are on it. Off (today): the delivery charge follows the item rules (bounce ho
 - [ ] depositBalanceByLink: After a deposit, the order is confirmed and the rest is still due. Today the payment link only takes payment for an order still waiting for payment, so the rest cannot be paid by the link. This switch lets the customer p
@@ -352,6 +354,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] quoteHoldsInquiryOn: Lets staff link a website inquiry to a quote, so the quote is marked as holding that inquiry. The link shows on the quote in Quote Tools and on the inquiry in Website Inquiries.
 - [ ] quoteSendOn: Adds an Email Quote box to the calculator's Quote tab: type the customer's email and the quote (each item, the totals) is emailed to them, under your approved words. It only sends the email: no order is made and nothing 
 - [ ] quoteToolsOn: Adds a Quote Tools page for each Books quote: what happened to it (sent, viewed, signed, accepted, declined, expired, turned into an invoice, reminder sent), its end date, optional lines with the total with and without t
+- [ ] rainAlert: When On, the day before each booked event the free National Weather Service forecast is checked for the delivery address (free map services only; the business area when the house cannot be placed). When the chance of rai
+- [ ] rainAlertCustomer: When On, and your words are saved below, the customer gets one message about the rain, asking them to reply or call to keep the date or move it to another free date (staff move it by the usual rules; any price difference
 - [ ] rateRulesOn: Whether the extra item price rules in the list below change item prices: an hourly rate, a minimum block of hours and then each extra hour or half hour, a price per full week or month, one fixed price whatever the length
 - [ ] readOnlyUsersOn: Whether the Look Only tick in Staff, Roles works: a person with it can open every screen their other ticks allow, but every save or button press is refused and nothing changes. The Owner is never look only.
 - [ ] reauthOn: Before a refund, a change to roles or staff permissions, or a download of orders, reports, the activity log or the backup, staff type their password (or their personal number code) again on a Confirm It's You page when t

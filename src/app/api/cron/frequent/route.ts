@@ -117,6 +117,8 @@ export async function GET(req: Request) {
   // O52: serious weather alerts on booked days, emailed to the Owner (switch weatherAlertsOn, off = today)
   await runJob("Weather alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWeatherAlerts());
   await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
+  // W5 (Website): rain alert the day before (switch rainAlert, Off = nothing runs; customer words only the Owner's)
+  await runJob("Rain alerts the day before (every 3 hours)", async () => (await import("@/lib/rain-alert")).runRainAlerts());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
   // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)

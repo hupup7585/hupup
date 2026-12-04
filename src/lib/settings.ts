@@ -2256,6 +2256,14 @@ export const SETTING_DEFAULTS = {
   siteClarityId: "", // open heat-map question: none (today)
   siteAnalyticsPrivacyLine: "", // Abraham's open question: no line on the live site until his words
   siteCookieChoicesLabel: "", // no link (today)
+  deliveryOnTheWayText: false, // Off (today: the on-the-way text has no link)
+  deliveryTrackWords: "", // draft words on previews only
+  deliveryTrackLocationOn: false, // Off (no map)
+  rainAlert: false, // Off (today: nothing)
+  rainAlertPercent: "60", // 60% (Abraham's starting level)
+  rainAlertCustomer: false, // Off (staff only)
+  rainAlertChannel: "text", // text
+  rainAlertWords: "", // empty = nothing sent (draft waits for Abraham)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
