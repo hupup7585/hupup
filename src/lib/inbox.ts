@@ -263,6 +263,7 @@ async function outgoingFiles(ids: number[]) {
   const files: NonNullable<Awaited<ReturnType<typeof fileBytes>>>[] = [];
   const linked: number[] = [];
   const lines: string[] = [];
+  let attached = 0;
   for (const id of ids) {
     const [row] = await db.select().from(schema.inboxFiles).where(eq(schema.inboxFiles.id, id)).limit(1);
     if (!row || !row.complete || row.emailId || row.replyId) throw new Error("An attachment didn't upload. Please attach it again.");
@@ -274,6 +275,10 @@ async function outgoingFiles(ids: number[]) {
     const f = await fileBytes(id);
     if (!f) throw new Error("An attachment didn't upload. Please attach it again.");
     files.push(f);
+    // audit Dec 4 (Other): attached files together up to 18 MB too (each was checked alone; three of 15 MB were refused
+    // by the email service with an unclear error)
+    attached += Math.max(Number(row.sizeBytes ?? 0), f.data.length);
+    if (attached > INBOX_FILE_MAX_BYTES) throw new Error(`Attachments can be up to ${INBOX_FILE_MAX_LABEL} together. Please send some of them in another email.`);
   }
   return { files, linked, linkText: lines.length ? `\n\n${lines.join("\n\n")}` : "" };
 }
