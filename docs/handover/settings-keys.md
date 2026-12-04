@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1921 keys.
+1922 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1809,6 +1809,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerEmailSpelling | Spelling an email address on the keypad: seconds to wait | Phone: timing | All Settings |
 | timerFieldTries | Saying a name, street or email: tries with nothing heard before the help line (a count, not seconds) | Phone: timing | All Settings |
 | timerHalfPauseMs | Half pause: milliseconds (between greeting and menu lines) | Phone: timing | All Settings |
+| timerHallLetterPause | Hall search by letters (multi-tap): seconds of pause that move to the next letter | Phone: timing | All Settings |
 | timerHeardKey | Spoken answers: seconds a key still counts before the recording starts | Phone: timing | All Settings |
 | timerHouseDigitsMax | Typing a house number: the most digits (a count, not seconds) | Phone: timing | All Settings |
 | timerMenuMinSeconds | Main menu: minimum seconds before the call ends with no key | Phone: timing | All Settings |

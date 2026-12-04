@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 /* New plan 3I (Abraham, Dec 2, 2026): key 7 has its own screen with its lines and a combined slot. With no combined
    recording chosen, key 7 plays exactly as today; once one is chosen (and still matches its lines), it plays instead. */
@@ -23,6 +23,7 @@ const plays = (xml: string) => [...xml.matchAll(/<Play>([^<]+)<\/Play>/g)].map((
 const T = (k: string) => PROMPTS[k as PromptKey].text;
 
 describe("Key 7 combined recording", () => {
+  beforeAll(async () => { await (await import("@/lib/settings")).saveSetting("key7DeliveryFromPieces" as never, false as never); }); // key 7 before P15 (Dec 3, 2026); P15 has its own test
   it("the slot covers today's two lines and its words are those lines", () => {
     expect(MENU_COMBOS.hours).toEqual(["key7_cs_hours", "delivery_charges"]);
     expect(RETIRED_PROMPTS.has("whole_hours")).toBe(false);

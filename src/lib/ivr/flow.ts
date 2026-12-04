@@ -1393,6 +1393,18 @@ function staffWaitP29On(settings: Record<string, unknown>): boolean {
 }
 export const P29_CLOCK = { sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) };
 
+/** P33 option 3: a whole extension number typed at the main menu rings it; a single key goes on as today. */
+async function ext33Typed(ctx: Ctx, vr: VR, raw: string | undefined): Promise<{ vr?: VR; d: string | undefined }> {
+  if (!raw || newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) !== "typed") return { d: raw };
+  const d = raw.replace(/#$/, "");
+  if (d.length <= 1) return { d };
+  const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
+  if (n) return { vr: back(vr, "ext", { n }), d };
+  sp(vr, ctx, "not_valid");
+  return { vr: back(vr, "menu"), d };
+}
+
 /** P29: once phone i's time (and the gap) is over, phone i + 1, or voicemail after the last. Claimed once per phone. */
 async function p29Next(callerSid: string, k: RingKey, i: number) {
   const claimed = await db.transaction(async (tx) => {
@@ -4665,18 +4677,9 @@ const handlers: Record<string, Handler> = {
   },
 
   async "menu-choice"(ctx, vr) {
-    let d = ctx.body.Digits; // keys only (Abraham): anything said is ignored
-    // P33 option 3: a typed extension number (more than one key) rings that extension; one key works as today
-    if (d && newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) === "typed") {
-      d = d.replace(/#$/, "");
-      if (d.length > 1) {
-        const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
-        await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
-        if (n) return back(vr, "ext", { n });
-        sp(vr, ctx, "not_valid");
-        return back(vr, "menu");
-      }
-    }
+    const typed = await ext33Typed(ctx, vr, ctx.body.Digits); // keys only (Abraham); P33 option 3: a typed extension number
+    if (typed.vr) return typed.vr;
+    const d = typed.d;
     if (!d) return menuNoChoice(vr, ctx);
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
@@ -7713,7 +7716,7 @@ const handlers: Record<string, Handler> = {
     const l = ctx.query.get("l") ?? "";
     // multi-tap: a short pause ends the letter (the wait between keys); one press: a single key
     const g = tap
-      ? vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: 2, action: url("hall-letter-got", { l: l || undefined }), method: "POST" })
+      ? vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerHallLetterPause"), action: url("hall-letter-got", { l: l || undefined }), method: "POST" })
       : keypad(vr, url("hall-letter-got", { l: l || undefined }));
     if (l) sp(g, ctx, "hall_letter_next");
     else sp(g, ctx, tap ? "hall_letter_tap" : "hall_letter_one");

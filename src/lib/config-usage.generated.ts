@@ -8739,6 +8739,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],
+ "timerHallLetterPause": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
  "timerStaffPassMinutes": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
