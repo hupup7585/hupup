@@ -81,7 +81,7 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
   {
     const offer = await X.tipOffer(linkSt, group.primary.order.id);
     if (offer) {
-      const tip = X.chosenTipCents(linkSt, group.primary.order, { index: extras.tipIndex, cents: extras.tipCents });
+      const tip = X.chosenTipCents(linkSt, await X.tipBase(linkSt, group.primary.order), { index: extras.tipIndex, cents: extras.tipCents });
       if (tip && "error" in tip) return { error: tip.error };
       if (await X.setCheckoutTip(linkSt, group.primary.order.id, tip ? tip.cents : 0)) {
         await ensureGroupPriced(group.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id));

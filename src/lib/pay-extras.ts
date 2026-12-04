@@ -146,7 +146,7 @@ export async function tipOffer(s: S, orderId: number): Promise<{ heading: string
   if (!o) return null;
   if (!(await tipLineFree(orderId, w.lineName))) return null;
   const r = tipRule(s);
-  const choices = tipChoices(s, o);
+  const choices = tipChoices(s, await tipBase(s, o));
   if (!choices.length && !r.customOn) return null;
   return { heading: w.heading, choices, customOn: r.customOn, maxCents: r.maxCents };
 }
@@ -154,6 +154,17 @@ export async function tipOffer(s: S, orderId: number): Promise<{ heading: string
 async function tipLine(orderId: number, name: string): Promise<{ id: number; amountCents: number; lockedAt: Date | null } | undefined> {
   const [row] = await db.select({ id: schema.orderServices.id, amountCents: schema.orderServices.amountCents, lockedAt: schema.orderServices.lockedAt }).from(schema.orderServices).where(and(eq(schema.orderServices.orderId, orderId), eq(schema.orderServices.name, name))).limit(1);
   return row;
+}
+
+/**
+ * The order the tip is worked out on: without the box's own unpaid tip line (a customer who comes back chooses again on
+ * the order as it was, so a percent of the order total never includes the earlier tip).
+ */
+export async function tipBase<T extends { id: number; subtotalCents: number; totalCents: number | null }>(s: S, o: T): Promise<T> {
+  const w = tipWords(s);
+  if (!w || o.totalCents == null) return o;
+  const line = await tipLine(o.id, w.lineName);
+  return line && !line.lockedAt ? { ...o, totalCents: o.totalCents - line.amountCents } : o;
 }
 
 /** True when the line was put there by the tip box (not by staff with Add Service). */

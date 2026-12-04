@@ -170,6 +170,9 @@ describe("#8 tip at checkout", () => {
     expect(lines.map((l) => [l.name, l.amountCents, l.taxable])).toEqual([["Tip for the delivery team", 3000, false]]);
     const [withTip] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
     expect(withTip.totalCents).toBe(23000);
+    // a percent of the order total is worked out without the earlier tip
+    const tot = { ...TIP_ON, payTipBase: "total" };
+    expect((await X.tipOffer(tot, o.id))?.choices.map((c) => c.cents)).toEqual([2000, 3000, 4000]);
     // came back: still offered, changes, then no tip removes it
     expect(await X.tipOffer(TIP_ON, o.id)).not.toBeNull();
     expect(await X.setCheckoutTip(TIP_ON, o.id, 3000)).toBe(false);
@@ -234,7 +237,7 @@ describe("the payment link page and action", () => {
   });
   it("the page amount is never trusted: the action works out the tip and the split on the server", () => {
     const a = readFileSync("src/app/pay/[orderId]/actions.ts", "utf8");
-    expect(a).toContain("X.chosenTipCents(linkSt, group.primary.order");
+    expect(a).toContain("X.chosenTipCents(linkSt, await X.tipBase(linkSt, group.primary.order)");
     expect(a).toContain("X.checkSplitAmount(linkSt, due, extras.splitCents");
     expect(a).toContain("await X.splitOffer(linkSt");
     const p = readFileSync("src/app/pay/[orderId]/page.tsx", "utf8");
