@@ -19,7 +19,7 @@ export const DRAFT_TRACK_WORDS: TrackWords = {
   eta: "Expected arrival: {eta}",
   delivered: "Your rental was delivered. Enjoy your event!",
   expired: "This delivery link is no longer active. For help, please call us at {phone}.",
-  map: "See where the driver is",
+  map: "See Where the Driver Is",
 };
 export const TRACK_WORD_NAMES = Object.keys(DRAFT_TRACK_WORDS) as (keyof TrackWords)[];
 export const TRACK_HOURS = 18;

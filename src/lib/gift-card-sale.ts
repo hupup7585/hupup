@@ -35,7 +35,7 @@ export const DRAFT_GIFT_WORDS: GiftWords = {
   buyer: "Your Name",
   email: "Email",
   phone: "Mobile Number",
-  forName: "Who Is It For? (Optional)",
+  forName: "Recipient's Name (Optional)",
   message: "A Short Message (Optional)",
   sendBy: "Send the Code By",
   pay: "Continue to Secure Payment",

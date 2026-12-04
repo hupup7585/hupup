@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1968 keys.
+1981 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1493,6 +1493,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteCollections | Collections: one per line as Collection name \| address-word \| item, item, item | Website: pages | All Settings |
 | siteCollectionsOn | Collections: pages for hand-picked groups of rentals (Off = no collection pages, today) | Website: pages | All Settings |
 | siteColors | Business details: the brand colors (name and code, one per line) | Website: business details | All Settings |
+| siteCompareMax | Compare: up to how many items | Website: switches | All Settings |
+| siteCompareOn | Compare rentals side by side (ideas #3) | Website: switches | All Settings |
+| siteCompareWords | Compare: your words (heading, pick, button, price, size, link) | Website: words | All Settings |
 | siteContactAddressLabel | Contact Us: label above the address | Website: home page | All Settings |
 | siteContactAreaLabel | Contact Us: label above the service area | Website: home page | All Settings |
 | siteContactBusinessLabel | Contact Us: label above the business name | Website: home page | All Settings |
@@ -1564,18 +1567,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteInvoiceDescription | Invoice page: the description for Google (empty = none) | Website: search listing | All Settings |
 | siteInvoiceTitleStyle | Invoice page: the title (dot = today, bar, number) | Website: search listing | All Settings |
 | siteItemBadges | Category pages: badges and featured items, one per line: item name \| badge words \| featured (both optional) | Website: pages | All Settings |
+| siteItemCalendarMonths | Item pages calendar: how many months | Website: switches | All Settings |
+| siteItemCalendarOn | Item pages: calendar of free dates (ideas #1) | Website: switches | All Settings |
+| siteItemCalendarWords | Item pages calendar: your words (heading, free, booked, note) | Website: words | All Settings |
 | siteItemDetailLabels | Item details: your field names, one per line as field: name (empty = the draft names, preview site only) | Website: pages | All Settings |
 | siteItemDetails | Item details: one block per item (the item's name, then field: words lines), blocks separated by --- | Website: pages | All Settings |
 | siteItemDetailsOn | Item pages: public details (capacity, ages, space, power, surface, wet or dry, safety, included, add-ons, getting ready, conditions) | Website: pages | All Settings |
 | siteItemFilterAllLabel | Filters: the show-all pill, your words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteItemFilters | Item tags for the filters: one "Item name \| Tag, Tag" per line | Website: pages | All Settings |
 | siteItemFiltersOn | Category pages: filter pills from your item tags (Off = no filters, today) | Website: pages | All Settings |
+| siteItemGallery | Item pages: photos and videos (Item \| link, link, ...) | Website: switches | All Settings |
+| siteItemGalleryOn | Item pages: more photos and videos (ideas #5) | Website: switches | All Settings |
 | siteItemPageDescription | Item pages: the description for Google ({item} = the item) | Website: pages | All Settings |
 | siteItemPageSizeOn | Item pages: show the item's size | Website: pages | All Settings |
 | siteItemPagesOn | Item pages: a page for each catalog item (/rentals/name) | Website: pages | All Settings |
 | siteItemPageTitle | Item pages: the title ({item} = the item) | Website: pages | All Settings |
 | siteItemQuantityOn | Item pages: show how many of the rental you own (never how many are free; Off = hidden, today) | Website: pages | All Settings |
 | siteItemQuantityWords | Item count label: your words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteItemSchemaOn | Item pages: product details for Google (ideas #17) | Website: switches | All Settings |
+| siteItemSpace | Will it fit: each item's space (Item \| length \| width, feet) | Website: switches | All Settings |
 | siteItemVideos | Item videos: one per line as item name \| YouTube or Vimeo link | Website: pages | All Settings |
 | siteItemVideosOn | Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today) | Website: pages | All Settings |
 | siteLeadPagesOn | Website Inquiries: note how many website pages the visitor saw before asking (Off = today) | Website: inquiry forms | All Settings |
@@ -1651,6 +1661,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteSoldOutItems | Booked up items: one item name per line | Website: pages | All Settings |
 | siteSoldOutLabel | Booked up badge: your words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteSoldOutOn | Category pages: a badge on items you mark as booked up (Off = no badge, today) | Website: pages | All Settings |
+| siteSpaceClearanceFt | Will it fit: free space on every side (feet, 0 to 20) | Website: switches | All Settings |
+| siteSpaceFitOn | Will it fit: yard size check (ideas #4) | Website: switches | All Settings |
+| siteSpaceWords | Will it fit: your words (heading, intro, length, width, button, fits, none, note) | Website: words | All Settings |
 | siteStayIntro | Stay Informed (home page): line under the title | Website: home page | All Settings |
 | siteStayKicker | Stay Informed (home page): small label above the title | Website: home page | All Settings |
 | siteStayTitle | Stay Informed (home page): title | Website: home page | All Settings |

@@ -13,6 +13,7 @@ import { reviewsForItem } from "@/lib/site-reviews";
 import { Star } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
+import ItemIdeas, { itemIdeasData } from "@/components/site/ItemIdeas";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,7 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const answer = avail && day ? await av.availabilityFor(item.id, day) : null;
   // New plan WF-26: equipment details the Owner marked public (both switches on); internal ones never reach this page
   const equip = await (await import("@/lib/equipment-details-public")).publicEquipmentRows(item.id, item.category, s as Record<string, unknown>);
+  const ideas = await itemIdeasData(s as Record<string, unknown>, item, price); // ideas list #1 #3 #5 #17 (each Off)
   return (
     <div className="font-display text-hu-deep">
       <SiteHeader logoUrl={c.logoUrl} logoSky={Boolean(c.logoLook?.header)} phoneDisplay={c.phoneDisplay} phoneE164={c.phoneE164} nav={c.words.nav} megaMenu={c.megaMenu} colorsCss={c.colorsCss} />
@@ -112,6 +114,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
             <p className="mt-2 text-sm opacity-80">{avail.note}</p>
           </section>
         )}
+        {/* Ideas list Website #1, #3, #5, #17 (each its own switch, Off): photos and videos, free dates, compare, Google details */}
+        <ItemIdeas d={ideas} />
         {/* W4 (switch siteReviewsOn, Off): the reviews the Owner linked to this item, the same as the home page's */}
         {(() => {
           const rs = reviewsForItem(s as Record<string, unknown>, item.name);

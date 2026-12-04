@@ -4860,6 +4860,71 @@ const OTHER: Record<string, Explanation> = {
     where: "The page /gift-cards.",
     ifChanged: "Shown from the next page view.",
   },
+  siteItemCalendarOn: {
+    what: "When On, each item page shows a month calendar of free and booked days, from the same check New Booking uses (never how many are left). Free.",
+    where: "Each item page.",
+    ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteItemCalendarMonths: {
+    what: "How many months ahead the calendar shows: 1, 2 or 3.",
+    where: "Each item page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteItemCalendarWords: {
+    what: "Your words for the calendar, one 'name: words' per line: heading, free, booked, note. The live site shows it only when all are yours.",
+    where: "Each item page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteCompareOn: {
+    what: "When On (with item pages on), the page /compare shows items side by side: photo, price (only while prices show), size (only while sizes show) and your item details (capacity, age, space, power). Each item page links to it. Free.",
+    where: "The page /compare and each item page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteCompareMax: {
+    what: "How many items can be compared at once.",
+    where: "The page /compare.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteCompareWords: {
+    what: "Your words for the compare page, one 'name: words' per line. The live site shows it only when all are yours.",
+    where: "The page /compare.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteSpaceFitOn: {
+    what: "When On, the page /space-check lets a visitor type the yard's length and width (feet) and lists the items that fit, using the sizes below with free space on every side. Free.",
+    where: "The page /space-check.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteItemSpace: {
+    what: "One item a line: Item name | length | width, in feet (the space the item takes when set up). Items not listed are not shown.",
+    where: "The page /space-check.",
+    ifChanged: "Used from the next check.",
+  },
+  siteSpaceClearanceFt: {
+    what: "The free space counted around each item on every side.",
+    where: "The page /space-check.",
+    ifChanged: "Used from the next check.",
+  },
+  siteSpaceWords: {
+    what: "Your words for the yard size page, one 'name: words' per line ({clear} in the note = the free space in feet). The live site shows it only when all are yours.",
+    where: "The page /space-check.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteItemGalleryOn: {
+    what: "When On, each item page shows the extra photos and short videos listed below (real setups). Free (your photo storage).",
+    where: "Each item page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteItemGallery: {
+    what: "One item a line: Item name | photo or video links, separated by commas (up to 12; .mp4 or .webm play as videos). Links from your photo storage or any https address.",
+    where: "Each item page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteItemSchemaOn: {
+    what: "When On, each item page tells Google the item's name, description and photo (and its price only while prices are shown on the site), so search results can show them. Free.",
+    where: "Each item page (hidden data for search engines).",
+    ifChanged: "Used from the next page view.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

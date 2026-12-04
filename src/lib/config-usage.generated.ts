@@ -8455,6 +8455,61 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/gift-card-sale.ts",
   "lib/website-preview.ts"
  ],
+ "siteItemCalendarOn": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemCalendarMonths": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemCalendarWords": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCompareOn": [
+  "app/compare/page.tsx",
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCompareMax": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCompareWords": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSpaceFitOn": [
+  "app/space-check/page.tsx",
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemSpace": [
+  "app/space-check/page.tsx",
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSpaceClearanceFt": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteSpaceWords": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemGalleryOn": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemGallery": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteItemSchemaOn": [
+  "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",
@@ -8615,6 +8670,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteItemPageSizeOn": [
+  "app/compare/page.tsx",
   "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",

@@ -2286,6 +2286,19 @@ export const SETTING_DEFAULTS = {
   siteGiftCardExpiryYears: "none", // none (no end date)
   siteGiftCardCodeWords: "", // empty = no code sent (draft waits for Abraham)
   siteGiftCardWords: "", // draft words on previews only
+  siteItemCalendarOn: false, // Off
+  siteItemCalendarMonths: "1", // 1 month
+  siteItemCalendarWords: "", // draft on previews only
+  siteCompareOn: false, // Off
+  siteCompareMax: "4", // 4
+  siteCompareWords: "", // draft on previews only
+  siteSpaceFitOn: false, // Off
+  siteItemSpace: "", // none
+  siteSpaceClearanceFt: "5", // 5 feet
+  siteSpaceWords: "", // draft on previews only
+  siteItemGalleryOn: false, // Off
+  siteItemGallery: "", // none
+  siteItemSchemaOn: false, // Off
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

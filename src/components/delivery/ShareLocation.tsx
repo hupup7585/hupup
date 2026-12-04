@@ -36,7 +36,7 @@ export default function ShareLocation({ orderId }: { orderId: number }) {
   };
   return (
     <div className="mt-2 text-sm" data-share-location>
-      <button type="button" className="btn-ghost w-full" onClick={on ? stop : start}>{on ? "Stop Sharing My Location" : "Share My Location With the Customer"}</button>
+      <button type="button" className="btn-ghost w-full" onClick={on ? stop : start}>{on ? "Stop Sharing My Location" : "Share My Location with the Customer"}</button>
       {msg && <p className="mt-1 text-muted">{msg}</p>}
     </div>
   );

@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (503; money or costs: 17)
+## Switches That Start Off (508; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -414,6 +414,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteCategoryPagesOn: A page for each active catalog category, at /categories/name: the category's name, icon, picture and description from the catalog, and its items with their pictures and the price as your price setting shows it (with link
 - [ ] siteClosuresOn: Your decision today: no holidays on the website (the phone system handles them). The Website-First plan asks for holidays, temporary closures and an after-hours line in the hours section. Off (now): as today. On: each cl
 - [ ] siteCollectionsOn: Adds a page for each collection listed below: a hand-picked group of rentals (for example, summer favorites), at hupupattractions.com/collections/ followed by its address-word. It shows the items' names, photos and price
+- [ ] siteCompareOn: When On (with item pages on), the page /compare shows items side by side: photo, price (only while prices show), size (only while sizes show) and your item details (capacity, age, space, power). Each item page links to i
 - [ ] siteContactButtonOn: A Text Us and a Call Us button that stays in the corner of every website page. They open the phone's own text or call screen with the business number; no chat service and nothing saved. Off (now): no button. On the live 
 - [ ] siteFaqDatesOn: Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with
 - [ ] siteFaqOn: A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; 
@@ -427,11 +428,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteInquiryFormOn: A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. E
 - [ ] siteInquiryOrgFormOn: A form for schools, camps, shuls, companies and organizations (/contact/organizations): organization name, contact person, phone, email, event date, location, about how many people, the rentals they are asking about, whe
 - [ ] siteInquiryPhotosOn: Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same st
+- [ ] siteItemCalendarOn: When On, each item page shows a month calendar of free and booked days, from the same check New Booking uses (never how many are left). Free.
 - [ ] siteItemDetailsOn: Public details on each item page, from the list below: capacity, ages, space needed, power, surface and anchoring, wet or dry, safety, what is included, add-ons, getting ready and rental conditions. A detail left empty s
 - [ ] siteItemFiltersOn: Shows filter pills at the top of each category page, one for each tag you give your items below, and one to show them all. Off (now): no filters, as today. On the live site the pills show only once the show-all label is 
+- [ ] siteItemGalleryOn: When On, each item page shows the extra photos and short videos listed below (real setups). Free (your photo storage).
 - [ ] siteItemPageSizeOn: Whether the item pages show the item's size (from the catalog). Off (now): no size, as sizes are not on the website yet.
 - [ ] siteItemPagesOn: A page of its own for each catalog item, at /rentals/ and the item's name, with its picture, its description, and a Call to Book button, so people who search for that item can find it. Off (now): no item pages. On: the p
 - [ ] siteItemQuantityOn: Shows on each item page how many of that rental you own, for example 3. It never shows how many are free or booked. The website plan says counts stay hidden, so this stays Off unless you choose it. Off (now): hidden, as 
+- [ ] siteItemSchemaOn: When On, each item page tells Google the item's name, description and photo (and its price only while prices are shown on the site), so search results can show them. Free.
 - [ ] siteItemVideosOn: Shows a video on an item's page when one is listed for it below (from YouTube or Vimeo, so nothing is stored or paid). YouTube plays from its privacy-enhanced address. Off (now): item pages show photos only, as today.
 - [ ] siteLeadPagesOn: While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before askin
 - [ ] siteLeadScoreOn: Shows a score from 0 to 100 and Hot, Warm or Cool on each inquiry, from what the form says: how soon the event is, a school or organization, how many people, details filled in. A guide for who to call first; it changes n
@@ -454,6 +458,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteShowMiddletown: Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.
 - [ ] siteSloganCapsOn: Shows the slogan at the top of the home page in capitals, as the Website-First and rental system documents ask. Off (now): the slogan in Title Case, as the capitals style guide says. Only the capitals change, never the w
 - [ ] siteSoldOutOn: Puts a badge on the picture of each rental you list below as booked up. It is your own list: the website never reads the bookings, so it never shows what is free. Off (now): no badge, as today. On the live site it shows 
+- [ ] siteSpaceFitOn: When On, the page /space-check lets a visitor type the yard's length and width (feet) and lists the items that fit, using the sizes below with free space on every side. Free.
 - [ ] siteSubCategoriesOn: Lets a category have sub-categories, listed below. A parent's page then links to its sub-categories, and each sub-category's page links back to its parent. Only names already in the catalog are used, so there are no new 
 - [ ] siteTownPagesOn: A page of its own for each town we serve (Kiryas Joel and the Service Area towns), at /areas/ and the town's name, with a short line, links to our rentals and a Call to Book button. Middletown never gets a page. Off (now
 - [ ] siteTranslateOn (money or costs): Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it 
