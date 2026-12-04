@@ -33,7 +33,7 @@ describe("Payments Admin labels are in Title Case (Admin found 'No Result from S
       "src/app/admin/(app)/phone/card-blocks/page.tsx",
       "src/app/admin/(app)/payments/page.tsx",
       "src/app/admin/(app)/discounts/page.tsx",
-      "src/app/admin/(app)/offers/page.tsx",
+      // the Offers page is left to Admin's own guard (tests/admin-audit-label-capitals.test.ts, AUDIT-22)
       "src/app/admin/(app)/owner-settings/stripe-backup/page.tsx",
       ...readdirSync("src/app/admin/(app)/payments", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `src/app/admin/(app)/payments/${d.name}/page.tsx`),
     ].filter((f) => existsSync(f));
