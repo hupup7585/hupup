@@ -9836,6 +9836,8 @@ function isoDay(v: string | null | undefined): string | null {
   const t = Date.parse(`${v}T12:00:00Z`);
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : null;
 }
+let SPEECH_ENGINE: typeof import("@/lib/speech-engine") | null = null;
+
 function cleanQuery(q: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams(q);
   const d = out.get("d");
@@ -9850,13 +9852,48 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   // "the last key wait", so lines the Owner added at the end of a screen play there; the main menu and about 8 other
   // screens build their own key wait and never played them
   const gather0 = vr.gather.bind(vr);
+  // Google speech (Abraham, Dec 3, 2026, 8:34 PM; Admin "Speech Recognition", Twilio = today): a speaking step streams
+  // the caller's side to Google while its own Twilio speech gather runs as today (no new words, same tone); the answer
+  // carries the stream's name (gs) so the next request can use Google's words, with Twilio's as the backup
+  let speechEngine: "google" | "twilio" = "twilio";
   vr.gather = ((attrs?: Parameters<typeof gather0>[0]) => {
+    if (speechEngine === "google" && attrs?.action && [attrs.input].flat().some((i) => String(i).includes("speech"))) {
+      const se = SPEECH_ENGINE!;
+      const name = se.streamName();
+      const st = vr.start().stream({ url: process.env.STT_STREAM_URL!, track: "inbound_track", name });
+      st.parameter({ name: "callSid", value: input.callSid });
+      st.parameter({ name: "name", value: name });
+      st.parameter({ name: "token", value: se.streamToken(input.callSid, name) });
+      st.parameter({ name: "hints", value: se.streamHints(attrs.hints) });
+      st.parameter({ name: "back", value: `${config.baseUrl()}/api/voice-stt-audio` });
+      attrs = { ...attrs, action: se.withStreamParam(attrs.action, name) };
+    }
     const g = gather0(attrs);
     LAST_GATHER.set(vr, g);
     GATHER_OF.set(g, vr);
     return g;
   }) as typeof vr.gather;
   const allSettings = (await getSettings()) as Record<string, unknown>;
+  {
+    // Google speech: this request's engine (Twilio unless chosen and set up), and a speaking step's answer matched to
+    // its stream: Google's words when they came in time, otherwise Twilio's (the fallback is in the history)
+    const mode = String(allSettings.speechRecognition ?? "twilio");
+    const gs = input.query.get("gs");
+    if (mode !== "twilio" || gs) SPEECH_ENGINE = await import("@/lib/speech-engine");
+    if (mode !== "twilio") speechEngine = await SPEECH_ENGINE!.engineForRequest(allSettings);
+    if (gs) {
+      const q = new URLSearchParams(input.query);
+      q.delete("gs");
+      input.query = q;
+      if (/^g[a-z0-9]{3,20}$/.test(gs) && input.callSid !== "unknown") {
+        const r = await SPEECH_ENGINE!.resolveStepWords(
+          { callSid: input.callSid, name: gs, twilioText: input.body.SpeechResult ?? "", digits: input.body.Digits, step: input.action },
+          { timeoutMs: SPEECH_ENGINE!.googleTimeoutMs(allSettings) },
+        ).catch((e) => (console.error("[speech] google step", e), null));
+        if (r?.engine === "google" && r.text) input.body = { ...input.body, SpeechResult: r.text };
+      }
+    }
+  }
   const timing = timerValues(allSettings);
   TIMING.set(vr, timing); // Phase 3: every wait from Admin
   VM_RULES.set(vr, parseVmBoxRules(allSettings.vmBoxRules));

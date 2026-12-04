@@ -1623,6 +1623,9 @@ export const SETTING_DEFAULTS = {
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
   onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  speechRecognition: "twilio", // Abraham Dec 3, 2026, 8:34 PM: who types up a speaking step: "twilio" (today, default until he picks), "google", "google_then_twilio"
+  googleSpeechFreeMinutes: "60", // Google free minutes a month (mode google_then_twilio); our own count, starts again on the 1st
+  googleSpeechTimeoutSeconds: "3", // wait for Google's words before the step goes on with Twilio's
   shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
   shiftReminderWords: "", // A47 audit Dec 4: the staff reminder words with {time}; empty = the built-in words
   shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text

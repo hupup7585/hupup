@@ -718,6 +718,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
   },
+  speechRecognition: {
+    twilio: { label: "Twilio (Today)", note: "Twilio types up what the caller says, as today." },
+    google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
+    google_then_twilio: { label: "Google, Then Twilio", note: "Google until this month's free minutes are used, then Twilio for the rest of the month." },
+  },
   lookupHallKey: {
     off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },
     speech: { label: "Say the Hall Name", note: "The caller says the name, hears it read back and presses 1, once the words are approved." },

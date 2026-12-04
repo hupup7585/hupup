@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1526 keys.
+1529 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -467,6 +467,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | glChartApprovedOn | Gl Chart Approved On | Bookkeeping | its own page |
 | glFiscalYearStartMonth | Gl Fiscal Year Start Month | Bookkeeping | its own page |
 | googleLiveVoice | Google voice for the changing parts | Phone: voice | not changeable |
+| googleSpeechFreeMinutes | Google Free Minutes per Month | Phone: call log | All Settings |
+| googleSpeechTimeoutSeconds | Google Speech: Seconds to Wait Before Twilio's Words | Phone: call log | All Settings |
 | greyLineHome | Grey line under the home page sign-up box (short = today, long) | Website: look | All Settings |
 | greyLinePay | Grey line under the payment page text boxes (short = today, long) | Website: look | All Settings |
 | greyLineTextAlerts | Grey line on the Text Updates page (short = today, long) | Website: look | All Settings |
@@ -1350,6 +1352,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaPhonePayOwnerOnly | Sola Phone Pay Owner Only | Payments | its own page |
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
+| speechRecognition | Speech Recognition | Phone: call log | All Settings |
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |
 | staffDndPhones | Do Not Disturb: Staff Phones Not Rung | Phone: ringing | All Settings |
 | staffDndWho | Do Not Disturb: Who May Turn It On | Phone: ringing | All Settings |

@@ -643,6 +643,9 @@ const EXACT: Record<string, Spec> = {
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
   onTheWayAutoTemplate: { mode: "edit", label: "Out for Delivery: Automatic Text Template", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // A46
+  speechRecognition: { mode: "edit", label: "Speech Recognition", group: "Phone: call log", type: "choice", choices: ["twilio", "google", "google_then_twilio"] }, // Abraham Dec 3, 8:34 PM
+  googleSpeechFreeMinutes: { mode: "edit", label: "Google Free Minutes per Month", group: "Phone: call log", type: "int", min: 0, max: 100000 },
+  googleSpeechTimeoutSeconds: { mode: "edit", label: "Google Speech: Seconds to Wait Before Twilio's Words", group: "Phone: call log", type: "int", min: 1, max: 10 },
   shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
   shiftReminderWords: { mode: "edit", label: "Shift Reminder Texts: Words", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || (v.includes("{time}") && v.trim().length <= 300) ? null : "Include {time} (the start time), up to 300 characters, or leave it empty for the built-in words.") }, // A47
   shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47

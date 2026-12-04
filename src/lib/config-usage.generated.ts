@@ -5580,6 +5580,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "onTheWayAutoTemplate": [
   "lib/on-the-way-text.ts"
  ],
+ "speechRecognition": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechFreeMinutes": [
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechTimeoutSeconds": [
+  "lib/speech-engine.ts"
+ ],
  "shiftReminderLines": [
   "lib/shift-reminders.ts"
  ],
