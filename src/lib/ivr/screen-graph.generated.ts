@@ -32,7 +32,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "catalog",
    "hours",
    "instructions",
-   "learn"
+   "learn",
+   "phonepay-go"
   ]
  },
  "catalog": {
@@ -1010,6 +1011,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  "phonepay-go": {
   "from": [
    "catalog-final-choice",
+   "menu",
    "pay-choice",
    "paylink",
    "phonepay-retry",

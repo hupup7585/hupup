@@ -1067,6 +1067,12 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #5 (Dec 4, 2026; needs Abraham's approval): move an order to another date from the order status: "off" (today), "request" or "move". */
+  phoneReschedule: "off",
+  /** Idea #5: no change closer than this many days before the order day. */
+  phoneRescheduleMinDays: "2",
+  /** Idea #5: how staff hear about it: "email" (free), "text" or "both". */
+  phoneRescheduleAlert: "email",
   /** Idea #7 (Dec 4, 2026): pay an order still waiting for payment from the order status: "off" (today) or "order_status" (key 4). */
   phonePayBalance: "off",
   /** Idea #15 (Dec 4, 2026): test call mode: "off" (today) or "on" for the numbers below. */

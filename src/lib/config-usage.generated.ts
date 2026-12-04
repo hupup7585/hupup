@@ -3824,6 +3824,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/hours-today.ts",
   "lib/ivr/prompts.ts"
  ],
+ "phoneSpeakKeys": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/speak-keys.ts"
+ ],
  "phoneRepeatKey": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
@@ -3837,6 +3842,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts",
   "lib/ivr/repeat-key.ts"
+ ],
+ "phoneReschedule": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "phoneRescheduleMinDays": [
+  "lib/ivr/reschedule.ts"
+ ],
+ "phoneRescheduleAlert": [
+  "lib/choice-info.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "phonePayBalance": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
  ],
  "phoneTestCallMode": [
   "lib/choice-info.ts",
@@ -7638,6 +7661,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "speechRecognition": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",
+  "lib/ivr/speak-keys.ts",
   "lib/speech-engine.ts"
  ],
  "googleSpeechFreeMinutes": [

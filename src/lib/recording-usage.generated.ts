@@ -1149,8 +1149,11 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "main_menu": [
+  "lib/config-registry.ts",
   "lib/ivr/flow.ts",
-  "lib/screen-drafts.ts"
+  "lib/ivr/speak-keys.ts",
+  "lib/screen-drafts.ts",
+  "lib/settings.ts"
  ],
  "menu_cart": [],
  "menu_category": [],
@@ -1318,6 +1321,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "order_status_paid": [
   "lib/ivr/flow.ts",
   "lib/ivr/order-status.ts"
+ ],
+ "order_status_pay_option": [
+  "lib/ivr/flow.ts"
  ],
  "order_status_signed": [
   "lib/ivr/flow.ts",
@@ -1617,6 +1623,30 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "retry_spoken": [],
+ "rs_enter": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "rs_free": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "rs_moved": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "rs_not_free": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "rs_option": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
+ "rs_requested": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/reschedule.ts"
+ ],
  "same_day_closed": [
   "lib/ivr/flow.ts"
  ],

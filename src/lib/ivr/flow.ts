@@ -19,6 +19,7 @@ import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/bu
 import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
 import { holidayGreetingLine } from "@/lib/ivr/holiday-greeting";
 import { isTestCall, testAnnounce, testRingSkip } from "@/lib/ivr/test-call";
+import { alertStaff, canReschedule, moveOrder, RS_LINES, rescheduleCheck, rescheduleMode } from "@/lib/ivr/reschedule";
 import { vipRoute } from "@/lib/ivr/vip-callers";
 import { addSpeech, speakMode, spokenKey as saidKey } from "@/lib/ivr/speak-keys";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
@@ -2504,6 +2505,14 @@ async function payBalanceLive(ctx: Ctx, orderId: number): Promise<boolean> {
   return Boolean(group && group.due > 0 && !group.paid);
 }
 
+/** Idea #5 (Admin "phoneReschedule", off): this order can be moved by phone now, and every line is approved. */
+async function rescheduleLive(ctx: Ctx, orderId: number): Promise<boolean> {
+  const sx = (await getSettings()) as Record<string, unknown>;
+  if (rescheduleMode(sx) === "off" || RS_LINES.some((k) => promptWaiting(ctx.prompts, k))) return false;
+  const [o] = await db.select({ status: orders.status, eventDate: orders.eventDate }).from(orders).where(eq(orders.id, orderId)).limit(1);
+  return Boolean(o && canReschedule(o, sx));
+}
+
 /** Key 7's ending: with idea #4 on (Admin "phoneZipCheck" key7) and its lines approved, the ZIP check offer first. */
 async function hoursEnd(vr: VR, ctx: Ctx) {
   shortPause(vr);
@@ -4812,7 +4821,9 @@ const handlers: Record<string, Handler> = {
     // Idea #7 (Admin "phonePayBalance", off): an order still waiting for payment can be paid now on key 4 (the usual
     // card payment steps, with the payment link on 0 as at checkout)
     const p = (await payBalanceLive(ctx, f.orderId)) ? 1 : undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, t0: Date.now() }), method: "POST" });
+    // Idea #5 (Admin "phoneReschedule", off; needs Abraham's approval): key 6 moves the order to another date
+    const r = (await rescheduleLive(ctx, f.orderId)) ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, t0: Date.now() }), method: "POST" });
     sp(g, ctx, "order_status_order", { date: spokenDate(f.eventDate), items: itemsAnd(f.items) });
     if (f.window?.to) sp(g, ctx, "order_status_window", { from: f.window.from, to: f.window.to });
     else if (f.window) sp(g, ctx, "order_status_window_from", { from: f.window.from });
@@ -4822,17 +4833,20 @@ const handlers: Record<string, Handler> = {
     halfPause(g);
     if (i + 1 < ids.length) sp(g, ctx, "order_status_next_option");
     if (p) sp(g, ctx, "order_status_pay_option");
+    if (r) sp(g, ctx, "rs_option");
     sp(g, ctx, "order_status_options");
-    return repeatMenu(vr, ctx, "order-status-options", { i, p }, true);
+    return repeatMenu(vr, ctx, "order-status-options", { i, p, r }, true);
   },
 
   /** P-A: the options again (after a wrong key or no key). */
   "order-status-options"(ctx, vr) {
     const i = Math.max(0, Number(ctx.query.get("i") || 0));
     const p = ctx.query.get("p") === "1" ? 1 : undefined;
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    const r = ctx.query.get("r") === "1" ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, r, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
     if (i + 1 < (ctx.session?.data.orderStatusIds ?? []).length) sp(g, ctx, "order_status_next_option");
     if (p) sp(g, ctx, "order_status_pay_option");
+    if (r) sp(g, ctx, "rs_option");
     sp(g, ctx, "order_status_options");
     return repeatMenu(vr, ctx, "order-status-options", { i }, true);
   },
@@ -4856,8 +4870,14 @@ const handlers: Record<string, Handler> = {
       }
       return back(vr, "order-status", { i });
     }
+    // Idea #5: key 6 moves the order to another date (checked again now)
+    if (d === "6" && ctx.query.get("r") === "1") {
+      const id = (ctx.session?.data.orderStatusIds ?? [])[i];
+      if (id && (await rescheduleLive(ctx, id))) return back(vr, "rs-date", { i });
+      return back(vr, "order-status", { i });
+    }
     sp(vr, ctx, "not_valid");
-    return back(vr, "order-status-options", { i, p: ctx.query.get("p") === "1" ? 1 : undefined });
+    return back(vr, "order-status-options", { i, p: ctx.query.get("p") === "1" ? 1 : undefined, r: ctx.query.get("r") === "1" ? 1 : undefined });
   },
 
   /** P23: the order line at once (no menu before it), then the approved options. */
@@ -10614,6 +10634,67 @@ const handlers: Record<string, Handler> = {
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
     return hoursEnd(vr, ctx);
+  },
+
+  /** Idea #5 (off; needs Abraham's approval): the new date for the order, typed as month and day. */
+  async "rs-date"(ctx, vr) {
+    const i = Math.max(0, Number(ctx.query.get("i") || 0));
+    const n = Number(ctx.query.get("n") || 0);
+    const g = keypad(vr, url("rs-date-got", { i, n }), { numDigits: 4, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW });
+    sp(g, ctx, "rs_enter");
+    return back(vr, "order-status", { i });
+  },
+  async "rs-date-got"(ctx, vr) {
+    const i = Math.max(0, Number(ctx.query.get("i") || 0));
+    const n = Number(ctx.query.get("n") || 0);
+    const digits = (ctx.body.Digits ?? "").replace(/#/g, "");
+    if (!digits || digits.includes("*") || ctx.body.FinishedOnKey === "*") return back(vr, "order-status", { i });
+    const id = (ctx.session?.data.orderStatusIds ?? [])[i];
+    const sx = (await getSettings()) as Record<string, unknown>;
+    const parsed = parseDateInput({ digits }, todayISO(), { threeDigits: String(sx.threeDigitDate ?? "mdd") });
+    if (!id || !(await rescheduleLive(ctx, id))) return back(vr, "order-status", { i });
+    const c = parsed.ok ? await rescheduleCheck(id, parsed.date, sx) : null;
+    await track(ctx.callSid, "step", `Move order ${id}: ${parsed.ok ? parsed.date : "not a date"} ${c?.ok ? "free" : `not free (${c && !c.ok ? c.reason : "not a date"})`}`, { o: id, to: parsed.ok ? parsed.date : null }, "rs-date-got");
+    if (parsed.ok && c?.ok) {
+      const g = keypad(vr, url("rs-confirm", { i, d: parsed.date }));
+      sp(g, ctx, "rs_free", { date: spokenDate(parsed.date) });
+      return back(vr, "order-status", { i });
+    }
+    if (parsed.ok) sp(vr, ctx, "rs_not_free", { date: spokenDate(parsed.date) });
+    else sp(vr, ctx, "not_valid");
+    return n < 2 ? back(vr, "rs-date", { i, n: n + 1 }) : back(vr, "order-status", { i });
+  },
+  async "rs-confirm"(ctx, vr) {
+    const i = Math.max(0, Number(ctx.query.get("i") || 0));
+    const to = isoDay(ctx.query.get("d"));
+    const d = ctx.body.Digits;
+    if (d === "2") return back(vr, "rs-date", { i });
+    if (d !== "1" || !to) return back(vr, "order-status", { i });
+    const id = (ctx.session?.data.orderStatusIds ?? [])[i];
+    const sx = (await getSettings()) as Record<string, unknown>;
+    if (!id || !(await rescheduleLive(ctx, id))) return back(vr, "order-status", { i });
+    const who = formatPhone(ctx.session?.fromNumber ?? ctx.from ?? "") || "a hidden number";
+    if (rescheduleMode(sx) === "move") {
+      const m = await moveOrder(id, to, sx);
+      if (!m.ok) {
+        sp(vr, ctx, "rs_not_free", { date: spokenDate(to) });
+        return back(vr, "rs-date", { i });
+      }
+      await track(ctx.callSid, "step", `Order ${id} moved by the caller from ${m.from} to ${to}`, { o: id, from: m.from, to }, "rs-confirm");
+      await alertStaff(`Order ${id} was moved by phone from ${m.from} to ${to} by ${who}. Prices stay as booked; please check the delivery and charges.`, sx, ctx.callSid);
+      sp(vr, ctx, "rs_moved", { date: spokenDate(to) });
+      return back(vr, "menu");
+    }
+    const c = await rescheduleCheck(id, to, sx);
+    if (!c.ok) {
+      sp(vr, ctx, "rs_not_free", { date: spokenDate(to) });
+      return back(vr, "rs-date", { i });
+    }
+    await updateSession(ctx.callSid, { data: { rsReq: { orderId: id, to, at: Date.now() } } }, ctx.session);
+    await track(ctx.callSid, "step", `Order ${id}: the caller asks to move it to ${to}`, { o: id, to }, "rs-confirm");
+    await alertStaff(`${who} asks by phone to move order ${id} to ${to}. The date was free for the whole order when asked. Nothing was changed: please confirm with the caller.`, sx, ctx.callSid);
+    sp(vr, ctx, "rs_requested", { date: spokenDate(to) });
+    return back(vr, "menu");
   },
 
   /** Idea #4 (Admin "phoneZipCheck", off): key 1 after the hours checks a ZIP code; no key: the main menu as today. */

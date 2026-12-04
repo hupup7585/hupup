@@ -181,6 +181,16 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneReschedule: {
+    off: { label: "Off", note: "Orders are moved by staff only (today)." },
+    request: { label: "Request to Staff", note: "Needs Abraham's approval. The caller picks a free date; nothing on the order changes; staff confirm with the caller." },
+    move: { label: "Move Now", note: "Needs Abraham's approval. The order moves to the free date at once; prices stay as booked; staff are told." },
+  },
+  phoneRescheduleAlert: {
+    email: { label: "Email", note: "An email to the Owner (free)." },
+    text: { label: "Text", note: "A text to the Owner (about $0.0083 a text)." },
+    both: { label: "Text and Email", note: "Both a text and an email to the Owner." },
+  },
   phonePayBalance: {
     off: { label: "Off", note: "The order status only reads the amount owed (today)." },
     order_status: { label: "Key 4 in the Order Status", note: "An order still waiting for payment can be paid now with the usual card steps (Sola's fee per payment; key 0 there gets the payment link)." },

@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1479 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1489 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -188,6 +188,16 @@ Thank you for choosing Hup Up Attractions! |
 | order_status_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules signed | The safety rules are signed. |
 | order_status_not_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules not signed | The safety rules are not signed yet. |
 | order_status_next_option | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the next order key (only with another order) | To hear your next order, press 3. |
+| order_status_pay_option | Order status: pay the amount owed now (draft, waiting for Abraham; Admin phonePayBalance, idea #7 Dec 4, 2026) | To pay the amount owed now, press 4. |
+| rs_option | Order status: move the order to another date (draft, waiting for Abraham; Admin phoneReschedule, idea #5 Dec 4, 2026, needs Abraham's approval) | To move this order to another date, press 6. |
+| rs_enter | Move the order: type the new date (draft, idea #5) | Please enter the new date, with the month and the day. For example, for December sixth, press 1 2 0 6. |
+| rs_free#1 | Move the order: the date is free (draft, idea #5), piece 1 | is available for your whole order. To move your order to |
+| rs_free#2 | Move the order: the date is free (draft, idea #5), piece 2 | press 1. To choose another date, press 2. To go back, press star. |
+| rs_not_free#1 | Move the order: the date is not free (draft, idea #5), piece 1 | is not available for your whole order. Please choose another date. |
+| rs_requested#1 | Move the order: request taken, staff confirm (draft, idea #5), piece 1 | Thank you. We received your request to move your order to |
+| rs_requested#2 | Move the order: request taken, staff confirm (draft, idea #5), piece 2 | . A customer service representative will confirm it with you. |
+| rs_moved#1 | Move the order: moved now (draft, idea #5), piece 1 | Your order is now on |
+| rs_moved#2 | Move the order: moved now (draft, idea #5), piece 2 | . Thank you. |
 | order_status_options | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the options | To hear this order again, press 1. To speak with a customer service representative, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |

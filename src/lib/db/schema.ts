@@ -425,6 +425,8 @@ export type CallData = {
   closedAtStart?: boolean;
   /** Idea #15: a call from one of the Owner's test numbers with test call mode on (never an order, never a charge). */
   testCall?: boolean;
+  /** Idea #5: the caller asked to move an order (request mode). */
+  rsReq?: { orderId: number; to: string; at: number };
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

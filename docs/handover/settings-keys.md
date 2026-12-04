@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1977 keys.
+1982 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1069,6 +1069,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneOrderStatus | Order Status by Caller Number | Phone: menus | All Settings |
 | phoneOrderStatusKey | Order Status: Main Menu Key | Phone: menus | All Settings |
 | phoneOrderStatusRecentDays | Order Status: Days a Past Order Still Counts | Phone: menus | All Settings |
+| phonePayBalance | Pay the Amount Owed from the Order Status | Phone: booking | All Settings |
 | phonePayBlockHours | Phone Pay Block Hours | Payments | its own page |
 | phonePayCallsPerDay | Phone Pay Calls Per Day | Payments | its own page |
 | phonePayChoiceNoKey | Pay by card or payment link choice, no key: the link or the card | Phone: timing | All Settings |
@@ -1094,6 +1095,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneRepeatHint | Repeat Key: Hint After the Main Menu | Phone: menus | All Settings |
 | phoneRepeatKey | Repeat Key on Every Screen | Phone: menus | All Settings |
 | phoneRepeatMax | Repeat Key: Times in a Row | Phone: menus | All Settings |
+| phoneReschedule | Move an Order to Another Date by Phone (Needs Abraham's Approval) | Phone: booking | All Settings |
+| phoneRescheduleAlert | Move an Order: How Staff Are Told | Phone: booking | All Settings |
+| phoneRescheduleMinDays | Move an Order: Days Before the Order Day | Phone: booking | All Settings |
 | phoneSayChanukahDay | Dates on Chanukah: Say the Day of Chanukah | Phone: voice | All Settings |
 | phoneSaysDiscount | Say the discount on the phone (box 156) | Offers and discounts | its own page |
 | phoneSaysWhichDiscount | Phone Says Which Discount Was Used (Draft Lines) | Offers | All Settings |
@@ -1105,6 +1109,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneSetupOfferOn | Setup Offer on the Phone (Box 34, Key 2) | Phone: checkout | All Settings |
 | phoneSiteQuestions | Site Questions Before the Total (Surface and Power) | Phone: checkout | All Settings |
 | phoneSmsConsentNoKey | Order texts question, no key: no texts, or ask once more (never yes) | Phone: timing | All Settings |
+| phoneSpeakKeys | Say the Key Instead of Pressing It | Phone: menus | All Settings |
 | phoneStarHouseMode | Star on the House Number Screen | Phone: address | All Settings |
 | phoneStarNowHouseUnit | Star at once on house number and unit | Phone: address | its own page |
 | phoneStarUnitMode | Star on the Unit Screen | Phone: address | All Settings |
