@@ -19,6 +19,8 @@ const FILES = [
   "src/app/admin/(app)/team/page.tsx",
   "src/app/api/admin/order-docs/[orderId]/route.ts",
   "src/lib/order-copy.ts",
+  "src/app/admin/deliveries/MyTeamBox.tsx",
+  "src/lib/route-planner.ts",
   "src/lib/sign-docs.ts",
 ];
 
