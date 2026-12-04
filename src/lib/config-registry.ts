@@ -1178,6 +1178,7 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksDepositLateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before an unmatched bank deposit is listed" }),
   booksDocNamedTerms: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: named payment terms on invoices" }),
   booksQuoteValidDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a quote is good for" }),
   booksExpectedWindow: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: money expected window" }),
