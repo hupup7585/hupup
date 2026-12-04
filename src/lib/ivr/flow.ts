@@ -2755,6 +2755,81 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
 }
 /** Deep check Dec 2 item 16: the Terms line that says "pound" (draft) plays once Abraham approves it; until then "#". */
 const termsKey = (ctx: { prompts: PromptOverrides }): PromptKey => (promptWaiting(ctx.prompts, "terms_notice_pound") ? "terms_notice" : "terms_notice_pound");
+/** The Terms line: Abraham's Dec 3 line ("by email or text message") once Admin "termsLineEmailOrText" is on (off until the final Terms are in). */
+async function termsKeyFor(ctx: { prompts: PromptOverrides }): Promise<PromptKey> {
+  return ((await getSettings()) as Record<string, unknown>).termsLineEmailOrText === true ? "terms_notice_v3" : termsKey(ctx);
+}
+
+/**
+ * Terms step, press 1 (Abraham, Dec 3, 2026; Admin "termsLinkFlowV2"): pressing 1 is the caller's request for one text
+ * with the Terms link (recorded with the number, time and wording; consent for that one text only). A number that may
+ * get texts gets it by text; a number that replied STOP hears the approved opt-out line, the link goes by email (the
+ * email on file, else the key 8 email steps), and it is texted once if the number texts START within 24 hours. After
+ * it went out: terms_link_sent (pound accepts). A failed send: the went_wrong handling, never "sent".
+ */
+async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
+  const n = ctx.query.get("n") ?? undefined;
+  if (ctx.session?.data.termsTexted) return back(vr, "terms-link-sent", { n }); // sent already on this call: never again
+  const phone = usPhone(ctx.session?.data.phone ?? ctx.session?.fromNumber ?? ctx.from);
+  const { recordTermsLinkRequest, rememberTermsLinkAfterStart, sendTermsLinkEmail, termsLinkUrl } = await import("@/lib/terms-link");
+  const heard = promptText(ctx.prompts, await termsKeyFor(ctx));
+  if (phone) await recordTermsLinkRequest(phone, heard, ctx.callSid, orderId).catch((e) => console.error("[terms link] request record", e));
+  const stopped = phone ? await numberStopped(phone) : false;
+  if (phone && !stopped) {
+    const r = await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }), { kind: "system", event: "terms_link", orderId, callSid: ctx.callSid }).catch(() => ({ sent: false }));
+    await track(ctx.callSid, "step", `Terms link ${r.sent ? "texted" : "could not be texted"} to ${phone}`);
+    if (!r.sent) return termsLinkFailed(ctx, vr);
+    await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+    return back(vr, "terms-link-sent", { n });
+  }
+  if (stopped && phone) {
+    await spConsentStopped(vr, ctx);
+    await rememberTermsLinkAfterStart(phone, ctx.callSid, orderId).catch((e) => console.error("[terms link] after START", e));
+  }
+  const onFile = await emailOnFile(ctx, phone, orderId);
+  if (onFile) {
+    const sent = await sendTermsLinkEmail(onFile, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
+    await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to the email on file`);
+    if (!sent) return termsLinkFailed(ctx, vr);
+    await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+    return back(vr, "terms-link-sent", { n });
+  }
+  // no email on file: the approved key 8 email steps, then the link by email (catalog-final-choice, emailFor "terms")
+  await updateSession(ctx.callSid, { data: { emailFor: "terms", termsN: n } as never }, ctx.session);
+  return back(vr, "catalog-email", { p: "terms" });
+}
+
+/** The Terms link could not be sent: the existing went_wrong handling (its words say: back to the main menu). */
+function termsLinkFailed(ctx: Ctx, vr: VR): VR {
+  sp(vr, ctx, "went_wrong");
+  return back(vr, "menu");
+}
+
+/** A valid email on file for this caller: the order's customer, else a customer with this phone number. */
+async function emailOnFile(ctx: Ctx, phone: string | null, orderId?: number): Promise<string | null> {
+  const ok = (e: string | null | undefined) => (e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()) ? e.trim() : null);
+  if (orderId) {
+    const g = await getPaymentGroup(orderId).catch(() => null);
+    const e = ok(g?.primary.customer?.email);
+    if (e) return e;
+  }
+  if (!phone) return null;
+  return ok((await customerByPhone(phone).catch(() => null))?.email);
+}
+
+/**
+ * Key 8 / payment link for a number that replied STOP (Abraham, Dec 3, 2026, 11:49 PM ET; Admin "stoppedLinkByEmail"):
+ * after the approved opt-out line, the email on file gets it with no question (else the key 8 email steps).
+ */
+async function stoppedEmailOnFile(ctx: Ctx, vr: VR, p: "cat" | "pay", o?: number): Promise<VR> {
+  const on = ((await getSettings()) as Record<string, unknown>).stoppedLinkByEmail !== false;
+  const email = on ? await emailOnFile(ctx, usPhone(ctx.session?.fromNumber ?? ctx.from), o) : null;
+  if (!email) return back(vr, "catalog-email", p === "pay" ? { p, o } : { p });
+  const at = email.lastIndexOf("@");
+  await updateSession(ctx.callSid, { data: { catLocal: email.slice(0, at), catDomain: email.slice(at + 1), ...(p === "pay" ? { emailFor: "pay" as const, payOrder: o } : { emailFor: undefined }) } }, ctx.session);
+  await track(ctx.callSid, "step", `Number replied STOP: the ${p === "pay" ? "payment link" : "catalog"} goes to the email on file`);
+  return p === "pay" ? back(vr, "catalog-final-choice", { auto: 1 }) : back(vr, "catalog-send");
+}
 /**
  * Deep check Dec 2 item 20: the opted-out line says the texting number digit by digit. When Admin's texting number is
  * not the one the approved line says, its draft with the new number plays once Abraham approves it.
@@ -3280,7 +3355,8 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
     if (prod) await sayFriMutzePrice(vr, ctx, date, prod.priceCents);
   } else {
     kept.delete(date);
-    if (prod) spPreviewDraft(vr, ctx, "fri_only", { price: spokenMoney(prod.priceCents) });
+    // Abraham, Dec 3, 2026, 11:56 PM ET: no Friday-only line (fri_only is not approved and never plays); Friday alone is
+    // a plain day: same pricing, same prompts
   }
   await updateSession(ctx.callSid, { data: { mutzeDays: [...kept], mutzeAnnounce: d === "1" && !prod ? date : undefined } });
   return p ? back(vr, "qty", { p, d: date }) : back(vr, "cats"); // another day: the categories (audit H1)
@@ -3474,7 +3550,7 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
   // email steps; nothing is tried, so no "cannot send it by text just yet" and no false "catalog failed" alert
   if (await numberStopped(to)) {
     await spConsentStopped(vr, ctx);
-    return back(vr, "catalog-email", { p: "cat" });
+    return stoppedEmailOnFile(ctx, vr, "cat");
   }
   // Hotline A item 58: the same catalog is never texted twice on one call (a repeated step or the caller coming back to
   // it): the claim is saved before sending, and a second request plays the same "sent" ending without sending again
@@ -3764,7 +3840,7 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
     if (await numberStopped(to)) {
       // HU3: a STOP on any record with this number
       await spConsentStopped(vr, ctx);
-      return back(vr, "catalog-email", { p: "pay", o });
+      return stoppedEmailOnFile(ctx, vr, "pay", o);
     }
     const state = await consentState(to);
     if (state.transactional?.action !== "opt_in") return back(vr, "pay-consent", { o });
@@ -4703,8 +4779,19 @@ const handlers: Record<string, Handler> = {
   },
 
   async "catalog-final-choice"(ctx, vr) {
-    const d = ctx.body.Digits;
+    const d = ctx.query.get("auto") === "1" ? "1" : ctx.body.Digits; // auto: the email on file, no question (STOP)
     const email = catalogEmailOf(ctx);
+    if (d === "1" && email && (ctx.session?.data.emailFor as string | undefined) === "terms") {
+      // Terms press 1, no email on file: the link to the email the caller just gave
+      const n = (ctx.session?.data as { termsN?: string }).termsN;
+      await updateSession(ctx.callSid, { data: { emailFor: undefined } }, ctx.session);
+      const { sendTermsLinkEmail, termsLinkUrl } = await import("@/lib/terms-link");
+      const sent = await sendTermsLinkEmail(email, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
+      await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to ${email}`);
+      if (!sent) return termsLinkFailed(ctx, vr);
+      await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+      return back(vr, "terms-link-sent", { n });
+    }
     // Nov 23, 2026: 1 confirms (was pound), 2 starts the email over (was 1)
     if (d === "1" && email && ctx.session?.data.emailFor === "pay") {
       // The payment link by email (box 145), then box 146
@@ -4729,7 +4816,14 @@ const handlers: Record<string, Handler> = {
       // 56). "silent": no line. "text": the link by text instead. "operator": customer service, the order held.
       // "retry": the email asked once more. The order stays On Hold in every choice
       const fm = String(((await getSettings()) as Record<string, unknown>).payEmailFailed ?? "today");
-      if (held && o && fm !== "today") {
+      // P11 (Abraham, Dec 3, 2026, 9:15 PM ET): "pay_now" (the starting value): the approved line and key 1 pays now
+      if (held && o && fm === "pay_now" && (await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from)) === "phonepay-go") {
+        await track(ctx.callSid, "step", "Payment link email failed: pay now offered", { orderId: o });
+        const g = keypad(vr, url("email-failed-pay", { o }), { timeout: T(vr, "timerNoKey") });
+        sp(g, ctx, "email_failed_pay_now");
+        return back(vr, "promo-consent"); // no key: as today (the order on hold, someone calls back)
+      }
+      if (held && o && fm !== "today" && fm !== "pay_now") {
         await track(ctx.callSid, "step", `Payment link email failed: ${fm}`, { orderId: o });
         if (fm === "silent") return back(vr, "promo-consent");
         if (fm === "text") return back(vr, "tx-which", { p: "pay", o });
@@ -4822,8 +4916,8 @@ const handlers: Record<string, Handler> = {
         sp(vr, ctx, "went_wrong");
         return back(vr, "menu");
       }
-      spPreviewDraft(vr, ctx, "catalog_email_failed");
-      return back(vr, "catalog");
+      // Abraham, Dec 3, 2026, 10:39 PM ET: 1 = the catalog email steps from the start, 2 = the main menu
+      return back(vr, "catalog-email-failed");
     }
     // Box 109 (Abraham, Nov 22, 2026): star = the main menu; no key = the call ends
     const g = keypad(vr, url("catalog-done"));
@@ -4832,6 +4926,23 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
     vr.hangup();
     return vr;
+  },
+
+  /** The catalog email failed (Abraham, Dec 3, 2026, 10:39 PM ET): 1 try again, 2 the main menu; else as other menus. */
+  "catalog-email-failed"(ctx, vr) {
+    const g = keypad(vr, url("catalog-email-failed-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }));
+    sp(g, ctx, "catalog_email_failed");
+    return repeatMenu(vr, ctx, "catalog-email-failed");
+  },
+
+  async "catalog-email-failed-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `Catalog email failed: ${d === "1" ? "try again" : d === "2" ? "main menu" : d ? "not a choice" : "no key"}`, { key: d ?? "" }, "catalog-email-failed-choice");
+    if (d === "1") return back(vr, "catalog-email", { p: "cat" });
+    if (d === "2") return back(vr, "menu");
+    if (!d) return repeatMenu(vr, ctx, "catalog-email-failed");
+    sp(vr, ctx, "not_valid");
+    return back(vr, "catalog-email-failed");
   },
 
   /**
@@ -7762,15 +7873,23 @@ const handlers: Record<string, Handler> = {
 
   /* ---- Terms: "By pressing #, you agree to our Terms and Conditions..." (logged with time, phone, order, version) ---- */
 
-  terms(ctx, vr) {
+  async terms(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("terms-answer", { n }), { timeout: TC(vr, "timerTermsWait") });
-    sp(g, ctx, termsKey(ctx)); // its recording when uploaded (Hark's bug 22); same words
+    sp(g, ctx, await termsKeyFor(ctx)); // its recording when uploaded (Hark's bug 22); same words
     // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
     // too, so the caller can reach a person before the call ends
     if (Number(n || 0) > 0) sp(g, ctx, "book_r3a");
     backLine(g, ctx);
     return back(vr, "terms-answer", { n });
+  },
+
+  /** After the Terms link went out (text or email): the approved line; pound accepts and the booking goes on. */
+  "terms-link-sent"(ctx, vr) {
+    const n = ctx.query.get("n") ?? undefined;
+    const g = keypad(vr, url("terms-answer", { n, ls: 1 }), { timeout: TC(vr, "timerTermsWait") });
+    sp(g, ctx, "terms_link_sent");
+    return back(vr, "terms-answer", { n, ls: 1 });
   },
 
   async "terms-answer"(ctx, vr) {
@@ -7787,6 +7906,8 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "0") return toCustomerService(vr); // item 51: a person (bookings key 0's rule)
     const order = (await callOrders(ctx))[0] ?? null; // the first day's order stands for the whole reservation
     if (!order) return cartGone(vr, ctx);
+    const linkSent = ctx.query.get("ls") === "1"; // after terms_link_sent: its words were the notice heard
+    if (ctx.body.Digits === "1" && ((await getSettings()) as Record<string, unknown>).termsLinkFlowV2 !== false) return termsLinkPress1(ctx, vr, order.order.id);
     if (ctx.body.Digits === "1") {
       // Text the Terms link (only with order-text consent from this call or before).
       const phone = ctx.session?.data.phone ?? usPhone(ctx.from);
@@ -7800,7 +7921,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "terms", { n: ctx.query.get("n") ?? undefined });
     }
     if (ctx.body.Digits === "#") {
-      const notice = promptText(ctx.prompts, termsKey(ctx)); // the words the caller heard
+      const notice = promptText(ctx.prompts, linkSent ? "terms_link_sent" : await termsKeyFor(ctx)); // the words the caller heard
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
       const shown = await (await import("@/lib/terms-scope")).termsToRecord(); // WB-49: the text in force
       for (const day of await callOrders(ctx)) {
@@ -7830,7 +7951,7 @@ const handlers: Record<string, Handler> = {
       vr.hangup(); // hanging up releases the held items
       return vr;
     }
-    return back(vr, "terms", { n });
+    return back(vr, linkSent ? "terms-link-sent" : "terms", { n }); // after the link: never the full Terms line again
   },
 
   async phone(ctx, vr) {

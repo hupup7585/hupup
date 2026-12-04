@@ -96,11 +96,12 @@ describe("item 56: the payment link email failed", () => {
     expect(redirect(xml)).toBe("promo-consent");
   });
 
-  it("the pay-now offer is hidden until Abraham approves its words: no offer, the line as it is now", async () => {
-    const { xml } = await emailStep("bad.address");
-    expect(xml).not.toContain("email-failed-pay");
-    expect(said(xml)).not.toContain("To pay now");
-    expect(PROMPTS.email_failed_pay_now).toMatchObject({ pending: true });
+  // P11 (Abraham, Dec 3, 2026, 9:15 PM ET; final words Dec 4, 12:00 AM ET): the words are approved, so the offer plays
+  it("the pay-now offer plays with Abraham's approved words (P11)", async () => {
+    const { o, xml } = await emailStep("bad.address");
+    expect(xml).toContain(`email-failed-pay?o=${o}`);
+    expect(said(xml)).toContain(PROMPTS.email_failed_pay_now.text);
+    expect((PROMPTS.email_failed_pay_now as { pending?: boolean }).pending).toBeUndefined();
   });
 
   it("once approved (Admin wording): the offer plays; 1 = back to Payment pending and the existing PhonePay steps; no key = on", async () => {

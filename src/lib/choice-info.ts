@@ -712,6 +712,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     warn: { label: "As Today, and Warn Me", note: "As today, and System Status lists the laser items with no gun count." },
   },
   payEmailFailed: {
+    pay_now: { label: "Order on Hold, Pay Now", note: "Abraham's approved line: the order is saved and on hold; key 1 pays now with the automated payment system." },
     today: { label: "As Today", note: "The lines waiting for your words play once approved; until then nothing is said." },
     silent: { label: "Say Nothing", note: "No line about the failed email." },
     text: { label: "Offer a Text Instead", note: "The link is offered by text instead." },

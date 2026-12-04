@@ -29,7 +29,7 @@ describe("tech error", () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
     // a broken session read forces the error path
     const xml = await handleVoice({ action: "book", query: new URLSearchParams(), body: { CallSid: "CAerr" }, callSid: null as unknown as string, from: "+18455550123" });
-    expect(xml).toContain("Oops, something went wrong on our end.");
+    expect(xml).toContain("Our phone system is having a technical problem right now.");
     expect(xml.indexOf("Thank you for calling Hup Up Attractions")).toBeGreaterThan(xml.indexOf("Oops"));
     expect(xml).toContain("<Hangup/>");
   });
