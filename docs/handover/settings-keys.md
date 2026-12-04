@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1899 keys.
+1928 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -276,6 +276,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | calendarSyncOn | Google Calendar sync: on (deliveries and pickups on the company calendar) | System | All Settings |
 | callbackCallerId | Business numbers: number shown when calling a customer back | Phone | its own page |
 | callbackVerify | Call-Back Line: Identity Check Before Using the Saved Order | Phone: welcome | All Settings |
+| callerIdCheck | Caller Check Before an Existing Order (P36) | Phone: main menu | All Settings |
 | callerPopup | Calls on the Line (Caller Pop-Up) | Phone: call log | All Settings |
 | callerPopupMinutes | Calls on the Line: Longest Call Shown (Minutes) | Phone: call log | All Settings |
 | callEventsKeepDays | Call Journey: Days to Keep Each Step (0 = Keep Forever) | System | All Settings |
@@ -297,6 +298,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | careInspectEveryRentals | Equipment Units: inspection due after this many rentals (0 = off) | Delivery | All Settings |
 | careRemindersOn | Equipment Units: care reminders (last cleaned, inspected, inspection due) | Delivery | All Settings |
 | cartClearConfirmSeconds | Cart Key 4: Seconds to Wait Before Keeping the Cart | Phone: menus | All Settings |
+| cartHoldP30 | Phone Cart Hold: Renewed Only by Keys, Warnings Before Release | Phone: menus | All Settings |
 | cartKey4Mode | Cart Key 4 (Clear the Cart) | Phone: menus | All Settings |
 | cashPerOrderOn | Hide Cash on One Order | Payments | All Settings |
 | catalogAutoAttach | Attach the catalog file to the catalog email | Texts and emails | its own page |
@@ -323,6 +325,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catGiftCardOn | Item Tools: Gift Card Item Mark | Catalog | All Settings |
 | catParentsOn | Item Tools: Parent Categories | Catalog | All Settings |
 | catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
+| catsKey0Cart | Categories Key 0: Always Open the Cart | Phone: menus | All Settings |
 | catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
 | catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
 | changedTimeSubjectWords | Changed delivery time email subject (approved) | Settings | its own page |
@@ -449,6 +452,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryMethodRules | Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13) | Delivery | All Settings |
 | deliveryMethodsOn | Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees | Delivery | All Settings |
 | deliveryMilesOn | Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services) | Delivery | All Settings |
+| deliveryOceanAloneAsBalloon | Ocean Balls Only: Delivery Like a Jumping Balloon | Delivery | All Settings |
+| deliveryOnlyTotal | Phone: Say Only the Delivery Total | Phone: menus | All Settings |
 | deliveryOtherKjCents | Other Catalog Items: Own Delivery Price in Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherOutCents | Other Catalog Items: Own Delivery Price Outside Kiryas Joel (Cents) | Delivery | All Settings |
 | deliveryOtherPrice | Delivery Price of Other Catalog Items | Delivery | All Settings |
@@ -627,6 +632,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | greyLineTextAlerts | Grey line on the Text Updates page (short = today, long) | Website: look | All Settings |
 | guardConfirmMode | Safety Check on Sensitive Switches: What It Asks For | System | All Settings |
 | guardPhraseStyle | Safety words for sensitive switches: shown in capitals (today) or Title Case | Sign-in | All Settings |
+| hallLetterMethod | Hall Search: How Letters Are Typed (P28) | Phone: address | All Settings |
+| hallSearchWays | Hall Search: Ways Offered After Key 4 (P28) | Phone: address | All Settings |
 | hallsListOn | Directory: Show the Halls as Their Own List | Customers | All Settings |
 | handPriceOn | Price on an order by hand (Owner, with a reason) | Offers and discounts | its own page |
 | hangupAutoVoid | Hang-Up Check: Void a Charge Found on a Released Order (Money, Owner Only) | Payments | All Settings |
@@ -686,6 +693,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | itemFieldList | Item Tools: Own Fields | Catalog | All Settings |
 | itemImportOn | Item Tools: Add Items From a Spreadsheet | Catalog | All Settings |
 | itemSearchOn | Staff Item Search with Free, Price, Accessories, Alternatives and Conflicts | Bookings | All Settings |
+| itemTakenMenuV2 | Item Taken Menu v2 | Phone: menus | All Settings |
 | itemTotalsOn | Item Tools: Totals | Catalog | All Settings |
 | itemTypes | Item types (what each category and laser item is) | Catalog | its own page |
 | itemTypesLocked | Catalog > Item types: locked (no changes until the phone line and prices read them) | Bookings | All Settings |
@@ -707,7 +715,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | keepSignedInOwner | Owner may keep a device signed in | Sign-in | its own page |
 | keepSignedInRoles | Keep a device signed in: own choice per role made in Staff > Roles | Sign-in | its own page |
 | keptDeviceIdleDays | Sign-in: sign out a kept device after this many days unused (blank = never) | Sign-in | All Settings |
+| key5OrderInfo | Key 5 Order Info | Phone: menus | All Settings |
 | key7CsIntro | Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
+| key7DeliveryFromPieces | Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces | Phone: ringing | All Settings |
 | key7HoursSource | Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours) | Phone: booking | All Settings |
 | key7OfficeIntro | Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | keysLockMinutes | API Keys page: minutes it stays locked | Sign-in | All Settings |
@@ -723,6 +733,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | laserPackMultiDay | Laser Pack Price on a Booking of Several Days | Offers | All Settings |
 | laserPackOldSwitch | Laser Third Pack Switch and the Every Nth Pack Numbers | Offers | All Settings |
 | laserPackPercent | Laser tag: percent off that pack | Offers and discounts | All Settings |
+| laserPackSizeOn | Laser Tag: Key 9 Offer by Pack Size | Phone: offers | All Settings |
+| laserPackSizes | Laser Pack Size per Item (Item Number and Pack Size) | Phone: offers | All Settings |
 | laserThirdSetHalfOn | Laser Third Set Half On | Offers and discounts | its own page |
 | latePaymentClaimMinutes | Late payment: hold while its items are checked (minutes) | Payments | All Settings |
 | lateReturnsOn | Dashboard: Late Returns (Still Delivered After the Pickup Day) | Bookings | All Settings |
@@ -749,6 +761,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | loyaltyPointValueCents | Loyalty: Value of One Point (Cents) | Payments | All Settings |
 | mainKey8Action | Main Menu Key 8 | Phone: menus | All Settings |
 | makeRecordingOn | Make Recording button (paid Google voice; switched only on the Recording text list with the safety check) | Phone: voice | its own page |
+| mazeOnlyNoPacks | Maze Alone: No Extra Laser Packs | Bookings | All Settings |
 | menuHideDelivery | Side Menu Entries Hidden for Delivery Staff (names, comma separated; empty = none) | System | All Settings |
 | menuHideSecretary | Side Menu Entries Hidden for the Secretary (names, comma separated; empty = none) | System | All Settings |
 | menuOrder | Side Menu Order (one group per line, e.g. Staff or Orders & Bookings: Calendar, Orders; empty = as decided) | System | All Settings |
@@ -787,8 +800,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | nestedPackagesOn | Packages Can Contain Other Packages | Bookings | All Settings |
 | newDeviceAlertOn | Alert when a new device signs in | Sign-in | its own page |
 | newDeviceEmailToStaff | Sign-in: also email staff when their account signs in on a new device | System | All Settings |
+| newExtReach | How Callers Reach New Extensions | Phone: ringing | All Settings |
 | notReadyFeeDollars | Not Ready at Pickup: Suggested Fee | Payments | All Settings |
+| oceanAlonePriceOn | Ocean Balls: Price When Booked Alone | Bookings | All Settings |
+| oceanAlonePrices | Ocean Balls: Price When Booked Alone (Balls and Dollars, One per Line) | Bookings | All Settings |
 | oceanSecondDay | Ocean Balls on the Second Day | Offers | All Settings |
+| oceanTakenLineOn | Ocean Balls Taken a Moment Ago: Say the Closest Packs Line | Phone: offers | All Settings |
 | oceanTakenThen | Ocean Balls Taken a Moment Ago: Then | Phone: offers | All Settings |
 | offerFourthSundayOn | Offer Fourth Sunday On | Offers and discounts | its own page |
 | offersIntro | Offers page: line at the top | Offers and discounts | its own page |
@@ -1183,6 +1200,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | reopenNameAfterYomTov | Closed greeting: the evening a weekday Yom Tov ends is called | Phone: errors | All Settings |
 | requestRefOn | Problems: add the request reference so it can be found in Vercel's logs | System | All Settings |
 | restTextHold | Shabbos and Yom Tov: hold promotions only (promos_only = today) or every text except codes (all) | Texts and emails | All Settings |
+| resumeTakenEach | Welcome Back: Item Taken Screen for Each Taken Item | Phone: menus | All Settings |
 | resumeTakenMeanwhile | Welcome Back: Old Items Taken Meanwhile | Phone: menus | All Settings |
 | retentionReviewYears | System Status: count texts, calls and voicemails older than (years; 0 = off) | System | All Settings |
 | retiredSlots | Lines Retired by the Owner | Phone: voice | All Settings |
@@ -1702,6 +1720,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | staffTimeOffOn | Team: Time-Off Requests | Staff | All Settings |
 | staffTrainingList | Team Training List | Staff | All Settings |
 | staffTrainingOn | Team: Training | Staff | All Settings |
+| staffWaitP29 | Staff Wait Rules: Music at Once, One Staff Phone at a Time | Phone: ringing | All Settings |
 | staffWhisperCaller | Staff Hear Who Is Calling | Phone: ringing | All Settings |
 | startJoinMode | START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm) | Texts and emails | All Settings |
 | startReplyMode | Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only) | Texts and promotions | All Settings |
@@ -1715,11 +1734,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stopFooterEvery | STOP and HELP line: on the first text to a number (first_text = today) or on every catalog, order and payment link text (every_text) | Texts and emails | All Settings |
 | stopInSentence | STOP Inside a Sentence | Texts and promotions | All Settings |
 | stopOrderOn | Deliveries: set the stop order by hand (Up and Down) | Delivery | All Settings |
+| stoppedLinkByEmail | Number That Replied STOP: Send the Link to the Email on File | Phone: checkout | All Settings |
 | stopUndoOn | Take Back a Delivered or Picked Up Marked by Mistake, with a Reason | Delivery | All Settings |
 | storageOldPhotoDays | Storage list: catalog photos replaced more than this many days ago | System | All Settings |
 | storagePlaces | Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries) | Delivery | All Settings |
 | storageRawCopyDays | Storage list: raw info@ copies older than this many days | System | All Settings |
 | storeCreditOn | Store credit (Owner gives it on a weather day; shown on the customer until marked used) | Bookings | All Settings |
+| streetSearchP20 | Street Keypad Search: Approved Lines (P20) | Phone: address | All Settings |
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
@@ -1752,6 +1773,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | taxRatesByZone | Sales tax per delivery zone (list) | Offers and discounts | its own page |
 | taxRounding | Sales Tax on a Booking of Several Days: Rounded perDay or perBooking | Payments | All Settings |
 | taxRoundPerBooking | Round sales tax once per booking (all days together) | Bookkeeping | its own page |
+| termsLineEmailOrText | Terms Line Says "by Email or Text Message" (on once the final Terms are in) | Phone: checkout | All Settings |
+| termsLinkFlowV2 | Terms Step Press 1: Text the Link, or Email It to a Number That Replied STOP | Phone: checkout | All Settings |
 | termsLiveBookingOn | Legal pages: Terms question on New booking (separate switches only) | Website: legal pages | All Settings |
 | termsLiveOn | Legal pages: Terms and Conditions on the live website | Website: legal pages | All Settings |
 | termsLivePayOn | Legal pages: Terms box on the payment page (separate switches only) | Website: legal pages | All Settings |
@@ -1764,6 +1787,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | threeDigitDate | Typed Dates: Three Digits | Phone: dates | All Settings |
 | thuSunRepriceOn | Show Reprice of Unpaid Thursday to Sunday Bookings | Offers | All Settings |
 | thuSunTimes | Thursday to Sunday: times the rental | Offers and discounts | its own page |
+| thuSunWeekendWords | Thursday to Sunday: Weekend Special Words | Phone: menus | All Settings |
 | timeClockOn | Team: Time Clock | Staff | All Settings |
 | timerAddressDigits | Typing a house number, unit or zip code: seconds to wait | Phone: timing | All Settings |
 | timerAddressLookup | Delivery address: seconds to wait for the price lookup | Phone: timing | All Settings |
@@ -1774,6 +1798,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerCardRetryWait | Card not approved, try again: seconds to wait (0 = the checkout questions' wait) | Phone: timing | All Settings |
 | timerCartHoldCheck | Cart hold ran out: seconds to wait for a key after the check | Phone: timing | All Settings |
 | timerCartHoldMinutes | Phone cart hold: minutes the items stay held (renewed by every key) | Phone: timing | All Settings |
+| timerCartHoldP30Minutes | Phone cart hold with the warnings on: minutes held after the last key | Phone: timing | All Settings |
 | timerCartKeepAfterHangup | Phone cart: minutes it stays held after the caller hangs up (0 = released at once) | Phone: timing | All Settings |
 | timerCatalogKey | Catalog by email: seconds to wait for a key on the typing choice | Phone: timing | All Settings |
 | timerCatalogRecordMax | Catalog by email: longest spoken part of the address, in seconds | Phone: timing | All Settings |
@@ -1789,6 +1814,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerEmailSpelling | Spelling an email address on the keypad: seconds to wait | Phone: timing | All Settings |
 | timerFieldTries | Saying a name, street or email: tries with nothing heard before the help line (a count, not seconds) | Phone: timing | All Settings |
 | timerHalfPauseMs | Half pause: milliseconds (between greeting and menu lines) | Phone: timing | All Settings |
+| timerHallLetterPause | Hall search by letters (multi-tap): seconds of pause that move to the next letter | Phone: timing | All Settings |
 | timerHeardKey | Spoken answers: seconds a key still counts before the recording starts | Phone: timing | All Settings |
 | timerHouseDigitsMax | Typing a house number: the most digits (a count, not seconds) | Phone: timing | All Settings |
 | timerMenuMinSeconds | Main menu: minimum seconds before the call ends with no key | Phone: timing | All Settings |
@@ -1821,6 +1847,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerStaffAcceptPlays | Staff answering a forwarded call: times the announcement plays (a count, not seconds) | Phone: timing | All Settings |
 | timerStaffDigits | Staff voicemail password steps (the older staff menu): seconds to wait while typing | Phone: timing | All Settings |
 | timerStaffMenus | Staff voicemail password steps (the older staff menu): seconds to wait on its menus | Phone: timing | All Settings |
+| timerStaffP29Gap | Staff wait rules: seconds between one staff phone and the next | Phone: timing | All Settings |
+| timerStaffP29Ring | Staff wait rules: seconds each staff phone is tried | Phone: timing | All Settings |
 | timerStaffPassMinutes | Staff pressed 2 (pass): minutes it counts | Phone: timing | All Settings |
 | timerStaffRingBeforeMusic | Waiting for staff with music on: seconds of ringing before the music | Phone: timing | All Settings |
 | timerSttHoldClips | Spoken answers: hold clips while the answer is typed up (a count, not seconds) | Phone: timing | All Settings |
@@ -1898,6 +1926,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | websiteRabbeinuTamMinutes | Website checkout and payment link: open again this many minutes after sunset on Mutze Shabbos and after Yom Tov (Rabbeinu Tam; 72 = today) | Payments | All Settings |
 | wentWrongMode | Something Went Wrong: Words and Where the Call Goes | Phone: errors | All Settings |
 | workerTipsOn | Team: Tips to Workers | Staff | All Settings |
+| yomTovCutoffLine | Yom Tov Cut-Off Line | Phone: call log | All Settings |
 | zeroDeliveryWords | Address Saved With No Delivery Charge: Words | Phone: checkout | All Settings |
 | zoneAreaPlaces | Nearby town names | Delivery | its own page |
 | zoneCountyPlaces | Rest of Orange County town names | Delivery | its own page |

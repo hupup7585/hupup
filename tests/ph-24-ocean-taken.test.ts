@@ -40,7 +40,10 @@ beforeAll(async () => {
   balloon = (await db.insert(schema.products).values({ categoryId: b.id, name: "Soft Hop", priceCents: 10000, quantity: 5, active: true }).returning())[0].id;
   await call("add", {}, `p=${balloon}&d=${DAY}&q=1`);
 });
-beforeEach(async () => saveSetting("oceanTakenThen" as never, "next" as never));
+beforeEach(async () => {
+  await saveSetting("oceanTakenThen" as never, "next" as never);
+  await saveSetting("oceanTakenLineOn" as never, false as never); // P13 (Dec 3, 2026) off: the choices before it
+});
 
 describe("PH-24: ocean balls taken a moment ago", () => {
   it("default next: the approved just booked line, then on (never went_wrong)", async () => {

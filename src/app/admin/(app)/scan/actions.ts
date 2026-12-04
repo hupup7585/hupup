@@ -10,9 +10,12 @@ import { msgQuery } from "@/lib/url-message";
 async function start(fd: FormData) {
   const me = await requireStaff(["owner", "secretary", "delivery"]);
   const lib = await import("@/lib/scan");
-  const orderId = Number(fd.get("orderId") || 0);
+  // Admin deep audit (Dec 4, 2026): the Order Number box takes the order number people see (11001), as everywhere else
+  // (before, it took the inside id, so a typed order number found the wrong order or none); an old plain id still works
+  const orderId = (await import("@/lib/order-path")).orderIdFromParam(String(fd.get("orderId") ?? ""));
   const mode = String(fd.get("mode") ?? "out");
-  const q = (extra: Record<string, string>) => `/admin/scan?${new URLSearchParams({ ...(isDbId(orderId) ? { order: String(orderId) } : {}), mode, ...extra }).toString()}`;
+  const { orderNumber } = await import("@/lib/order-number");
+  const q = (extra: Record<string, string>) => `/admin/scan?${new URLSearchParams({ ...(isDbId(orderId) ? { order: orderNumber(orderId) } : {}), mode, ...extra }).toString()}`;
   if (!lib.scanOn((await getSettings()) as unknown as Record<string, unknown>)) redirect(`/admin/scan?${msgQuery("Scanning is turned off in Settings.", "sm")}`);
   return { lib, who: { userId: me.userId ?? null, role: me.role }, orderId: isDbId(orderId) ? orderId : null, mode, q };
 }

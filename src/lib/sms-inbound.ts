@@ -206,7 +206,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
 
   // Consent changes run in one transaction that locks this customer's row, so a STOP and a START/YES arriving at
   // the same time are applied one after the other and a YES can never restore consent after a STOP.
-  const effects = { cancelAll: false, cancelPromos: false, sendStartConfirmation: false, sendReenrolled: false, sendPromoEnrolled: false, sendPromoConfirm: false, sendCatalogJoined: false };
+  const effects = { cancelAll: false, cancelPromos: false, sendStartConfirmation: false, sendReenrolled: false, sendPromoEnrolled: false, sendPromoConfirm: false, sendCatalogJoined: false, restored: false };
   if (customer && keyword) {
     await db.transaction(async (tx) => {
       // Extra check J1/J3: the number counts, not one record. Every record with this phone is locked (always in id
@@ -236,7 +236,9 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
           await handleStart(tx, c, from, text);
         } else {
           const { startKeyword } = await import("@/lib/sms-reenroll");
-          effects.sendCatalogJoined = (await startKeyword(tx, c, from, text)).joined;
+          const r = await startKeyword(tx, c, from, text);
+          effects.sendCatalogJoined = r.joined;
+          effects.restored = r.restored;
         }
       } else if (keyword === "yes") {
         // YES restores order/service consent only as a reply to an active START confirmation; otherwise nothing.
@@ -245,6 +247,7 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
         if (r.confirmed && r.scope === "marketing") effects.sendPromoEnrolled = true;
         else {
           effects.sendReenrolled = r.confirmed;
+          effects.restored = r.confirmed;
           // Abraham, Nov 29, 2026, 12:13 AM: START then YES restored order texts; now the YES question for promotions
           if (r.confirmed && !c.marketingOptIn) effects.sendPromoConfirm = (await requestPromoConfirmation(tx, { ...c, smsOptOut: false }, from, `texted START, then "${text.trim()}"`)).sendConfirmation;
         }
@@ -296,6 +299,9 @@ export async function handleInboundSms(body: Record<string, string>): Promise<In
     // Main's finding (Dec 3, 2026): a YES text that was not sent does not leave the request waiting 24 hours
     if ((sent as { sent?: boolean } | undefined)?.sent === false) await (await import("@/lib/sms-reenroll")).promoConfirmNotSent(from, customer.id, (sent as { error?: string }).error, `texted "${text.trim().slice(0, 40)}"`);
   }
+  // Terms step press 1 (Abraham, Dec 3, 2026): a Terms link asked for on a call within 24 hours while this number was
+  // stopped goes out now that START (or START then YES) restored its texts, once
+  if (effects.restored) await (await import("@/lib/terms-link")).sendTermsLinkAfterStart(from).catch((e) => console.error("[terms link after START]", (e as Error).message));
   // Abraham, Nov 27, 2026: the approved seasonal offers sign-up confirmation, once per number, also on Shabbes. A JOIN
   // reply to the catalog text, and a YES that confirms the website sign-up box (or a JOIN / staff request), both join.
   if ((effects.sendCatalogJoined || effects.sendPromoEnrolled) && customer) {

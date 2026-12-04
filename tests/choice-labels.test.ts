@@ -55,7 +55,7 @@ describe("every choice is labeled", () => {
   });
 });
 
-const LOCKED = new Set(["payLinkReopenRule.next_working_day", "takenOldSlots.retire", "voiceSwitchMode.achird_everywhere"]);
+const LOCKED = new Set(["payLinkReopenRule.next_working_day", "takenOldSlots.retire", "voiceSwitchMode.achird_everywhere", "newExtReach.menu_key", "newExtReach.typed"]); // P33: wait for approved main-menu words
 describe("every choice saves", () => {
   for (const d of choiceDefs.filter((x) => x.mode === "edit")) {
     it(d.key, async () => {

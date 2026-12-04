@@ -53,6 +53,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await saveSetting("laserOfferMode" as never, "name" as never);
   await saveSetting("laserOfferPerItem" as never, "{}" as never);
+  await saveSetting("laserPackSizeOn" as never, false as never); // P10 (Dec 3, 2026) off: these modes as before it
 });
 
 describe("PH-05: laser add-on offer for a set with no gun count", () => {

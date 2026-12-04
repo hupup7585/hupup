@@ -20,6 +20,7 @@ import {
   PAYMENT_HOLD_MINUTES,
   phoneHoldMinutes,
   cancelHold,
+  editOrderItems,
   getOrderWithItems,
   orderTextPhone,
   getPaymentGroup,
@@ -111,6 +112,7 @@ import { infoCatalogAutoreplyOn, catalogText, recordCatalogRequest, sendCatalogE
 import { spellOut, splitSpokenEmail, spokenEmail, spokenLetters, validDomain, validLocal } from "./catalog-keys";
 import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished, saveRecording, saveTranscription, setRecordingState } from "@/lib/voicemail";
 import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
+import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -133,6 +135,7 @@ import { DEFAULT_PRONUNCIATIONS, applyPronunciations, pronunciationList, type Pr
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
+import { flatPrices as flatPricesOf } from "@/lib/delivery-flat";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
 
 const { categories, products, orders, orderItems } = schema;
@@ -840,8 +843,9 @@ const encodeTo = (action: string, params: Record<string, string | number | undef
 };
 
 /** Menus: the fallthrough after a play with no key. np = plays finished, t0 = when the first play started. */
-function repeatMenu(vr: VR, ctx: Ctx, action: string, params: Record<string, string | number | undefined> = {}) {
-  if (action !== "menu") return idleNoKey(vr, ctx, action, params); // Nov 22, 2026: only the main menu keeps its 3 plays
+function repeatMenu(vr: VR, ctx: Ctx, action: string, params: Record<string, string | number | undefined> = {}, mainMenuRule = false) {
+  // Nov 22, 2026: only the main menu keeps its 3 plays (P23: and the key 5 order options, Hark for Abraham, Dec 4)
+  if (action !== "menu" && !mainMenuRule) return idleNoKey(vr, ctx, action, params);
   const np = Number(ctx.query.get("np") || 0) + 1;
   const t0 = Number(ctx.query.get("t0")) || Date.now();
   vr.redirect({ method: "POST" }, url("no-key", { ...encodeTo(action, params), np, t0 }));
@@ -1378,6 +1382,68 @@ async function staffHoldReady(): Promise<boolean> {
   return (await placeTracks("staff")).length > 0;
 }
 
+/**
+ * P29 (Abraham through Hark, Dec 3, 2026, 11:37 PM ET; 20 seconds per the correction): with hold music on and Admin
+ * "staffWaitP29" on, the music starts at once (never a ringing sound), staff phones are tried one at a time in the
+ * staff order, each for timerStaffP29Ring seconds even when rejected, then timerStaffP29Gap seconds, then the next;
+ * after the last phone's full time the caller goes to voicemail.
+ */
+function staffWaitP29On(settings: Record<string, unknown>): boolean {
+  return Boolean(settings.staffHoldMusicOn) && settings.staffWaitP29 !== false;
+}
+export const P29_CLOCK = { sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) };
+
+/** P33 option 3: a whole extension number typed at the main menu rings it; a single key goes on as today. */
+async function ext33Typed(ctx: Ctx, vr: VR, raw: string | undefined): Promise<{ vr?: VR; d: string | undefined }> {
+  if (!raw || newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) !== "typed") return { d: raw };
+  const d = raw.replace(/#$/, "");
+  if (d.length <= 1) return { d };
+  const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
+  if (n) return { vr: back(vr, "ext", { n }), d };
+  sp(vr, ctx, "not_valid");
+  return { vr: back(vr, "menu"), d };
+}
+
+/** P29: once phone i's time (and the gap) is over, phone i + 1, or voicemail after the last. Claimed once per phone. */
+async function p29Next(callerSid: string, k: RingKey, i: number) {
+  const claimed = await db.transaction(async (tx) => {
+    const r = await tx.execute(sql`SELECT data, status FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
+    const row = r.rows[0] as { data?: CallData; status?: string } | undefined;
+    const data = (row?.data ?? {}) as CallData & { p29Done?: number[] };
+    if (data.staffBridged || data.callerLeftQueue || data.staffQueueDone || row?.status === "completed") return false;
+    if ((data.p29Done ?? []).includes(i)) return false;
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...data, p29Done: [...(data.p29Done ?? []), i] })}::jsonb WHERE call_sid = ${callerSid}`);
+    return true;
+  });
+  if (!claimed) return;
+  const s = await getSession(callerSid);
+  if (s?.data?.staffBridged || s?.data?.callerLeftQueue || s?.data?.staffQueueDone) return;
+  const settings = await getSettings();
+  const count = ringableTargets(ringListFor(settings, k, s?.data?.ringFirst), s?.fromNumber).length;
+  if (i + 1 < count && (await lineRingsNowFor(k, settings)) && (await startStaffLegs(callerSid, k, i + 1, settings))) return;
+  await updateSession(callerSid, { data: { missed: "no_answer" } });
+  const { getTwilio } = await import("@/lib/twilio-client");
+  await getTwilio()?.calls(callerSid).update({ url: url("voicemail", { x: k }), method: "POST" }).catch((e) => console.error("[staff hold] voicemail", e));
+}
+
+/** P29: when phone i's leg ends (answered and done, rejected, no answer), wait out its full time and the gap first. */
+async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
+  const settings = (await getSettings()) as Record<string, unknown>;
+  const tv = timerValues(settings);
+  const s = await getSession(callerSid);
+  const at = Number((s?.data as { p29At?: number } | undefined)?.p29At ?? Date.now());
+  const count = ringableTargets(ringListFor(settings as never, k, s?.data?.ringFirst), s?.fromNumber).length;
+  const last = i + 1 >= count;
+  const wait = at + tv.timerStaffP29Ring * 1000 + (last ? 0 : tv.timerStaffP29Gap * 1000) - Date.now();
+  if (wait <= 0) return p29Next(callerSid, k, i);
+  const { runLater } = await import("@/lib/speech-to-text");
+  runLater(async () => {
+    await P29_CLOCK.sleep(wait);
+    await p29Next(callerSid, k, i);
+  });
+}
+
 /** Ring step i of line k for a caller waiting in the staff queue: one REST call per number (all of them at once in
  *  "ring all" mode). Returns false when nothing could be started (then the usual direct ring is used). */
 async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
@@ -1390,7 +1456,10 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
-  const ring = ringStepPhones(list.mode, targets, i, false);
+  const p29 = staffWaitP29On(settings as Record<string, unknown>);
+  if (p29 && i >= targets.length) return false;
+  // P29: one staff phone at a time, in the staff order, each for the Admin seconds
+  const ring = p29 ? [{ ...targets[i], ringSeconds: timerValues(settings as Record<string, unknown>).timerStaffP29Ring }] : ringStepPhones(list.mode, targets, i, false);
   const legs: string[] = [];
   for (const t of ring) {
     try {
@@ -1420,14 +1489,15 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
     const ended = new Set(data.endedLegs ?? []);
     const keep = legs.filter((x) => !ended.has(x));
     const { staffBridged: _b, ...rest } = data;
-    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now() })}::jsonb WHERE call_sid = ${callerSid}`);
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
     return keep;
   });
   if (s.data) {
     s.data.staffLegs = live;
     delete s.data.staffBridged;
+    if (p29) Object.assign(s.data, { p29I: i, p29At: Date.now() });
   }
-  if (!live.length) await nextStaffRound(callerSid, k, i);
+  if (!live.length) await (p29 ? p29AfterLeg(callerSid, k, i) : nextStaffRound(callerSid, k, i));
   return true;
 }
 
@@ -1495,6 +1565,7 @@ async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: s
     return legs.includes(legSid) ? legs.length - 1 : -1;
   });
   if (left !== 0) return;
+  if (staffWaitP29On((await getSettings()) as Record<string, unknown>)) return p29AfterLeg(callerSid, k, i);
   await nextStaffRound(callerSid, k, i);
 }
 
@@ -1575,7 +1646,11 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     const { closingEnd } = await import("@/lib/closing-line");
     const { reopenWindowMinutes } = await import("@/lib/payments-closed");
     const reason = cut.reason === "Yom Tov" ? "Yom Tov" : "Shabbes";
-    const { end: until } = closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never));
+    // P18 (Abraham, Dec 3, 2026): with Admin "Yom Tov Cut-Off Line" on "saved", a Yom Tov cut-off saves the items until
+    // one hour after the closed days end and plays that line (the real weekday and time); today: the closing line
+    const cl = await import("@/lib/closing-line");
+    const ytSaved = reason === "Yom Tov" && cl.yomTovCutoffMode(st as never) === "saved" ? cl.yomTovSavedUntil(cut.opensAt ?? now, st as never) : null;
+    const until = ytSaved ? ytSaved.until : closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never)).end;
     // Deep check Dec 2 item 2 (H): only days still unpaid and still in the cart or waiting payment at this moment (a
     // payment that came in a moment ago is never turned back into a cart)
     const ids = (
@@ -1593,6 +1668,11 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     await db.insert(schema.auditLog).values(ids.map((id) => ({ action: CLOSING_HOLD, entityType: "order", entityId: String(id), after: { until: until.toISOString(), reason, callSid: ctx.callSid } })));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString(), closingLine: { reason, until: until.toISOString(), ids } } }, ctx.session);
     await track(ctx.callSid, "step", `${reason} closing at ${where}: ${ids.length} rental day(s) reserved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}; the closing line`).catch(() => undefined);
+    if (ytSaved) {
+      sp(vr, ctx, `yomtov_cutoff_saved_${ytSaved.weekday}` as PromptKey, { time: ytSaved.time });
+      vr.hangup();
+      return vr;
+    }
     closingLine(vr, ctx, reason, until, 0, await closingNwd(ctx, reason));
     return vr;
   }
@@ -1939,7 +2019,10 @@ async function secondDay(p: { id: number; quantity: number; priceCents: number; 
 }
 
 /** Thursday to Sunday on the phone: offered once its two lines may play (preview, or live once Abraham approves them). */
-const thuSunPhoneOn = (ctx: { prompts: PromptOverrides }) => !(process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "box18_thusun") || promptWaiting(ctx.prompts, "thusun_price")));
+const thuSunPhoneOn = (ctx: { prompts: PromptOverrides }, weekendWords = false) =>
+  !(process.env.VERCEL_ENV === "production" && (promptWaiting(ctx.prompts, "box18_thusun") || (!weekendWords && promptWaiting(ctx.prompts, "thusun_price"))));
+/** P21 (Abraham, Dec 3, 2026, 10:59 PM ET, exact words): Admin "thuSunWeekendWords" on = the weekend special line after key 4. */
+const thuSunWeekendOn = async () => (await getSettings()).thuSunWeekendWords === true;
 
 /**
  * Thursday to Sunday on the phone (Abraham, Dec 1, 2026, A31 / #16): a rental booked for a Thursday can be kept to
@@ -2230,6 +2313,11 @@ function addrStepsActive(ctx: Ctx, env: Record<string, string | undefined> = pro
  * Enter the address manually (or nobody found): the name first, with its tone and retry (box 31), then the house
  * number; when the name is already given, straight to the house number (Nov 23, 2026).
  */
+/** P20 (Dec 3, 2026): the approved street keypad search lines (Admin "streetSearchP20", on). */
+async function streetP20On() {
+  return ((await getSettings()) as Record<string, unknown>).streetSearchP20 !== false;
+}
+
 /** PH-28: the words each key 4 way needs (customer service needs none). */
 const HALL_WORDS: Record<string, PromptKey[]> = {
   speech: ["hall_say", "hall_got", "hall_none"],
@@ -2243,11 +2331,73 @@ function hallKeyMode(ctx: Ctx, s: Record<string, unknown>): "speech" | "list" | 
   if (!(m in HALL_WORDS) || promptWaiting(ctx.prompts, "lookup_hall")) return null;
   return HALL_WORDS[m].some((k) => promptWaiting(ctx.prompts, k)) ? null : (m as "speech" | "list" | "letters" | "cs");
 }
+/*
+ * P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4 (Admin "hallSearchWays", in
+ * the order given; empty = today). name: say the hall name. letters: the first letter (Admin "hallLetterMethod": one
+ * press per letter or multi-tap), then a short list with one-digit keys (over nine: the next letter). list: every hall,
+ * alphabetical, two-digit keys. phone: the hall's phone number (a shared number lists its halls). Every new line is a
+ * draft: a way is offered only once its words are approved.
+ */
+type HallWay = "name" | "letters" | "list" | "phone";
+const HALL_WAY_WORDS: Record<HallWay, PromptKey[]> = {
+  name: ["hall_say", "hall_got", "hall_none"],
+  letters: ["hall_letter_next", "hall_press", "hall_got", "hall_none"],
+  list: ["hall_press", "hall_got"],
+  phone: ["hall_phone_enter", "hall_press", "hall_got", "hall_none"],
+};
+const HALL_WAY_LINE: Record<HallWay, PromptKey> = { name: "hall_way_name", letters: "hall_way_letters", list: "hall_way_list", phone: "hall_way_phone" };
+export function hallWaysOf(s: Record<string, unknown>): HallWay[] {
+  const out: HallWay[] = [];
+  for (const w of String(s.hallSearchWays ?? "").toLowerCase().split(/[\s,]+/)) if (w in HALL_WAY_WORDS && !out.includes(w as HallWay)) out.push(w as HallWay);
+  return out;
+}
+/** P28: the ways offered on this call (empty: today's key 4). Only ways whose words (and the choice lines) are approved. */
+function hallWaysLive(ctx: Ctx, s: Record<string, unknown>): HallWay[] {
+  if (promptWaiting(ctx.prompts, "lookup_hall")) return [];
+  const ways = hallWaysOf(s);
+  const letterLine: PromptKey = s.hallLetterMethod === "multi_tap" ? "hall_letter_tap" : "hall_letter_one";
+  const ok = ways.filter((w) => [...HALL_WAY_WORDS[w], ...(w === "letters" ? [letterLine] : [])].every((k) => !promptWaiting(ctx.prompts, k)));
+  if (ok.length > 1 && ok.some((w) => promptWaiting(ctx.prompts, HALL_WAY_LINE[w]))) return ok.filter((w) => !promptWaiting(ctx.prompts, HALL_WAY_LINE[w])).slice(0, 1);
+  return ok;
+}
+const MULTI_TAP: Record<string, string> = { "2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz" };
+/** P28 multi-tap: one letter from a run of the same key ("22" = b); anything else is not a letter. */
+export function multiTapLetter(digits: string): string | null {
+  const d = digits.replace(/#$/, "");
+  if (!d || !/^([2-9])\1*$/.test(d)) return null;
+  const set = MULTI_TAP[d[0]];
+  return set[(d.length - 1) % set.length];
+}
+/** P28: halls whose name starts with these letters (letters only, any case). */
+export function hallsByLetters<T extends { lastName: string }>(letters: string, halls: T[]): T[] {
+  const want = letters.toLowerCase();
+  return halls.filter((h) => h.lastName.toLowerCase().replace(/[^a-z]/g, "").startsWith(want));
+}
+/** P28: halls with this phone number (digits compared; the Directory hall entries, with or without a phone). */
+async function hallsByPhone(s: Record<string, unknown>, typed: string) {
+  const ten = typed.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  if (ten.length !== 10) return [];
+  const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
+  const rows = await db.select().from(schema.directoryEntries);
+  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim());
+  return halls.filter((r) => String(r.phone ?? "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "") === ten).sort((a, b) => a.lastName.localeCompare(b.lastName));
+}
+/** PH-28 / P28: say the hall name (the Directory halls are the speech hints). */
+async function hallSay(ctx: Ctx, vr: VR) {
+  const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+  const g = speech(vr, url("hall-heard"), halls.map((h) => h.lastName).join(", "));
+  sp(g, ctx, "hall_say");
+  return vr;
+}
+const HALL_WAY_STEP: Record<HallWay, string> ={ name: "hall-name", letters: "hall-letter", list: "hall-list", phone: "hall-phone" };
+
 /** PH-28: the Directory entries that are halls (the listed entry numbers, or entries with no first name and no phone). */
 async function hallEntries(s: Record<string, unknown>) {
   const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
   const rows = await db.select().from(schema.directoryEntries);
-  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && !r.phone);
+  // P28: with the hall search ways set, a hall with a phone number counts too (6 halls share 845-783-5800)
+  const ways = hallWaysOf(s).length > 0;
+  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && (ways || !r.phone));
   return halls.sort((a, b) => a.lastName.localeCompare(b.lastName));
 }
 /** PH-28: the closest hall name to what was said, or null. */
@@ -2377,6 +2527,75 @@ async function currentOrder(ctx: Ctx) {
 }
 
 /** Every held order on this call (one per rental day), earliest day first. */
+/**
+ * P23 (Hark for Abraham, Dec 4, 2026): the caller's nearest upcoming order by caller ID (delivery day today or later,
+ * booked: confirmed, waiting for payment or delivered; never a cart, a staff hold or a cancelled order), with its
+ * order line, or null: a hidden number, no such order, or its order line still a draft (never plays unapproved).
+ */
+const KEY5_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "DELIVERED"] as const;
+/** P23: the nearest upcoming order of the customer with this phone number (Confirmed, Payment pending or Delivered). */
+async function nearestOrderId(phone: string | null): Promise<number | null> {
+  if (!phone) return null;
+  const c = await customerByPhone(phone);
+  if (!c) return null;
+  const today = localISO(calendarNow());
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders)
+    .where(and(eq(schema.orders.customerId, c.id), gte(schema.orders.eventDate, today), inArray(schema.orders.status, [...KEY5_STATUSES])))
+    .orderBy(asc(schema.orders.eventDate), asc(schema.orders.id)).limit(1);
+  return o?.id ?? null;
+}
+
+async function key5Order(ctx: Ctx, opts: { callerOnly?: boolean } = {}): Promise<{ line: "key5_order_paid" | "key5_order_balance"; vars: Record<string, string>; balanceCents: number; orderId: number } | null> {
+  // P36: an order the caller check found from another phone or a house number comes first
+  const forced = opts.callerOnly ? undefined : ctx.session?.data.key5OrderId;
+  const id = forced ?? (await nearestOrderId(usPhone(ctx.session?.fromNumber ?? ctx.from)));
+  const full = id ? await getOrderWithItems(id) : null;
+  if (!full || !full.items.length) return null;
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const balanceCents = Math.max(0, balanceDueCents(full.order));
+  const line = balanceCents > 0 ? "key5_order_balance" : "key5_order_paid";
+  if (promptWaiting(ctx.prompts, line)) return null;
+  // Dec 3, 2026, 10:57 PM ET: "and" before the last item; the balance in dollars and cents
+  const merged = new Map<string, number>();
+  for (const i of full.items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
+  const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
+  const items = names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+  return { line, balanceCents, orderId: full.order.id, vars: { items, balance: spokenMoney(balanceCents), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+}
+
+/*
+ * P36 (Abraham, Dec 3, 2026, 11:16 PM to 11:23 PM ET, final): the caller check before an existing order is heard (Admin
+ * "callerIdCheck": none = today; house). From the order's own phone: the house number first. From another phone: the
+ * order's phone number or the delivery house number (home addresses only, never a hall); a house number with more than
+ * one upcoming order asks for the phone number. Every line is a draft: the check runs only once its words are approved.
+ */
+const ID_WORDS: PromptKey[] = ["id_house_enter", "id_other_enter", "id_phone_needed", "id_not_found"];
+async function callerCheckOn(ctx: Ctx): Promise<boolean> {
+  if (((await getSettings()) as Record<string, unknown>).callerIdCheck !== "house") return false;
+  return ID_WORDS.every((k) => !promptWaiting(ctx.prompts, k));
+}
+/** The house number at the start of an order's delivery address ("55 Forest Rd, Monroe" = "55"). */
+export function houseOf(address: string | null | undefined): string | null {
+  const m = String(address ?? "").trim().match(/^(\d+[A-Za-z]?)\b/);
+  return m ? m[1].toLowerCase() : null;
+}
+/** A delivery address that is a hall in the Directory (same house number and street). */
+async function isHallAddress(address: string | null | undefined): Promise<boolean> {
+  const a = String(address ?? "").toLowerCase();
+  const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+  return halls.some((h) => houseOf(a) === String(h.house).toLowerCase() && a.includes(String(h.street).toLowerCase().split(" ")[0]));
+}
+/** Upcoming orders (Confirmed, Payment pending or Delivered) delivered to a home with this house number. */
+async function ordersByHouse(house: string): Promise<{ id: number; customerId: number | null }[]> {
+  const today = localISO(calendarNow());
+  const rows = await db.select({ id: schema.orders.id, customerId: schema.orders.customerId, deliveryAddress: schema.orders.deliveryAddress }).from(schema.orders)
+    .where(and(gte(schema.orders.eventDate, today), inArray(schema.orders.status, [...KEY5_STATUSES])))
+    .orderBy(asc(schema.orders.eventDate), asc(schema.orders.id));
+  const out: { id: number; customerId: number | null }[] = [];
+  for (const r of rows) if (houseOf(r.deliveryAddress) === house.toLowerCase() && !(await isHallAddress(r.deliveryAddress))) out.push({ id: r.id, customerId: r.customerId });
+  return out;
+}
+
 async function callOrders(ctx: Ctx) {
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   const out: NonNullable<Awaited<ReturnType<typeof getOrderWithItems>>>[] = [];
@@ -2439,8 +2658,9 @@ function couponPhoneKey(ctx: Ctx, st: Record<string, unknown>): string | null {
   return ["5", "6", "7", "8", "0"].includes(k) ? k : null;
 }
 
-function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" {
+function cartKey4Mode(ctx: Ctx, st: Record<string, unknown>): "now" | "confirm" | "confirm_timed" | "remove_list" | "confirm_existing" {
   const m = String(st.cartKey4Mode ?? "now");
+  if (m === "confirm_existing") return m; // P8: only the recorded clear_cart_confirm (no waiting line)
   if ((m === "confirm" || m === "confirm_timed") && !promptWaiting(ctx.prompts, "clear_cart_press1")) return m;
   if (m === "remove_list" && !promptWaiting(ctx.prompts, "remove_all_option")) return m;
   return "now";
@@ -2592,6 +2812,49 @@ async function listItems(c: number, f: string | null) {
   return items.filter((_, i) => free[i]);
 }
 
+/*
+ * Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET, final; Admin "itemTakenMenuV2", Off = today's menu).
+ * "The cart" here is the cart's order for the date asked (items held on other days stay where they are).
+ */
+const itemTakenV2On = async () => (await getSettings()).itemTakenMenuV2 === true;
+/** "jumping balloons", "laser tag sets", "paddle boats": the category, plural (lines 7, 8, 15, 16). */
+async function pluralCategory(categoryId: number) {
+  return pluralName(await singularCategory(categoryId));
+}
+/** The cart's order for this date, or null. */
+async function cartDayOf(ctx: Ctx, date: string) {
+  return (await callOrders(ctx)).find((o) => o.order.eventDate === date) ?? null;
+}
+/**
+ * Whether the taken item plus every item in the cart's order for `from` would be free on `to`: the date open and
+ * bookable, the taken item free, and the cart items that would not be (by product). The cart's own holds count as free
+ * where their days overlap the new ones (moving releases them first).
+ */
+async function it2Check(ctx: Ctx, p: { id: number; quantity: number }, from: string, to: string, cal: Awaited<ReturnType<typeof getSettings>>) {
+  const none = { dateOk: false, takenOk: false, blocked: [] as { productId: number; name: string }[] };
+  if (to < todayISO() || to > lastPhoneDate(todayISO()) || !checkEventDate(to, cal).ok || !sameDayOpen(to, calendarNow(), cal as never)) return none;
+  const day = await cartDayOf(ctx, from);
+  const pickup = pickupDateFor(to, cal);
+  const overlap = Boolean(day && day.order.eventDate <= pickup && to <= day.order.pickupDate);
+  const need = new Map<number, { qty: number; held: number; name: string }>();
+  for (const i of day?.items ?? []) {
+    const n = need.get(i.productId) ?? { qty: 0, held: 0, name: i.name };
+    need.set(i.productId, { ...n, qty: n.qty + i.qty, held: overlap ? n.held + i.qty : 0 });
+  }
+  const t = need.get(p.id);
+  need.set(p.id, t ? t : { qty: 1, held: 0, name: "" });
+  let takenOk = false;
+  const blocked: { productId: number; name: string }[] = [];
+  for (const [pid, n] of need) {
+    const prod = pid === p.id ? p : await getProduct(pid);
+    const free = prod ? (await checkBookable(pid, prod.quantity, to, db, pickup)) + n.held : 0;
+    if (pid === p.id) takenOk = free >= n.qty;
+    else if (free < n.qty) blocked.push({ productId: pid, name: n.name });
+  }
+  return { dateOk: true, takenOk, blocked };
+}
+const it2AllFree = (c: { dateOk: boolean; takenOk: boolean; blocked: unknown[] }) => c.dateOk && c.takenOk && !c.blocked.length;
+
 /** The kind of item, singular, for "the closest available {category}" (Abraham, Nov 19, 2026). */
 async function singularCategory(categoryId: number) {
   const [cat] = await db.select({ name: categories.name, spoken: categories.spokenName }).from(categories).where(eq(categories.id, categoryId));
@@ -2669,6 +2932,81 @@ async function oceanSetsFree(ctx: Ctx, date: string) {
 }
 /** Deep check Dec 2 item 16: the Terms line that says "pound" (draft) plays once Abraham approves it; until then "#". */
 const termsKey = (ctx: { prompts: PromptOverrides }): PromptKey => (promptWaiting(ctx.prompts, "terms_notice_pound") ? "terms_notice" : "terms_notice_pound");
+/** The Terms line: Abraham's Dec 3 line ("by email or text message") once Admin "termsLineEmailOrText" is on (off until the final Terms are in). */
+async function termsKeyFor(ctx: { prompts: PromptOverrides }): Promise<PromptKey> {
+  return ((await getSettings()) as Record<string, unknown>).termsLineEmailOrText === true ? "terms_notice_v3" : termsKey(ctx);
+}
+
+/**
+ * Terms step, press 1 (Abraham, Dec 3, 2026; Admin "termsLinkFlowV2"): pressing 1 is the caller's request for one text
+ * with the Terms link (recorded with the number, time and wording; consent for that one text only). A number that may
+ * get texts gets it by text; a number that replied STOP hears the approved opt-out line, the link goes by email (the
+ * email on file, else the key 8 email steps), and it is texted once if the number texts START within 24 hours. After
+ * it went out: terms_link_sent (pound accepts). A failed send: the went_wrong handling, never "sent".
+ */
+async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
+  const n = ctx.query.get("n") ?? undefined;
+  if (ctx.session?.data.termsTexted) return back(vr, "terms-link-sent", { n }); // sent already on this call: never again
+  const phone = usPhone(ctx.session?.data.phone ?? ctx.session?.fromNumber ?? ctx.from);
+  const { recordTermsLinkRequest, rememberTermsLinkAfterStart, sendTermsLinkEmail, termsLinkUrl } = await import("@/lib/terms-link");
+  const heard = promptText(ctx.prompts, await termsKeyFor(ctx));
+  if (phone) await recordTermsLinkRequest(phone, heard, ctx.callSid, orderId).catch((e) => console.error("[terms link] request record", e));
+  const stopped = phone ? await numberStopped(phone) : false;
+  if (phone && !stopped) {
+    const r = await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }), { kind: "system", event: "terms_link", orderId, callSid: ctx.callSid }).catch(() => ({ sent: false }));
+    await track(ctx.callSid, "step", `Terms link ${r.sent ? "texted" : "could not be texted"} to ${phone}`);
+    if (!r.sent) return termsLinkFailed(ctx, vr);
+    await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+    return back(vr, "terms-link-sent", { n });
+  }
+  if (stopped && phone) {
+    await spConsentStopped(vr, ctx);
+    await rememberTermsLinkAfterStart(phone, ctx.callSid, orderId).catch((e) => console.error("[terms link] after START", e));
+  }
+  const onFile = await emailOnFile(ctx, phone, orderId);
+  if (onFile) {
+    const sent = await sendTermsLinkEmail(onFile, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
+    await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to the email on file`);
+    if (!sent) return termsLinkFailed(ctx, vr);
+    await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+    return back(vr, "terms-link-sent", { n });
+  }
+  // no email on file: the approved key 8 email steps, then the link by email (catalog-final-choice, emailFor "terms")
+  await updateSession(ctx.callSid, { data: { emailFor: "terms", termsN: n } as never }, ctx.session);
+  return back(vr, "catalog-email", { p: "terms" });
+}
+
+/** The Terms link could not be sent: the existing went_wrong handling (its words say: back to the main menu). */
+function termsLinkFailed(ctx: Ctx, vr: VR): VR {
+  sp(vr, ctx, "went_wrong");
+  return back(vr, "menu");
+}
+
+/** A valid email on file for this caller: the order's customer, else a customer with this phone number. */
+async function emailOnFile(ctx: Ctx, phone: string | null, orderId?: number): Promise<string | null> {
+  const ok = (e: string | null | undefined) => (e && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()) ? e.trim() : null);
+  if (orderId) {
+    const g = await getPaymentGroup(orderId).catch(() => null);
+    const e = ok(g?.primary.customer?.email);
+    if (e) return e;
+  }
+  if (!phone) return null;
+  return ok((await customerByPhone(phone).catch(() => null))?.email);
+}
+
+/**
+ * Key 8 / payment link for a number that replied STOP (Abraham, Dec 3, 2026, 11:49 PM ET; Admin "stoppedLinkByEmail"):
+ * after the approved opt-out line, the email on file gets it with no question (else the key 8 email steps).
+ */
+async function stoppedEmailOnFile(ctx: Ctx, vr: VR, p: "cat" | "pay", o?: number): Promise<VR> {
+  const on = ((await getSettings()) as Record<string, unknown>).stoppedLinkByEmail !== false;
+  const email = on ? await emailOnFile(ctx, usPhone(ctx.session?.fromNumber ?? ctx.from), o) : null;
+  if (!email) return back(vr, "catalog-email", p === "pay" ? { p, o } : { p });
+  const at = email.lastIndexOf("@");
+  await updateSession(ctx.callSid, { data: { catLocal: email.slice(0, at), catDomain: email.slice(at + 1), ...(p === "pay" ? { emailFor: "pay" as const, payOrder: o } : { emailFor: undefined }) } }, ctx.session);
+  await track(ctx.callSid, "step", `Number replied STOP: the ${p === "pay" ? "payment link" : "catalog"} goes to the email on file`);
+  return p === "pay" ? back(vr, "catalog-final-choice", { auto: 1 }) : back(vr, "catalog-send");
+}
 /**
  * Deep check Dec 2 item 20: the opted-out line says the texting number digit by digit. When Admin's texting number is
  * not the one the approved line says, its draft with the new number plays once Abraham approves it.
@@ -2779,6 +3117,41 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
+/** P10 (Abraham, Dec 3, 2026): Admin laserPackSizes, {"item number": pack size}. */
+function laserPackMap(st: Record<string, unknown>): Record<string, number> {
+  try {
+    const m = (typeof st.laserPackSizes === "string" ? JSON.parse(st.laserPackSizes || "{}") : st.laserPackSizes ?? {}) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(m).filter(([, n]) => Number.isInteger(Number(n)) && Number(n) > 0).map(([k, n]) => [k, Number(n)]));
+  } catch {
+    return {};
+  }
+}
+/**
+ * P10: a laser set with its pack size. Switch on: the Admin pack size when set (any number), else from the role or
+ * the name, as before (so today's items are filled in from their names). Off: the name rule only.
+ */
+async function laserSetSized(productId: number): Promise<{ maze: boolean; size: number | null } | null> {
+  const base = await laserSetOf(productId);
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (st.laserPackSizeOn === false) return base;
+  const n = laserPackMap(st)[String(productId)];
+  if (!n) return base;
+  if (base) return { maze: base.maze, size: n };
+  const p = await getProduct(productId);
+  if (p && (await isLaserBase(p.categoryId))) return { maze: /maze/i.test(p.name), size: n };
+  return null;
+}
+/** Maze alone (Abraham, Dec 3, 2026, 9:25 PM): a maze with no guns is not a laser set for the extra packs. */
+export function isMazeOnlyName(name: string) {
+  return /maze/i.test(name) && /\bonly\b/i.test(name) && !/gun/i.test(name);
+}
+async function mazeAlone(st: Record<string, unknown>, productId: number) {
+  if (st.mazeOnlyNoPacks === false) return false;
+  if (laserPackMap(st)[String(productId)]) return false; // a pack size set in Admin: a laser set
+  const p = await getProduct(productId);
+  return !!p && isMazeOnlyName(p.name);
+}
+
 async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number; unitCents: number | null } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
@@ -2787,8 +3160,9 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
   const st = (await getSettings()) as Record<string, unknown>;
   for (const i of day.items) {
     // PH-05: a laser tag item with no known set size counts as a set when it gets the key 9 offer (Admin)
-    let x = await laserSetOf(i.productId);
-    if (!x && laserOfferChoice(st, i.productId) === "key9") {
+    if (await mazeAlone(st, i.productId)) continue; // maze alone (no guns): no extra packs
+    let x: { maze: boolean; size: number | null } | null = await laserSetSized(i.productId);
+    if (!x && (laserOfferChoice(st, i.productId) === "key9" || st.laserPackSizeOn !== false)) { // P10: every laser item
       const p = await getProduct(i.productId);
       if (p && (await isLaserBase(p.categoryId))) x = { maze: /maze/i.test(p.name), size: null };
     }
@@ -3194,7 +3568,8 @@ async function friMutzeChoice(ctx: Ctx, vr: VR, p: string | undefined, date: str
     if (prod) await sayFriMutzePrice(vr, ctx, date, prod.priceCents);
   } else {
     kept.delete(date);
-    if (prod) spPreviewDraft(vr, ctx, "fri_only", { price: spokenMoney(prod.priceCents) });
+    // Abraham, Dec 3, 2026, 11:56 PM ET: no Friday-only line (fri_only is not approved and never plays); Friday alone is
+    // a plain day: same pricing, same prompts
   }
   await updateSession(ctx.callSid, { data: { mutzeDays: [...kept], mutzeAnnounce: d === "1" && !prod ? date : undefined } });
   return p ? back(vr, "qty", { p, d: date }) : back(vr, "cats"); // another day: the categories (audit H1)
@@ -3388,7 +3763,7 @@ async function catalogSendText(ctx: Ctx, vr: VR, to: string) {
   // email steps; nothing is tried, so no "cannot send it by text just yet" and no false "catalog failed" alert
   if (await numberStopped(to)) {
     await spConsentStopped(vr, ctx);
-    return back(vr, "catalog-email", { p: "cat" });
+    return stoppedEmailOnFile(ctx, vr, "cat");
   }
   // Hotline A item 58: the same catalog is never texted twice on one call (a repeated step or the caller coming back to
   // it): the claim is saved before sending, and a second request plays the same "sent" ending without sending again
@@ -3687,7 +4062,7 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
     if (await numberStopped(to)) {
       // HU3: a STOP on any record with this number
       await spConsentStopped(vr, ctx);
-      return back(vr, "catalog-email", { p: "pay", o });
+      return stoppedEmailOnFile(ctx, vr, "pay", o);
     }
     const state = await consentState(to);
     if (state.transactional?.action !== "opt_in") return back(vr, "pay-consent", { o });
@@ -3724,14 +4099,19 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
 
 /**
  * Hotline A item 54 (Dec 2026): a key pressed while the caller is saying the email part: star = one step back, pound =
- * read back what we have, 9 = type it, another digit = start typing with that key (item 53). Null = no key.
+ * read back what we have, 9 = type it, another digit = the wrong-key line (P22, Dec 3). Null = no key.
  */
 async function catalogKeyWhileSaying(ctx: Ctx, vr: VR, part: "local" | "domain", add: string | undefined, digits: string | undefined): Promise<VR | null> {
   const k = (digits ?? "").slice(0, 1);
   if (!/^[0-9*#]$/.test(k)) return null; // no key (or Twilio's "hangup")
   if (k === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
   if (k === "#") return back(vr, "catalog-got", { part });
-  await updateSession(ctx.callSid, { data: { catKeys: k === "9" ? "" : k } }, ctx.session);
+  if (k !== "9") {
+    // P22 (Abraham, Dec 3, 2026, 9:49 PM ET): only 9 starts typing; another key: the wrong-key line, the same question
+    sp(vr, ctx, "not_valid");
+    return back(vr, "catalog-part", { part, add });
+  }
+  await updateSession(ctx.callSid, { data: { catKeys: "" } }, ctx.session);
   return back(vr, "catalog-type", { part, add });
 }
 
@@ -4148,11 +4528,13 @@ const handlers: Record<string, Handler> = {
    * plays with no key the disconnect line plays and the call ends.
    */
   async menu(ctx, vr) {
+    // P33: "How callers reach new extensions" (Operator Only today: nothing here changes)
+    const ext33 = newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts);
     // Abraham: menus are keys only (no speech). finishOnKey "" makes # arrive as a key, so # is an invalid choice.
+    // P33 option 3 only: the caller may type a whole extension number, finished by pound or the usual wait.
     const g = vr.gather({
       input: ["dtmf"],
-      numDigits: 1,
-      finishOnKey: "",
+      ...(ext33 === "typed" ? { finishOnKey: "#" } : { numDigits: 1, finishOnKey: "" }),
       timeout: T(vr, "timerMenuWait"), // Abraham: 3 seconds after the last line, then the menu plays again
       action: url("menu-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }),
       method: "POST",
@@ -4175,7 +4557,9 @@ const handlers: Record<string, Handler> = {
     // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
     if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
     // PH-15 (b, d): the pound line plays only once approved, with Reached by on the key or the small menu
-    if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) sp(g, ctx, "ext_main_key");
+    if (ext33 === "menu_key") sp(g, ctx, "ext33_menu_key");
+    else if (ext33 === "typed") sp(g, ctx, "ext33_typed");
+    else if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) sp(g, ctx, "ext_main_key");
     return menuNoChoice(vr, ctx);
   },
 
@@ -4200,8 +4584,102 @@ const handlers: Record<string, Handler> = {
     return back(vr, "key8-menu");
   },
 
+  /** P23: the order line at once (no menu before it), then the approved options. */
+  async "key5-info"(ctx, vr) {
+    // P36: the caller check first (once per call), when it is on and its words are approved
+    if (!ctx.session?.data.idOk && (await callerCheckOn(ctx))) return back(vr, (await key5Order(ctx, { callerOnly: true })) ? "id-house" : "id-other");
+    const found = await key5Order(ctx);
+    if (!found) return back(vr, "ring", { k: "6" }); // the order changed during the call: the line rings as today
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { t0: Date.now() }), method: "POST" });
+    sp(g, ctx, found.line, found.vars);
+    halfPause(g);
+    sp(g, ctx, "key5_options");
+    return repeatMenu(vr, ctx, "key5-options", {}, true);
+  },
+
+  /** P36: from the order's own phone: the delivery house number first, then pound. */
+  "id-house"(ctx, vr) {
+    const g = keypad(vr, url("id-house-got", { t: ctx.query.get("t") || undefined }), { numDigits: 8, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    sp(g, ctx, "id_house_enter");
+    return repeatMenu(vr, ctx, "id-house", ctx.query.get("t") ? { t: ctx.query.get("t")! } : {});
+  },
+
+  async "id-house-got"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (d.startsWith("*")) return back(vr, "menu");
+    const found = await key5Order(ctx, { callerOnly: true });
+    const [o] = found ? await db.select({ deliveryAddress: schema.orders.deliveryAddress }).from(schema.orders).where(eq(schema.orders.id, found.orderId)) : [];
+    const ok = Boolean(d) && houseOf(o?.deliveryAddress) === d.toLowerCase();
+    await track(ctx.callSid, "step", ok ? "Caller check: house number matched" : "Caller check: house number did not match", {}, "id-house-got");
+    if (ok && found) {
+      await updateSession(ctx.callSid, { data: { idOk: true, key5OrderId: found.orderId } }, ctx.session);
+      return back(vr, "key5-info");
+    }
+    if (!ctx.query.get("t")) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "id-house", { t: 1 });
+    }
+    sp(vr, ctx, "id_not_found");
+    return back(vr, "ring", { k: "6" }); // a second miss: line 6 rings, as for a caller with no order today
+  },
+
+  /** P36: from another phone: the order's phone number or the delivery house number, then pound. */
+  "id-other"(ctx, vr) {
+    const ph = ctx.query.get("ph") === "1";
+    const g = keypad(vr, url("id-other-got", { ph: ph ? 1 : undefined, h: ctx.query.get("h") || undefined }), { numDigits: 11, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    sp(g, ctx, ph ? "id_phone_needed" : "id_other_enter");
+    return repeatMenu(vr, ctx, "id-other", ph ? { ph: "1", h: ctx.query.get("h") ?? "" } : {});
+  },
+
+  async "id-other-got"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (d.startsWith("*")) return back(vr, "menu");
+    const house = ctx.query.get("h") ?? "";
+    const digits = d.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    let orderId: number | null = null;
+    if (digits.length === 10) {
+      const viaPhone = await nearestOrderId(`+1${digits}`);
+      if (viaPhone && house) {
+        // after a shared house number: the order at that house for this phone number
+        const c = await customerByPhone(`+1${digits}`);
+        orderId = (await ordersByHouse(house)).find((o) => c && o.customerId === c.id)?.id ?? null;
+      } else orderId = viaPhone;
+    } else if (d && ctx.query.get("ph") !== "1") {
+      const list = await ordersByHouse(d);
+      if (list.length > 1) return back(vr, "id-other", { ph: 1, h: d }); // more than one order: the phone number instead
+      orderId = list[0]?.id ?? null;
+    }
+    await track(ctx.callSid, "step", orderId ? "Caller check: order found" : "Caller check: no order found", {}, "id-other-got");
+    if (orderId) {
+      await updateSession(ctx.callSid, { data: { idOk: true, key5OrderId: orderId } }, ctx.session);
+      return back(vr, "key5-info");
+    }
+    sp(vr, ctx, "id_not_found");
+    return back(vr, "ring", { k: "6" }); // no order: line 6 rings, as today
+  },
+
+  /** P23: the options again (after a wrong key or no key). */
+  "key5-options"(ctx, vr) {
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    sp(g, ctx, "key5_options");
+    return repeatMenu(vr, ctx, "key5-options", {}, true);
+  },
+
+  async "key5-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `Key 5 order info: ${d === "1" ? "again" : d === "2" ? "customer service" : d === "*" ? "back to the main menu" : d ? "not a choice" : "no key"}`, { key: d ?? "" }, "key5-choice");
+    if (!d) return repeatMenu(vr, ctx, "key5-options", {}, true);
+    if (d === "1") return back(vr, "key5-info");
+    if (d === "2") return back(vr, "ring", { k: "4" }); // customer service, as main menu key 3
+    if (d === "*") return back(vr, "menu"); // the main menu without the greeting
+    sp(vr, ctx, "not_valid");
+    return back(vr, "key5-options"); // as the main menu: a wrong key starts the count again
+  },
+
   async "menu-choice"(ctx, vr) {
-    const d = ctx.body.Digits; // keys only (Abraham): anything said is ignored
+    const typed = await ext33Typed(ctx, vr, ctx.body.Digits); // keys only (Abraham); P33 option 3: a typed extension number
+    if (typed.vr) return typed.vr;
+    const d = typed.d;
     if (!d) return menuNoChoice(vr, ctx);
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
@@ -4221,7 +4699,9 @@ const handlers: Record<string, Handler> = {
       // rentals. The lines keep their ring lists, voicemail boxes and names (stored as lines 5 and 6).
       case "4":
         return back(vr, "ring", { k: "5" });
-      case "5":
+      // P23 (Admin "key5OrderInfo", on by Abraham's Dec 3 rule once its tests passed): the caller's nearest upcoming
+      // order first; no order, a hidden number or the switch off: line 6 rings as today
+      case "5": if ((await getSettings()).key5OrderInfo === true && ((await key5Order(ctx, { callerOnly: true })) || (await callerCheckOn(ctx)))) return back(vr, "key5-info");
         return back(vr, "ring", { k: "6" });
       case "6":
         return back(vr, "learn");
@@ -4247,6 +4727,8 @@ const handlers: Record<string, Handler> = {
         return back(vr, "voicemail", { x: "9" }); // feedback and comments: its own box, greeting and confirmation
       }
       case "#": // PH-15: added extensions, only once their line is approved (today: not a menu choice)
+        // P33 option 2: the new extensions key (pound), only with Abraham's approved words
+        if (newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) === "menu_key" && String((await getSettings()).extMainKey ?? "#").trim() === "#") return back(vr, "ext33-pick");
         if (extKeyLive((await getSettings()) as Record<string, unknown>, (k) => promptWaiting(ctx.prompts, k))) return back(vr, "ext-pick");
         sp(vr, ctx, "not_valid");
         return back(vr, "menu");
@@ -4318,6 +4800,12 @@ const handlers: Record<string, Handler> = {
   /** The disconnect check (Abraham, Nov 26, 2026): any key returns the caller to the exact step they were on. */
   async "disconnect-key"(ctx, vr) {
     await track(ctx.callSid, "step", "Disconnect check: a key was pressed, back to the same step");
+    return toStep(vr, ctx);
+  },
+
+  /** P30: a key after the cart hold warning (the key already renewed the hold): back to the same step. */
+  async "cart-warn-key"(ctx, vr) {
+    await track(ctx.callSid, "step", "Cart hold warning: a key was pressed, items kept");
     return toStep(vr, ctx);
   },
 
@@ -4480,9 +4968,13 @@ const handlers: Record<string, Handler> = {
     if (first === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
     if (first === "#") return back(vr, "catalog-got", { part });
     if (!first) return back(vr, "catalog-part", { part, add });
-    // Hotline A item 53 (Dec 2026): the email lines say "To type it, start pressing keys now", so any key starts typing
-    // and counts as the first typed key; 9 (the shared "press 9" line) switches to typing without being a letter
-    await updateSession(ctx.callSid, { data: { catKeys: first === "9" ? "" : first } }, ctx.session);
+    // P22 (Abraham, Dec 3, 2026, 9:49 PM ET): the "start pressing keys" words are gone, so only 9 (the shared
+    // "press 9" line) starts typing; any other key: the wrong-key line and the same question (item 53 undone)
+    if (first !== "9") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "catalog-part", { part, add });
+    }
+    await updateSession(ctx.callSid, { data: { catKeys: "" } }, ctx.session);
     return back(vr, "catalog-type", { part, add });
   },
 
@@ -4634,8 +5126,19 @@ const handlers: Record<string, Handler> = {
   },
 
   async "catalog-final-choice"(ctx, vr) {
-    const d = ctx.body.Digits;
+    const d = ctx.query.get("auto") === "1" ? "1" : ctx.body.Digits; // auto: the email on file, no question (STOP)
     const email = catalogEmailOf(ctx);
+    if (d === "1" && email && (ctx.session?.data.emailFor as string | undefined) === "terms") {
+      // Terms press 1, no email on file: the link to the email the caller just gave
+      const n = (ctx.session?.data as { termsN?: string }).termsN;
+      await updateSession(ctx.callSid, { data: { emailFor: undefined } }, ctx.session);
+      const { sendTermsLinkEmail, termsLinkUrl } = await import("@/lib/terms-link");
+      const sent = await sendTermsLinkEmail(email, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
+      await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to ${email}`);
+      if (!sent) return termsLinkFailed(ctx, vr);
+      await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
+      return back(vr, "terms-link-sent", { n });
+    }
     // Nov 23, 2026: 1 confirms (was pound), 2 starts the email over (was 1)
     if (d === "1" && email && ctx.session?.data.emailFor === "pay") {
       // The payment link by email (box 145), then box 146
@@ -4660,7 +5163,14 @@ const handlers: Record<string, Handler> = {
       // 56). "silent": no line. "text": the link by text instead. "operator": customer service, the order held.
       // "retry": the email asked once more. The order stays On Hold in every choice
       const fm = String(((await getSettings()) as Record<string, unknown>).payEmailFailed ?? "today");
-      if (held && o && fm !== "today") {
+      // P11 (Abraham, Dec 3, 2026, 9:15 PM ET): "pay_now" (the starting value): the approved line and key 1 pays now
+      if (held && o && fm === "pay_now" && (await cardPayRoute(ctx, ctx.session?.fromNumber ?? ctx.from)) === "phonepay-go") {
+        await track(ctx.callSid, "step", "Payment link email failed: pay now offered", { orderId: o });
+        const g = keypad(vr, url("email-failed-pay", { o }), { timeout: T(vr, "timerNoKey") });
+        sp(g, ctx, "email_failed_pay_now");
+        return back(vr, "promo-consent"); // no key: as today (the order on hold, someone calls back)
+      }
+      if (held && o && fm !== "today" && fm !== "pay_now") {
         await track(ctx.callSid, "step", `Payment link email failed: ${fm}`, { orderId: o });
         if (fm === "silent") return back(vr, "promo-consent");
         if (fm === "text") return back(vr, "tx-which", { p: "pay", o });
@@ -4753,8 +5263,8 @@ const handlers: Record<string, Handler> = {
         sp(vr, ctx, "went_wrong");
         return back(vr, "menu");
       }
-      spPreviewDraft(vr, ctx, "catalog_email_failed");
-      return back(vr, "catalog");
+      // Abraham, Dec 3, 2026, 10:39 PM ET: 1 = the catalog email steps from the start, 2 = the main menu
+      return back(vr, "catalog-email-failed");
     }
     // Box 109 (Abraham, Nov 22, 2026): star = the main menu; no key = the call ends
     const g = keypad(vr, url("catalog-done"));
@@ -4763,6 +5273,23 @@ const handlers: Record<string, Handler> = {
     menuRun(g, ctx, "catalog_emailed", ["catalog_emailed", "pause", "catalog_back_to_menu", "pause", "catalog_bye"]);
     vr.hangup();
     return vr;
+  },
+
+  /** The catalog email failed (Abraham, Dec 3, 2026, 10:39 PM ET): 1 try again, 2 the main menu; else as other menus. */
+  "catalog-email-failed"(ctx, vr) {
+    const g = keypad(vr, url("catalog-email-failed-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }));
+    sp(g, ctx, "catalog_email_failed");
+    return repeatMenu(vr, ctx, "catalog-email-failed");
+  },
+
+  async "catalog-email-failed-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `Catalog email failed: ${d === "1" ? "try again" : d === "2" ? "main menu" : d ? "not a choice" : "no key"}`, { key: d ?? "" }, "catalog-email-failed-choice");
+    if (d === "1") return back(vr, "catalog-email", { p: "cat" });
+    if (d === "2") return back(vr, "menu");
+    if (!d) return repeatMenu(vr, ctx, "catalog-email-failed");
+    sp(vr, ctx, "not_valid");
+    return back(vr, "catalog-email-failed");
   },
 
   /**
@@ -5045,6 +5572,14 @@ const handlers: Record<string, Handler> = {
       // Hotline A item 43: every old item no longer free is named (the approved just_booked line, one per item), not
       // only the first; then the item taken menu for the first one, as before
       const taken = lines.map((x, j) => ({ x, j })).filter(({ x }) => x.state === "taken");
+      // P12 (Admin "resumeTakenEach", Abraham, Dec 3, 2026, 9:16 PM ET): the item taken screen for each taken item, one
+      // at a time; key 0 (the cart) on that screen goes on to the next one, then to the cart
+      if (((await getSettings()) as Record<string, unknown>).resumeTakenEach === true) {
+        lines[t] = { ...lines[t], state: "done" };
+        await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
+        await track(ctx.callSid, "step", `Welcome back: item taken screen for ${l.name} (${taken.length - 1} more)`, { item: l.name, d: l.d }, "resume-items");
+        return back(vr, "booked", { p: l.p, d: l.d, rq: taken.length > 1 ? 1 : undefined });
+      }
       if (taken.length > 1) for (const { x } of taken) sp(vr, ctx, "just_booked", { item: x.name });
       for (const { j } of taken) lines[j] = { ...lines[j], state: "done" };
       await updateSession(ctx.callSid, { data: { resumeLines: lines } }, ctx.session);
@@ -5180,7 +5715,7 @@ const handlers: Record<string, Handler> = {
     const d = ctx.body.Digits;
     if (!d) return bookNoInput(vr, ctx, "cats");
     if (d === "*") return back(vr, "book");
-    if (d === "0") return back(vr, "cart");
+    if (d === "0") return back(vr, "cart", { fc: ((await getSettings()) as Record<string, unknown>).catsKey0Cart === true ? 1 : undefined }); // P32
     if (d === catsMoreKey((await getSettings()) as Record<string, unknown>) && (await moreCategories(ctx)).length) return back(vr, "cats-more"); // 9C item 22 (off by default); PH-12: key 8 or 9
     // Deep check Nov 29 03:00 T12: the key is the category's phone key in Admin (as recorded), never its place in the list
     const cat = /^[1-7]$/.test(d) ? (await phoneCategories()).find((c) => c.ivrDigit === Number(d)) : undefined;
@@ -5483,6 +6018,9 @@ const handlers: Record<string, Handler> = {
     const a = ctx.query.get("a") ?? undefined;
     const digits = (ctx.body.Digits ?? "").replace(/#/g, ""); // "1208#": the pound only ends the entry (audit M3)
     const star = ctx.body.FinishedOnKey === "*" || digits.includes("*"); // item 44: star ends the entry at once
+    const it2 = ctx.query.get("s") === "it2" && p ? { p, n: ctx.query.get("n")!, s: ctx.query.get("f") ?? "1" } : null; // item taken menu v2, Screen 3 key 3
+    if (it2 && !digits && !star) return bookNoInput(vr, ctx, "it2-date", it2);
+    if (it2 && star) return back(vr, "it2-dates", { p: it2.p, d: it2.n, s: it2.s }); // star: the screen before (Screen 3)
     if (!digits && !star) {
       // no key (the screen now always answers, item 44): the same no-key handling as before, per screen
       const n = ctx.query.get("n");
@@ -5501,10 +6039,23 @@ const handlers: Record<string, Handler> = {
     if (!r.ok) {
       await track(ctx.callSid, "date_unclear", `Date not usable (${r.reason})`, { key: digits, reason: r.reason });
       sp(vr, ctx, r.reason === "past" ? "date_past" : r.reason === "too_far" ? "date_too_far" : "date_unclear");
-      return back(vr, "date", { p, a });
+      return it2 ? back(vr, "it2-date", it2) : back(vr, "date", { p, a });
     }
     const cal = await getSettings();
     const chk = checkEventDate(r.date, cal);
+    if (it2 && (!chk.ok || !sameDayOpen(r.date, calendarNow(), cal as never))) {
+      // a closed day (or today after the cut-off): the usual line, then the same date question
+      if (!chk.ok) sp(vr, ctx, "date_closed", { date: spokenDate(r.date), reason: chk.day.reasonEn ?? chk.day.reason ?? "a holiday" });
+      else sp(vr, ctx, "same_day_closed");
+      return back(vr, "it2-date", it2);
+    }
+    if (it2) {
+      // the taken item taken on that date too: Screen 1 again with the new date; else Screen 4 for the caller's date
+      const prod = await getProduct(Number(it2.p));
+      if (!prod || !(await it2Check(ctx, prod, it2.n, r.date, cal)).takenOk) return back(vr, "booked", { p: it2.p, d: r.date });
+      await track(ctx.callSid, "date_asked", `Item taken menu v2: asked about ${spokenDate(r.date)}`, { date: r.date, key: digits });
+      return back(vr, "it2-move", { p: it2.p, d: r.date, o: it2.n, s: it2.s });
+    }
     // Main session, Nov 30: the Mutze Shabbos Saturday the phone books follows the same-day cut-off too (called on that
     // Saturday night after Shabbos: the same line as any day after the cut-off, never a booking for tonight)
     if (!chk.ok && !sameDayOpen(r.date, calendarNow(), cal as never)) {
@@ -5597,7 +6148,7 @@ const handlers: Record<string, Handler> = {
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
       const two = await secondDay(prod, date, ctx);
-      const ts = thuSunPhoneOn(ctx) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
+      const ts = thuSunPhoneOn(ctx, await thuSunWeekendOn()) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0, ...(ts ? { w: 1 } : {}) }));
       sp(g, ctx, "box18_book", { item: prod.name, date: spokenDate(date) });
       if (two) sp(g, ctx, "box18_second", { weekday: spokenDate(two.next).split(",")[0], price: spokenMoney(two.moreCents) });
@@ -5625,7 +6176,8 @@ const handlers: Record<string, Handler> = {
     const d = noKey ? "1" : ctx.body.Digits;
     if (d === "*" || d === "3") return back(vr, "date", { p }); // star: one step back; 3: a different date
     if (d === "2" && ctx.query.get("t") === "0") return back(vr, "date", { p }); // no second-day offer: 2 = a different date (Batch 3 item 26a)
-    if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx)) {
+    const weekendWords = await thuSunWeekendOn();
+    if (d === "4" && ctx.query.get("w") === "1" && thuSunPhoneOn(ctx, weekendWords)) {
       // Thursday to Sunday (A31 / #16): kept to Sunday, picked up Monday, at 1.5 times the rental
       const tp = await getProduct(Number(p));
       const ts = tp ? await thuSunOffer(tp, date) : null;
@@ -5640,7 +6192,9 @@ const handlers: Record<string, Handler> = {
       if (ctx.session) ctx.session.data.thuSunDays = [...kept];
       await chooseDay(ctx, date);
       await track(ctx.callSid, "step", `Box 18: ${spokenDate(date)} kept Thursday to Sunday (picked up ${spokenDate(ts.pickup)})`, { date, pickup: ts.pickup });
-      spPreviewDraft(vr, ctx, "thusun_price", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
+      // P21: the approved weekend special line (Puck; slots ws_a, ws_b, ws_c); off: today's draft line
+      if (weekendWords) sp(vr, ctx, "thusun_weekend", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
+      else spPreviewDraft(vr, ctx, "thusun_price", { price: spokenMoney(ts.cents), date: spokenDate(ts.pickup) });
       return back(vr, "qty", { p, d: date });
     }
     if (d === "1" || d === "2") await dropThuSun(ctx, date); // key 1 or 2: never Thursday to Sunday from an earlier key 4
@@ -5697,12 +6251,20 @@ const handlers: Record<string, Handler> = {
     const p = await getProduct(Number(ctx.query.get("p")));
     const date = ctx.query.get("d")!;
     if (!p) return back(vr, "menu");
-    const g = keypad(vr, url("taken-choice", { p: p.id, d: date }));
+    const rq = ctx.query.get("rq") === "1" ? 1 : undefined; // P12: more taken items from welcome back come after this one
+    if (await itemTakenV2On()) {
+      // Item taken menu v2, Screen 1 (Abraham's approved line, unchanged), then the cart and star lines
+      const g1 = keypad(vr, url("it2-choice", { p: p.id, d: date, rq }));
+      sp(g1, ctx, "item_taken", { item: p.name, date: spokenDate(date), category: await singularCategory(p.categoryId) });
+      menuRun(g1, ctx, "cart_key", ["cart_key", "star"]);
+      return bookNoInput(vr, ctx, "booked", { p: p.id, d: date, rq });
+    }
+    const g = keypad(vr, url("taken-choice", { p: p.id, d: date, rq }));
     // Abraham's approved line (Nov 27, 2026, 12:01 AM): 1 closest sizes, 2 nearest days; PH-17: a category's own
     // approved line (nearest days first, or nearest days only) when the Owner chose one
     sp(g, ctx, (await takenPlanFor(ctx, p)).line);
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
-    return bookNoInput(vr, ctx, "booked", { p: p.id, d: date });
+    return bookNoInput(vr, ctx, "booked", { p: p.id, d: date, rq });
   },
 
   async "taken-choice"(ctx, vr) {
@@ -5714,10 +6276,10 @@ const handlers: Record<string, Handler> = {
     const keys = prod ? await takenPlanFor(ctx, prod) : takenKeys(phoneOffers((await getSettings()) as Record<string, unknown>), heardWords(ctx.prompts.item_not_available, promptText(ctx.prompts, "item_not_available")));
     if (keys.sizes && d === keys.sizes) return back(vr, "taken-size", { p, d: date });
     if (d === keys.dates) return back(vr, "nearest-date", { p, d: date });
-    if (d === "0") return back(vr, "cart");
+    if (d === "0") return back(vr, ctx.query.get("rq") === "1" ? "resume-items" : "cart"); // P12: the next taken item, then the cart
     if (d === "*") return starToCategory(vr, p); // star: one menu back, the item's list
     sp(vr, ctx, "not_valid");
-    return back(vr, "booked", { p, d: date });
+    return back(vr, "booked", { p, d: date, rq: ctx.query.get("rq") === "1" ? 1 : undefined });
   },
 
   /**
@@ -5827,6 +6389,218 @@ const handlers: Record<string, Handler> = {
     if (!ctx.body.Digits) return bookNoInput(vr, ctx, "nearest-date", { p, d: date });
     sp(vr, ctx, "not_valid");
     return back(vr, "nearest-date", { p, d: date });
+  },
+
+  /* ---------- Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET; Admin "itemTakenMenuV2") ---------- */
+
+  async "it2-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const d = ctx.body.Digits;
+    if (d === "1") return back(vr, "it2-size", { p, d: date });
+    if (d === "2") return back(vr, "it2-dates", { p, d: date, s: 1 });
+    const rq = ctx.query.get("rq") === "1" ? 1 : undefined; // P12
+    if (d === "0") return back(vr, rq ? "resume-items" : "cart"); // P12: the next taken item from welcome back, then the cart
+    if (d === "*") return starToCategory(vr, p); // star: the screen before, the item's list
+    if (!d) return bookNoInput(vr, ctx, "booked", { p, d: date, rq });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "booked", { p, d: date, rq });
+  },
+
+  /** Screen 2: the smaller and larger options free that day, and every item of the category free that day (key 3). */
+  async "it2-size"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const date = ctx.query.get("d")!;
+    if (!p) return back(vr, "book");
+    const cal = await getSettings();
+    const kept = keptPickup(ctx, date);
+    const category = await pluralCategory(p.categoryId);
+    if (!(await listItems(p.categoryId, date)).length) {
+      // line 8: nothing of the category free that day; 2 = the nearest available date (Screen 3)
+      const g8 = keypad(vr, url("it2-size-choice", { p: p.id, d: date, n: 1 }));
+      sp(g8, ctx, "it_line08", { category, date: spokenDate(date) });
+      menuRun(g8, ctx, "cart_key", ["cart_key", "star"]);
+      return bookNoInput(vr, ctx, "it2-size", { p: p.id, d: date });
+    }
+    const [dn, up] = await Promise.all([nearestSize(p, date, -1, cal, kept), nearestSize(p, date, 1, cal, kept)]);
+    const k1 = dn ?? up;
+    const k2 = dn && up ? up : undefined;
+    const g = keypad(vr, url("it2-size-choice", { p: p.id, d: date, k1: k1?.id, k2: k2?.id }));
+    if (dn && up) {
+      sp(g, ctx, "taken_smaller", { item: dn.name });
+      sp(g, ctx, "taken_larger_after", { item: up.name });
+    } else if (up) sp(g, ctx, "taken_larger_only", { item: up.name });
+    else if (dn) {
+      sp(g, ctx, "taken_smaller", { item: dn.name });
+      sp(g, ctx, "taken_no_larger");
+    }
+    sp(g, ctx, "it_line07", { category });
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-size", { p: p.id, d: date });
+  },
+
+  async "it2-size-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const d = ctx.body.Digits;
+    const none = ctx.query.get("n") === "1"; // the line 8 screen: only 2, 0 and star
+    const pick = none ? null : ({ "1": ctx.query.get("k1"), "2": ctx.query.get("k2") } as Record<string, string | null>)[d ?? ""];
+    if (pick) {
+      await chooseDay(ctx, date);
+      return back(vr, "qty", { p: pick, d: date });
+    }
+    if (!none && d === "3") {
+      const prod = await getProduct(p);
+      await chooseDay(ctx, date);
+      return back(vr, "category", { c: prod?.categoryId, f: date }); // every item of the category free that day
+    }
+    if (none && d === "2") return back(vr, "it2-dates", { p, d: date, s: 2 });
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return back(vr, "booked", { p, d: date }); // the screen before: Screen 1
+    if (!d) return bookNoInput(vr, ctx, "it2-size", { p, d: date });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "it2-size", { p, d: date });
+  },
+
+  /** Screen 3: other dates, only where every item in the cart is free too. */
+  async "it2-dates"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const date = ctx.query.get("d")!;
+    const from = ctx.query.get("s") ?? "1"; // the screen before (1 or 2), for star
+    if (!p) return back(vr, "book");
+    const cal = await getSettings();
+    const ok = async (x: string | null) => Boolean(x) && it2AllFree(await it2Check(ctx, p, date, x!, cal));
+    const b = openDayNear(date, -1, cal);
+    const a = openDayNear(date, 1, cal);
+    const [okB, okA] = [await ok(b), await ok(a)];
+    const o = phoneOffers(cal as Record<string, unknown>);
+    let before = okB ? b : null;
+    let after = okA ? a : null;
+    if (!before) for (let i = 1; i <= o.nearestBefore; i++) {
+      const x = addDays(date, -i);
+      if (x < todayISO()) break;
+      if (await ok(x)) { before = x; break; }
+    }
+    if (!after) for (let i = 1; i <= o.nearestAfter; i++) {
+      const x = addDays(date, i);
+      if (x > lastPhoneDate(todayISO())) break;
+      if (await ok(x)) { after = x; break; }
+    }
+    const g = keypad(vr, url("it2-dates-choice", { p: p.id, d: date, s: from, b: before ?? undefined, a: after ?? undefined }));
+    if (before) sp(g, ctx, okB ? "it_line09" : "it_line11", { item: p.name, date: spokenDate(before) });
+    if (after) sp(g, ctx, okA ? "it_line10" : "it_line12", { date: spokenDate(after) });
+    sp(g, ctx, "it_l13");
+    sp(g, ctx, "it_l14");
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-dates", { p: p.id, d: date, s: from });
+  },
+
+  async "it2-dates-choice"(ctx, vr) {
+    const p = Number(ctx.query.get("p"));
+    const date = ctx.query.get("d")!;
+    const from = ctx.query.get("s") ?? "1";
+    const d = ctx.body.Digits;
+    const pick = ({ "1": ctx.query.get("b"), "2": ctx.query.get("a") } as Record<string, string | null>)[d ?? ""];
+    if (pick) return back(vr, "it2-move", { p, d: pick, o: date, s: from });
+    if (d === "3") return back(vr, "it2-date", { p, n: date, s: from });
+    if (d === "4") {
+      await chooseDay(ctx, date); // keep the date: the categories for it
+      return back(vr, "cats");
+    }
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return from === "2" ? back(vr, "it2-size", { p, d: date }) : back(vr, "booked", { p, d: date });
+    if (!d) return bookNoInput(vr, ctx, "it2-dates", { p, d: date, s: from });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "it2-dates", { p, d: date, s: from });
+  },
+
+  /** Screen 3 key 3: today's date question; the answer comes back through date-heard (s=it2). */
+  "it2-date"(ctx, vr) {
+    const p = ctx.query.get("p")!;
+    const n = ctx.query.get("n")!;
+    const from = ctx.query.get("s") ?? "1";
+    const g = keypad(vr, url("date-heard", { p, s: "it2", n, f: from }), DATE_KEYS(vr));
+    menuRun(g, ctx, "book_date_prompt", ["book_date_prompt", "star"]);
+    return bookNoInput(vr, ctx, "it2-date", { p, n, s: from });
+  },
+
+  /** Screen 4: every item in the cart moves to the new date (line 15), or one taken that day is named (line 16). */
+  async "it2-move"(ctx, vr) {
+    const p = await getProduct(Number(ctx.query.get("p")));
+    const to = ctx.query.get("d")!;
+    const from = ctx.query.get("o")!;
+    const back3 = ctx.query.get("s") ?? "1";
+    if (!p) return back(vr, "book");
+    const c = await it2Check(ctx, p, from, to, await getSettings());
+    if (!c.dateOk || !c.takenOk) return back(vr, "booked", { p: p.id, d: to }); // taken there too: Screen 1 again
+    if (!(await cartDayOf(ctx, from))) {
+      // nothing in the cart for that day: nothing to move, the item on the new date as today
+      await clearSpan(ctx, to);
+      await chooseDay(ctx, to);
+      return back(vr, "qty", { p: p.id, d: to });
+    }
+    const category = await pluralCategory(p.categoryId);
+    const g = keypad(vr, url("it2-move-choice", { p: p.id, d: to, o: from, s: back3 }));
+    if (!c.blocked.length) sp(g, ctx, "it_line15", { date: spokenDate(to), category });
+    else {
+      sp(g, ctx, "it_line16_a", { date: spokenDate(to), item: c.blocked[0].name });
+      for (const x of c.blocked.slice(1)) sp(g, ctx, "it_line16_note", { item: x.name });
+      sp(g, ctx, "it_line16_b", { category });
+    }
+    menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
+    return bookNoInput(vr, ctx, "it2-move", { p: p.id, d: to, o: from, s: back3 });
+  },
+
+  async "it2-move-choice"(ctx, vr) {
+    const pid = Number(ctx.query.get("p"));
+    const to = ctx.query.get("d")!;
+    const from = ctx.query.get("o")!;
+    const back3 = ctx.query.get("s") ?? "1";
+    const d = ctx.body.Digits;
+    const again = { p: pid, d: to, o: from, s: back3 };
+    if (d === "2") {
+      const prod = await getProduct(pid);
+      await chooseDay(ctx, to);
+      return back(vr, "category", { c: prod?.categoryId, f: to }); // every item of the category free that day
+    }
+    if (d === "0") return back(vr, "cart");
+    if (d === "*") return back(vr, "it2-dates", { p: pid, d: from, s: back3 });
+    if (!d) return bookNoInput(vr, ctx, "it2-move", again);
+    if (d !== "1") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "it2-move", again);
+    }
+    const p = await getProduct(pid);
+    const cal = await getSettings();
+    const day = await cartDayOf(ctx, from);
+    if (!p || !day) return back(vr, "it2-move", again);
+    const c = await it2Check(ctx, p, from, to, cal);
+    if (!c.dateOk || !c.takenOk) return back(vr, "booked", { p: pid, d: to });
+    // every cart item of that day, less any taken on the new date (line 16), plus the taken item
+    const drop = new Set(c.blocked.map((x) => x.productId));
+    const merge = (lists: { productId: number; qty: number }[][]) => {
+      const m = new Map<number, number>();
+      for (const l of lists) for (const i of l) m.set(i.productId, (m.get(i.productId) ?? 0) + i.qty);
+      return [...m].map(([productId, qty]) => ({ productId, qty }));
+    };
+    const keep = day.items.filter((i) => !drop.has(i.productId)).map((i) => ({ productId: i.productId, qty: i.qty }));
+    if (!keep.some((i) => i.productId === pid)) keep.push({ productId: pid, qty: 1 });
+    const target = (await callOrders(ctx)).find((o) => o.order.eventDate === to && o.order.id !== day.order.id);
+    const r = target
+      ? await editOrderItems(target.order.id, { items: merge([target.items.map((i) => ({ productId: i.productId, qty: i.qty })), keep]), eventDate: to, pickupDate: target.order.pickupDate })
+      : await editOrderItems(day.order.id, { items: merge([keep]), eventDate: to, pickupDate: pickupDateFor(to, cal) });
+    if (!r.ok) {
+      await track(ctx.callSid, "unavailable", `Item taken menu v2: the cart could not be moved to ${spokenDate(to)}`, { date: to, reason: r.reason });
+      return back(vr, "it2-dates", { p: pid, d: from, s: back3 });
+    }
+    if (target) await cancelHold(day.order.id, "Moved to another date on the phone (item taken menu)");
+    await clearSpan(ctx, from);
+    await dropThuSun(ctx, from);
+    await clearSpan(ctx, to);
+    await chooseDay(ctx, to);
+    await track(ctx.callSid, "step", `Item taken menu v2: the cart moved from ${spokenDate(from)} to ${spokenDate(to)}${c.blocked.length ? ` (removed: ${c.blocked.map((x) => x.name).join(", ")})` : ""}`, { from, to, removed: c.blocked.map((x) => x.name) });
+    sp(vr, ctx, "it_line17", { date: spokenDate(to) });
+    return back(vr, "cart");
   },
 
   // Old screens (removed Nov 20, 2026): a call already in one of them goes to the item taken prompt
@@ -5969,8 +6743,9 @@ const handlers: Record<string, Handler> = {
     }
     // Key 9 "add another laser set" (Abraham, Nov 26, 2026): after every laser set (maze with 6 or 4 guns, guns only,
     // or an extra set added with 9), box 25 with the offer before the keep-shopping lines
-    const set = await laserSetOf(p.id);
-    if (set?.size) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    // P10 (Abraham, Dec 3, 2026): by the item's pack size; 6 and 4 get the key 9 offer, another size "To add another"
+    const set = await laserSetSized(p.id);
+    if (set?.size === 6 || set?.size === 4) return back(vr, "added-menu", { z: `${date}:${set.size}` });
     // Box 25 for laser tag and paddle boats (Nov 22, 2026): the added line, then a second one while another is free
     if (await secondOneKind(p.categoryId)) return back(vr, "added-second", { p: p.id, d: date });
     return back(vr, "added-menu");
@@ -5987,8 +6762,10 @@ const handlers: Record<string, Handler> = {
     if (!p) return back(vr, "added-menu");
     const kind = await secondOneKind(p.categoryId);
     // Laser tag: the key 9 offer (Nov 26, 2026) replaced "To add another" and the second and third set lines
-    const set = kind === "laser" ? await laserSetOf(p.id) : null;
-    if (set?.size) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    const set = kind === "laser" ? await laserSetSized(p.id) : null;
+    if (set?.size === 6 || set?.size === 4) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    // P10: a pack size with no approved key 9 lines yet (for example 8): "To add another, press 1." until they are recorded
+    const otherSize = kind === "laser" && set?.size != null;
     const inCart = (await cartLines(ctx)).filter((l) => l.date === date && l.name === p.name).reduce((t, l) => t + l.qty, 0);
     const free = await checkBookable(p.id, p.quantity, date, db, keptPickup(ctx, date));
     // PH-12 (c): a category on the Owner's add-another list (none, today): "To add another, press 1." while one is free
@@ -6013,9 +6790,11 @@ const handlers: Record<string, Handler> = {
     // PH-05 (Dec 2, 2026): a laser set whose name gives no gun count. Admin "laserOfferMode": "name" (today, as
     // below), "item_type" (every laser item gets the key 9 offer), "per_item" (Admin "laserOfferPerItem": key9,
     // another or none for each item; an item not listed as today), "warn" (as today, listed on System status)
-    const lm = kind === "laser" ? laserOfferChoice((await getSettings()) as Record<string, unknown>, p.id) : "today";
+    const stP = (await getSettings()) as Record<string, unknown>;
+    const lm = kind === "laser" ? laserOfferChoice(stP, p.id) : "today";
     if (lm === "none") return back(vr, "added-menu");
-    if (kind === "laser" && (lm === "key9" || (lm === "today" && (await isGunsOnly(p))))) {
+    // P10: every laser item with no pack size known gets the key 9 offer (the free size that day, six first)
+    if (kind === "laser" && !otherSize && (lm === "key9" || (lm === "today" && (stP.laserPackSizeOn !== false || (await isGunsOnly(p)))))) {
       for (const size of [6, 4] as const) {
         const offer = await laserSetOffer(ctx, date, size);
         if (offer && !/_no[64]$/.test(offer.key)) return back(vr, "added-menu", { z: `${date}:${size}` });
@@ -6198,6 +6977,13 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { dayOrderIds: ids, lastAdded } }, ctx.session);
       sp(vr, ctx, "box25_added", addedVars(lastAdded)); // Batch 3 item 4: the added line for the add-on
     } else {
+      // P13 (Abraham, Dec 3, 2026, 9:23 PM ET; Admin "oceanTakenLineOn"): never "something went wrong" here: the ocean
+      // balls line, press 1 for the sizes still free that day; none left: the booking goes on without ocean balls
+      if (((await getSettings()) as Record<string, unknown>).oceanTakenLineOn !== false) {
+        await track(ctx.callSid, "step", `Ocean balls taken a moment ago: ${pick.name}`, { productId: pick.id, date }).catch(() => undefined);
+        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) return next();
+        return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
+      }
       sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
       // PH-24 (Admin "oceanTakenThen"): "next" (default, today) goes on; "offer" plays the ocean balls menu again with
       // the sizes still free that day (the existing menu, no new words), when one is left
@@ -6206,12 +6992,41 @@ const handlers: Record<string, Handler> = {
     return next(); // row 11 follows (Nov 19, 2026)
   },
 
+  /** P13: the ocean balls set was taken a moment ago. 1 = the ocean balls menu with the sizes left (no key 2). */
+  async "ocean-taken"(ctx, vr) {
+    const q = { d: ctx.query.get("d") ?? undefined, n: ctx.query.get("n") ?? undefined, o: ctx.query.get("o") ?? undefined, ...listOf(ctx) };
+    const g = keypad(vr, url("ocean-taken-choice", q));
+    sp(g, ctx, "ocean_taken");
+    return back(vr, "ocean-taken-choice", q); // no key: on with the booking (as the ocean balls menu's skip)
+  },
+
+  async "ocean-taken-choice"(ctx, vr) {
+    const date = ctx.query.get("d") ?? "";
+    const n = ctx.query.get("n") ?? undefined;
+    const oq = ctx.query.get("o") ?? undefined;
+    const L = n === "cart" ? listOf(ctx) : {};
+    const k = ctx.body.Digits ?? "";
+    await track(ctx.callSid, "step", `Ocean balls taken: ${k === "1" ? "hear the closest packs" : k ? "not a choice" : "no key, on without ocean balls"}`, { key: k }, "ocean-taken-choice");
+    if (k === "1" && date && (await oceanSetsFree(ctx, date)).some(Boolean)) return back(vr, "ocean", { d: date, n, o: oq, ...L });
+    if (k && k !== "1") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
+    }
+    return n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart", L) : back(vr, "added-menu", { n: 1 });
+  },
+
   /** The whole cart: every day on this call, then one total. */
   async cart(ctx, vr) {
     const days = await callOrders(ctx);
     const c = ctx.query.get("c") ?? undefined; // the item list the caller came from (Abraham, Phone Menu v3)
     const f = ctx.query.get("f") ?? undefined; // P21: and its "free that date" filter
     if (!days.length) {
+      // P32: from the categories list, the empty cart line (the draft once approved; until then the approved cart_empty)
+      // and the categories list again
+      if (ctx.query.get("fc") === "1") {
+        sp(vr, ctx, promptWaiting(ctx.prompts, "cart_empty_cats") ? "cart_empty" : "cart_empty_cats");
+        return back(vr, "cats");
+      }
       sp(vr, ctx, "cart_empty");
       return c ? back(vr, "category", { c, f }) : back(vr, "book");
     }
@@ -6257,7 +7072,7 @@ const handlers: Record<string, Handler> = {
     if (d === "4") {
       // refresh the cart and start over (box 29); PH-02: Admin "cartKey4Mode" (default "now", today)
       const mode = cartKey4Mode(ctx, (await getSettings()) as Record<string, unknown>);
-      if (mode === "confirm" || mode === "confirm_timed") return back(vr, "cart-clear", { c, f });
+      if (mode === "confirm" || mode === "confirm_timed" || mode === "confirm_existing") return back(vr, "cart-clear", { c, f });
       if (mode === "remove_list") return back(vr, "remove", { c, f, ra: 1 });
       sp(vr, ctx, "clear_cart_confirm"); // Abraham y, Nov 27, 2026, 10:31 AM ET: the warning, before the cart is cleared
       return clearCartNow(ctx, vr);
@@ -6312,7 +7127,7 @@ const handlers: Record<string, Handler> = {
     const wait = cartKey4Mode(ctx, st) === "confirm_timed" && Number.isFinite(n) && n >= 1 && n <= 15 ? Math.round(n) : T(vr, "timerMenuWait");
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: wait, action: url("cart-clear-choice", listOf(ctx)), method: "POST", actionOnEmptyResult: true });
     sp(g, ctx, "clear_cart_confirm");
-    sp(g, ctx, "clear_cart_press1");
+    if (cartKey4Mode(ctx, st) !== "confirm_existing") sp(g, ctx, "clear_cart_press1"); // P8: the recorded warning only
     return vr;
   },
 
@@ -6768,7 +7583,8 @@ const handlers: Record<string, Handler> = {
   async "addr-lookup"(ctx, vr) {
     const g = keypad(vr, url("addr-lookup-choice"));
     // PH-28: "To find an address for a hall, press 4." after the three choices, only with key 4 on (off today)
-    const hall = hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>);
+    const st = (await getSettings()) as Record<string, unknown>;
+    const hall = hallWaysLive(ctx, st).length > 0 || Boolean(hallKeyMode(ctx, st)); // P28 ways, else PH-28 (today)
     menuRun(g, ctx, "lookup_intro", hall ? ["lookup_intro", "lookup_options", "lookup_hall", "star"] : ["lookup_intro", "lookup_options", "star"]);
     return repeatMenu(vr, ctx, "addr-lookup");
   },
@@ -6785,6 +7601,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "2") return back(vr, "addr-phone");
     if (d === "3") return manualAddress(ctx, vr);
+    if (d === "4" && hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length) return back(vr, "hall-ways"); // P28
     const hall = d === "4" ? hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>) : null; // PH-28
     if (hall === "cs") return toCustomerService(vr);
     if (hall) return back(vr, "hall-find");
@@ -6797,12 +7614,7 @@ const handlers: Record<string, Handler> = {
     const s = (await getSettings()) as Record<string, unknown>;
     const mode = hallKeyMode(ctx, s);
     if (!mode || mode === "cs") return back(vr, "addr-lookup");
-    if (mode === "speech") {
-      const halls = await hallEntries(s);
-      const g = speech(vr, url("hall-heard"), halls.map((h) => h.lastName).join(", "));
-      sp(g, ctx, "hall_say");
-      return vr;
-    }
+    if (mode === "speech") return hallSay(ctx, vr);
     if (mode === "letters") {
       const g = keypad(vr, url("hall-heard"), { numDigits: 20, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
       sp(g, ctx, "hall_letters");
@@ -6857,7 +7669,7 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return back(vr, "addr-lookup");
     if (!k && n > 9 && waitSecondDigit(vr, d, n, (x) => url("hall-pick-choice", { n, k: x }))) return vr;
     const ids = ctx.session?.data.hallMatches ?? [];
-    if (n === 1 && d === "2") return back(vr, "hall-find"); // the shared confirm ending: 2 = try again
+    if (n === 1 && d === "2") return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length ? "hall-ways" : "hall-find"); // the shared confirm ending: 2 = try again
     const id = n === 1 ? (d === "1" ? ids[0] : undefined) : /^\d{1,2}$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
     const [pick] = id ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.id, id)) : [];
     if (!pick) {
@@ -6869,6 +7681,114 @@ const handlers: Record<string, Handler> = {
     const r = await useDirectoryEntry(ctx, vr, own ? { ...pick, lastName: "", firstName: "" } : pick, `Address lookup: the caller picked a hall (${pick.lastName})`);
     await updateSession(ctx.callSid, { data: { hallName: pick.lastName } }).catch(() => undefined);
     return r;
+  },
+
+  /** P28: the hall search ways (one way: straight to it; several: one key each, in the Admin order). */
+  async "hall-ways"(ctx, vr) {
+    const ways = hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>);
+    if (!ways.length) return back(vr, "addr-lookup");
+    if (ways.length === 1) return back(vr, HALL_WAY_STEP[ways[0]]);
+    const g = keypad(vr, url("hall-ways-choice"));
+    ways.forEach((w, i) => sp(g, ctx, HALL_WAY_LINE[w], { key: i + 1 }));
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "hall-ways");
+  },
+
+  async "hall-ways-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (d === "*") return back(vr, "addr-lookup");
+    const ways = hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>);
+    const w = /^[1-9]$/.test(d) ? ways[Number(d) - 1] : undefined;
+    if (w) return back(vr, HALL_WAY_STEP[w]);
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "hall-ways");
+  },
+
+  /** P28 name: say the hall name (matched to the Directory halls), then the read-back. */
+  async "hall-name"(ctx, vr) {
+    return hallSay(ctx, vr); // the same listening step as PH-28 (say the name)
+  },
+
+  /** P28 letters: one letter (l = the letters or keys so far). */
+  async "hall-letter"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const tap = s.hallLetterMethod === "multi_tap";
+    const l = ctx.query.get("l") ?? "";
+    // multi-tap: a short pause ends the letter (the wait between keys); one press: a single key
+    const g = tap
+      ? vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerHallLetterPause"), action: url("hall-letter-got", { l: l || undefined }), method: "POST" })
+      : keypad(vr, url("hall-letter-got", { l: l || undefined }));
+    if (l) sp(g, ctx, "hall_letter_next");
+    else sp(g, ctx, tap ? "hall_letter_tap" : "hall_letter_one");
+    return repeatMenu(vr, ctx, "hall-letter", l ? { l } : {});
+  },
+
+  async "hall-letter-got"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const d = ctx.body.Digits ?? "";
+    const l = ctx.query.get("l") ?? "";
+    if (d === "*" || d.startsWith("*")) return back(vr, hallWaysLive(ctx, s).length > 1 ? "hall-ways" : "addr-lookup");
+    const tap = s.hallLetterMethod === "multi_tap";
+    const letter = tap ? multiTapLetter(d) : /^[2-9]$/.test(d) ? d : null;
+    if (!letter) {
+      if (d) sp(vr, ctx, "not_valid");
+      return back(vr, "hall-letter", l ? { l } : {});
+    }
+    const halls = await hallEntries(s);
+    const so = l + letter;
+    const found = tap ? hallsByLetters(so, halls) : hallsByKeys(so, halls);
+    await track(ctx.callSid, "step", `Hall search by letters: ${found.length} hall${found.length === 1 ? "" : "s"}`, { key: d }, "hall-letter-got");
+    if (!found.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "hall-letter");
+    }
+    if (found.length > 9) return back(vr, "hall-letter", { l: so }); // over nine: the next letter
+    await updateSession(ctx.callSid, { data: { hallMatches: found.map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** P28 list: every hall, alphabetical, each with a two-digit key ("For Bais Rochel Paradise, press 0 1."). */
+  async "hall-list"(ctx, vr) {
+    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+    if (!halls.length) return back(vr, "addr-lookup");
+    const g = keypad(vr, url("hall-list-choice"), { numDigits: 2 });
+    halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: String(i + 1).padStart(2, "0").split("").join(" ") }));
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "hall-list");
+  },
+
+  async "hall-list-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (d.startsWith("*")) return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length > 1 ? "hall-ways" : "addr-lookup");
+    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+    const pick = /^\d{2}$/.test(d) ? halls[Number(d) - 1] : undefined;
+    if (!pick) {
+      if (d) sp(vr, ctx, "not_valid");
+      return back(vr, "hall-list");
+    }
+    await updateSession(ctx.callSid, { data: { hallMatches: [pick.id] } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** P28 phone: the hall's phone number; one hall: read back; a shared number: each of its halls with a key. */
+  "hall-phone"(ctx, vr) {
+    const g = keypad(vr, url("hall-phone-got"), { numDigits: 11, timeout: T(vr, "timerNoKey"), ...STAR_NOW });
+    sp(g, ctx, "hall_phone_enter");
+    return repeatMenu(vr, ctx, "hall-phone");
+  },
+
+  async "hall-phone-got"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const raw = ctx.body.Digits ?? "";
+    if (raw.includes("*")) return back(vr, hallWaysLive(ctx, s).length > 1 ? "hall-ways" : "addr-lookup");
+    const found = await hallsByPhone(s, raw);
+    await track(ctx.callSid, "step", `Hall search by phone number: ${found.length} hall${found.length === 1 ? "" : "s"}`, {}, "hall-phone-got");
+    if (!found.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "hall-phone");
+    }
+    await updateSession(ctx.callSid, { data: { hallMatches: found.slice(0, 9).map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
   },
 
   /** A different phone number: 10 digits, starting with the area code; pound when done. */
@@ -7107,10 +8027,12 @@ const handlers: Record<string, Handler> = {
   },
 
   /** Keypad search: the first four letters (multi-tap), then pound. Star alone = back to the street menu. */
-  "addr-street-keys"(ctx, vr) {
+  async "addr-street-keys"(ctx, vr) {
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerSpelling"), action: url("addr-street-typed"), method: "POST" });
     if (!ctx.query.get("again")) {
-      spPreviewDraft(g, ctx, "street_keys_intro"); // draft: preview only until Abraham approves the wording
+      // P20 (Dec 3, 2026): the approved start line; off: the draft, preview only
+      if (await streetP20On()) sp(g, ctx, "street_search_start");
+      else spPreviewDraft(g, ctx, "street_keys_intro"); // draft: preview only until Abraham approves the wording
       sp(g, ctx, "type_instructions");
     }
     g.play(`${config.baseUrl()}/audio/tone.wav`);
@@ -7129,11 +8051,14 @@ const handlers: Record<string, Handler> = {
     }
     const list = await streetsForZip(ctx.session?.data.zip);
     // 9C item 26: the letters compared (Phone settings), or the number the intro line said when it plays
-    const introPlays = !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
-    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, "street_keys_intro") : null);
+    const p20 = await streetP20On();
+    const introPlays = p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
+    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, p20 ? "street_search_start" : "street_keys_intro") : null);
     const matches = streetsByPrefix(typed, list, count);
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
-    const live = (key: PromptKey) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
+    const live = (key: PromptKey) => p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
+    // P20: more than nine streets: the letters again (the approved start line, no new words)
+    if (p20 && matches.length > 9) return back(vr, "addr-street-keys");
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);
     if (matches.length === 1) {
       await pick(matches[0]);
@@ -7156,13 +8081,19 @@ const handlers: Record<string, Handler> = {
   },
 
   /** Several streets start with those letters: each with its own key ("For {street}, press {key}."). */
-  "addr-street-pick"(ctx, vr) {
+  async "addr-street-pick"(ctx, vr) {
     const list = ctx.session?.data.streetMatches ?? [];
     if (!list.length) return back(vr, "addr-street");
     const g = keypad(vr, url("addr-street-pick-choice"));
+    const p20 = await streetP20On();
     list.forEach((street, i) => {
       if (i) halfPause(g);
-      spPreviewDraft(g, ctx, "street_pick_item", { street, key: i + 1 });
+      if (p20 && i < 9) {
+        // P20: "For", the street name in the Puck voice, "press {key}." (Hark's pieces)
+        sp(g, ctx, "street_row_for");
+        say(g, street);
+        sp(g, ctx, `street_row_press_${i + 1}` as PromptKey);
+      } else spPreviewDraft(g, ctx, "street_pick_item", { street, key: i + 1 });
     });
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "addr-street-pick");
@@ -7182,9 +8113,10 @@ const handlers: Record<string, Handler> = {
   },
 
   /** No street starts with those letters: 1 = try the letters again, 2 = search by voice. */
-  "addr-street-none"(ctx, vr) {
+  async "addr-street-none"(ctx, vr) {
     const g = keypad(vr, url("addr-street-none-choice"));
-    spPreviewDraft(g, ctx, "street_none");
+    if (await streetP20On()) sp(g, ctx, "street_search_none_found"); // P20: the approved line
+    else spPreviewDraft(g, ctx, "street_none");
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "addr-street-none");
   },
@@ -7385,11 +8317,17 @@ const handlers: Record<string, Handler> = {
       const { bookingDeliveryCents } = await import("@/lib/order-pricing");
       const orders0 = await callOrders(ctx);
       const real = await bookingDeliveryCents(lines, quote, settings, first?.eventDate ?? todayISO(), { offerNote: first?.offerNote ?? null, phone: d.phone || usPhone(ctx.from ?? ctx.session?.fromNumber) || null, rentalsCents: orders0.reduce((n, o) => n + o.order.subtotalCents, 0) });
-      const key = real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
+      // Abraham, Dec 3, 2026, 11:10 PM ET (Admin "deliveryOnlyTotal", on): only the one delivery charge for the order,
+      // never how it was worked out (no "for the first item ... for each additional item"); off: the lines before
+      const onlyTotal = (settings as Record<string, unknown>).deliveryOnlyTotal !== false;
+      const key = onlyTotal || real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
       // PH-22 (Admin "zeroDeliveryWords"): no delivery charge (ocean balls only): "today" says "0 dollars"; "free" the
       // draft "... is free." (today's until approved); "skip" the approved "Thank you. Your delivery address has been saved."
-      const zero = key === "addr_saved_price" && real <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";
-      if (zero === "skip") sp(vr, ctx, "addr_saved");
+      // P14 (Abraham, Dec 3, 2026, 9:29 PM), the safety net for any booking: never "0 dollars": with no charge the price
+      // part is left out (the approved address saved line); only the Owner's "free" words choice still plays its line
+      const neverZero = true;
+      const zero = key === "addr_saved_price" && real <= 0 ? (neverZero && String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") !== "free" ? "skip" : String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today")) : "today";
+      if (zero === "skip" || (zero === "free" && neverZero && promptWaiting(ctx.prompts, "addr_saved_free"))) sp(vr, ctx, "addr_saved");
       else if (zero === "free" && !promptWaiting(ctx.prompts, "addr_saved_free")) sp(vr, ctx, "addr_saved_free", { town: townPhrase(d.town) });
       else sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? real : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
@@ -7453,15 +8391,23 @@ const handlers: Record<string, Handler> = {
 
   /* ---- Terms: "By pressing #, you agree to our Terms and Conditions..." (logged with time, phone, order, version) ---- */
 
-  terms(ctx, vr) {
+  async terms(ctx, vr) {
     const n = ctx.query.get("n") ?? undefined;
     const g = keypad(vr, url("terms-answer", { n }), { timeout: TC(vr, "timerTermsWait") });
-    sp(g, ctx, termsKey(ctx)); // its recording when uploaded (Hark's bug 22); same words
+    sp(g, ctx, await termsKeyFor(ctx)); // its recording when uploaded (Hark's bug 22); same words
     // Hotline A item 51: after a silence or a wrong key, the approved customer service line (bookings recording 3a, key 0)
     // too, so the caller can reach a person before the call ends
     if (Number(n || 0) > 0) sp(g, ctx, "book_r3a");
     backLine(g, ctx);
     return back(vr, "terms-answer", { n });
+  },
+
+  /** After the Terms link went out (text or email): the approved line; pound accepts and the booking goes on. */
+  "terms-link-sent"(ctx, vr) {
+    const n = ctx.query.get("n") ?? undefined;
+    const g = keypad(vr, url("terms-answer", { n, ls: 1 }), { timeout: TC(vr, "timerTermsWait") });
+    sp(g, ctx, "terms_link_sent");
+    return back(vr, "terms-answer", { n, ls: 1 });
   },
 
   async "terms-answer"(ctx, vr) {
@@ -7478,6 +8424,8 @@ const handlers: Record<string, Handler> = {
     if (ctx.body.Digits === "0") return toCustomerService(vr); // item 51: a person (bookings key 0's rule)
     const order = (await callOrders(ctx))[0] ?? null; // the first day's order stands for the whole reservation
     if (!order) return cartGone(vr, ctx);
+    const linkSent = ctx.query.get("ls") === "1"; // after terms_link_sent: its words were the notice heard
+    if (ctx.body.Digits === "1" && ((await getSettings()) as Record<string, unknown>).termsLinkFlowV2 !== false) return termsLinkPress1(ctx, vr, order.order.id);
     if (ctx.body.Digits === "1") {
       // Text the Terms link (only with order-text consent from this call or before).
       const phone = ctx.session?.data.phone ?? usPhone(ctx.from);
@@ -7491,7 +8439,7 @@ const handlers: Record<string, Handler> = {
       return back(vr, "terms", { n: ctx.query.get("n") ?? undefined });
     }
     if (ctx.body.Digits === "#") {
-      const notice = promptText(ctx.prompts, termsKey(ctx)); // the words the caller heard
+      const notice = promptText(ctx.prompts, linkSent ? "terms_link_sent" : await termsKeyFor(ctx)); // the words the caller heard
       // One record per rental day on this call, each with the caller ID and the call id (Abraham: every reservation)
       const shown = await (await import("@/lib/terms-scope")).termsToRecord(); // WB-49: the text in force
       for (const day of await callOrders(ctx)) {
@@ -7521,7 +8469,7 @@ const handlers: Record<string, Handler> = {
       vr.hangup(); // hanging up releases the held items
       return vr;
     }
-    return back(vr, "terms", { n });
+    return back(vr, linkSent ? "terms-link-sent" : "terms", { n }); // after the link: never the full Terms line again
   },
 
   async phone(ctx, vr) {
@@ -9008,6 +9956,24 @@ const handlers: Record<string, Handler> = {
     return back(vr, "ext-pick-choice", { r: ctx.query.get("r") || undefined });
   },
 
+  /** P33 option 2: after the extensions key, the caller types the number then pound (Abraham's approved words). */
+  async "ext33-pick"(ctx, vr) {
+    const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerMenuWait") + 2, action: url("ext33-choice", { r: ctx.query.get("r") || undefined }), method: "POST" });
+    sp(g, ctx, "ext33_enter_number");
+    return back(vr, "ext33-choice", { r: ctx.query.get("r") || undefined });
+  },
+
+  async "ext33-choice"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+    await track(ctx.callSid, "step", `New extensions key: ${n ? `extension ${n}` : d === "*" ? "back to the main menu" : d ? "not an extension" : "no key"}`, { key: d }, "ext33-choice");
+    if (n) return back(vr, "ext", { n });
+    // star, or a second miss: the main menu (as the PH-15 extensions step)
+    if (d === "*" || Number(ctx.query.get("r") || 0) >= 1) return back(vr, "menu");
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "ext33-pick", { r: 1 });
+  },
+
   async "ext-pick-choice"(ctx, vr) {
     const s = (await getSettings()) as Record<string, unknown>;
     const lines = parseExtraLines(s.ringExtraLines).lines;
@@ -9029,15 +9995,22 @@ const handlers: Record<string, Handler> = {
     // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
     const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
-    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds)) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
-    const most = perRound * Math.max(1, ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst)) + 60;
+    const p29 = staffWaitP29On(settings as Record<string, unknown>);
+    const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds), p29 ? tv.timerStaffP29Ring + tv.timerStaffP29Gap : 0) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
+    const most = perRound * Math.max(1, p29 ? list.targets.length : ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
       vr.leave();
       return vr;
     }
     // New plan 9B item 12 (Abraham, Dec 2, 2026): ringing for the first N seconds, then the music (0 = music at once)
-    const ringFirst = tv.timerStaffRingBeforeMusic;
-    if (ctx.query.get("rb") === "1" || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
+    // P29: the music from second 0, never a ringing sound
+    const ringFirst = p29 ? 0 : tv.timerStaffRingBeforeMusic;
+    if (p29) {
+      // backup for the wait after a leg ended: if its time and the gap are long over and nothing rings, move on now
+      const d = ctx.session?.data as { p29At?: number; p29I?: number; staffLegs?: string[] } | undefined;
+      if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + tv.timerStaffP29Gap + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
+    }
+    if ((!p29 && ctx.query.get("rb") === "1") || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
       return vr;
@@ -9159,7 +10132,13 @@ const handlers: Record<string, Handler> = {
     // Owner's own words are read instead ({kj} {area} in dollars), or nothing while they are empty
     const sx = settings as unknown as Record<string, unknown>;
     const twoZone = sx.deliveryTwoZoneOnly === true || sx.deliveryTwoZoneOnly === "true";
+    // P15 (Abraham, Dec 3, 2026; Admin "key7DeliveryFromPieces"): the current Admin prices, pieces and number clips
+    const fromPieces = !twoZone && sx.key7DeliveryFromPieces !== false;
     const deliveryCharges = () => {
+      if (fromPieces) {
+        const fp = flatPricesOf(sx);
+        return sp(vr, ctx, "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
+      }
       if (!twoZone) return playRef(vr, ctx, "delivery_charges");
       const dollars = (v: unknown, d: number) => {
         const c = Number(v);
@@ -9180,7 +10159,7 @@ const handlers: Record<string, Handler> = {
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
     // (WF-31: never the combined recording while the two-zone fee is on: it has the per-item delivery charges in it)
-    if (!twoZone && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    if (!twoZone && !fromPieces && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
       for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);
@@ -9964,6 +10943,9 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   try {
     const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
+    // Google speech: the streams this reply opened, kept on the call so the next step stops any that got no answer
+    const opened = OPEN_STREAMS.get(raw);
+    if (opened && raw.callSid !== "unknown") await updateSession(raw.callSid, { data: { sttOpen: opened } }).catch(() => undefined);
     await note();
     return xml;
   } catch (e) {
@@ -9995,6 +10977,8 @@ function isoDay(v: string | null | undefined): string | null {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : null;
 }
 let SPEECH_ENGINE: typeof import("@/lib/speech-engine") | null = null;
+/** Google speech: the stream names one reply opened (keyed by the request), and whether the call had any open. */
+const OPEN_STREAMS = new WeakMap<object, string[]>();
 
 function cleanQuery(q: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams(q);
@@ -10025,6 +11009,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       st.parameter({ name: "hints", value: se.streamHints(attrs.hints) });
       st.parameter({ name: "back", value: `${config.baseUrl()}/api/voice-stt-audio` });
       attrs = { ...attrs, action: se.withStreamParam(attrs.action, name) };
+      OPEN_STREAMS.set(raw, [...(OPEN_STREAMS.get(raw) ?? []), name]);
     }
     const g = gather0(attrs);
     LAST_GATHER.set(vr, g);
@@ -10039,6 +11024,14 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     const gs = input.query.get("gs");
     if (mode !== "twilio" || gs) SPEECH_ENGINE = await import("@/lib/speech-engine");
     if (mode !== "twilio") speechEngine = await SPEECH_ENGINE!.engineForRequest(allSettings);
+    if ((mode !== "twilio" || gs) && SPEECH_ENGINE && input.callSid !== "unknown") {
+      // a stream whose step ended without its answer (a repeat, a redirect) is stopped and never typed up, so a call
+      // never collects open streams (Twilio allows only a few at once) and Google is never paid for it
+      const open = ((await getSession(input.callSid).catch(() => null))?.data?.sttOpen) ?? [];
+      const left = open.filter((n) => n !== gs);
+      if (left.length) await SPEECH_ENGINE.abandonStreams(input.callSid, left).catch(() => undefined);
+      if (open.length) OPEN_STREAMS.set(raw, []);
+    }
     if (gs) {
       const q = new URLSearchParams(input.query);
       q.delete("gs");
@@ -10046,7 +11039,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       if (/^g[a-z0-9]{3,20}$/.test(gs) && input.callSid !== "unknown") {
         const r = await SPEECH_ENGINE!.resolveStepWords(
           { callSid: input.callSid, name: gs, twilioText: input.body.SpeechResult ?? "", digits: input.body.Digits, step: input.action },
-          { timeoutMs: SPEECH_ENGINE!.googleTimeoutMs(allSettings) },
+          { timeoutMs: SPEECH_ENGINE!.googleWaitMs(allSettings) },
         ).catch((e) => (console.error("[speech] google step", e), null));
         if (r?.engine === "google" && r.text) input.body = { ...input.body, SpeechResult: r.text };
       }
@@ -10152,6 +11145,9 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     const full = { ...ctx, session: current ?? session ?? (await getSession(ctx.callSid)) };
     // New plan 3B item 1g: the facts a line's "when it plays" needs, worked out only when a live line asks (switch on)
     await loadWhenFacts(full);
+    // P30: the cart hold warnings (5 minutes and 1 minute left with no key), before the step itself
+    // (never breaks a call: a failed check just skips the warning)
+    if (!ctx.body.Digits && !(ctx.body.SpeechResult || "").trim() && (await cartWarnStep(full, vr).catch((e) => (console.error("[cart warning]", e), false)))) return vr.toString();
     // A key the Owner set for this screen in Admin (Nov 26, 2026); star and pound always stay as built
     const screen = screenForChoice(ctx.action, ctx.query);
     const own = screen ? activeKey(editorOf(ctx).e, screen, ctx.body.Digits) : null;
@@ -10206,6 +11202,38 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   return vr.toString();
 }
 
+/** P30: steps where the cart warning never cuts in (the staff wait, payments, the hold check itself, the call's start). */
+const P30_NO_WARN = new Set(["incoming", "record-start", "staff-hold", "staff-queue-exit", "cart-hold-key", "cart-hold-release", "cart-warn-key", "disconnect-key", "idle-key", "voicemail", "goodbye"]);
+
+/**
+ * P30 (Abraham, Dec 3, 2026, 11:30 PM ET, approved words): with 5 minutes and then 1 minute left on the cart hold and
+ * no key, the warning plays once each (any key keeps the items: the key renews the hold), then the same step again.
+ */
+async function cartWarnStep(ctx: Ctx, vr: VR): Promise<boolean> {
+  if (!ctx.session || P30_NO_WARN.has(ctx.action) || /^(phonepay|pay-|sola|stripe)/.test(ctx.action)) return false;
+  const ids = callCartIds(ctx);
+  if (!ids.length) return false;
+  const { cartHoldP30On } = await import("@/lib/orders");
+  if (!(await cartHoldP30On())) return false;
+  const rows = await db.select({ e: orders.holdExpiresAt }).from(orders).where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
+  const ends = rows.map((r) => (r.e instanceof Date ? r.e.getTime() : NaN)).filter(Number.isFinite);
+  if (!ends.length) return false;
+  const exp = Math.min(...ends);
+  const left = exp - Date.now();
+  const n = left <= 60_000 ? 1 : left <= 5 * 60_000 ? 5 : 0;
+  if (!n) return false;
+  const was = (ctx.session.data as { cartWarn?: { e: number; n: number[] } }).cartWarn;
+  const given = was && was.e === exp ? was.n : [];
+  if (given.includes(n)) return false;
+  await updateSession(ctx.callSid, { data: { cartWarn: { e: exp, n: [...given, n] } } as never }, ctx.session);
+  await track(ctx.callSid, "step", `Cart hold warning: ${n === 5 ? "five minutes" : "one minute"} left`, { left: Math.round(left / 1000) }, "cart-warn");
+  const q = new URLSearchParams(ctx.query).toString();
+  const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("cart-warn-key", { to: ctx.action, q: q || undefined }), method: "POST" });
+  void sp(g, ctx, n === 5 ? "cart_warn_5" : "cart_warn_1");
+  vr.redirect({ method: "POST" }, url(ctx.action, Object.fromEntries(new URLSearchParams(q))));
+  return true;
+}
+
 /** Item 11: an unpaid cart's holds (HOLD only) run until `minutes` from now instead of being released at hang-up. */
 async function keepAfterHangup(ids: number[], minutes: number, callSid: string) {
   await updateSession(callSid, { data: { keptAfterHangup: true } }).catch(() => null);
@@ -10250,7 +11278,7 @@ async function releaseIfCallEnded(callSid: string) {
   // runs (before "completed" is written at its end) still releases its new hold
   if (!s || !(s.status === "completed" || s.data?.ending) || s.data?.shabbesSaved || s.data?.closingLine) return;
   // item 11: a hung-up cart kept held by the Owner's setting is not released here either
-  if (timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
+  if (((await getSettings()) as Record<string, unknown>).cartHoldP30 !== true && timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup > 0) {
     const ids = [...new Set([...(s.data?.dayOrderIds ?? []), ...(s.orderId ? [s.orderId] : [])])];
     if (ids.length) await keepAfterHangup(ids, timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup, callSid);
     return;
@@ -10289,7 +11317,8 @@ export async function handleCallStatus(callSid: string, status: string) {
   // The closing line / call-back line (Abraham, Dec 1, 2026): a held order stays held until the line's end time, also
   // when the caller pressed 1 and then hung up before paying
   // New plan 9A item 11: the Owner can keep a hung-up cart held for some minutes (a call back gets it); 0 = release now
-  const keep = timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
+  // P30: with the cart hold warnings on, a hung-up cart is released right away (no hold after hang-up)
+  const keep = ((await getSettings()) as Record<string, unknown>).cartHoldP30 === true ? 0 : timerValues((await getSettings()) as Record<string, unknown>).timerCartKeepAfterHangup;
   if (!s.data?.shabbesSaved && !s.data?.closingLine) {
     if (keep > 0 && dayIds.length) await keepAfterHangup(dayIds, keep, callSid).catch((e) => console.error("[call ended] keep cart held", e));
     else for (const id of dayIds) await release(id);

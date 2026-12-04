@@ -20,8 +20,10 @@ export type VoiceMode = (typeof VOICE_MODES)[number];
 export const voiceModeOf = (v: unknown): VoiceMode => ((VOICE_MODES as readonly string[]).includes(String(v)) ? (v as VoiceMode) : "puck_until_all");
 
 /** The answer that actually plays: achird_everywhere without the paid Google voice on is today's. */
-export function effectiveVoiceMode(mode: VoiceMode, googleLive: boolean): VoiceMode {
-  return mode === "achird_everywhere" && !googleLive ? "puck_until_all" : mode;
+export function effectiveVoiceMode(mode: VoiceMode, _googleLive: boolean): VoiceMode {
+  // P24 (Abraham, Dec 3, 2026, 9:50 PM ET): the hotline voice is Puck forever; Achird is never used, so a saved
+  // achird_everywhere plays as today whatever the paid Google voice is doing
+  return mode === "achird_everywhere" ? "puck_until_all" : mode;
 }
 
 export type VoicePart = "fixed_recorded" | "fixed_unrecorded" | "live_recorded" | "live_unrecorded";
@@ -37,8 +39,8 @@ export function voiceForPart(part: VoicePart, mode0: VoiceMode, googleLive: bool
 }
 
 export const ACHIRD_EVERYWHERE_REFUSAL =
-  "Achird everywhere cannot be turned on: the phone company cannot speak Achird, so the parts with no recording would need the paid Google voice, which is off (it costs money and is switched only on Hotline prompts, slots page). Nothing changed.";
+  "Achird cannot be turned on: it is not used (Abraham, Dec 3). The hotline voice is Puck. Nothing changed.";
 /** The refusal for publishing this answer, or null. */
-export function voiceModeRefusal(value: unknown, googleLiveOnNow: boolean): string | null {
-  return value === "achird_everywhere" && !googleLiveOnNow ? ACHIRD_EVERYWHERE_REFUSAL : null;
+export function voiceModeRefusal(value: unknown, _googleLiveOnNow: boolean): string | null {
+  return value === "achird_everywhere" ? ACHIRD_EVERYWHERE_REFUSAL : null; // P24: never, even with the paid voice on
 }

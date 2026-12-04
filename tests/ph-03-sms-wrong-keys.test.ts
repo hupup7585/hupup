@@ -134,8 +134,8 @@ const st = (o: object) => ((globalThis as { __st?: object }).__st = o);
 const q = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
 
 describe("PH-03: order texts question, wrong keys", () => {
-  it("default: no limit, the question again every time, nothing recorded", async () => {
-    st({});
+  it("0: no limit, the question again every time, nothing recorded (the value before P9)", async () => {
+    st({ smsConsentWrongKeys: "0" });
     let xml = "";
     for (let i = 0; i < 6; i++) xml = await call("sms-consent-answer", { Digits: "2" }, `n=${i}&w=${i}`);
     expect(q(xml)).toBe("sms-consent?n=6&w=6");
@@ -172,5 +172,34 @@ describe("PH-03: order texts question, wrong keys", () => {
     st({ smsConsentWrongKeys: "1", smsConsentWrongThen: "no_texts" });
     await call("sms-consent-answer", { Digits: "1" }, "n=0&w=0");
     expect(h.session.data.smsConsent).toBe("yes");
+  });
+});
+
+/* P9 (Abraham, Dec 3, 2026, 9:02 PM ET): the default is now 3 wrong keys, then no texts and on to the order summary. */
+describe("P9: Box 49 wrong-key limit (default 3)", () => {
+  it("1 wrong key then 1: consent recorded", async () => {
+    st({});
+    const one = await call("sms-consent-answer", { Digits: "5" });
+    expect(one).toContain(PROMPTS.not_valid.text);
+    expect(q(one)).toBe("sms-consent?n=1&w=1");
+    await call("sms-consent-answer", { Digits: "1" }, "n=1&w=1");
+    expect(h.session.data.smsConsent).toBe("yes");
+    expect(h.recorded.some((r) => r.action === "opt_in")).toBe(true);
+  });
+  it("3 wrong keys: not valid after 1 and 2, then no consent and Box 56 (the order summary)", async () => {
+    st({});
+    expect(await call("sms-consent-answer", { Digits: "5" })).toContain(PROMPTS.not_valid.text);
+    expect(await call("sms-consent-answer", { Digits: "6" }, "n=1&w=1")).toContain(PROMPTS.not_valid.text);
+    const third = await call("sms-consent-answer", { Digits: "7" }, "n=2&w=2");
+    expect(third).not.toContain(PROMPTS.not_valid.text);
+    expect(h.session.data.smsConsent).toBe("no");
+    expect(h.recorded.some((r) => r.action === "opt_in")).toBe(false);
+    expect(third).toContain("/api/voice/finalize");
+  });
+  it("no key: no consent, Box 56 (unchanged)", async () => {
+    st({});
+    const xml = await call("sms-consent-answer", {}, "none=1");
+    expect(h.session.data.smsConsent).toBe("no");
+    expect(xml).toContain("/api/voice/finalize");
   });
 });

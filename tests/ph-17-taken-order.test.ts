@@ -31,6 +31,9 @@ const D = "2027-01-10";
 
 beforeEach(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
+  // the item taken menu as it was before v2 (Admin "itemTakenMenuV2" Off; v2 is in tests/item-taken-menu-v2.test.ts)
+  await set("itemTakenMenuV2", false);
+  (await import("@/lib/settings")).clearSettingsCache();
   h.prompts = {};
   if (!balloon) {
     const cat = async (name: string, d: number) => (await db.insert(schema.categories).values({ name, ivrDigit: d, sortOrder: d, active: true }).returning())[0].id;

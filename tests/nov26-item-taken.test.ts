@@ -37,6 +37,9 @@ const book = async (productId: number, date: string) => {
 
 beforeAll(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
+  // the item taken menu as it was before v2 (Admin "itemTakenMenuV2" Off; v2 is in tests/item-taken-menu-v2.test.ts)
+  await (await import("@/lib/settings")).saveSetting("itemTakenMenuV2", false);
+  (await import("@/lib/settings")).clearSettingsCache();
   const [c] = await db.insert(schema.categories).values({ name: "Jumping Balloons", ivrDigit: 1, sortOrder: 1, active: true }).returning();
   catId = c.id;
   const made = await db
