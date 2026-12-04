@@ -3234,10 +3234,10 @@
   "note": "Campaign-tagged link and square barcode"
  },
  "A540": {
-  "status": "Owner decision",
-  "where": "",
-  "test": "",
-  "note": "Mailchimp is a third-party service"
+  "status": "Behind switch",
+  "where": "mailchimpExportOn; src/lib/mailchimp-export.ts",
+  "test": "tests/a540-mailchimp-export.test.ts",
+  "note": "Free part only: a download for a Mailchimp contact import; no Mailchimp link. Open question: may emails go to Mailchimp?"
  },
  "A541": {
   "status": "Owner decision",

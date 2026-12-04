@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (492; money or costs: 17)
+## Switches That Start Off (493; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -226,6 +226,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] liveRefundsOn: Live refunds: whether the Refund button on an order sends real money back to the customer's card (Stripe phone payments and Sola website payments). Off: only test (sandbox) refunds work. It was set in the code (off) unti
 - [ ] lockLinePricesWhenConfirmed: Whether an order that is confirmed, delivered, picked up or has any payment keeps the prices it was booked at. Off (the starting value, today): the laser and paddle boat prices and the offer are worked out again whenever
 - [ ] loyaltyOn: Payments item A101. Loyalty points for each customer, added for paid orders or by hand.
+- [ ] mailchimpExportOn: Lets the Owner download the customers who agreed to promotions (email, name, phone and the date they agreed) in the columns Mailchimp reads, to upload by hand to a free Mailchimp account. Never includes an address that u
 - [ ] makeRecordingOn (money or costs): Shows a Make Recording button on each confirmed slot of the Recording text list. The Google voice reads the slot's exact confirmed words in the hotline voice and saves the file on the slot, waiting: the Owner listens to 
 - [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers and the review request) are skipped, and each skip is noted in the activity log. M
 - [ ] mfaRequiredOn: Whether signing in to Admin needs a second step: a 6-digit code from a free authenticator app on the person's phone, after the password, the texted or emailed code or Google. Required for the Owner and for anyone whose r
