@@ -101,6 +101,7 @@ import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
 import { methodRulesRule } from "@/lib/delivery-method-rules";
 import { checkLateMinutes } from "@/lib/running-late-rules";
+import { checkVehicleList } from "@/lib/driver-mileage-rules";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
 import { checkRateRules } from "@/lib/rule-types/rate-rules";
@@ -1063,6 +1064,9 @@ const EXACT: Record<string, Spec> = {
   runningLateChannel: { mode: "edit", label: "Deliveries: Running Late Sent By (Text, Email or Both)", group: "Delivery", type: "choice", choices: ["text", "email", "both"] }, // delivery idea #5
   runningLateMaxPerStop: { mode: "edit", label: "Deliveries: Running Late Sends per Stop per Day", group: "Delivery", type: "choice", choices: ["1", "2", "3", "4", "5"] }, // delivery idea #5
   runningLateWho: { mode: "edit", label: "Deliveries: Who Can Send Running Late (All or Office)", group: "Delivery", type: "choice", choices: ["all", "office"] }, // delivery idea #5
+  driverMileageMode: { mode: "edit", label: "Deliveries: Mileage Entry on the Delivery Screen (Off, Miles or Odometer)", group: "Delivery", type: "choice", choices: ["off", "miles", "odometer"] }, // delivery idea #7
+  driverMileageVehicles: { mode: "edit", label: "Deliveries: Mileage Vehicles (One per Line)", group: "Delivery", type: "text", rule: (v) => checkVehicleList(v) }, // delivery idea #7
+  driverMileageDays: { mode: "edit", label: "Deliveries: Mileage Days Back a Trip May Be Dated", group: "Delivery", type: "choice", choices: ["0", "1", "2", "3", "4", "5", "6", "7"] }, // delivery idea #7
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
   leadFlagsOn: { mode: "edit", label: "Orders: Attention Flags", group: "Orders", type: "bool", }, // new plan A323
   leadFlagList: { mode: "edit", label: "Orders: Attention Flag Names and Colors, One a Line", group: "Orders", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A323

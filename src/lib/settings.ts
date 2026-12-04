@@ -69,6 +69,9 @@ export const SETTING_DEFAULTS = {
   runningLateChannel: "text", // delivery idea #5: text (email only without text consent, as today), email, or both
   runningLateMaxPerStop: "2", // delivery idea #5: Running Late sends per stop per day (1 to 5)
   runningLateWho: "all", // delivery idea #5: all (the stop's driver, Owner, Secretary) or office (Owner and Secretary)
+  driverMileageMode: "off", // delivery idea #7 (Dec 4, 2026): miles from the Delivery screen into the Books mileage log; off (today), miles, or odometer
+  driverMileageVehicles: "", // delivery idea #7: the vehicles to choose from, one per line (empty = none asked)
+  driverMileageDays: "1", // delivery idea #7: how many days back a trip may be dated (0 = today only, up to 7)
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
   leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line

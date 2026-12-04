@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1943 keys.
+1946 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -527,6 +527,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | driverAppInstallOn | Drivers Can Save Deliveries to the Home Screen as an App | Delivery | All Settings |
+| driverMileageDays | Deliveries: Mileage Days Back a Trip May Be Dated | Delivery | All Settings |
+| driverMileageMode | Deliveries: Mileage Entry on the Delivery Screen (Off, Miles or Odometer) | Delivery | All Settings |
+| driverMileageVehicles | Deliveries: Mileage Vehicles (One per Line) | Delivery | All Settings |
 | driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |

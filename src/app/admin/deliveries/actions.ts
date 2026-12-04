@@ -254,3 +254,12 @@ export async function runningLateAction(orderId: number, stop: "delivery" | "pic
   revalidatePath("/admin/deliveries");
   return r;
 }
+
+/** Delivery idea #7 (Dec 4, 2026; driverMileageMode, off = today): the person's own trip miles into the Books mileage log. */
+export async function driverMileageAction(form: FormData): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  const g = (k: string) => String(form.get(k) ?? "");
+  const r = await (await import("@/lib/driver-mileage")).saveDriverMileage({ staff: { userId: staff.userId ?? null, name: staff.name ?? null }, tripDate: g("tripDate"), miles: g("miles"), start: g("start"), end: g("end"), vehicle: g("vehicle") });
+  revalidatePath("/admin/deliveries");
+  return r;
+}

@@ -226,6 +226,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "runningLateWho": [
   "lib/running-late.ts"
  ],
+ "driverMileageMode": [
+  "app/admin/deliveries/MileageEntry.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageVehicles": [
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageDays": [
+  "lib/driver-mileage.ts"
+ ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
@@ -430,6 +442,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mileagePayOn": [
   "app/admin/(app)/pay-sheets/actions.ts",
   "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/driver-mileage.ts",
   "lib/worker-time-pay.ts"
  ],
  "workerTipsOn": [
