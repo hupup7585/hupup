@@ -261,6 +261,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Every phone booking.",
     ifChanged: "The next call uses it.",
   },
+  streetMoreLettersLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approved (until then nothing extra is said). Off (today): the letters are asked again with the approved start line only.",
+    where: "The street step of the delivery address, keypad search (P20).",
+    ifChanged: "The next call uses it.",
+  },
+  termsLinkFailGo: {
+    what: "Open question for Abraham (Dec 4, 2026): where the caller goes when the Terms link could not be sent by text or email. Menu (today): the went wrong line and the main menu. Terms: the went wrong, please try again line (waiting for words) and the Terms step again; until that line is approved the caller goes to the main menu as today.",
+    where: "The Terms step at checkout, press 1, on the phone.",
+    ifChanged: "The next caller whose Terms link fails.",
+  },
+  key7OceanLineP14: {
+    what: "Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_live_p14 instead, once its words are approved and P14 is on. Off (today): the approved line.",
+    where: "Main menu key 7, the delivery charges.",
+    ifChanged: "The next call uses it.",
+  },
+  oceanPriceChangeLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when a jumping balloon is removed and the ocean balls left switch to their price when booked alone, the caller hears it only in the cart total. On: the draft line ocean_price_changed says the new price right after the removed line, once its words are approved. Off (today): only the cart total.",
+    where: "Removing an item from the cart on the phone.",
+    ifChanged: "The next caller who removes a balloon.",
+  },
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",
