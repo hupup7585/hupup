@@ -143,6 +143,8 @@ describe("customer photos: shrunk in the browser before sending (audit Dec 3)", 
     expect(f).toMatch(/1600 \/ Math\.max/);
     expect(f).toMatch(/total > MAX_PHOTO_BYTES_TOTAL\) \{\s*input\.value = "";/);
     expect(f).toContain("{tooBig}");
+    // audit Dec 4: a slow earlier pick never overwrites a newer one
+    expect(f).toMatch(/const mine = \+\+pick\.current;[\s\S]*await Promise\.all\(picked\.map\(shrink\)\);\s*if \(mine !== pick\.current\) return;/);
   });
   it("the server limit leaves room for the form (photos 4 MB, body 4.5 MB)", () => {
     expect(readFileSync("next.config.ts", "utf8")).toMatch(/bodySizeLimit: "4\.5mb"/);

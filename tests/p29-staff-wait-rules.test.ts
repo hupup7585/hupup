@@ -192,6 +192,40 @@ describe("P29: the staff wait rules", () => {
     await saveSetting("staffHoldMusicLines" as never, "all" as never);
   });
 
+  it("the timer was lost after the last phone: the hold music's backup sends voicemail 5 seconds after its 20", async () => {
+    await call("ring", {}, "k=0");
+    for (const n of [0, 1]) { now += 20_000; await legEnds(n); await runWaits(); }
+    now += 2000; await legEnds(2, "busy");
+    pending.length = 0; // the wait was cut off (the function stopped)
+    h.session.data = { ...h.session.data, staffLegs: [] }; // as the database has it (the test session copy is not reread)
+    now += 18_000; // Cal's 20 seconds are over
+    await call("staff-hold", { QueueTime: "90" }, "k=0");
+    expect(voicemail()).toBe(false);
+    now += 6000; // 26 seconds after Cal's phone started
+    await call("staff-hold", { QueueTime: "96" }, "k=0");
+    expect(voicemail()).toBe(true);
+  });
+
+  it("a phone taken off the list during the call is skipped; the others keep their turn (never twice, never skipped)", async () => {
+    await call("ring", {}, "k=0");
+    await saveSetting("operatorTargets" as never, "Ann | +18455550101 | 30\nCal | +18455550103 | 30" as never); // Ben goes on Do Not Disturb
+    now += 20_000; await legEnds(0); await runWaits();
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550101", "+18455550103"]);
+    now += 20_000; await call("staff-leg-status", { CallStatus: "no-answer" }, "c=CAp29&k=0&i=2", "CAstaff2"); await settle(); await runWaits(); // Cal keeps his own turn (third)
+    expect(h.created).toHaveLength(2); // Cal was the last: voicemail, Ann is never rung again
+    expect(voicemail()).toBe(true);
+    await saveSetting("operatorTargets" as never, "Ann | +18455550101 | 30\nBen | +18455550102 | 30\nCal | +18455550103 | 30" as never);
+  });
+
+  it("a second line rung later in the same call starts fresh (an earlier line's finished turns never block it)", async () => {
+    h.session.data = { p29Done: [0, 1, 2], p29Phones: ["+18455550109"], p29Mode: true, p29I: 2, p29At: 1 };
+    await db.update(schema.callSessions).set({ data: h.session.data }).where(eq(schema.callSessions.callSid, "CAp29"));
+    await call("ring", {}, "k=0");
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550101"]);
+    now += 20_000; await legEnds(0); await runWaits();
+    expect(h.created.map((c) => c.to)).toEqual(["+18455550101", "+18455550102"]);
+  });
+
   it("turning the switch off mid-call does not change a call already waiting", async () => {
     await call("ring", {}, "k=0");
     await saveSetting("staffWaitP29" as never, false as never);

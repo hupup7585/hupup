@@ -64,15 +64,17 @@ export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
   for (const o of orders) {
     if (!o.customerId || done.has(o.customerId)) continue;
     checked++;
-    done.add(o.customerId);
+    // audit Dec 4 (Other): the order's own skips (option rules, a paused order) leave the customer's other picked-up
+    // order free to ask; the customer is marked done only from the customer checks on
     // deep check addendum: the Owner's option rules for this order (a customer, item or category can be left out or
     // given other words' timing); the run itself still needs the switch on
     const so = await import("@/lib/setting-options");
     const rr = reviewRules(so.applyOptionRules(st as unknown as Record<string, unknown>, await so.orderContext(o.id, "admin")) as unknown as ReviewSettings);
     if (!rr.on || !rr.words) continue;
-    if (await askedWithin(o.customerId, rr.months, now)) continue;
     // new plan CR-20-2 (messagePauseOn, Off): automatic messages paused on this order
     if (await (await import("@/lib/message-pause")).skipPaused(st as unknown as Record<string, unknown>, o.id, "review_request")) continue;
+    done.add(o.customerId);
+    if (await askedWithin(o.customerId, rr.months, now)) continue;
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
     const phone = o.textPhone ?? c?.phone ?? null;
     if (!(await hasOrderTextConsent(phone))) continue;
