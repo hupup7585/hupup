@@ -7,7 +7,7 @@
  * - Order texts only (never promotions): each goes through the normal text checks (order-text consent, STOP,
  *   Shabbos and Yom Tov holds, pauses). One text per phone number even with several orders. Up to 200 at a time.
  */
-import { and, gte, inArray, lte, or } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, lte, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { isValidISO } from "@/lib/dates";
 
@@ -40,7 +40,7 @@ export async function bulkTargets(f: BulkFilter): Promise<Target[]> {
   return [...seen.values()];
 }
 
-export async function sendBulkOrderText(input: BulkFilter & { body: string; reason: string; kind: string }, by: { userId: number | null }): Promise<{ ok: false; error: keyof typeof BULK_ERRORS } | { ok: true; sent: number; notSent: number }> {
+export async function sendBulkOrderText(input: BulkFilter & { body: string; reason: string; kind: string }, by: { userId: number | null }): Promise<{ ok: false; error: keyof typeof BULK_ERRORS } | { ok: true; sent: number; notSent: number; already: number }> {
   const bad = checkFilter(input);
   if (bad) return { ok: false, error: bad };
   const body = input.body.trim();
@@ -52,7 +52,18 @@ export async function sendBulkOrderText(input: BulkFilter & { body: string; reas
   if (targets.length > BULK_MAX) return { ok: false, error: "many" };
   const { sendSms } = await import("@/lib/notify");
   let sent = 0;
-  for (const t of targets) if ((await sendSms(t.phone, body, { kind: "transactional", event: "bulk_order_text", orderId: t.orderId, customerId: t.customerId, userId: by.userId }).catch(() => ({ sent: false }))).sent) sent++;
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "bulk.order_text", entityType: "message", entityId: null, after: { kind: input.kind, reason: input.reason.trim(), words: body, from: input.from, to: input.to, stop: input.stop, numbers: targets.length, sent } });
-  return { ok: true, sent, notSent: targets.length - sent };
+  let already = 0;
+  // audit (Dec 4, 2026): the same words already went to a number in the last 12 hours (a run cut short and sent
+  // again, or a double click): that number is skipped, so nobody gets the same bulk text twice
+  const M = schema.messages;
+  const recent = new Set((await db.select({ to: M.toNumber }).from(M).where(and(eq(M.direction, "out"), eq(M.event, "bulk_order_text"), eq(M.body, body), gt(M.createdAt, new Date(Date.now() - 12 * 3600_000))))).map((r) => r.to));
+  for (const t of targets) {
+    if (recent.has(t.phone)) {
+      already++;
+      continue;
+    }
+    if ((await sendSms(t.phone, body, { kind: "transactional", event: "bulk_order_text", orderId: t.orderId, customerId: t.customerId, userId: by.userId }).catch(() => ({ sent: false }))).sent) sent++;
+  }
+  await db.insert(schema.auditLog).values({ userId: by.userId, action: "bulk.order_text", entityType: "message", entityId: null, after: { kind: input.kind, reason: input.reason.trim(), words: body, from: input.from, to: input.to, stop: input.stop, numbers: targets.length, sent, already } });
+  return { ok: true, sent, notSent: targets.length - sent - already, already };
 }

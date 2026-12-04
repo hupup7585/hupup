@@ -11,5 +11,5 @@ export async function bulkOrderTextAction(form: FormData) {
   if (s.role !== "owner" || ((await getSettings()) as unknown as Record<string, unknown>).bulkOrderTextsOn !== true) redirect("/admin/messages/bulk?err=off");
   const stop = form.get("stop") === "pickup" ? "pickup" : form.get("stop") === "both" ? "both" : "delivery";
   const r = await sendBulkOrderText({ from: String(form.get("from") ?? ""), to: String(form.get("to") ?? ""), stop, body: String(form.get("body") ?? ""), reason: String(form.get("reason") ?? ""), kind: String(form.get("kind") ?? "") }, { userId: s.userId });
-  redirect(r.ok ? `/admin/messages/bulk?sent=${r.sent}&notSent=${r.notSent}` : `/admin/messages/bulk?err=${r.error}`);
+  redirect(r.ok ? `/admin/messages/bulk?sent=${r.sent}&notSent=${r.notSent}&already=${r.already}` : `/admin/messages/bulk?err=${r.error}`);
 }

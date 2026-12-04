@@ -47,9 +47,16 @@ describe("text a group of orders", () => {
     const f = { from: "2026-12-12", to: "2026-12-13", stop: "delivery" as const };
     expect(await sendBulkOrderText({ ...f, body: "High winds", reason: "", kind: "weather" }, { userId: 1 })).toEqual({ ok: false, error: "reason" });
     expect(await sendBulkOrderText({ ...f, body: "High winds", reason: "Wind 40 mph", kind: "promo" }, { userId: 1 })).toEqual({ ok: false, error: "kind" });
-    expect(await sendBulkOrderText({ ...f, body: "High winds", reason: "Wind 40 mph", kind: "weather" }, { userId: 1 })).toEqual({ ok: true, sent: 1, notSent: 1 });
+    expect(await sendBulkOrderText({ ...f, body: "High winds", reason: "Wind 40 mph", kind: "weather" }, { userId: 1 })).toEqual({ ok: true, sent: 1, notSent: 1, already: 0 });
     expect(h.texts.every((t) => t.kind === "transactional" && t.event === "bulk_order_text")).toBe(true);
     const log = (await db.select().from(schema.auditLog)).find((l) => l.action === "bulk.order_text")!;
     expect(log.after).toMatchObject({ kind: "weather", reason: "Wind 40 mph", numbers: 2, sent: 1 });
+  });
+  it("audit (Dec 4): a number that got the same words in the last 12 hours is skipped (a run sent again)", async () => {
+    await db.insert(schema.messages).values({ direction: "out", fromNumber: "+18457777585", toNumber: "+18455550100", contactPhone: "+18455550100", body: "Wind today: we will call first", event: "bulk_order_text", status: "sent" } as never);
+    const r = await sendBulkOrderText({ from: "2026-12-13", to: "2026-12-13", stop: "delivery", body: "Wind today: we will call first", reason: "high winds", kind: "weather" }, { userId: 1 });
+    expect(r).toMatchObject({ ok: true, already: 1 });
+    expect(h.texts.map((t) => t.to)).not.toContain("+18455550100");
+    expect(readFileSync("src/app/admin/(app)/messages/bulk/page.tsx", "utf8")).toContain("already got this text in the last 12 hours");
   });
 });

@@ -8,7 +8,7 @@ import { bulkOrderTextAction } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Text a Group of Orders · Hup Up Attractions" };
 
-type SP = { from?: string; to?: string; stop?: string; err?: string; sent?: string; notSent?: string };
+type SP = { from?: string; to?: string; stop?: string; err?: string; sent?: string; notSent?: string; already?: string };
 
 /** A38 / CR-B90 (Dec 3, 2026): one order text to every order in a date range, with a logged reason. Owner only. */
 export default async function BulkOrderTextPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -27,7 +27,7 @@ export default async function BulkOrderTextPage({ searchParams }: { searchParams
       <p className="mb-4 text-muted">One order text to every order in the dates you choose, such as a weather or safety notice. Each number gets it once. Order-text rules apply (consent, STOP, Shabbos).</p>
       {!on && <div className="card mb-4 p-4" data-bulk-off>Texting a group is Off. The Owner can turn it on in Settings (Texts and emails).</div>}
       {err && <p className="mb-3 rounded-lg bg-coral/10 px-3 py-2 text-sm font-semibold text-coral-dark" role="alert">{err}</p>}
-      {sp.sent && <p className="mb-3 rounded-lg bg-mint/20 px-3 py-2 text-sm font-semibold" role="status">Sent to {sp.sent}. Not sent to {sp.notSent ?? 0} (no consent, STOP, or held).</p>}
+      {sp.sent && <p className="mb-3 rounded-lg bg-mint/20 px-3 py-2 text-sm font-semibold" role="status">Sent to {sp.sent}. Not sent to {sp.notSent ?? 0} (no consent, STOP, or held).{Number(sp.already) > 0 && <> Skipped {sp.already} that already got this text in the last 12 hours.</>}</p>}
       {on && (
         <>
           <form method="get" className="card mb-4 flex flex-wrap items-end gap-3 p-4" data-bulk-filter>
