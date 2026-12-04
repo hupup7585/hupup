@@ -536,6 +536,23 @@ describe("P1 item 3 (Dec 3, 2026): the helper key changes by itself every 45 day
     expect(await k.verifyListenKey(31, k1, now + 120_000)).toBe(true);
   });
 
+  it("audit: the hours the old key still works are an Admin choice (2 to start, 1 to 24), used by the timer and the button", async () => {
+    const k = await import("@/lib/sola-listen-key");
+    expect(k.graceMs({})).toBe(2 * 3600_000);
+    expect(k.graceMs({ solaListenKeyGraceHours: "0" })).toBe(2 * 3600_000);
+    expect(k.graceMs({ solaListenKeyGraceHours: "6" })).toBe(6 * 3600_000);
+    const st = await k.keyState();
+    const k0 = (await k.currentTryKey(41))!;
+    const at = st.since + 45 * 86_400_000;
+    expect(await k.rotateListenKeyIfDue({ solaListenKeyGraceHours: "6" }, at)).toBe(true);
+    expect(await k.verifyListenKey(41, k0, at + 5 * 3600_000)).toBe(true);
+    expect(await k.verifyListenKey(41, k0, at + 6 * 3600_000 + 1)).toBe(false);
+    expect((await k.changeListenKey({ userId: null, name: "the Owner" }, "button", Date.now(), 3600_000)).message).toContain("for 1 hour.");
+    const page = readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8");
+    expect(page).toContain('name="listenKeyGraceHours"');
+    expect(readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8")).toContain('"solaListenKeyGraceHours"');
+  });
+
   it("the timer changes it once it is the Admin days old (45 to start); not before", async () => {
     const k = await import("@/lib/sola-listen-key");
     expect(k.keyDays({})).toBe(45);

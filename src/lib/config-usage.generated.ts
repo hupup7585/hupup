@@ -4987,6 +4987,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/discounts/actions.ts",
   "app/admin/(app)/discounts/page.tsx",
   "lib/choice-notes.ts",
+  "lib/customer-discounts.ts",
   "lib/ivr/flow.ts"
  ],
  "holidayPerDayChanukah": [
@@ -5247,6 +5248,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/cron-schedule.ts",
+  "lib/sola-listen-key.ts"
+ ],
+ "solaListenKeyGraceHours": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/sola-listen-key.ts"
  ],
  "solaWordsOn": [

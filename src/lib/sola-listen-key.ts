@@ -21,6 +21,12 @@ type Old = { version: string; until: number };
 type State = { version: string; since: number; previous: Old[] | Old | null };
 const olds = (st: State, now: number): Old[] => (Array.isArray(st.previous) ? st.previous : st.previous ? [st.previous] : []).filter((p) => p.until > now);
 
+/** P1 item 4 (audit): hours the old key still works after a change (Admin, 2 to start, 1 to 24). */
+export function graceMs(s: Record<string, unknown>): number {
+  const n = Number(String(s.solaListenKeyGraceHours ?? "2").trim());
+  return (Number.isInteger(n) && n >= 1 && n <= 24 ? n : 2) * 3600_000;
+}
+
 export function keyDays(s: Record<string, unknown>): number {
   const n = Number(String(s.solaListenKeyDays ?? "45").trim());
   return Number.isInteger(n) && n >= 1 && n <= 365 ? n : 45;
@@ -73,19 +79,20 @@ export async function verifyListenKey(attemptId: number, key: string | null, now
 }
 
 /** Change the key now (the Owner's button, or the timer). The old key is still accepted for the grace time. */
-export async function changeListenKey(by: { userId: number | null; name: string }, why: "button" | "timer", now = Date.now()): Promise<{ ok: boolean; message: string }> {
+export async function changeListenKey(by: { userId: number | null; name: string }, why: "button" | "timer", now = Date.now(), grace = OLD_KEY_GRACE_MS): Promise<{ ok: boolean; message: string }> {
   const st = await keyState(now);
-  const next: State = { version: randomBytes(16).toString("hex"), since: now, previous: [{ version: st.version, until: now + OLD_KEY_GRACE_MS }, ...olds(st, now)] };
+  const next: State = { version: randomBytes(16).toString("hex"), since: now, previous: [{ version: st.version, until: now + grace }, ...olds(st, now)] };
   await db.execute(sql`UPDATE app_settings SET value = ${JSON.stringify(next)}::jsonb, updated_at = now() WHERE key = ${STATE}`);
   await db.execute(sql`INSERT INTO audit_log (user_id, action, entity_type, entity_id, after) VALUES (${by.userId}, 'settings.sola_listen_key_changed', 'setting', 'solaListenKey', ${JSON.stringify({ why, by: by.name, at: new Date(now).toISOString() })}::jsonb)`);
-  return { ok: true, message: "The helper key was changed. Calls already on the line keep working with the old key for 2 hours." };
+  const h = Math.round(grace / 3600_000);
+  return { ok: true, message: `The helper key was changed. Calls already on the line keep working with the old key for ${h} hour${h === 1 ? "" : "s"}.` };
 }
 
 /** The timer: changes the key when it is solaListenKeyDays old (runs with the regular checks). */
 export async function rotateListenKeyIfDue(s: Record<string, unknown>, now = Date.now()): Promise<boolean> {
   const st = await keyState(now);
   if (now - st.since < keyDays(s) * 86_400_000) return false;
-  await changeListenKey({ userId: null, name: "automatic (every " + keyDays(s) + " days)" }, "timer", now);
+  await changeListenKey({ userId: null, name: "automatic (every " + keyDays(s) + " days)" }, "timer", now, graceMs(s));
   return true;
 }
 

@@ -4,7 +4,7 @@ import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { recentAttempts } from "@/lib/sola-phonepay";
 import { listenMaxMinutes, listenPauseMs, listenSteps, phonePayLimits, solaNoResultMs } from "@/lib/phonepay-watch";
-import { keyDays, keyInfo } from "@/lib/sola-listen-key";
+import { graceMs, keyDays, keyInfo } from "@/lib/sola-listen-key";
 import { digitWaits } from "@/lib/phonepay-digits";
 import { orderNumber } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
@@ -120,7 +120,8 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           </fieldset>
           <label className="block"><span className="label">Longest Time It Listens, in Minutes</span><input name="listenMaxMinutes" type="number" min={1} max={30} defaultValue={String(listenMaxMinutes(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">After this it stops listening; nothing is hung up.</span></label>
           <label className="block"><span className="label">Pause After Sola Stops Talking, in Milliseconds</span><input name="listenPauseMs" type="number" min={200} max={3000} defaultValue={String(listenPauseMs(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">Once Sola&rsquo;s record shows the result, the hang-up waits for this much quiet (the end of Sola&rsquo;s sentence).</span></label>
-          <label className="block"><span className="label">Change the Helper Key Every, in Days</span><input name="listenKeyDays" type="number" min={1} max={365} defaultValue={String(keyDays(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">The key changes by itself (last changed {key.since.toLocaleDateString("en-US", { timeZone: "America/New_York" })}, next {key.next.toLocaleDateString("en-US", { timeZone: "America/New_York" })}). Calls already on the line keep working with the old key for 2 hours.</span></label>
+          <label className="block"><span className="label">Change the Helper Key Every, in Days</span><input name="listenKeyDays" type="number" min={1} max={365} defaultValue={String(keyDays(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">The key changes by itself (last changed {key.since.toLocaleDateString("en-US", { timeZone: "America/New_York" })}, next {key.next.toLocaleDateString("en-US", { timeZone: "America/New_York" })}). Calls already on the line keep working with the old key for the hours below.</span></label>
+          <label className="block"><span className="label">Hours the Old Key Still Works</span><input name="listenKeyGraceHours" type="number" min={1} max={24} defaultValue={String(graceMs(s as never) / 3600_000)} className="input" /><span className="mt-1 block text-xs text-muted">After a key change, the old key keeps working this long, so no call on the line is cut off. 2 to start (1 to 24).</span></label>
         </div>
         <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2" data-sola-words>
           <input type="hidden" name="wordsShown" value="1" />
