@@ -88,20 +88,16 @@ export async function setQuoteHoldsInquiry(quoteId: number, inquiryId: number, h
 
 /* ---------------------------------------------------------------- A430 */
 
-/** Draft, waits for Abraham's OK. Shown only while eventPlanFormOn is On. */
-export const EVENT_PLAN_DRAFT = {
-  heading: "Tell Us About Your Event",
-  body: "Fill in what you know so far. We will look it over and call you if anything needs to change.",
-  button: "Send Event Details",
-  done: "Thank you. We have your event details.",
-  error: "Please check the details and try again.",
-};
+/* The customer words for this part are settings now (Admin deep audit, Dec 4, 2026): a draft and Abraham's approved copy
+   per line, edited on Settings, New Plan Words (src/lib/draft-words.ts, group "eventPlan"). Customers see only the approved copy. */
 /** The fields the customer may fill (labels from the order's event details). */
 export const EVENT_PLAN_FIELDS = ["venue", "eventType", "guests", "surface", "power", "contact", "contactPhone"] as const;
 
 /** Whether the form shows for this quote: switch On, an open quote not past its due date and not turned into an invoice. */
 export async function eventPlanOpen(quoteId: number, st: St, today = todayISO()): Promise<boolean> {
   if (!eventPlanFormOn(st)) return false;
+  // Admin deep audit (Dec 4, 2026): not before Abraham approves every line of the customer words (Settings, New Plan Words)
+  if (!(await import("@/lib/draft-words")).approvedWords("eventPlan", st as Record<string, unknown>)) return false;
   const [q] = await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.id, quoteId), eq(schema.bookInvoices.kind, "quote"))).limit(1);
   return !!q && q.status === "open" && !q.relatedInvoiceId && q.dueDate >= today;
 }

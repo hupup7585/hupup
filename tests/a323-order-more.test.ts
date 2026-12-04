@@ -123,7 +123,10 @@ describe("order more (A323 A336 A352 A461 A480 A581)", () => {
     expect(s!.order.deliveryTime).toBe("11:00 AM");
     expect(await L.pickupSheet(99999999)).toBeNull();
     const lib = readFileSync("src/lib/order-more.ts", "utf8");
-    expect(lib).toMatch(/Draft, waits for Abraham's OK[^\n]*\nexport const PICKUP_SHEET_DRAFT/);
+    expect(lib).toContain("Settings, New Plan Words");
+    const page = readFileSync("src/app/admin/(app)/orders/[id]/pickup-sheet/page.tsx", "utf8");
+    expect(page).toContain('approvedWords("pickupSheet", st)');
+    expect(page).toContain('approved ? "" : " print:hidden"'); // a draft sheet never prints
   });
 
   it("pages and actions check the login and the switch", () => {

@@ -23,6 +23,27 @@ export const DRAFT_WORDS = {
   giftCardPayPageDone: { draftKey: "giftCardPayPageDoneDraft", approvedKey: "giftCardPayPageDone", title: "Gift Card Box: Used Line", help: "What the customer reads after the gift card is used, for example \"{amount} from your gift card was applied to your order.\" {amount} fills in by itself.", page: "/admin/payments/more" },
   giftCardPayPageNo: { draftKey: "giftCardPayPageNoDraft", approvedKey: "giftCardPayPageNo", title: "Gift Card Box: Not Used Line", help: "What the customer reads when the gift card cannot be used (a wrong code, too many tries, or more than is due), for example \"That gift card could not be used. Please call us.\"", page: "/admin/payments/more" },
   tipLineName: { draftKey: "tipLineNameDraft", approvedKey: "tipLineName", title: "Tip Line Name", help: "The name of the tip line customers see on the order, receipt and invoice (only while Tip Line on the Order is On), for example \"Tip\".", page: "/admin/payments/more" },
+  quoteAcceptHeading: { draftKey: "quoteAcceptHeadingWordsDraft", approvedKey: "quoteAcceptHeadingWords", title: "Quote: Accept Online: Heading", help: "Shown on the customer's quote page, Accept This Quote box. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  quoteAcceptBody: { draftKey: "quoteAcceptBodyWordsDraft", approvedKey: "quoteAcceptBodyWords", title: "Quote: Accept Online: Words Above the Name Box", help: "Shown on the customer's quote page, Accept This Quote box. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  quoteAcceptButton: { draftKey: "quoteAcceptButtonWordsDraft", approvedKey: "quoteAcceptButtonWords", title: "Quote: Accept Online: Button", help: "Shown on the customer's quote page, Accept This Quote box. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  quoteAcceptDone: { draftKey: "quoteAcceptDoneWordsDraft", approvedKey: "quoteAcceptDoneWords", title: "Quote: Accept Online: After Accepting", help: "Shown on the customer's quote page, Accept This Quote box. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  eventPlanHeading: { draftKey: "eventPlanHeadingWordsDraft", approvedKey: "eventPlanHeadingWords", title: "Quote: Event Planning Form: Heading", help: "Shown on the customer's quote page, event planning form. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  eventPlanBody: { draftKey: "eventPlanBodyWordsDraft", approvedKey: "eventPlanBodyWords", title: "Quote: Event Planning Form: Words Above the Form", help: "Shown on the customer's quote page, event planning form. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  eventPlanButton: { draftKey: "eventPlanButtonWordsDraft", approvedKey: "eventPlanButtonWords", title: "Quote: Event Planning Form: Button", help: "Shown on the customer's quote page, event planning form. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  eventPlanDone: { draftKey: "eventPlanDoneWordsDraft", approvedKey: "eventPlanDoneWords", title: "Quote: Event Planning Form: After Sending", help: "Shown on the customer's quote page, event planning form. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  eventPlanError: { draftKey: "eventPlanErrorWordsDraft", approvedKey: "eventPlanErrorWords", title: "Quote: Event Planning Form: When Something Is Wrong", help: "Shown on the customer's quote page, event planning form. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetTitle: { draftKey: "pickupSheetTitleWordsDraft", approvedKey: "pickupSheetTitleWords", title: "Customer Pickup Sheet: Title", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetIntro: { draftKey: "pickupSheetIntroWordsDraft", approvedKey: "pickupSheetIntroWords", title: "Customer Pickup Sheet: Opening Words", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetAgree: { draftKey: "pickupSheetAgreeWordsDraft", approvedKey: "pickupSheetAgreeWords", title: "Customer Pickup Sheet: Agreement Line", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetSignature: { draftKey: "pickupSheetSignatureWordsDraft", approvedKey: "pickupSheetSignatureWords", title: "Customer Pickup Sheet: Signature Line", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetPrintedName: { draftKey: "pickupSheetPrintedNameWordsDraft", approvedKey: "pickupSheetPrintedNameWords", title: "Customer Pickup Sheet: Printed Name Line", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  pickupSheetDate: { draftKey: "pickupSheetDateWordsDraft", approvedKey: "pickupSheetDateWords", title: "Customer Pickup Sheet: Date Line", help: "Shown on the printed customer pickup sheet. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  docViewGuests: { draftKey: "docViewGuestsWordsDraft", approvedKey: "docViewGuestsWords", title: "Quotes and Invoices: Extra Lines: Guest Count Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  docViewEventType: { draftKey: "docViewEventTypeWordsDraft", approvedKey: "docViewEventTypeWords", title: "Quotes and Invoices: Extra Lines: Event Type Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  docViewSender: { draftKey: "docViewSenderWordsDraft", approvedKey: "docViewSenderWords", title: "Quotes and Invoices: Extra Lines: Sender Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  surveyService: { draftKey: "surveyServiceWordsDraft", approvedKey: "surveyServiceWords", title: "Satisfaction Survey by Phone: Service Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
+  surveyExperience: { draftKey: "surveyExperienceWordsDraft", approvedKey: "surveyExperienceWords", title: "Satisfaction Survey by Phone: Event Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
+  surveyItem: { draftKey: "surveyItemWordsDraft", approvedKey: "surveyItemWords", title: "Satisfaction Survey by Phone: Item Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
 } as const;
 export type DraftWordsId = keyof typeof DRAFT_WORDS;
 
@@ -33,4 +54,36 @@ export function draftWordsState(id: DraftWordsId, st: Record<string, unknown> | 
   const draft = cleanWords(st?.[d.draftKey]);
   const approved = cleanWords(st?.[d.approvedKey]);
   return { draft, approved, waiting: Boolean(draft) && draft !== approved };
+}
+
+/**
+ * Admin deep audit (Dec 4, 2026): the new plan parts customers would read (quote accept box, event planning form,
+ * customer pickup sheet, the event and sender lines on quotes and invoices). Each line has a draft and an approved
+ * copy (DRAFT_WORDS above, edited on Settings, New Plan Words). A part shows to customers only with every line approved.
+ */
+export const NEW_PLAN_WORD_GROUPS = {
+  quoteAccept: ["heading", "body", "button", "done"],
+  eventPlan: ["heading", "body", "button", "done", "error"],
+  pickupSheet: ["title", "intro", "agree", "signature", "printedName", "date"],
+  docView: ["guests", "eventType", "sender"],
+  survey: ["service", "experience", "item"],
+} as const;
+export type NewPlanWordGroup = keyof typeof NEW_PLAN_WORD_GROUPS;
+const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+/** The group's approved words, or null while any line is not approved yet (that part then does not show to customers). */
+export function approvedWords<G extends NewPlanWordGroup>(group: G, st: Record<string, unknown> | null | undefined): Record<(typeof NEW_PLAN_WORD_GROUPS)[G][number], string> | null {
+  const out: Record<string, string> = {};
+  for (const f of NEW_PLAN_WORD_GROUPS[group]) {
+    const id = `${group}${cap(f)}` as DraftWordsId;
+    const v = cleanWords(st?.[DRAFT_WORDS[id].approvedKey]);
+    if (!v) return null;
+    out[f] = v;
+  }
+  return out as Record<(typeof NEW_PLAN_WORD_GROUPS)[G][number], string>;
+}
+/** The group's draft words (staff previews only; shown with a Draft note, never to customers). */
+export function draftGroupWords<G extends NewPlanWordGroup>(group: G, st: Record<string, unknown> | null | undefined): Record<(typeof NEW_PLAN_WORD_GROUPS)[G][number], string> {
+  const out: Record<string, string> = {};
+  for (const f of NEW_PLAN_WORD_GROUPS[group]) out[f] = cleanWords(st?.[DRAFT_WORDS[`${group}${cap(f)}` as DraftWordsId].draftKey]);
+  return out as Record<(typeof NEW_PLAN_WORD_GROUPS)[G][number], string>;
 }

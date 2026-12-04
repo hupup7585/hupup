@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1522 keys.
+1694 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -33,6 +33,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | assignedStaffRoute | Known Caller: Their Own Staff Member Rings First | Phone: ringing | All Settings |
 | attractionMenuWordsMode | Key 2 and key 6: a changed attraction list (as_today = once the menu words say it, none = added attractions never offered, draft_voice = suggested words in the computer voice until recorded, approved_only = only once recorded) | Phone: menus | All Settings |
 | authAppOn | Sign-In: Authenticator App for the Owner and the Secretary | System | All Settings |
+| autoCheckInDays | Orders: Check-in After the Event, Days After the Pickup Day | Orders | All Settings |
+| autoCheckInMarkOn | Orders: Check-in After the Event Marks Them Picked Up | Orders | All Settings |
+| autoCheckInOn | Orders: Check-in After the Event List | Orders | All Settings |
 | autoFeesOn | Automatic added fees: add Every Order and Between Two Dates fees to new bookings | Payments | All Settings |
 | autoReplyTestWindow | Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked | Texts and emails | All Settings |
 | backupCheckOn | Backups: check each backup right after it is made | System | All Settings |
@@ -79,10 +82,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksCommissions | Bookkeeping: commissions | Bookkeeping | its own page |
 | booksConfirmAgain | Bookkeeping: confirm again before reopening | Bookkeeping | its own page |
 | booksContractorSplit | Bookkeeping: contractor split by item | Bookkeeping | its own page |
-| booksContractRemindDays | Bookkeeping: days before a vendor contract ends to show it | Bookkeeping | its own page |
 | booksCorrectionDate | Bookkeeping: corrections may use the original date | Bookkeeping | its own page |
 | booksCostPackets | Bookkeeping: cost approval packets | Bookkeeping | its own page |
-| booksCostScenarios | Bookkeeping: cost packet order counts | Bookkeeping | its own page |
 | booksCountyTowns | Bookkeeping: towns added to the sales tax county list | Bookkeeping | its own page |
 | booksCountyTownsAll | Bookkeeping: towns and their counties (the whole list) | Bookkeeping | its own page |
 | booksCustomerGroups | Bookkeeping: customer groups | Bookkeeping | its own page |
@@ -97,7 +98,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
 | booksDocItemPhotos | Bookkeeping: item photos on documents | Bookkeeping | its own page |
 | booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
-| booksDocNamedTerms | Bookkeeping: named payment terms on invoices | Bookkeeping | its own page |
 | booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
 | booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
 | booksDocWordsApproved | Bookkeeping: document words approved by Abraham | Bookkeeping | its own page |
@@ -111,7 +111,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksEstimatedTax | Bookkeeping: estimated tax reminders | Bookkeeping | its own page |
 | booksExemptRemindDays | Bookkeeping: days ahead to check exempt certificates | Bookkeeping | its own page |
 | booksExemptReview | Bookkeeping: exempt certificate check | Bookkeeping | its own page |
-| booksExpectedWindow | Bookkeeping: money expected window | Bookkeeping | its own page |
 | booksExtraKinds | Bookkeeping: the Owner's own entry types | Bookkeeping | its own page |
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
@@ -157,7 +156,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksQbDiscountLines | Bookkeeping: discounts as their own line in the QuickBooks files | Bookkeeping | its own page |
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
-| booksQuoteValidDays | Bookkeeping: days a quote is good for | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
 | booksReceiptText | Bookkeeping: paste receipt text suggestion | Bookkeeping | its own page |
 | booksReconciliation | Bookkeeping: statement reconciliation | Bookkeeping | its own page |
@@ -208,7 +206,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksTaxPeriodEdit | Bookkeeping: sales tax filing period can be changed | Bookkeeping | its own page |
 | booksTelecomTwilio | Bookkeeping: phone and text costs from Twilio | Bookkeeping | its own page |
 | booksTimeClock | Bookkeeping: time clock | Bookkeeping | its own page |
-| booksTimeClockSelf | Bookkeeping: staff clock themselves | Bookkeeping | its own page |
 | booksTipSplit | Bookkeeping: tip split | Bookkeeping | its own page |
 | booksTrackDeposits | Bookkeeping: track cash and checks until deposited | Bookkeeping | its own page |
 | booksUnitValues | Bookkeeping: equipment value and repairs report | Bookkeeping | its own page |
@@ -224,14 +221,19 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
+| browserAlertsOn | Admin: Browser Pop-Up for New Website Orders | Admin | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
+| calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
+| calendarHoverParts | Calendar: Hover Details | Calendar | All Settings |
+| calendarJobsOn | Calendar: Job Colors per Day | Calendar | All Settings |
 | calendarLatitude | Calendar Latitude | Hours and calendar | its own page |
 | calendarLongitude | Calendar Longitude | Hours and calendar | its own page |
 | calendarMonthView | New Booking Calendar: Whole Months | Bookings | All Settings |
 | calendarOverrides | Dates opened or closed by hand | Hours and calendar | its own page |
+| calendarRevenueOn | Calendar: Sales per Day | Calendar | All Settings |
 | calendarSpansOff | Calendar: week lengths switched off | Orders | its own page |
 | callbackCallerId | Business numbers: number shown when calling a customer back | Phone | its own page |
 | callbackVerify | Call-Back Line: Identity Check Before Using the Saved Order | Phone: welcome | All Settings |
@@ -242,6 +244,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callRecordingKeepDays | Call Recordings: Days Kept (0 = Keep) | Phone: call log | All Settings |
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
 | callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
+| campaignFiltersOn | Promotions: Choose Customers by Filters | Texts and promotions | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |
@@ -274,8 +277,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catalogTextMode | Catalog by text: how it is sent (series = today, one_message, first_two, first_text_only, pictures_only, link) | Texts and emails | All Settings |
 | catalogTextPicture1 | Catalog text picture 1 | Texts and emails | its own page |
 | catalogTextPicture2 | Catalog text picture 2 | Texts and emails | its own page |
+| catBadgesOn | Item Tools: Badge on Items | Catalog | All Settings |
+| catCollectionsOn | Item Tools: Collections | Catalog | All Settings |
+| catExportOn | Item Tools: Download Item List | Catalog | All Settings |
+| catGiftCardOn | Item Tools: Gift Card Item Mark | Catalog | All Settings |
+| catParentsOn | Item Tools: Parent Categories | Catalog | All Settings |
+| catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
+| catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
+| catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
 | chargeCardAnyAmountOn | Charge Card Now: Any Amount (Owner Only) | Payments | All Settings |
 | chargeCardOwnerOnly | Charge Card Now: Owner Only | Payments | All Settings |
+| chartShareOn | Dashboard: Download Charts | Dashboard | All Settings |
 | checkoutOrderMode | Checkout Steps: Which May Change Order | Phone: checkout | All Settings |
 | checkoutStepOrder | Checkout Steps: Order After the Address | Phone: checkout | All Settings |
 | checkUploadsOn | Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not) | Phone: voice | All Settings |
@@ -310,17 +322,30 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | couponCodes | Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31) | Payments | All Settings |
 | couponsOn | Coupon codes on Add Discount | Payments | All Settings |
 | customBookReports | Bookkeeping reports made by the Owner: columns and their order | Bookkeeping | its own page |
+| customerBlockOn | Customers: Block a Customer with a Reason (Owner Only) | Customers | All Settings |
+| customerChecklistItems | Customers: Checklist Items, One a Line | Customers | All Settings |
+| customerChecklistOn | Customers: Checklist of Tick Boxes on Each Customer | Customers | All Settings |
 | customerContactsOn | Customers: more phones, emails, addresses and people, and a customer type | Customers | All Settings |
+| customerFieldList | Customers: Own Field Names, One a Line | Customers | All Settings |
+| customerFieldsOn | Customers: Your Own Fields on Each Customer | Customers | All Settings |
+| customerIdNoteOn | Customers: Note That ID Was Checked (Never a Picture) | Customers | All Settings |
+| customerImportOn | Customers: Import From a Spreadsheet | Customers | All Settings |
+| customerLastContactOn | Customers: Last Contact and Last Customer Action Dates | Customers | All Settings |
+| customerLinksOn | Customers: Link Related Customers | Customers | All Settings |
 | customerNoteOn | Orders: Note for the Customer (shown on the pay page as typed) | Orders | All Settings |
 | customerPriceList | Customer Prices, One a Line ((845) 555-1234: Castle Bounce House = $150) | Payments | All Settings |
 | customerPriceListsOn | Customer Price Lists | Payments | All Settings |
+| customerReferralOn | Customers: Referred By | Customers | All Settings |
 | customersDirectoryMatchesOn | Customers: show directory matches | Bookings | All Settings |
+| customerSurveyOn | Customers: Satisfaction Survey by Phone | Customers | All Settings |
+| customerTagsOn | Customers: Tags on Each Customer (Filter by Tag) | Customers | All Settings |
 | customerTimelineOn | Customers: one timeline with orders, invoices and quotes, emails and website inquiries | Customers | All Settings |
 | customerTypes | Customer types staff choose from, one a line | Customers | All Settings |
 | customOffers | The Owner's own offers (list) | Offers and discounts | its own page |
 | customReports | Reports made by the Owner: columns, filter and who may download them | Reports | its own page |
 | customServicePricesTick | Custom service amounts on an order need the Change Prices tick | Bookings | All Settings |
 | cutoffRules | Shabbos Cut-Off: One Rule or Two | Phone: timing | All Settings |
+| dailyDeliveryLimit | Route Planner: Most Deliveries a Day | Deliveries | All Settings |
 | dailyPaymentsExport | Daily Export of Payment Records | Payments | All Settings |
 | dailySolaReconcile | Daily Money Check Email | Payments | All Settings |
 | dailySolaReconcileTime | Daily Money Check: Send Time (Eastern, HH:MM) | Payments | All Settings |
@@ -334,6 +359,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dashboardFiltersOn | Dashboard: filters for item category, placed by, how it came in, status and area | Orders | All Settings |
 | dashboardJobHealth | Dashboard: show the Scheduled Jobs card (each job's last run, failures first) | System | All Settings |
 | dashboardPerUser | Dashboard: Each Person Keeps Their Own Cards Shown | System | All Settings |
+| dashboardRolePresets | Dashboard: Cards for Each Role | Dashboard | All Settings |
+| dashboardRolePresetsOn | Dashboard: Ready Cards per Role | Dashboard | All Settings |
 | declinedLineStyle | Card Declined: Payment Line | Payments | All Settings |
 | deliveryAreas | Delivery map areas | Delivery | its own page |
 | deliveryAreasLoadedAt | Delivery map last loaded | Delivery | not changeable |
@@ -375,6 +402,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryPromoOutsideCents | Delivery promo price: anywhere else (cents; empty = no promo there) | Offers and discounts | its own page |
 | deliveryPromoStart | Delivery Promo Start | Fees and tax | its own page |
 | deliveryPromoWaivesExtraItem | Delivery Promo Waives the Extra Item Amount | Delivery | All Settings |
+| deliveryReportOn | Reports: Delivery Report | Dashboard | All Settings |
 | deliveryRules | ZIP and Town Delivery Rules (One per Line) | Delivery | All Settings |
 | deliveryRulesOn | ZIP and Town Delivery Rules | Delivery | All Settings |
 | deliveryRulesOnly | ZIP and Town Delivery Rules: No Price Outside Every Rule | Delivery | All Settings |
@@ -404,7 +432,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | discountCombine | Which discounts may combine | Offers and discounts | its own page |
 | discountEndRule | Customer Discount After Its End Date | Offers | All Settings |
 | discountRules | Discounts for groups and everyone (list) | Offers and discounts | its own page |
+| docAccentColor | Invoices and Quotes: Accent Color | Payments | All Settings |
+| docFontSize | Invoices and Quotes: Print Size | Payments | All Settings |
+| docHideLineDetailOn | Invoices and Quotes: Hide the Line Under Each Item | Payments | All Settings |
+| docHidePriceQtyOn | Invoices and Quotes: Hide Quantity and Price Columns | Payments | All Settings |
+| docItemPhotosOn | Quotes: Item Photos on the Printed Quote | Payments | All Settings |
+| docLanguage | Invoices and Quotes: Language of the Headings | Payments | All Settings |
+| docMarksOn | Documents: Bold and Highlight Marks | Orders | All Settings |
+| docPrintDetails | Invoices and Quotes: Item Details That Print (One a Line) | Payments | All Settings |
+| docShowEventOn | Invoices and Quotes: Show Guest Count and Event Type | Payments | All Settings |
+| docShowSenderOn | Invoices and Quotes: Show Who Prepared It | Payments | All Settings |
+| docViewEventTypeWords | Quotes and Invoices: Extra Lines: Event Type Label (Approved) | Customer words | its own page |
+| docViewEventTypeWordsDraft | Quotes and Invoices: Extra Lines: Event Type Label (Draft) | Customer words | its own page |
+| docViewGuestsWords | Quotes and Invoices: Extra Lines: Guest Count Label (Approved) | Customer words | its own page |
+| docViewGuestsWordsDraft | Quotes and Invoices: Extra Lines: Guest Count Label (Draft) | Customer words | its own page |
+| docViewSenderWords | Quotes and Invoices: Extra Lines: Sender Label (Approved) | Customer words | its own page |
+| docViewSenderWordsDraft | Quotes and Invoices: Extra Lines: Sender Label (Draft) | Customer words | its own page |
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
+| driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
+| driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |
 | durationPriceRules | Day and Season Prices, One a Line (Sunday = 110%, Chol Hamoed = 120%, 2026-12-20 to 2027-01-05 = 90%) | Payments | All Settings |
@@ -417,6 +463,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | emailAutoReplyTrustCatalog | Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today) | Texts and emails | All Settings |
 | emailAutoReplyTrusted | Email auto-replies: trusted addresses and domains (one per line; used when who = list) | Texts and emails | All Settings |
 | emailAutoReplyWho | Email auto-replies: who gets them (real = today; signed, customers, list or off) | Texts and emails | All Settings |
+| emailCcOn | Inbox: Copy Others on Staff Emails | Texts and emails | All Settings |
 | emailDnsCheckOn | System Status: check the email domain (SPF, DKIM and DMARC) | System | All Settings |
 | emailHoldRestKinds | Hold order emails: which emails (one per line) | Texts and emails | All Settings |
 | emailHoldRestOn | Hold order emails over Shabbos and Yom Tov | Texts and emails | All Settings |
@@ -436,6 +483,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | errorAfterPaid | Technical Error After a Payment Went Through | Phone: errors | All Settings |
 | eventDayDriverRoute | Event Day: The Driver Rings First | Phone: ringing | All Settings |
 | eventDetailsOn | Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests) | Orders | All Settings |
+| eventPlanBodyWords | Quote: Event Planning Form: Words Above the Form (Approved) | Customer words | its own page |
+| eventPlanBodyWordsDraft | Quote: Event Planning Form: Words Above the Form (Draft) | Customer words | its own page |
+| eventPlanButtonWords | Quote: Event Planning Form: Button (Approved) | Customer words | its own page |
+| eventPlanButtonWordsDraft | Quote: Event Planning Form: Button (Draft) | Customer words | its own page |
+| eventPlanDoneWords | Quote: Event Planning Form: After Sending (Approved) | Customer words | its own page |
+| eventPlanDoneWordsDraft | Quote: Event Planning Form: After Sending (Draft) | Customer words | its own page |
+| eventPlanErrorWords | Quote: Event Planning Form: When Something Is Wrong (Approved) | Customer words | its own page |
+| eventPlanErrorWordsDraft | Quote: Event Planning Form: When Something Is Wrong (Draft) | Customer words | its own page |
+| eventPlanFormOn | Quotes: Event Planning Form on the Customer's Quote | Bookings | All Settings |
+| eventPlanHeadingWords | Quote: Event Planning Form: Heading (Approved) | Customer words | its own page |
+| eventPlanHeadingWordsDraft | Quote: Event Planning Form: Heading (Draft) | Customer words | its own page |
 | everyVoidWaitsForOwner | Every Void Waits for the Owner | Payments | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
@@ -512,6 +570,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | inboundQuietDays | Owner alerts: days without an info@ email before the "No email received" alert | Texts and emails | All Settings |
 | incidentBackupContact | Emergencies: who to call after Abraham (name and phone; blank = Abraham only) | System | All Settings |
 | incomingTextEmail | Email copy of incoming texts | Texts and emails | its own page |
+| incompleteOrdersOn | Orders: Incomplete Checkouts List | Orders | All Settings |
 | infoAlertPhone | Business numbers: info@ email alerts by text (moved to Owner Alerts) | Phone | not changeable |
 | infoTextMode | info@ Email Texts: Each Email, a Digest, or Once a Day | Texts and emails | All Settings |
 | inquiryTasksOn | Website Inquiries: add follow-up tasks and appointments to an inquiry (Off = today) | Website: inquiry forms | All Settings |
@@ -525,6 +584,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | invoiceLinkExpiredOn | Invoice links: show the expired-link words (instead of the not-found page) | Payments | All Settings |
 | invoiceLinkExpiredText | Invoice links: the expired-link words | Payments | All Settings |
 | invoiceTermsDays | Payment terms new invoices start with (days) | Bookkeeping | its own page |
+| itemBulkOn | Item Tools: Change Many Items | Catalog | All Settings |
+| itemDuplicateOn | Item Tools: Duplicate an Item | Catalog | All Settings |
+| itemExtrasOn | Item Tools: Staff Details | Catalog | All Settings |
+| itemFieldList | Item Tools: Own Fields | Catalog | All Settings |
+| itemImportOn | Item Tools: Add Items From a Spreadsheet | Catalog | All Settings |
+| itemTotalsOn | Item Tools: Totals | Catalog | All Settings |
 | itemTypes | Item types (what each category and laser item is) | Catalog | its own page |
 | itemTypesLocked | Catalog > Item types: locked (no changes until the phone line and prices read them) | Bookings | All Settings |
 | ivrErrorLog | Keep Phone Steps That Ended in an Error | System | All Settings |
@@ -532,8 +597,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ivrProblemLog | Slow or Failed Phone Steps | System | not changeable |
 | jobEveryHours | Jobs that run less often: {"job name": hours} (blank = every run, as today) | System | All Settings |
 | jobFailureEmails | Who is emailed when a job fails | System | its own page |
+| jobGuardOn | Timed Jobs: One Run at a Time, Stopped After Repeated Failures | System | All Settings |
 | jobRerunButtons | System Status: a Run Again button on a failed timed job | System | All Settings |
 | jobsOff | Jobs turned off | System | its own page |
+| jobStopAfterFails | Timed Jobs: Failed Runs in a Row Before a Job Is Stopped | System | All Settings |
 | joinConfirmWhen | Sign-up confirmation text: the first time ever only (first_time = today) or on each new join (every_join) | Texts and emails | All Settings |
 | joinInviteOn | JOIN invitation by text (on or off) | Texts and emails | its own page |
 | joinInviteText | JOIN invite text | Texts | its own page |
@@ -560,6 +627,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | laserPackPercent | Laser tag: percent off that pack | Offers and discounts | All Settings |
 | laserThirdSetHalfOn | Laser Third Set Half On | Offers and discounts | its own page |
 | latePaymentClaimMinutes | Late payment: hold while its items are checked (minutes) | Payments | All Settings |
+| leadFlagList | Orders: Attention Flag Names and Colors, One a Line | Orders | All Settings |
+| leadFlagsOn | Orders: Attention Flags | Orders | All Settings |
 | legalPrivacyDate | Legal pages: the Privacy Policy page's effective date (empty = today's) | Website: legal pages | All Settings |
 | legalPrivacyText | Legal pages: the Privacy Policy page's text (empty = today's) | Website: legal pages | All Settings |
 | legalSmsTermsDate | Legal pages: the text message terms page's effective date (empty = today's) | Website: legal pages | All Settings |
@@ -584,9 +653,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | menuPauseMs | Pause length per menu, in milliseconds (empty = half a second, as today; a pause after one line is on Phone screens, the half pause for every menu on Phone timing) | Phone: menus | All Settings |
 | mergeConsentRecords | Merging customers: records with consent or Terms (keep = stay where written, show = also a read-only copy on the kept record, refuse = not merged) | Customers | All Settings |
 | messageDates | Messages and triggers: dates in texts and emails (English, or English and Hebrew, per message) | Texts and emails | All Settings |
+| messagePauseOn | Orders: Pause Automatic Messages Button | Texts and emails | All Settings |
 | messageTemplates | Messages and triggers: template list (driver texts and your own templates) | Texts and emails | All Settings |
 | messageTriggers | Messages and triggers: your own triggers | Texts and emails | All Settings |
 | mfaRequiredOn | Two-step sign-in with an authenticator app (Owner and ticked roles) | System | All Settings |
+| mileagePayOn | Team: Mileage Pay Sheet | Staff | All Settings |
 | minOrderDollars | Minimum order: the rentals amount, in dollars (empty = not used) | Payments | All Settings |
 | minOrderOn | New Booking: a minimum order (the amount below) | Payments | All Settings |
 | missedCallAlerts | Missed-call alerts | Texts and emails | its own page |
@@ -631,16 +702,29 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | optionLayers | Extra options for the deep check settings (rules by channel, item, customer, order, dates, times, Shabbos and Yom Tov; who may change each). Edited on the Options page. | Owner: extra options | All Settings |
 | optionRules | Option rules: where and when another value applies (each setting's Options screen) | Bookings | its own page |
 | orderArchiveOn | Owner Can Archive Finished Orders (Hidden from Lists, Everything Kept) | Orders | All Settings |
+| orderChecklistOn | Orders: Color-Coded Checklist on Each Order | Orders | All Settings |
+| orderCoordinatorOn | Orders: Project Name and Coordinator Across Many Orders | Orders | All Settings |
+| orderDuplicateOn | Duplicate Order | Orders | All Settings |
 | orderEditConflictCheckOn | Edit Order: refuse a save when someone else changed the order meanwhile | Bookings | All Settings |
+| orderEmailHistoryOn | Orders: Email History on the Order Page | Texts and emails | All Settings |
 | orderFieldHistoryOn | Keep a Change History for Every Order Field | Bookings | All Settings |
+| orderLostOn | Orders: Mark an Order as Lost (with a Reason) | Orders | All Settings |
 | orderNumberPrefix | Order number prefix | Bookings | its own page |
 | orderPrefixShow | Order number prefix: where it shows | Bookings | All Settings |
 | orderPrefixWords | How customers see the order number (approved) | Bookings | its own page |
 | orderPrefixWordsDraft | How customers see the order number (draft) | Bookings | its own page |
+| ordersBulkOn | Orders List: Bulk Actions | Orders | All Settings |
+| ordersColumnsPickOn | Orders List: Choose Columns | Orders | All Settings |
 | ordersCsvColumnsOff | Orders CSV: columns switched off | Orders | its own page |
+| ordersDueColumnOn | Orders List: Amount Due Column | Orders | All Settings |
 | ordersNoDeleteOn | Orders can never be deleted (the database refuses; cancel instead) | Bookings | All Settings |
+| ordersSavedViewsOn | Orders List: Saved Views | Orders | All Settings |
 | orderStatusRulesOn | Refuse Order Status Changes That Skip a Step | Bookings | All Settings |
+| ordersTermsFilterOn | Orders List: Terms Filter | Orders | All Settings |
 | orderStopGapDays | Text rules: "Reply STOP to opt out." again after (days without an order text) | Texts and emails | All Settings |
+| orderTbdOn | Orders: Time to Be Decided | Orders | All Settings |
+| orderTemplatesOn | Order Templates | Orders | All Settings |
+| orderThreadOn | Orders: Team Notes Thread on Each Order | Orders | All Settings |
 | orderWatchNumbers | Watch List: Alert Me on Any Order From These Numbers (one per line) | Texts and emails | All Settings |
 | outageImportOn | Paper Order Import After an Outage | Bookings | All Settings |
 | overrideReasonRequiredOn | Every discount needs a reason | Payments | All Settings |
@@ -651,6 +735,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ownerUsername | Owner sign-in username | Sign-in | its own page |
 | ownTriggersSendOn | Messages and triggers: your own triggers send | Texts and emails | All Settings |
 | packageContents | What Each Package Contains (Package Item Number: Item Numbers and How Many) | Bookings | All Settings |
+| packageLinkOn | Packages: New Booking Link for Each Package | Catalog | All Settings |
 | packagesOn | Packages Count the Items in Them (a Package Needs Every Item in It Free) | Bookings | All Settings |
 | packingListOn | Deliveries: the day's packing list (going out and coming back) | Delivery | All Settings |
 | paddleBoatLaterFrom | Paddle boats: the lower price starts from boat number | Offers and discounts | All Settings |
@@ -669,6 +754,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paidPromoSkipOptedIn | After payment, Line 8: skip it for callers who already get promotions | Phone: after payment | All Settings |
 | paidReceiptPdfLabel | Paid page: the receipt PDF link's words | Payments | All Settings |
 | paidReceiptPdfOn | Paid page and receipt email: receipt PDF | Payments | All Settings |
+| parkEventsOn | Park Events Mark | Calendar | All Settings |
+| parkPlaces | Park Events: Park Names | Calendar | All Settings |
+| pastCustomerMinOrders | Past Customers: Past Orders Needed | Offers and discounts | All Settings |
+| pastCustomerPercent | Past Customers: Suggested Percent Off | Offers and discounts | All Settings |
+| pastCustomerPromoOn | Offers: Suggested Discount for Past Customers | Offers and discounts | All Settings |
 | payAddButtonOn | Payment link: show the "add more time" button | Payments | All Settings |
 | payAddMaxUses | Payment link: how many times the button can be used | Payments | All Settings |
 | payAddMinutes | Payment link: minutes the "add more time" button adds | Payments | All Settings |
@@ -721,6 +811,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | payMethodChangeOn | Change Payment Method After Payment | Payments | All Settings |
 | payMethodChangeOwnerOnly | Change Payment Method: Owner Only | Payments | All Settings |
 | payPreviousTrySlackSeconds | Card Try: Gap Before the Previous Try (seconds) | Payments | All Settings |
+| payQrOn | Orders: Pay Link QR Code on the Order Page | Orders | All Settings |
 | payRefusedShabbesOrder | Friday Order Refused for Shabbos: Pay After Shabbos or Cancel | Payments | All Settings |
 | payReopenHolidayOverrides | Payment Link After Shabbos and Yom Tov: Per Holiday (Name = Minutes or Next Morning) | Payments | All Settings |
 | payReopenWindowMinutes | Payment link: minutes it stays open after Shabbos or Yom Tov | Payments | All Settings |
@@ -848,6 +939,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneWrongKeyLimit | Wrong key: how many in a row before the ending (0 = no limit) | Phone: timing | All Settings |
 | phoneWrongKeyLine | Wrong key: the line (a slot name, or none) | Phone: timing | All Settings |
 | phoneZipMenu | Zip menu towns on the phone | Phone: address | its own page |
+| photoTypesOn | Deliveries: Ask What Each Photo Shows (Setup, Condition, Damage, Other) | Delivery | All Settings |
+| pickupSheetAgreeWords | Customer Pickup Sheet: Agreement Line (Approved) | Customer words | its own page |
+| pickupSheetAgreeWordsDraft | Customer Pickup Sheet: Agreement Line (Draft) | Customer words | its own page |
+| pickupSheetDateWords | Customer Pickup Sheet: Date Line (Approved) | Customer words | its own page |
+| pickupSheetDateWordsDraft | Customer Pickup Sheet: Date Line (Draft) | Customer words | its own page |
+| pickupSheetIntroWords | Customer Pickup Sheet: Opening Words (Approved) | Customer words | its own page |
+| pickupSheetIntroWordsDraft | Customer Pickup Sheet: Opening Words (Draft) | Customer words | its own page |
+| pickupSheetOn | Orders: Customer Pickup Sheet | Orders | All Settings |
+| pickupSheetPrintedNameWords | Customer Pickup Sheet: Printed Name Line (Approved) | Customer words | its own page |
+| pickupSheetPrintedNameWordsDraft | Customer Pickup Sheet: Printed Name Line (Draft) | Customer words | its own page |
+| pickupSheetSignatureWords | Customer Pickup Sheet: Signature Line (Approved) | Customer words | its own page |
+| pickupSheetSignatureWordsDraft | Customer Pickup Sheet: Signature Line (Draft) | Customer words | its own page |
+| pickupSheetTitleWords | Customer Pickup Sheet: Title (Approved) | Customer words | its own page |
+| pickupSheetTitleWordsDraft | Customer Pickup Sheet: Title (Draft) | Customer words | its own page |
 | posAlternativesOn | New Booking: show the nearest other sizes and days when an item has none free | Bookings | All Settings |
 | posAvailableSize | New booking: size of the "available" number | Bookings | All Settings |
 | posItemPhotosOn | New booking: show item photos | Bookings | All Settings |
@@ -865,14 +970,37 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | privacyEraseOn | Customers: Erase Personal Details button (Owner, typed confirmation) | Customers | All Settings |
 | privacyRequestDueDays | Privacy requests: days to answer a request | System | All Settings |
 | privacyRequestLogOn | Privacy requests: keep a log of requests (Owner only) | System | All Settings |
+| problemTypesOn | Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other) | Delivery | All Settings |
 | promoCodesOn | Check Coupon Codes (No Customer Box Yet) | Offers | All Settings |
 | promoEndHour | Promo texts: stop at this hour (21 = 9 PM; never later) | Texts and emails | All Settings |
 | promoSecondNumber | Promotions: a second Twilio number (used only when its Owner switch is on; costs money) | Texts and emails | All Settings |
 | promosPerYear | Promo texts per customer per year (most) | Offers and discounts | All Settings |
 | promoStartHour | Promo texts: earliest hour (8 = 8 AM; never earlier) | Texts and emails | All Settings |
 | pronunciations | Pronunciation: how the live voice says a word | Phone | its own page |
+| pullKits | Pull Sheet: What Goes With Each Item | Deliveries | All Settings |
+| pullOnlyOn | Things to Bring (Not Charged) | Orders | All Settings |
+| pullSheetImageSize | Pull Sheet: Picture Size | Deliveries | All Settings |
+| pullSheetOn | Pull Sheet | Deliveries | All Settings |
+| pullSplitMultiples | Pull Sheet: List Multiples One by One | Deliveries | All Settings |
+| pullStages | Pull Sheet Stages | Deliveries | All Settings |
+| quoteAcceptBodyWords | Quote: Accept Online: Words Above the Name Box (Approved) | Customer words | its own page |
+| quoteAcceptBodyWordsDraft | Quote: Accept Online: Words Above the Name Box (Draft) | Customer words | its own page |
+| quoteAcceptButtonWords | Quote: Accept Online: Button (Approved) | Customer words | its own page |
+| quoteAcceptButtonWordsDraft | Quote: Accept Online: Button (Draft) | Customer words | its own page |
+| quoteAcceptDoneWords | Quote: Accept Online: After Accepting (Approved) | Customer words | its own page |
+| quoteAcceptDoneWordsDraft | Quote: Accept Online: After Accepting (Draft) | Customer words | its own page |
+| quoteAcceptHeadingWords | Quote: Accept Online: Heading (Approved) | Customer words | its own page |
+| quoteAcceptHeadingWordsDraft | Quote: Accept Online: Heading (Draft) | Customer words | its own page |
+| quoteAcceptOnlineOn | Quotes: Customer Can Accept Online | Bookings | All Settings |
+| quoteExpiryDays | Quote Tools: Days a Quote Stays Open | Bookings | All Settings |
+| quoteExpiryFrom | Quote Tools: Count the Days From | Bookings | All Settings |
+| quoteExpiryLineDraft | Quote Tools: End Date Line (Draft) | Bookings | All Settings |
+| quoteExpiryListOn | Quotes: All Upcoming End Dates in One List | Bookings | All Settings |
+| quoteHoldsInquiryOn | Quotes: Quote Holds a Website Inquiry | Bookings | All Settings |
+| quoteReminderDays | Quote Tools: Remind Days Before the End | Bookings | All Settings |
 | quoteSendOn | Calculator Quote: Send Quotes to Customers by Email | Bookings | All Settings |
 | quoteSubjectDraft | Quote email subject (draft words) | Customer words | All Settings |
+| quoteToolsOn | Quote Tools | Bookings | All Settings |
 | quoteWordsApproved | Quote email: subject and words approved (only then can it be sent) | Customer words | All Settings |
 | quoteWordsDraft | Quote email words above the items (draft words) | Customer words | All Settings |
 | reauthMinutes | Sign-In: Ask Again After This Many Minutes | System | All Settings |
@@ -882,10 +1010,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | receiptRefLineOn | Receipt Shows the Transaction Number and Balance | Payments | All Settings |
 | receiptRefWords | Receipt transaction number and balance line (approved) | Payments | its own page |
 | receiptRefWordsDraft | Receipt transaction number and balance line (draft) | Payments | its own page |
+| recordFilesOn | Orders and Customers: Files (Including Files That Came with Texts) | Orders | All Settings |
 | recordingAlertEmailOn | Email the Owner When a Recording Needs Changing | Phone: voice | All Settings |
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
+| referralRewardDollars | Referral Rewards: Reward in Dollars | Customers | All Settings |
+| referralRewardsOn | Customers: Referral Rewards | Customers | All Settings |
 | refundOwnerAboveDollars | Refunds Above This Amount: Owner Only | Payments | All Settings |
 | refundReasonRequired | Refund Needs a Reason | Payments | All Settings |
 | rentalBufferDays | Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
@@ -903,6 +1034,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | resumeTakenMeanwhile | Welcome Back: Old Items Taken Meanwhile | Phone: menus | All Settings |
 | retentionReviewYears | System Status: count texts, calls and voicemails older than (years; 0 = off) | System | All Settings |
 | retiredSlots | Lines Retired by the Owner | Phone: voice | All Settings |
+| returnChecklistOn | Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing) | Delivery | All Settings |
 | reviewAskOn | Messages and Triggers: ask for a review after pickup | Texts and emails | All Settings |
 | reviewChannel | Review request: by text, email or both | Texts and emails | All Settings |
 | reviewDaysAfter | Review request: days after pickup | Texts and emails | All Settings |
@@ -1006,7 +1138,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ringTargets5 | Ring Targets5 | Phone: ringing | its own page |
 | ringTargets6 | Ring Targets6 | Phone: ringing | its own page |
 | ringTargets8 | Ring Targets8 | Phone: ringing | its own page |
+| routeAvgMph | Route Planner: Average Speed (Miles an Hour) | Deliveries | All Settings |
+| routeCostPerMile | Route Planner: Cost per Mile | Deliveries | All Settings |
+| routePlannerOn | Route Planner | Deliveries | All Settings |
+| routeRoadFactor | Route Planner: Road Miles per Straight Mile | Deliveries | All Settings |
+| routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
+| routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |
 | salesTaxByCounty | Sales tax by the delivery county (on or off) | Bookkeeping | its own page |
 | salesTaxCountyRates | Sales tax rate of each county | Bookkeeping | its own page |
 | salesTaxNewFrom | New Sales Tax Rate: From Date | Payments | All Settings |
@@ -1019,7 +1158,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sameDayHoursFar | Same Day Hours Far | Hours and calendar | its own page |
 | savedCardWaitsForSola | Saved Card Charge: Wait for Sola's Records (Card Approved) | Payments | All Settings |
 | savedVenuesOn | Orders: link an order to one of its customer's saved venues | Customers | All Settings |
+| scanOn | Scanning and Labels | Deliveries | All Settings |
 | schedulerCron | Scheduler (free Cloudflare): how often it calls the site (applied at the next live build) | System | All Settings |
+| screenLabelRenames | Screen Label Renames | Look | All Settings |
+| screenLabelsOn | Rename Screen Labels | Look | All Settings |
 | screenSafetyMode | Phone screens: unsafe changes at Make Live (block = refuse every problem, block_critical = refuse only loops, no way out and keys to a missing screen, warn = warn only) | Phone: menus | All Settings |
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |
 | seasonalJoinConfirmOn | Seasonal offers: sign-up confirmation text | Texts and promotions | All Settings |
@@ -1036,6 +1178,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | seoTermsTitle | Terms and Conditions page: title in Google and the browser tab | Website: search listing | All Settings |
 | seoTextAlertsDescription | Text updates sign-up page: description in Google | Website: search listing | All Settings |
 | seoTextAlertsTitle | Text updates sign-up page: title in Google and the browser tab | Website: search listing | All Settings |
+| serviceToItemOn | Make Catalog Item From a Custom Line | Orders | All Settings |
 | settingChangeRoles | Who may change a setting besides the Owner (each setting's Options screen) | Bookings | its own page |
 | settingScopes | Older where, when and who list (new rules go in Option Rules; clear this once moved) | System | All Settings |
 | setupAdminOn | Setup Offered in Admin New Booking | Payments | All Settings |
@@ -1050,9 +1193,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shabbesSaveMinutes | Shabbes Save Minutes | Hours and calendar | its own page |
 | shabbosTimesByCategory | Closed Day Kept From the Day Before: Times by Category | Offers | All Settings |
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
+| shortLinkHosts | Short Links: Other Approved Websites | Texts and promotions | All Settings |
+| shortLinksOn | Promotions: Our Own Short Links | Texts and promotions | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |
+| signDocsOn | Documents to Sign | Orders | All Settings |
 | signedCopyPdfOn | Order page: Signed Terms with a PDF copy of each acceptance | Payments | All Settings |
 | signInCodeEmailSubject | Sign-in: subject of the emailed code (blank = today's; keep {code}) | Sign-in | All Settings |
 | signInCodeEmailWords | Sign-in: words of the emailed code (blank = today's; keep {code} and {minutes}) | Sign-in | All Settings |
@@ -1350,6 +1496,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |
 | staffDndPhones | Do Not Disturb: Staff Phones Not Rung | Phone: ringing | All Settings |
 | staffDndWho | Do Not Disturb: Who May Turn It On | Phone: ringing | All Settings |
+| staffEventReportOn | Team: Event Reports | Staff | All Settings |
 | staffHoldMaxDays | Put on hold: longest hold staff can set (days) | Bookings | All Settings |
 | staffHoldMusicLines | Hold Music: Which Lines Use It | Phone: ringing | All Settings |
 | staffHoldMusicOn | Hold music while staff are rung | Phone: ringing | All Settings |
@@ -1358,10 +1505,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | staffMutzeEveryWeek | Allow Mutze Shabbos bookings by staff every week | Bookings | All Settings |
 | staffPageSimpleFor | Staff page: who gets the simpler page when per_person (names, staff ids or owner, comma separated) | Bookings | All Settings |
 | staffPageVersion | Staff page: full (today), simple (the simpler page with Lift Sign-In Lock and Can Refund) or per_person | Bookings | All Settings |
+| staffPositions | Team Positions | Staff | All Settings |
+| staffPositionsOn | Team: Positions | Staff | All Settings |
 | staffPromoMode | Staff promo sign-up box: Preview mark | Texts and promotions | All Settings |
+| staffSafetyOn | Team: Safety Records | Staff | All Settings |
 | staffSchedules | Staff: schedules, one line per person as Name: Sun, Mon, Tue \| off 2026-12-10 | Bookings | All Settings |
 | staffSchedulesOn | Staff: schedules (Calendar shows who works; a note when a stop goes to someone off) | Bookings | All Settings |
 | staffSendNowOn | Held Texts and info@ Emails: Owner Can Send Now (Logged) | Texts and emails | All Settings |
+| staffShiftsOn | Team: Pick or Trade Stops | Staff | All Settings |
+| staffSurveyOn | Team: Post-Event Survey | Staff | All Settings |
+| staffTimeOffOn | Team: Time-Off Requests | Staff | All Settings |
+| staffTrainingList | Team Training List | Staff | All Settings |
+| staffTrainingOn | Team: Training | Staff | All Settings |
 | staffWhisperCaller | Staff Hear Who Is Calling | Phone: ringing | All Settings |
 | startJoinMode | START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm) | Texts and emails | All Settings |
 | startReplyMode | Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only) | Texts and promotions | All Settings |
@@ -1381,12 +1536,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
+| sunsetDefaultOn | Default Time at Sunset | Orders | All Settings |
+| sunsetLeadMinutes | Minutes Before Sunset | Orders | All Settings |
 | supportAccessOn | Time-limited staff access (Staff, Time-Limited Access) | System | All Settings |
 | supportPhone | Support phone (not in use) | Texts and emails | not changeable |
 | surfaceAccessoriesOn | Setup Surface Adds Free Stakes, Sandbags and Other Accessories (Staff Pick the Surface) | Bookings | All Settings |
 | surfaceAccessoryRules | Accessories for Each Setup Surface (One Rule per Line) | Bookings | All Settings |
 | surfaceQuestionWords | Setup Surface Question for Customers (Approved) | Bookings | its own page |
 | surfaceQuestionWordsDraft | Setup Surface Question for Customers (Draft) | Bookings | its own page |
+| surveyExperienceWords | Satisfaction Survey by Phone: Event Question (Approved) | Customer words | its own page |
+| surveyExperienceWordsDraft | Satisfaction Survey by Phone: Event Question (Draft) | Customer words | its own page |
+| surveyItemWords | Satisfaction Survey by Phone: Item Question (Approved) | Customer words | its own page |
+| surveyItemWordsDraft | Satisfaction Survey by Phone: Item Question (Draft) | Customer words | its own page |
+| surveyServiceWords | Satisfaction Survey by Phone: Service Question (Approved) | Customer words | its own page |
+| surveyServiceWordsDraft | Satisfaction Survey by Phone: Service Question (Draft) | Customer words | its own page |
 | switchStyle | Switch Style in Admin | System | All Settings |
 | takenOldSlots | Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording) | Phone: voice | All Settings |
 | taxCategoriesOn | Tax Categories on Catalog Items | Payments | All Settings |
@@ -1408,6 +1571,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | threeDigitDate | Typed Dates: Three Digits | Phone: dates | All Settings |
 | thuSunRepriceOn | Show Reprice of Unpaid Thursday to Sunday Bookings | Offers | All Settings |
 | thuSunTimes | Thursday to Sunday: times the rental | Offers and discounts | its own page |
+| timeClockOn | Team: Time Clock | Staff | All Settings |
 | timerAddressDigits | Typing a house number, unit or zip code: seconds to wait | Phone: timing | All Settings |
 | timerAddressLookup | Delivery address: seconds to wait for the price lookup | Phone: timing | All Settings |
 | timerBalloonDigit | Jumping balloon list: seconds to wait for the second digit of an item number | Phone: timing | All Settings |
@@ -1482,6 +1646,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | timerVmPlaybackKey | Full voicemail by phone: seconds a key still counts after each message | Phone: timing | All Settings |
 | timerVoicemailOptions | Voicemail: seconds to wait after the send, listen, record-again choice | Phone: timing | All Settings |
 | timerVoicemailSilence | Voicemail: seconds of silence that end the message | Phone: timing | All Settings |
+| trackingLinksOn | Promotions: Tracking Links and Square Barcodes | Texts and promotions | All Settings |
 | transferLineSilentLines | Lines That Ring with No Connecting Line | Phone: ringing | All Settings |
 | ttsAlertOn | Email me when the Google voice tally passes the alert percent | Phone: voice | All Settings |
 | ttsAlertPercent | Google voice alert at this percent of 999,000 | Phone: voice | All Settings |
@@ -1493,14 +1658,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | twilioFallbackCheck | Twilio Fallback Check on System Status | System | All Settings |
 | twoDayAddons | Two Full Day Bookings: Price of Add-Ons | Offers | All Settings |
 | uniformTenMinutePaymentHold | Every Payment Hold Lasts Exactly 10 Minutes | Payments | All Settings |
+| unitConflictsOn | Equipment Units: Conflicts List (Bookings Short of a Unit) | Delivery | All Settings |
 | unmatchedPhoneChargeReport | Unmatched Phone Charges: Email the Owner Sola PhonePay Charges Not on Any Order | Payments | All Settings |
 | unpaidExitGoodbye | Payment Ends Without Paying: The Goodbye | Phone: after payment | All Settings |
 | unprovenAskText | Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent) | Texts and promotions | All Settings |
 | unprovenSignupMode | Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions | Texts and promotions | All Settings |
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
+| upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
+| upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
+| upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
+| vehicleFuel | Route Planner: Fuel per Vehicle | Deliveries | All Settings |
 | vehiclesOn | Vehicles and helpers on deliveries and pickups | Delivery | All Settings |
+| vehicleWeightLimits | Route Planner: Vehicle Weight Limits | Deliveries | All Settings |
 | vmAfterHoursLine | Voicemail After Hours: Which Greeting | Phone: voicemail | All Settings |
 | vmBoxRules | Voicemail box choices (keys, greetings, silence, MP3) | Phone: voicemail | its own page |
 | voicemailKeepDays | Days deleted voicemails are kept | System | its own page |
@@ -1521,6 +1692,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | websiteLinkHoldMinutes | Website Payment Link: Minutes the Items Stay Held (Blank = as Today) | Payments | All Settings |
 | websiteRabbeinuTamMinutes | Website checkout and payment link: open again this many minutes after sunset on Mutze Shabbos and after Yom Tov (Rabbeinu Tam; 72 = today) | Payments | All Settings |
 | wentWrongMode | Something Went Wrong: Words and Where the Call Goes | Phone: errors | All Settings |
+| workerTipsOn | Team: Tips to Workers | Staff | All Settings |
 | zeroDeliveryWords | Address Saved With No Delivery Charge: Words | Phone: checkout | All Settings |
 | zoneAreaPlaces | Nearby town names | Delivery | its own page |
 | zoneCountyPlaces | Rest of Orange County town names | Delivery | its own page |

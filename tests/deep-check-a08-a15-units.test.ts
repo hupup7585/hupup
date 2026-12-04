@@ -84,8 +84,8 @@ describe("A-08 / A-15: units for every order that holds stock", () => {
     const [u] = await unitsOf(ids[0]);
     mail.sent.length = 0;
     const r = await setUnitStatus(u, "damaged", "Torn seam", { userId: null, role: "owner" });
-    expect(r.conflicts).toEqual([`order #${1000 + ids[0]} on ${day}`]);
-    expect(mail.sent.join(" ")).toContain(`order #${1000 + ids[0]}`);
+    expect(r.conflicts).toEqual([`Order number ${1000 + ids[0]} on ${day}`]);
+    expect(mail.sent.join(" ")).toContain(`Order number ${1000 + ids[0]}`);
   });
   it("Edit Order and the driver's Delivered button use the same rule", () => {
     expect(readFileSync("src/app/admin/(app)/pos/edit-actions.ts", "utf8")).toMatch(/else if \(holdsUnits\(o\)\)[\s\S]{0,200}await assignUnits\(orderId\)/);

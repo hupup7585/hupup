@@ -14,14 +14,14 @@ import { db, schema } from "@/lib/db";
  * - A443 docAccentColor / docFontSize: a few safe looks from a fixed list (no free styling)
  * - A444 docLanguage: the document headings in Spanish or French. The translations are drafts: they show in Admin
  *   only, and on the customer's link only once Abraham approves them (DOC_LANGUAGE_APPROVED).
- * New words a customer would read are drafts (DOC_VIEW_WORDS_DRAFT, DOC_LANGUAGE_DRAFT), waiting for Abraham's OK.
+ * New words a customer would read wait for Abraham's OK: the event and sender labels (Settings, New Plan Words) and DOC_LANGUAGE_DRAFT.
  * Nothing here sends, charges or deletes anything.
  */
 type St = Record<string, unknown> | null | undefined;
 const on = (st: St, k: string) => st?.[k] === true;
 
-/** Draft, waits for Abraham's OK. Shown only while the matching switch is On. */
-export const DOC_VIEW_WORDS_DRAFT = { guests: "Guest count", eventType: "Event type", sender: "Prepared by" };
+/* The customer words for this part are settings now (Admin deep audit, Dec 4, 2026): a draft and Abraham's approved copy
+   per line, edited on Settings, New Plan Words (src/lib/draft-words.ts, group "docView"). Customers see only the approved copy. */
 
 /** A443: the only accent colors offered (hex, fixed here; never typed by staff). "today" = the navy of today. */
 export const DOC_ACCENTS: Record<string, string> = { teal: "#0F766E", purple: "#6D28D9", green: "#13895C", red: "#C83A2F" };
@@ -124,23 +124,25 @@ export async function docViewFor(d: DocLike, st: St, customer: boolean): Promise
     }
   }
 
-  if (on(st, "docShowEventOn") && d.doc.orderId) {
+  // Admin deep audit (Dec 4, 2026): the event and sender labels show only in Abraham's approved words (Settings, New Plan Words)
+  const dw = (await import("@/lib/draft-words")).approvedWords("docView", st as Record<string, unknown>);
+  if (dw && on(st, "docShowEventOn") && d.doc.orderId) {
     const [o] = await db.select({ e: schema.orders.eventDetails }).from(schema.orders).where(eq(schema.orders.id, d.doc.orderId)).limit(1);
     const e = (o?.e ?? {}) as Record<string, string>;
     const rows = [
-      ...(e.guests ? [{ label: DOC_VIEW_WORDS_DRAFT.guests, value: String(e.guests) }] : []),
-      ...(e.eventType ? [{ label: DOC_VIEW_WORDS_DRAFT.eventType, value: String(e.eventType) }] : []),
+      ...(e.guests ? [{ label: dw.guests, value: String(e.guests) }] : []),
+      ...(e.eventType ? [{ label: dw.eventType, value: String(e.eventType) }] : []),
     ];
     if (rows.length) v.event = rows;
   }
 
-  if (on(st, "docShowSenderOn")) {
+  if (dw && on(st, "docShowSenderOn")) {
     let who: number | null = null;
     if (d.doc.orderId && st?.salesRepsOn === true) who = await (await import("@/lib/sales-reps")).repOf(d.doc.orderId);
     who ??= d.doc.createdBy;
     if (who) {
       const [u] = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, who)).limit(1);
-      if (u?.name) v.sender = { label: DOC_VIEW_WORDS_DRAFT.sender, value: u.name };
+      if (u?.name) v.sender = { label: dw.sender, value: u.name };
     }
   }
   return v;

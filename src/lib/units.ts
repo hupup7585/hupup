@@ -7,6 +7,7 @@ import { lastHeldDay } from "@/lib/availability";
 import { toDeliver } from "@/lib/delivery-stops";
 import { sendEmail } from "@/lib/notify";
 import { loadWords, word } from "@/lib/customer-words";
+import { orderNumber } from "@/lib/order-number";
 
 /*
  * Equipment units (Abraham, Nov 15, 2026).
@@ -122,7 +123,7 @@ export async function setUnitStatus(unitId: number, status: UnitStatus, reason: 
     for (const d of days) {
       await db.delete(schema.unitBookings).where(eq(schema.unitBookings.id, d.id));
       const moved = await bookFreeUnit(u.productId, d.day, d.orderId);
-      if (!moved) conflicts.push(`order #${1000 + d.orderId} on ${d.day}`);
+      if (!moved) conflicts.push(`Order number ${orderNumber(d.orderId)} on ${d.day}`); // Admin deep audit Dec 4: staff wording, one order number
     }
     conflicts = [...new Set(conflicts)];
     if (conflicts.length) await loadWords();
@@ -204,7 +205,7 @@ export async function assignUnits(orderId: number, opts: { quiet?: boolean } = {
         for (let n = already; n < i.qty; n++) {
           const u = await bookFreeUnit(i.productId, day, orderId, tx, skip);
           if (u) assigned++;
-          else missing.push(`order #${1000 + orderId} on ${day}`);
+          else missing.push(`Order number ${orderNumber(orderId)} on ${day}`);
         }
       }
     }
