@@ -3274,6 +3274,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/packing-list.ts",
   "lib/stock-rules-edit.ts"
  ],
+ "seasonRulesOn": [
+  "app/admin/(app)/owner-settings/season-rules/page.tsx",
+  "lib/availability.ts",
+  "lib/season-rules.ts"
+ ],
+ "seasonRules": [
+  "app/admin/(app)/owner-settings/season-rules/page.tsx",
+  "lib/season-rules-parse.ts",
+  "lib/season-rules.ts"
+ ],
  "rentalBuffersOn": [
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/catalog/stock-rules/page.tsx",

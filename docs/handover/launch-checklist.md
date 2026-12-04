@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (500; money or costs: 19)
+## Switches That Start Off (501; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -391,6 +391,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] scanOn: Adds a Scan page and a Labels page. Each unit gets a printed label with a code that opens it. Staff scan units to load and return an order (with a checklist of what is still missing), set units aside, look a unit up, typ
 - [ ] scheduledTextsOn: Off (today): a text typed in Messages goes at once. On: the reply box has Send Later, a date and time (Eastern time) up to 30 days ahead; the text waits in the conversation as held and goes out by itself at that time (th
 - [ ] screenLabelsOn: Renames words in the Admin menu (menu items and folders), for example Quote to Estimate, using the list in Screen Label Renames.
+- [ ] seasonRulesOn: Whether the season rules close items on their dates (for example, paddle boats closed for the winter). Off (the starting value, today): no item is closed by date.
 - [ ] secondPhoneTextsOn: Off (today): an extra phone saved on a customer (More Contacts) is only stored, and a text from it starts a new customer. On (with More Contacts on): a text from a saved extra phone is filed under that customer, a reply 
 - [ ] securityDepositOn: Payments items A58 and A59 (Complete Rental System page 9, decision 28). A refundable security deposit, separate from the rental price.
 - [ ] serviceToItemOn: Lets the Owner turn a custom line on an order (a service line) into a new Catalog item with the same name and price.

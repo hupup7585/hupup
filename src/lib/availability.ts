@@ -58,6 +58,9 @@ export type Usage = {
   /** WF-19: units picked up that day that still count against stock, already included in `between`; only while
    *  blockPickupDay is on */
   pickupHeld?: number;
+  /** Admin idea #10: the item is closed for the season that day (every unit counted out, already included in
+   *  `between`); only while seasonRulesOn is on */
+  season?: boolean;
 };
 
 export type UsageMap = Map<number, Map<string, Usage>>; // productId -> day -> usage
@@ -191,6 +194,8 @@ export async function getUsage(
   await (await import("@/lib/packages")).addPackageUse(map, fromISO, toISO, productIds, exec);
   // CR-7 (rentalBuffersOn, Off = nothing read, the map is unchanged): cleaning or turnaround days after each pickup
   await (await import("@/lib/rental-buffers")).addRentalBuffers(map, fromISO, toISO, productIds, exec);
+  // Admin idea #10 (seasonRulesOn, Off = nothing read, the map is unchanged): items closed for the season
+  await (await import("@/lib/season-rules")).addSeasonClosures(map, fromISO, toISO, productIds, exec);
   return map;
 }
 

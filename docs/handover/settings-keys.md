@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1953 keys.
+1955 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1350,6 +1350,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | searchKindsOff | Search: kinds of results switched off | Orders | its own page |
 | seasonalJoinConfirmOn | Seasonal offers: sign-up confirmation text | Texts and promotions | All Settings |
 | seasonalJoinConfirmScope | Sign-up confirmation switch covers: JOIN/START texts and the phone line (asBuilt), or every channel with the website (all) | Texts and promotions | All Settings |
+| seasonRules | Season Rules (One per Line: Item ID or c:Category ID, Then MM-DD to MM-DD) | Bookings | All Settings |
+| seasonRulesOn | Season Rules: Close Items for the Season | Bookings | All Settings |
 | secondDayLineDate | Date on the Second Day Line | Payments | All Settings |
 | secondPhoneTextsOn | Texts: a Customer's Extra Phones | Phone: call log | All Settings |
 | securityDepositMethod | Security Deposit: How Much | Payments | All Settings |
