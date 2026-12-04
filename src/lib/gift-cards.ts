@@ -31,7 +31,7 @@ export function newGiftCode(): string {
 export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(.{4})(.{4})(.{4})$/, "$1-$2-$3");
 
 /** A98/A215: issue a gift card. */
-export async function issueGiftCard(input: { cents: number; customerId?: number | null; soldOnOrderId?: number | null; note?: string }, by: By): Promise<{ ok: boolean; message: string; code?: string }> {
+export async function issueGiftCard(input: { cents: number; customerId?: number | null; soldOnOrderId?: number | null; note?: string; /** Website W3: the Sola reference of the paid sale (one card per reference) */ solaRef?: string | null }, by: By): Promise<{ ok: boolean; message: string; code?: string }> {
   if (!Number.isInteger(input.cents) || input.cents <= 0 || input.cents > 1_000_000) return { ok: false, message: "Enter the gift card amount (more than $0, up to $10,000)." };
   if (input.soldOnOrderId) {
     const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, input.soldOnOrderId)).limit(1);
@@ -39,9 +39,19 @@ export async function issueGiftCard(input: { cents: number; customerId?: number 
   }
   // Payments audit (Dec 4, 2026): a double click issued two cards. Under one lock, a card of the same amount, by the same
   // person, for the same customer and order in the last 15 seconds is looked for; the first click issues it.
+  // Website W3 (Dec 4, 2026): a card paid through Sola is keyed on its Sola reference instead: one card per reference
+  // (Sola's notice sent again, or the 3-hourly retry, gets the same card back), and two buyers of the same amount a few
+  // seconds apart each get their own card.
+  const solaRef = String(input.solaRef ?? "").trim().slice(0, 60) || null;
   return db.transaction(async (tx) => {
+    if (solaRef) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(771103, hashtext(${solaRef}))`);
+      const had = await tx.execute(sql`SELECT g.code FROM audit_log a JOIN gift_cards g ON g.id::text = a.entity_id WHERE a.action = 'gift_card.issued' AND a.entity_type = 'gift_card' AND a.after->>'solaRef' = ${solaRef} LIMIT 1`);
+      const code = (had.rows[0] as { code?: string } | undefined)?.code;
+      if (code) return { ok: true, message: `Gift card ${code} was already issued for Sola reference ${solaRef}.`, code };
+    }
     await tx.execute(sql`SELECT pg_advisory_xact_lock(771102, ${by.userId ?? 0})`);
-    const twice = await tx.execute(sql`SELECT 1 FROM gift_cards WHERE initial_cents = ${input.cents} AND issued_by IS NOT DISTINCT FROM ${by.userId}::int AND customer_id IS NOT DISTINCT FROM ${input.customerId ?? null}::int AND sold_on_order_id IS NOT DISTINCT FROM ${input.soldOnOrderId ?? null}::int AND created_at > now() - interval '15 seconds' LIMIT 1`);
+    const twice = solaRef ? { rows: [] as unknown[] } : await tx.execute(sql`SELECT 1 FROM gift_cards WHERE initial_cents = ${input.cents} AND issued_by IS NOT DISTINCT FROM ${by.userId}::int AND customer_id IS NOT DISTINCT FROM ${input.customerId ?? null}::int AND sold_on_order_id IS NOT DISTINCT FROM ${input.soldOnOrderId ?? null}::int AND created_at > now() - interval '15 seconds' LIMIT 1`);
     if (twice.rows.length) return { ok: false, message: "This gift card was just issued (the button was pressed twice). To issue a second card of the same amount, wait 15 seconds and issue it again." };
     let code = newGiftCode();
     for (let i = 0; i < 5; i++) {
@@ -50,7 +60,7 @@ export async function issueGiftCard(input: { cents: number; customerId?: number 
       code = newGiftCode();
     }
     const [g] = await tx.insert(schema.giftCards).values({ code, initialCents: input.cents, balanceCents: input.cents, customerId: input.customerId ?? null, soldOnOrderId: input.soldOnOrderId ?? null, note: input.note?.trim().slice(0, 300) || null, issuedBy: by.userId }).returning();
-    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.issued", entityType: "gift_card", entityId: String(g.id), after: { code, cents: input.cents, soldOnOrderId: input.soldOnOrderId ?? null, by: by.name } });
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.issued", entityType: "gift_card", entityId: String(g.id), after: { code, cents: input.cents, soldOnOrderId: input.soldOnOrderId ?? null, by: by.name, ...(solaRef ? { solaRef } : {}) } });
     return { ok: true, message: `Gift card ${code} issued for ${usd(input.cents)}. Nothing was charged here.`, code };
   });
 }
