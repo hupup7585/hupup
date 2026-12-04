@@ -14,12 +14,18 @@ const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAu
 // Other section (O26, Dec 3, 2026): helpers that write the audit log themselves, proved in tests/o26-other-helpers.test.ts
 // New plan WF-8 (Dec 3, 2026): the Deliveries stop steps and the staff key helpers write the audit log themselves,
 // proved in tests/api-v1-staff.test.ts
-const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bmoreAction\b/;
+const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bsetHidden\(|\bsetShortLinkOff\(|\baddShortLink\(|\bsetExcluded\(|\bsetPaused\(|\bretryHeldEmail\(|\bsendBulkOrderText\(|\bsendBlast\(|\bmoreAction\b/; // also A516/A539/other-section helpers that write the Activity log themselves
 /** Not a change to anything shared (a cookie on this one device, a read-only search): nothing to record. */
 // Payments 26 (Dec 3, 2026): moreAction's helpers (policies, deposits, gift cards, points, charges, PO number) each write
 // the audit log themselves, and a split or gift card payment goes through recordPaymentAction; proved in
 // tests/payments-26-more-tools.test.ts ("every change leaves an audit record")
+// Admin deep audit (Dec 4, 2026): Admin library helpers that write the audit log themselves, proved line by line in
+// tests/admin-audit-records.test.ts (reset to original, staff access end, two-step reset, device removal, auto-reply
+// switch, unit status and care, the page password and its code)
+const ADMIN_RECORDS = /\b(resetToOriginal|setAccessEnd|resetTwoStep|removeDevice|setAutoReplyOn|setUnitStatus|recordCare|setPagePassword|checkCode|publishNow|createLabel|removeLabel|setHandPrice)\(/;
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
+// Admin deep audit (Dec 4, 2026): marking an email read or unread is everyday reading, not a change that needs a record
+export const ADMIN_NOT_A_CHANGE = new Set(["inbox/actions.ts setReadAction"]);
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
@@ -28,17 +34,38 @@ function files(dir: string): string[] {
   });
 }
 
+/** Each function in a file (exported or not, function or arrow): its text up to the next one. */
+function bodies(src: string): Map<string, string> {
+  const at: [string, number][] = [];
+  const re = /(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(|(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/g;
+  for (let m; (m = re.exec(src)); ) at.push([m[1] ?? m[2], m.index]);
+  return new Map(at.map(([n, st], i) => [n, src.slice(st, i + 1 < at.length ? at[i + 1][1] : src.length)]));
+}
+
+/** Admin deep audit (Dec 4, 2026): an action also counts as recorded when a helper in the same file that it calls
+ *  (followed call by call) writes the record, e.g. the staff page's log() helper. */
+function recordsVia(text: string, b: Map<string, string>, seen: Set<string>): boolean {
+  if (RECORDS.test(text) || OTHER_RECORDS.test(text) || ADMIN_RECORDS.test(text)) return true;
+  for (const [, c] of text.matchAll(/\b(\w+)\s*\(/g)) {
+    if (seen.has(c) || !b.has(c)) continue;
+    seen.add(c);
+    if (recordsVia(b.get(c)!, b, seen)) return true;
+  }
+  return false;
+}
+
 /** Split a "use server" file into its exported async functions (text up to the next export). */
 export function auditSweep(root = "src/app/admin"): ActionFinding[] {
   const out: ActionFinding[] = [];
   for (const f of files(root)) {
     const src = readFileSync(f, "utf8");
     if (!/^\s*["']use server["']/m.test(src.slice(0, 200))) continue;
+    const b = bodies(src);
     const parts = src.split(/\n(?=export async function )/);
     for (const p of parts.slice(1)) {
       const name = p.match(/^export async function (\w+)/)?.[1];
       if (!name) continue;
-      out.push({ file: f, action: name, changes: CHANGES.test(p), recorded: RECORDS.test(p) || OTHER_RECORDS.test(p) || NOT_A_CHANGE.has(`${f.replace(/\\/g, "/").replace(/^.*\/admin\/(\(app\)\/)?/, "")} ${name}`) });
+      out.push({ file: f, action: name, changes: CHANGES.test(p), recorded: recordsVia(p, b, new Set([name])) || [NOT_A_CHANGE, ADMIN_NOT_A_CHANGE].some((set) => set.has(`${f.replace(/\\/g, "/").replace(/^.*\/admin\/(\(app\)\/)?/, "")} ${name}`)) });
     }
   }
   return out;

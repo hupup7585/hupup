@@ -701,8 +701,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "heard": [
+  "app/api/voice-watch/sola-listen/route.ts",
   "lib/ivr/flow.ts",
-  "lib/ivr/screen-explanations.ts"
+  "lib/ivr/screen-explanations.ts",
+  "lib/phonepay-watch.ts"
  ],
  "idle_warning": [],
  "instr_balloons": [
@@ -1174,6 +1176,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "pay_texted_receipt": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "pay_try_again_later": [
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],

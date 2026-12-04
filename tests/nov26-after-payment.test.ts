@@ -155,8 +155,9 @@ describe("the order number is spoken only after payment approval", () => {
   it("Box 56 (the summary before payment) no longer says it; the only spoken use is Line 1", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).not.toMatch(/"checkout_order_number"/);
-    // Line 1, and PH-30's error ending after the card was approved (off by default; only for a paid order)
-    expect(flow.match(/sp\([^;]*"phonepay_approved"/g)?.length).toBe(2);
+    // Line 1, PH-30's error ending after the card was approved (off by default; only for a paid order), and P5 (Abraham,
+    // Dec 3, 2026: Sola approved but our save failed; the approved line, then goodbye)
+    expect(flow.match(/sp\([^;]*"phonepay_approved"/g)?.length).toBe(3);
     expect(flow.split("async function paidOrderNumberOf")[1].slice(0, 500)).toContain("if (!group?.paid");
     const box56 = flow.slice(flow.indexOf("async function box56"), flow.indexOf("async function box56") + 1500);
     expect(box56).not.toMatch(/orderNumber\(/);

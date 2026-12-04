@@ -809,25 +809,25 @@ Status words:
 | A783 | Books | TaxCloud sales tax service (ERS) | Owner decision | `src/lib/paid-services.ts` | `tests/books-plan-current-vendors.test.ts` | TaxCloud listed only; about $19+ a month, not bought, waits on Abraham's yes |
 | A784 | Books | Sales tax rounding and display rules (BQ) | Included | `taxRoundPerBooking` |  | Books plan (docs/books-spec-plan.md) N60 |
 | A785 | Books | Phone and text usage costs (IO) | Behind switch | `booksRptTelecom` |  | Books plan (docs/books-spec-plan.md) N61 typed-in bills; reading Twilio usage waits for Q11 |
-| A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Needs section check |  |  | Owner: Other |
-| A787 | Other | Google Calendar per staff member (GS) | Needs section check |  |  | Owner: Other |
-| A788 | Other | Stop one order from syncing to calendar (GS) | Needs section check |  |  | Owner: Other |
+| A786 | Other | Google Calendar sync (company) (IO, GS, BQ) | Behind switch | `calendarSyncOn`; `src/lib/google-calendar.ts` | `tests/cr-b133-google-calendar.test.ts` | Other CR-B133: company Google Calendar sync, free API; Admin > Calendar Sync |
+| A787 | Other | Google Calendar per staff member (GS) | Behind switch | `calendarStaffOn`; `src/lib/google-calendar.ts` | `tests/cr-b133-google-calendar.test.ts` | Other: each driver's own Google calendar |
+| A788 | Other | Stop one order from syncing to calendar (GS) | Behind switch | `calendarSyncOn`; `src/app/admin/(app)/calendar-sync/page.tsx` | `tests/cr-b133-google-calendar.test.ts` | Other: leave one order out of the calendar sync |
 | A789 | Other | Apple/other calendar feed (BQ) | Owner decision |  |  | Main proof 4: CR-28 / Q-2: who may read the calendar feed and how (a key in the link) is Abraham's decision; nothing built. The customer's own order calendar file exists (src/lib/paid-extras.ts) |
-| A790 | Other | Google Maps integration (GS, IO) | Needs section check |  |  | Owner: Other |
+| A790 | Other | Google Maps integration (GS, IO) | Behind switch | `geoGoogleOn`; `src/lib/delivery-areas.ts` | `tests/ot14-ot15.test.ts` | Other OT-15: Google Maps address lookup; free route links in src/lib/delivery-route.ts |
 | A791 | Other | Zapier (IO, BQ) | Owner decision |  |  | Main D-2: outside systems |
 | A792 | Other | Public API (inventory, customers, orders, availability) (IO, BQ) | Behind switch | `apiV1On`; `src/lib/api-v1.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: Staff keys read orders, customers, quotes, availability; writes and outside systems wait for Q-2 |
 | A793 | Other | Availability and pricing API endpoint (IO) | Behind switch | `apiV1On`; `src/app/api/v1/staff/availability/route.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: Availability and the New Booking price for one item and day |
 | A794 | Other | Webhooks (lead field changes, new orders) (IO) | Deferred (future phase) |  |  | Main proof 4: CR-26 (Complete Rental p18 §18): outbound webhooks, later phase |
-| A795 | Other | Email (Gmail/Outlook) integration (IO) | Needs section check |  |  | Owner: Other |
+| A795 | Other | Email (Gmail/Outlook) integration (IO) | Included | `src/lib/inbox.ts`; `src/lib/inbox-folders.ts` | `tests/inbound-email-health.test.ts`; `tests/inbox.test.ts` | Other: the info@ inbox in Admin through email routing; no Gmail or Outlook API |
 | A796 | Other | WordPress / Shopify / Squarespace / Wix plugins (IO, ERS, BQ, GS) | Rejected |  |  | Abraham, Part 0: no online self-service booking (booking plugins; Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval) |
-| A797 | Other | Delivery app integrations (OptimoRoute, Shipday, Spoke) (BQ) | Needs section check |  |  | Owner: Other |
+| A797 | Other | Delivery app integrations (OptimoRoute, Shipday, Spoke) (BQ) | Deferred (future phase) | `src/lib/delivery-route.ts` | `tests/delivery-route.test.ts` | Other: OptimoRoute, Shipday and Spoke cost money; our own route order and map links are built |
 | A798 | Other | Weglot, Elfsight, Lightwidget (Instagram feed) (BQ) | Owner decision |  |  | website plan H costs: widgets not used |
-| A799 | Other | Refersion affiliate tracking (BQ) | Needs section check |  |  | Owner: Other |
-| A800 | Other | AI assistant answers questions about your business data (IO, BQ) | Needs section check |  |  | Owner: Other |
-| A801 | Other | Create/update leads by chat (IO) | Needs section check |  |  | Owner: Other |
-| A802 | Other | AI suggestions (IO) | Needs section check |  |  | Owner: Other |
-| A803 | Other | AI logo generator (IO) | Needs section check |  |  | Owner: Other |
-| A804 | Other | AI analyze automations (IO) | Needs section check |  |  | Owner: Other |
+| A799 | Other | Refersion affiliate tracking (BQ) | Deferred (future phase) |  |  | Other: Refersion costs money; referral texts are built behind referralOn (src/lib/after-sale.ts) |
+| A800 | Other | AI assistant answers questions about your business data (IO, BQ) | Owner decision |  |  | Other: AI answers about business data needs a paid AI service; waits for Abraham's OK and a price |
+| A801 | Other | Create/update leads by chat (IO) | Owner decision |  |  | Other: leads by chat needs a paid AI service; waits for Abraham's OK and a price |
+| A802 | Other | AI suggestions (IO) | Owner decision |  |  | Other: AI suggestions needs a paid AI service; waits for Abraham's OK and a price |
+| A803 | Other | AI logo generator (IO) | Owner decision |  |  | Other: AI logo generator needs a paid AI service; waits for Abraham's OK and a price |
+| A804 | Other | AI analyze automations (IO) | Owner decision |  |  | Other: AI review of automations needs a paid AI service; waits for Abraham's OK and a price |
 | A805 | Other | Worker app on phone (iOS/ Android) (IO, ERS, BQ, GS) | Deferred (future phase) | `src/lib/api-v1.ts` | `tests/api-v1-staff.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: /api/v1/staff (apiV1On). Store apps cost Apple $99/yr, Google Play $25 (Q-5) |
 | A806 | Other | Clock in/out and breaks (IO, ERS) | Deferred (future phase) | `src/lib/tasks.ts` | `tests/tasks.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: task time by timer or hours; a separate clock in/out with breaks is not built (app phase) |
 | A807 | Other | Load sheet / packing list in app (ERS, IO) | Deferred (future phase) | `src/app/admin/deliveries/page.tsx` | `tests/wf-packing-list.test.ts` | Main proof 4: ED-1 to ED-6 (Employee/Driver App, future). Backend: packing list (packingListOn) |
@@ -853,38 +853,38 @@ Status words:
 | A827 | Other | Price per location (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): price per location, later phase |
 | A828 | Other | Share items between locations (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): items shared between locations, later phase |
 | A829 | Other | Location reports separate or combined (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) P5-29 parked: Q18 reports by location |
-| A830 | Other | Multiple brands in one account (GS) | Needs section check |  |  | Owner: Other |
+| A830 | Other | Multiple brands in one account (GS) | Deferred (future phase) |  |  | Other: one brand today (Hup Up Attractions); multi-brand later |
 | A831 | Other | Vendor list (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N17, N58: vendors and purchase orders wait for D1 |
 | A832 | Other | Purchase orders to vendors (IO) | Owner decision |  |  | Books plan (docs/books-spec-plan.md) N17, N58: vendors and purchase orders wait for D1 |
-| A833 | Other | Vendor contracts (IO) | Needs section check |  |  | Owner: Other |
+| A833 | Other | Vendor contracts (IO) | Owner decision |  |  | Other WF-166 / CR-B94: there is no contracts module; question parked for Abraham |
 | A834 | Other | Vendor items in your catalog (IO) | Deferred (future phase) |  |  | Main proof 4: CR-23 (Complete Rental p7 §5.1): vendor items, later phase |
-| A835 | Other | Vendor email templates (IO) | Needs section check |  |  | Owner: Other |
+| A835 | Other | Vendor email templates (IO) | Owner decision |  |  | Other: vendor email templates go with the vendor list (Books N17, N58), parked for Abraham |
 | A836 | Other | Import data from another system (BQ, GS) | Behind switch | `customerImportOn`; `itemImportOn`; `src/lib/customer-import.ts` | `tests/a484-customer-import.test.ts` | Customers (Import Customers) and items (Item Tools, tests/a195-item-tools.test.ts); orders: outageImportOn (tests/cr17-outage-import.test.ts). Main's duplicate Data Import page was removed in the Main proof + Admin merge |
-| A837 | Other | Rename screen labels (e.g. "quote" to "estimate") (BQ) | Needs section check |  |  | Owner: Other |
-| A838 | Other | Edit customer-facing text and translations (BQ) | Needs section check |  |  | Owner: Other |
-| A839 | Other | Backend language choice (BQ) | Needs section check |  |  | Owner: Other |
+| A837 | Other | Rename screen labels (e.g. "quote" to "estimate") (BQ) | Included | `src/lib/customer-words.ts` | `tests/status-names-words.test.ts`; `tests/customer-words.test.ts` | Other: status names and customer words are editable in Admin, with reset and history |
+| A838 | Other | Edit customer-facing text and translations (BQ) | Behind switch | `translationsOn`; `src/lib/word-translations.ts`; `src/lib/customer-words.ts` | `tests/a838-translations.test.ts`; `tests/customer-words.test.ts` | Other: customer words editable today; translations page Off; which language and which customers get it waits for Abraham |
+| A839 | Other | Backend language choice (BQ) | Deferred (future phase) |  |  | Other: staff screens are in English only; another language only if Abraham asks |
 | A840 | Other | Company information setup (BQ, ERS) | Included | `siteBusinessPhone`; `siteBusinessEmail`; `siteLogoUrl` |  | business details in Admin |
 | A841 | Other | Time zone setting (GS) | Included | `src/lib/dates.ts` | `tests/b28-one-time-zone.test.ts` | Main proof 4: One fixed zone, Monroe NY (decided B28); not editable on purpose |
 | A842 | Other | Currency and number format (BQ) | Included | `src/lib/money.ts` | `tests/main-proof-4-existing.test.ts` | Main proof 4: USD |
-| A843 | Other | Account setup checklist / setup wizard (BQ, ERS, IO) | Needs section check |  |  | Owner: Other |
+| A843 | Other | Account setup checklist / setup wizard (BQ, ERS, IO) | Included | `scripts/handover-docs-lib.ts`; `docs/handover/launch-checklist.md` | `tests/wf227-launch-checklist.test.ts` | Other WF-227: launch and setup checklist made from the settings |
 | A844 | Other | Daily backups (IO) | Included | `backupHowOften`; `backupWeekday` |  | weekly today, daily by setting |
 | A845 | Other | Uptime monitoring and threat protection (IO) | Behind switch | `uptimeAlertsOn` |  | email when the website stops answering |
-| A846 | Other | Bug report tool (IO) | Needs section check |  |  | Owner: Other |
+| A846 | Other | Bug report tool (IO) | Behind switch | `bugReportOn`; `src/lib/bug-reports.ts` | `tests/a846-bug-report.test.ts` | Other: staff bug report page, every role |
 | A847 | Other | Disaster planning guide (IO) | Included | `docs/outage-runbook.md`; `docs/handover/outage-guide.md` |  | Main CR-17 |
 | A848 | Other | Customer insurance program for the business (IO) | NA |  |  | a vendor's insurance offer to rental businesses, not a system feature |
-| A849 | Other | Hardware requirements and label printers (BQ, GS) | Needs section check |  |  | Owner: Other |
+| A849 | Other | Hardware requirements and label printers (BQ, GS) | NA |  |  | Other: runs in a web browser on any phone or computer; no label printers or scanners are used |
 
 ## Counts per Status
 
 | Status | Items |
 |---|---|
-| Included | 183 |
-| Behind switch | 505 |
-| NA | 3 |
-| Deferred (future phase) | 62 |
-| Owner decision | 26 |
+| Included | 186 |
+| Behind switch | 511 |
+| NA | 4 |
+| Deferred (future phase) | 66 |
+| Owner decision | 33 |
 | Rejected | 49 |
-| Needs section check | 21 |
+| Needs section check | 0 |
 | **Total** | **849** |
 
 ## Counts per Section
@@ -896,4 +896,4 @@ Status words:
 | Admin | 114 | 366 | 2 | 34 | 9 | 1 | 0 | 526 |
 | Website | 14 | 36 | 0 | 1 | 7 | 47 | 0 | 105 |
 | Books | 16 | 26 | 0 | 0 | 3 | 0 | 0 | 45 |
-| Other | 5 | 4 | 1 | 26 | 6 | 1 | 21 | 64 |
+| Other | 8 | 10 | 2 | 30 | 13 | 1 | 0 | 64 |

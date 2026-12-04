@@ -102,19 +102,20 @@ export const threadSubject = (subject: string | null | undefined) => (subject ??
 export const threadKey = (x: { subject: string | null; fromAddress: string }) => `${threadSubject(x.subject)}|${x.fromAddress.trim().toLowerCase()}`;
 
 /** The emails of one conversation (oldest first), not in Trash. */
-export async function threadEmails(x: { subject: string | null; fromAddress: string }) {
-  const rows = await db.select().from(e).where(and(eq(sql`lower(${e.fromAddress})`, x.fromAddress.trim().toLowerCase()), isNull(e.trashedAt))).orderBy(asc(e.receivedAt), asc(e.id));
+export async function threadEmails(x: { subject: string | null; fromAddress: string }, hideHidden = false) {
+  const rows = await db.select().from(e).where(and(eq(sql`lower(${e.fromAddress})`, x.fromAddress.trim().toLowerCase()), isNull(e.trashedAt), hideHidden ? isNull(e.hiddenAt) : undefined)).orderBy(asc(e.receivedAt), asc(e.id));
   return rows.filter((r) => threadKey(r) === threadKey(x));
 }
 
 /** One row per conversation: the newest email of each, how many messages, and whether we have a draft reply. */
-export async function listThreads(opts: { folder: Folder; label?: string; page?: number; filters?: MailFilters; now?: Date }) {
+export async function listThreads(opts: { folder: Folder; label?: string; hideHidden?: boolean; page?: number; filters?: MailFilters; now?: Date }) {
   const f: MailFilters = opts.filters ?? {};
   const now = opts.now ?? new Date();
   const where = and(
     hasFilters(f) && opts.folder === "inbox" ? folderWhere("all", now) : folderWhere(opts.folder, now),
     opts.label ? arrayContains(e.labels, [opts.label]) : undefined,
     filterWhere(f, now),
+    opts.hideHidden ? isNull(e.hiddenAt) : undefined, // A516: emails the Owner hid from other staff
   );
   const light = await db.select({ id: e.id, subject: e.subject, fromAddress: e.fromAddress, receivedAt: e.receivedAt, readAt: e.readAt }).from(e).where(where).orderBy(desc(e.receivedAt), desc(e.id));
   const groups = new Map<string, number[]>();
@@ -141,7 +142,7 @@ export async function listThreads(opts: { folder: Folder; label?: string; page?:
 }
 
 /** Received emails in a folder (optionally one label and a search), newest first, one page at a time. */
-export async function listEmails(opts: { folder: Folder; q?: string; label?: string; page?: number; filters?: MailFilters; now?: Date }) {
+export async function listEmails(opts: { folder: Folder; q?: string; label?: string; hideHidden?: boolean; page?: number; filters?: MailFilters; now?: Date }) {
   const f: MailFilters = { ...(opts.filters ?? {}), q: opts.filters?.q ?? opts.q };
   const now = opts.now ?? new Date();
   const where = and(
@@ -149,6 +150,7 @@ export async function listEmails(opts: { folder: Folder; q?: string; label?: str
     hasFilters(f) && opts.folder === "inbox" ? folderWhere("all", now) : folderWhere(opts.folder, now),
     opts.label ? arrayContains(e.labels, [opts.label]) : undefined,
     filterWhere(f, now),
+    opts.hideHidden ? isNull(e.hiddenAt) : undefined, // A516: emails the Owner hid from other staff
   );
   const page = safePage(opts.page);
   // "Most relevant": the subject or sender matching the words first; otherwise newest first
@@ -288,17 +290,24 @@ export async function listLabels() {
   return db.select().from(schema.inboxLabels).orderBy(schema.inboxLabels.name);
 }
 
-export async function createLabel(name: string, color?: string) {
+export async function createLabel(name: string, color?: string, userId: number | null = null) {
   const n = name.trim().slice(0, 40);
   if (!n) throw new Error("Give the label a name.");
   const c = LABEL_COLORS.includes(color ?? "") ? color! : LABEL_COLORS[0];
-  await db.insert(schema.inboxLabels).values({ name: n, color: c }).onConflictDoNothing();
+  const [row] = await db.insert(schema.inboxLabels).values({ name: n, color: c }).onConflictDoNothing().returning({ name: schema.inboxLabels.name });
+  // Admin deep audit (Dec 4, 2026): who added a label is recorded
+  if (row) await db.insert(schema.auditLog).values({ userId, action: "inbox.label_created", entityType: "inbox_label", entityId: n, after: { name: n, color: c } });
 }
 
-/** Removing a label takes it off every email; the emails themselves stay. */
-export async function removeLabel(name: string) {
+/** Removing a label takes it off every email; the emails themselves stay. Admin deep audit (Dec 4, 2026): the record
+ *  keeps which emails had the label, so it can be put back by hand. */
+export async function removeLabel(name: string, userId: number | null = null) {
+  const [label] = await db.select().from(schema.inboxLabels).where(eq(schema.inboxLabels.name, name)).limit(1);
+  const had = await db.select({ id: e.id }).from(e).where(arrayContains(e.labels, [name]));
+  if (!label && !had.length) return;
   await db.update(e).set({ labels: sql`array_remove(${e.labels}, ${name})` }).where(arrayContains(e.labels, [name]));
   await db.delete(schema.inboxLabels).where(eq(schema.inboxLabels.name, name));
+  await db.insert(schema.auditLog).values({ userId, action: "inbox.label_removed", entityType: "inbox_label", entityId: name.slice(0, 40), before: { name, color: label?.color ?? null, emailIds: had.map((r) => r.id) } });
 }
 
 /** Drafts save by themselves while writing (Gmail-style). Returns the draft id. */

@@ -174,3 +174,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 193 | 0193_payments_parked |
 | 194 | 0194_record_profiles |
 | 195 | 0195_photo_type_idempotency |
+| 197 | 0197_inbox_hidden |
