@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { formatPhone } from "@/lib/phone";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * New plan, Abraham's list of Dec 3, 2026, 2:52 PM ET (Admin), each behind its own Admin switch (Off = today):
@@ -42,7 +43,7 @@ export async function copyPrefill(orderId: number, parts: CopyPart[]): Promise<C
   const [c] = want.has("customer") && o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
   const phone = want.has("customer") ? (o.textPhone || c?.phone || "") : "";
   return {
-    from: { kind: "order", id: o.id, label: `Order number ${o.id}` },
+    from: { kind: "order", id: o.id, label: `Order number ${orderNumber(o.id)}` },
     items,
     name: c?.name ?? "",
     phone: phone ? formatPhone(phone) : "",
