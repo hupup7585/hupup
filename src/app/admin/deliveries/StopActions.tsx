@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertTriangle, Camera, CheckCircle2, MessageSquareText, Phone, Truck } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, Clock, MessageSquareText, Phone, Truck } from "lucide-react";
 import { DELIVERY_TEMPLATES } from "@/lib/delivery-templates";
-import { markDoneAction, requestFreeTextAction, sendTemplateAction, stageAction, uploadPhotoAction } from "./actions";
+import { markDoneAction, requestFreeTextAction, runningLateAction, sendTemplateAction, stageAction, uploadPhotoAction } from "./actions";
 
 /** Shrink a phone photo to at most 1600 pixels on the long side, as a JPEG (keeps uploads small and inside the free tier). */
 async function shrink(file: File): Promise<Blob> {
@@ -24,7 +24,7 @@ async function shrink(file: File): Promise<Blob> {
 /** New plan EA-13: a fresh id for each button press, so the server does a press sent twice only once (driverActionIdsOn). */
 const pressId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
 
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes, problemKinds }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string>; problemKinds?: Record<string, string> }) {
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes, problemKinds, runningLate }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string>; problemKinds?: Record<string, string>; runningLate?: { minutes: number[] | null } }) {
   const [own, setOwn] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
@@ -33,6 +33,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
   const [photoType, setPhotoType] = useState<string>("setup"); // new plan CR-12-9 (photoTypesOn, Off)
   const [problemKind, setProblemKind] = useState<string>("other"); // new plan CR-2-9 (problemTypesOn, Off)
+  const [late, setLate] = useState<number | null>(runningLate?.minutes?.[0] ?? null); // delivery idea #5 (runningLateButton, Off)
   const [pending, start] = useTransition();
   return (
     <div className="no-print mt-3 space-y-2">
@@ -89,6 +90,19 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
           />
         </label>
       </div>
+      {/* Delivery idea #5 (runningLateButton, empty = Off): one tap sends the Running Late words */}
+      {runningLate && !done && (
+        <div className="flex gap-2" data-running-late>
+          {runningLate.minutes && (
+            <select aria-label="Minutes Late" className="input w-auto" value={late ?? ""} onChange={(e) => setLate(Number(e.target.value))}>
+              {runningLate.minutes.map((m) => <option key={m} value={m}>{m} Minutes</option>)}
+            </select>
+          )}
+          <button type="button" className="btn-ghost flex-1" disabled={pending} onClick={() => start(async () => setMsg(await runningLateAction(orderId, stop, runningLate.minutes ? late : null)))}>
+            <Clock className="h-4 w-4" aria-hidden /> Running Late
+          </button>
+        </div>
+      )}
       {!done && stage !== "out_for_delivery" && stage !== "out_for_pickup" && !stagesOff?.includes(stop === "delivery" ? "out_for_delivery" : "out_for_pickup") && (
         <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup", undefined, pressId())))}>
           <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? (labels?.out_for_delivery ?? "Out for delivery") : (labels?.out_for_pickup ?? "Out for pickup")}

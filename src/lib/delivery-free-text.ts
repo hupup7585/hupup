@@ -43,3 +43,20 @@ export async function waitingFreeTexts(): Promise<FreeTextRequest[]> {
 export async function closeFreeText(id: number, sent: boolean, ownerId: number | null, extra: Record<string, unknown> = {}) {
   await db.insert(schema.auditLog).values({ userId: ownerId, action: sent ? DONE[0] : DONE[1], entityType: "free_text", entityId: String(id), after: extra });
 }
+
+/**
+ * Audit Dec 4 (Other): one decision per request. Two Approve taps at once (or on two devices) both found it waiting
+ * and the customer got the text twice. The first tap claims the request (under a lock); a later tap finds it claimed
+ * or closed. A send that fails lets the claim go, so the Owner can try again.
+ */
+export async function claimFreeText(id: number, now = new Date()): Promise<number | null> {
+  const { sql } = await import("drizzle-orm");
+  const { claimKey } = await import("@/lib/action-claims");
+  const key = `free-text:${id}`;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`);
+    const [closed] = await tx.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(inArray(schema.auditLog.action, DONE), eq(schema.auditLog.entityType, "free_text"), eq(schema.auditLog.entityId, String(id)))).limit(1);
+    if (closed) return null;
+    return claimKey(tx as never, key, 10 * 60, now);
+  });
+}

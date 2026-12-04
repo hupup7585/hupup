@@ -471,6 +471,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryPaddleOutCents | Delivery Paddle Out Cents | Fees and tax | its own page |
 | deliveryPhotoDrivers | Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone) | Bookings | All Settings |
 | deliveryPhotoRequired | Deliveries: photo required before Delivered / Picked up | Bookings | All Settings |
+| deliveryPhotoRequiredKind | Deliveries: Which Photo Is Required (Any or by Type) | Delivery | All Settings |
 | deliveryPhotoStops | Deliveries: which stops need the photo (when photos are needed) | Bookings | All Settings |
 | deliveryPriceBase | Delivery Price Base: Flat by Item or Map Zone | Delivery | All Settings |
 | deliveryPromoAreaCents | Delivery promo price: nearby towns (cents) | Offers and discounts | its own page |
@@ -535,6 +536,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | driverAppInstallOn | Drivers Can Save Deliveries to the Home Screen as an App | Delivery | All Settings |
+| driverMileageDays | Deliveries: Mileage Days Back a Trip May Be Dated | Delivery | All Settings |
+| driverMileageMode | Deliveries: Mileage Entry on the Delivery Screen (Off, Miles or Odometer) | Delivery | All Settings |
+| driverMileageVehicles | Deliveries: Mileage Vehicles (One per Line) | Delivery | All Settings |
 | driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |
@@ -1148,6 +1152,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | privacyEraseOn | Customers: Erase Personal Details button (Owner, typed confirmation) | Customers | All Settings |
 | privacyRequestDueDays | Privacy requests: days to answer a request | System | All Settings |
 | privacyRequestLogOn | Privacy requests: keep a log of requests (Owner only) | System | All Settings |
+| problemAlertPhotoKinds | Deliveries: Which Photos Go With a Problem (All or Damage Only) | Delivery | All Settings |
+| problemAlertPhotos | Deliveries: Photos With the Problem Email to the Owner (Off, Links or Attach) | Delivery | All Settings |
+| problemPhotoRequired | Deliveries: Photo Required Before Reporting a Problem | Delivery | All Settings |
 | problemTypesOn | Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other) | Delivery | All Settings |
 | promoCodesOn | Check Coupon Codes (No Customer Box Yet) | Offers | All Settings |
 | promoEndHour | Promo texts: stop at this hour (21 = 9 PM; never later) | Texts and emails | All Settings |
@@ -1331,6 +1338,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
 | routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| runningLateButton | Deliveries: Running Late Button (Empty = Off) | Delivery | All Settings |
+| runningLateChannel | Deliveries: Running Late Sent By (Text, Email or Both) | Delivery | All Settings |
+| runningLateMaxPerStop | Deliveries: Running Late Sends per Stop per Day | Delivery | All Settings |
+| runningLateMinutes | Deliveries: Running Late Minute Choices | Delivery | All Settings |
+| runningLateWho | Deliveries: Who Can Send Running Late (All or Office) | Delivery | All Settings |
 | salesItemsOn | Sales Items Take From Supplies Stock | Bookings | All Settings |
 | salesItemSupplies | Sales Items and Their Supply (One per Line) | Bookings | All Settings |
 | salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |

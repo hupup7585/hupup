@@ -64,6 +64,18 @@ export const SETTING_DEFAULTS = {
   problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
+  runningLateButton: "", // delivery idea #5 (Dec 4, 2026): one-tap Running Late text on a stop; "" = Off (today), "delay" = the approved Delivery delay words, custom.cN = the Owner's own driver text
+  runningLateMinutes: "15, 30, 45, 60", // delivery idea #5: the minute choices when the words have {minutes}
+  runningLateChannel: "text", // delivery idea #5: text (email only without text consent, as today), email, or both
+  runningLateMaxPerStop: "2", // delivery idea #5: Running Late sends per stop per day (1 to 5)
+  runningLateWho: "all", // delivery idea #5: all (the stop's driver, Owner, Secretary) or office (Owner and Secretary)
+  driverMileageMode: "off", // delivery idea #7 (Dec 4, 2026): miles from the Delivery screen into the Books mileage log; off (today), miles, or odometer
+  driverMileageVehicles: "", // delivery idea #7: the vehicles to choose from, one per line (empty = none asked)
+  driverMileageDays: "1", // delivery idea #7: how many days back a trip may be dated (0 = today only, up to 7)
+  problemAlertPhotos: "off", // delivery idea #4 (Dec 4, 2026): the stop's photos with the Owner's problem email; off (today), links, attach
+  problemAlertPhotoKinds: "all", // delivery idea #4: all the stop's photos, or damage (only photos marked Damage; needs photoTypesOn)
+  problemPhotoRequired: false, // delivery idea #4: a problem report (or a unit marked Damaged at pickup) needs a photo first; Off = today
+  deliveryPhotoRequiredKind: "any", // delivery idea #2 (Dec 4, 2026): with Photo Required on, any photo (today) or typed (Setup at delivery, Condition or Damage at pickup; needs photoTypesOn)
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
   leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line

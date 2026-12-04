@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (494; money or costs: 17)
+## Switches That Start Off (495; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -172,7 +172,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] emailCcOn: Adds a Copy To box to the emails staff write in the Admin inbox (new emails and replies), for up to five more addresses. Each address is checked and every copy is written in the activity log.
 - [ ] emailDnsCheckOn: System Status reads the public records of the email domain and shows whether SPF, DKIM and DMARC are set. These tell Gmail, Outlook and others that our emails really come from us, so they land in the inbox and not in spa
 - [ ] emailReadReceiptsOn: Resend can tell us when an email is opened or a link in it is clicked (free; it is also turned on in Resend, under the domain's open and click tracking). With this on, those notices are kept and System Status lists the l
-- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist or is full) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. Sign-in codes always g
+- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. A temporary bounce (a full mailbo
 - [ ] emergencyPauseSends: An emergency stop: while on, the system sends no text and no email at all (order texts, reminders, campaigns, receipts, alerts), for a wrong campaign or a job sending by mistake. Sign-in codes still go so you can always 
 - [ ] equipmentDetailsOn: Whether Catalog items have an Equipment Details box (for example capacity, blower, anchoring, footprint, power), with the names kept in Equipment Detail Names. The details show on the item in Catalog and on the driver's 
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
@@ -344,6 +344,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] pricingOrderSpec71: Whether an order's total is worked out in the order the Complete Rental document sets: the items, a price set by hand, the services, delivery, the added fees, then the offer and each discount staff added, then one sales 
 - [ ] privacyEraseOn: Shows Erase Personal Details on the customer page for the Owner: the name becomes Erased and the date, and the phone, email, address and notes are cleared (also the orders' text number and delivery address). The Owner ty
 - [ ] privacyRequestLogOn: A page for the Owner to log each privacy request (a copy of their details, a correction, removal, or no more messages): who asked, how to reach them, when it came in, when it is due, and when it was done. It only keeps t
+- [ ] problemPhotoRequired: On: a driver must add a photo of the stop before reporting a problem, and before marking a unit Damaged on the pickup checklist (a Missing unit never needs one). Off (today): a note is enough.
 - [ ] problemTypesOn: When a driver reports a problem, they first pick what kind it is: not ready for pickup, item damaged, cannot get in or no one home, injury, or other. Deliveries then lists the open problems from the last 7 days for the o
 - [ ] promoCodesOn: When on, coupon codes saved on the Discounts page are checked against the code a customer gives. Off (today): coupon codes never count. There is no box for customers to type a code yet: its words wait for Abraham.
 - [ ] pullOnlyOn: Lets staff list extra things to bring for an order that are not charged, such as a cooler or extension cords.

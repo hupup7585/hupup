@@ -44,6 +44,33 @@ describe("Deliveries: photo required", () => {
     expect((await markDoneAction(id, "pickup")).ok).toBe(true);
   });
 
+  it("delivery idea #2 (deliveryPhotoRequiredKind, any = today): typed needs a Setup photo at delivery and a Condition or Damage photo at pickup", async () => {
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect(SETTING_DEFAULTS.deliveryPhotoRequiredKind).toBe("any");
+    await saveSetting("deliveryPhotoRequired", true, null, "test");
+    await saveSetting("deliveryPhotoRequiredKind", "typed", null, "test");
+    await saveSetting("photoTypesOn", false, null, "test");
+    clearSettingsCache();
+    // Photo Types off: any photo still counts (typed needs the types)
+    const a = await stop();
+    await db.insert(schema.deliveryPhotos).values({ orderId: a, stop: "delivery", storageKey: "a1", contentType: "image/jpeg", sizeBytes: 10 });
+    expect((await markDoneAction(a, "delivery")).ok).toBe(true);
+    await saveSetting("photoTypesOn", true, null, "test");
+    clearSettingsCache();
+    const id = await stop();
+    await db.insert(schema.deliveryPhotos).values({ orderId: id, stop: "delivery", storageKey: "t1", contentType: "image/jpeg", sizeBytes: 10, photoType: "other" });
+    expect(await markDoneAction(id, "delivery")).toEqual({ ok: false, message: "Add a Setup photo of this delivery first (Add photo, choose the type). It is needed before it is marked delivered." });
+    await db.insert(schema.deliveryPhotos).values({ orderId: id, stop: "delivery", storageKey: "t2", contentType: "image/jpeg", sizeBytes: 10, photoType: "setup" });
+    expect((await markDoneAction(id, "delivery")).ok).toBe(true);
+    await db.insert(schema.deliveryPhotos).values({ orderId: id, stop: "pickup", storageKey: "t3", contentType: "image/jpeg", sizeBytes: 10, photoType: "setup" });
+    expect((await markDoneAction(id, "pickup")).message).toContain("Add a Condition or Damage photo of this pickup first");
+    await db.insert(schema.deliveryPhotos).values({ orderId: id, stop: "pickup", storageKey: "t4", contentType: "image/jpeg", sizeBytes: 10, photoType: "damage" });
+    expect((await markDoneAction(id, "pickup")).ok).toBe(true);
+    await saveSetting("deliveryPhotoRequiredKind", "any", null, "test");
+    await saveSetting("photoTypesOn", false, null, "test");
+    clearSettingsCache();
+  });
+
   it("is on All settings with a plain explanation", () => {
     const d = configDefs().find((x) => x.key === "deliveryPhotoRequired")!;
     expect(d).toMatchObject({ mode: "edit", type: "bool" });

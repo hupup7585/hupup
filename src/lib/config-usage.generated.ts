@@ -190,13 +190,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/db/schema.ts",
-  "lib/delivery-photos.ts"
+  "lib/delivery-photos.ts",
+  "lib/delivery-stop-steps.ts",
+  "lib/problem-photos.ts"
  ],
  "problemTypesOn": [
   "app/admin/deliveries/StopActions.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/problem-kinds.ts"
+  "lib/problem-kinds.ts",
+  "lib/problem-photos.ts"
  ],
  "payQrOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
@@ -206,7 +209,62 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/ReturnChecklist.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/problem-photos.ts",
   "lib/return-checklist.ts"
+ ],
+ "runningLateButton": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/running-late.ts"
+ ],
+ "runningLateMinutes": [
+  "lib/running-late.ts"
+ ],
+ "runningLateChannel": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "runningLateMaxPerStop": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "runningLateWho": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "driverMileageMode": [
+  "app/admin/deliveries/MileageEntry.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/choice-info.ts",
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageVehicles": [
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageDays": [
+  "lib/choice-info.ts",
+  "lib/driver-mileage.ts"
+ ],
+ "problemAlertPhotos": [
+  "lib/choice-info.ts",
+  "lib/delivery-stages.ts",
+  "lib/problem-photos.ts",
+  "lib/signed-link.ts"
+ ],
+ "problemAlertPhotoKinds": [
+  "lib/choice-info.ts",
+  "lib/problem-photos.ts"
+ ],
+ "problemPhotoRequired": [
+  "lib/delivery-stop-steps.ts",
+  "lib/problem-photos.ts",
+  "lib/return-checklist.ts"
+ ],
+ "deliveryPhotoRequiredKind": [
+  "lib/choice-info.ts",
+  "lib/delivery-stop-steps.ts"
  ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
@@ -412,6 +470,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mileagePayOn": [
   "app/admin/(app)/pay-sheets/actions.ts",
   "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/driver-mileage.ts",
   "lib/worker-time-pay.ts"
  ],
  "workerTipsOn": [
