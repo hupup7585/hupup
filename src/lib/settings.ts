@@ -1347,6 +1347,7 @@ export const SETTING_DEFAULTS = {
   damageWaiverWordsApproved: false, // A848
   calendarSyncOn: false, // CR-B133 / A786: Google Calendar sync (company calendar)
   calendarCompanyId: "", // A786: the company calendar id, shared with the service account
+  calendarDaysAhead: "90", // audit (Dec 4): how many days ahead the Google Calendar sync sends (7 to 365)
   calendarStaffOn: false, // A787: also each driver's own Google calendar
   pausesOn: false, // CR-B151: pause one order or one customer (Admin > Pauses)
   pauseTexts: false, // CR-B19: pause all texts (sign-in codes still go)

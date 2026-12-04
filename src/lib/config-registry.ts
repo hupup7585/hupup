@@ -415,6 +415,7 @@ const EXACT: Record<string, Spec> = {
   damageWaiverWordsApproved: { mode: "edit", label: "Damage waiver: words approved", group: "Customer words", type: "bool" }, // A848
   calendarSyncOn: { mode: "edit", label: "Google Calendar sync: on (deliveries and pickups on the company calendar)", group: "System", type: "bool" }, // A786
   calendarCompanyId: { mode: "edit", label: "Google Calendar sync: the company calendar id", group: "System", type: "text", rule: (v) => (!v.trim() || /^[\w.+-]+@[\w.-]+$/.test(v.trim()) ? null : "Paste the calendar id from Google Calendar settings (it looks like an email address), or leave it blank.") }, // A786
+  calendarDaysAhead: { mode: "edit", label: "Google Calendar sync: days ahead", group: "System", type: "int", min: 7, max: 365 },
   calendarStaffOn: { mode: "edit", label: "Google Calendar sync: also each driver's own calendar", group: "System", type: "bool" }, // A787
   pausesOn: { mode: "edit", label: "Pauses: pause automatic messages for one order or one customer", group: "System", type: "bool" }, // CR-B151
   pauseTexts: { mode: "edit", label: "Pause: all texts (Twilio); sign-in codes still go", group: "System", type: "bool" }, // CR-B19
