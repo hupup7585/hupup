@@ -12,7 +12,7 @@ import { visitorCityWords } from "@/lib/site-visitor-city";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
-import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
+import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, rangeOnOneLine, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
 import { theme } from "@/lib/theme";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -373,7 +373,7 @@ export default async function Home() {
                       {keepTimesTogether(line.slice(i + 2)).split(" and ").map((r, k) => (
                         <Fragment key={k}>
                           {k > 0 && " and "}
-                          <span className="whitespace-nowrap" data-hours-range>{r}</span>
+                          <span className={rangeOnOneLine(r) ? "whitespace-nowrap" : undefined} data-hours-range>{r}</span>
                         </Fragment>
                       ))}
                     </span>

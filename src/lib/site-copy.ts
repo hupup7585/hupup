@@ -30,6 +30,9 @@ export const WEBSITE_HOURS_NOTE = "Book by phone 24 hours.";
 export function keepTimesTogether(text: string): string {
   return text.replace(/ (AM|PM)\b/g, "\u00A0$1").replace(/ - /g, "\u00A0-\u00A0");
 }
+/** Audit Dec 4: a short range (two times) stays on one line; a long one (the season's closing words, up to 60
+ *  characters) may wrap between words, so it never runs off a phone screen. */
+export const rangeOnOneLine = (range: string) => range.length <= 24;
 
 /** How It Works, under the three steps (Abraham's approved wording, exact). */
 export const HOW_IT_WORKS_DELIVERY = "We deliver our rentals right to your door.";
