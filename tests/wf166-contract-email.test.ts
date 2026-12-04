@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 process.env.AUTH_SECRET ||= "test-secret-for-wf166-contract-email-0123456789";
 import { readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
 
 const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string; text: string; files: string[] }[] }));
 vi.mock("@/lib/db", async () => {
@@ -26,7 +27,7 @@ let noEmail = 0;
 beforeAll(async () => {
   const [c] = await db.insert(schema.customers).values({ name: "Chaya Weiss", phone: "+18455550111", email: "chaya@example.com" }).returning();
   const [c2] = await db.insert(schema.customers).values({ name: "No Mail", phone: "+18455550112" }).returning();
-  const base = { channel: "POS", deliveryAddress: "1 Test Rd, Monroe NY", subtotalCents: 0, eventDate: "2026-12-20", pickupDate: "2026-12-21", status: "CONFIRMED" };
+  const base = { channel: "POS", deliveryAddress: "1 Test Rd, Monroe NY", subtotalCents: 0, eventDate: "2026-12-20", pickupDate: "2026-12-21", status: "PENDING_PAYMENT" };
   [{ id: order }] = await db.insert(schema.orders).values({ ...base, customerId: c.id } as never).returning();
   [{ id: noEmail }] = await db.insert(schema.orders).values({ ...base, customerId: c2.id } as never).returning();
 });
@@ -54,8 +55,18 @@ describe("WF-166 rental agreement email", () => {
     expect(h.emails).toEqual([]);
   });
 
-  it("approved: emails the order's review-and-pay link, filled in, and logs it", async () => {
+  it("no signed copy and the page would not ask for the Terms: nothing is sent", async () => {
     await set("contractEmailWordsApproved", true);
+    await db.update(schema.orders).set({ status: "CONFIRMED" } as never).where(eq(schema.orders.id, order));
+    expect(await sendContractEmail(order, { userId: 1 })).toEqual({ ok: false, message: CONTRACT_MESSAGES.nothing });
+    await db.update(schema.orders).set({ status: "PENDING_PAYMENT" } as never).where(eq(schema.orders.id, order));
+    expect(h.emails).toEqual([]);
+  });
+
+  it("approved: emails the order's review-and-pay link, filled in, and logs it", async () => {
+    await set("termsSwitchScope", "separate");
+    await set("termsLivePayOn", true); // the pay page asks for the Terms
+
     const r = await sendContractEmail(order, { userId: 1 });
     expect(r.ok).toBe(true);
     expect(h.emails).toHaveLength(1);

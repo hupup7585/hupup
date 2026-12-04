@@ -34,6 +34,7 @@ export const CONTRACT_MESSAGES = {
   order: "That order was not found.",
   email: "This customer has no email address.",
   failed: "The email could not be sent. Please try again.",
+  nothing: "Nothing to send: this order has no signed agreement yet, and its page does not ask for the Terms (order not waiting for payment, or the Terms are Off for the pay page).",
 } as const;
 
 export async function sendContractEmail(orderId: number, by: { userId: number | null }): Promise<{ ok: boolean; message: string }> {
@@ -51,6 +52,8 @@ export async function sendContractEmail(orderId: number, by: { userId: number | 
   const v = { name: String(c?.name ?? "").trim().split(/\s+/)[0] || "there", order: orderNumber(o.id), link: payPageLink(o.id) };
   // the newest acceptance, if any: its signed copy goes with the email
   const [acc] = await db.select({ id: schema.termsAcceptances.id }).from(schema.termsAcceptances).where(eq(schema.termsAcceptances.orderId, o.id)).orderBy(desc(schema.termsAcceptances.acceptedAt), desc(schema.termsAcceptances.id)).limit(1);
+  // Audit (Dec 4): with no signed copy, the email only makes sense when its link really shows the Terms to accept
+  if (!acc && !(o.status === "PENDING_PAYMENT" && (await (await import("@/lib/terms-scope")).termsOnFor("pay")))) return { ok: false, message: CONTRACT_MESSAGES.nothing };
   const attachments: { filename: string; content: string }[] = [];
   if (acc) {
     const copy = await (await import("@/lib/signed-copy")).signedCopyPdf(acc.id);
