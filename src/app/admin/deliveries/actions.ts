@@ -54,8 +54,9 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey | str
     userId: staff.userId,
     event: custom ? "delivery_custom" : `delivery_${key}`,
   });
-  // O26 (Dec 4, 2026): who sent which text to which order, and whether it went by text or email
-  await db.insert(schema.auditLog).values({ userId: staff.userId ?? null, action: "delivery.text_sent", entityType: "order", entityId: String(orderId), after: { template: String(key), texted: r.texted, emailed: r.emailed, photo: Boolean(photo) } });
+  // Dec 4, 2026 (audit sweep o26): who sent which driver text to which order, and whether it went, is on the Activity log
+  // (the phone number is not copied into the log; the message itself is kept by the usual text record)
+  await db.insert(schema.auditLog).values({ userId: staff.userId, action: "delivery.text_sent", entityType: "order", entityId: String(orderId), after: { template: custom ? "custom" : String(key), texted: Boolean(r.texted), emailed: Boolean(r.emailed), photo: Boolean(photo) } });
   return { ok: r.texted || r.emailed, message: r.texted ? `Sent: ${t.label}${photo ? " (with the photo)" : ""}` : r.message };
 }
 

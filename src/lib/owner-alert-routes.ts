@@ -34,6 +34,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "daily_money", label: "Daily money summary (money in by method, refunds, new bookings, balances due tomorrow, missing tax-exempt certificates)", today: "Off. When on: one email early each morning for the day before (the daily job runs once a day); held on Shabbos and Yom Tov, then sent together", defaultOff: true },
   { id: "photo_storage", label: "Photo storage at 8 GB", today: "Email to the Owner" },
   { id: "locked", label: "API keys or a voicemail box locked", today: "Email to the Owner" },
+  // P6 (Abraham, Dec 3, 2026): on a call, the payment link email failed: a text to the Owner's phone (ADMIN_PHONE)
+  { id: "pay_link_email_failed_text", label: "On a call, the payment link email failed: a text with the order number and the caller's phone", today: "Text to the Owner's phone", textOnly: true },
   { id: "info_email_text", label: "Every info@ email, texted (MORE sends the full email, up to 6 texts)", today: "Text to (845) 777-7585 (the number is set below)", textOnly: true },
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
   // O-09 (deep check, Dec 2, 2026): CANCEL is a carrier opt-out word; a customer with a booking may mean the booking

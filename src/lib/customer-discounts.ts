@@ -5,7 +5,8 @@ import { toE164 } from "@/lib/phone";
  * Customer discounts (Abraham, Nov 17-18, 2026):
  *  - for a specific customer, by phone number; dollars off or percent off the rentals;
  *  - before sales tax (the tax is on the lower amount);
- *  - website and Admin only: the phone reads the total with the discount and never mentions it;
+ *  - the phone tells the customer the discount before payment (box 156; switch phoneSaysDiscount, On, Abraham's final
+ *    decision Q50, Dec 3, 2026, 11:03 PM ET); the website shows it on the order and on the receipt;
  *  - stays on every booking until the Owner turns it off, with an optional end date (the last day it counts);
  *  - never combined with an offer: the one that saves the customer more applies.
  */

@@ -766,6 +766,10 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
+  changedTimeTextWords: "", // Books BK-02: approved message (empty = nothing is sent, today)
+  changedTimeSubjectWordsDraft: "Hup Up Attractions: an update on your order {order}", // Books BK-02: draft email subject (staff only)
+  changedTimeSubjectWords: "", // Books BK-02: approved email subject (empty = nothing is sent, today)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see
   tipLineName: "", // A109: approved name (empty = no tip line)
   notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
@@ -1473,7 +1477,7 @@ export const SETTING_DEFAULTS = {
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
   phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
   phonePayEmailsOff: "",
-  phoneSaysDiscount: true, // payments audit, question 50 parked for Abraham: box 156 tells the caller the discount (as today, Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
+  phoneSaysDiscount: true, // Q50, Abraham's final decision (Dec 3, 2026, 11:03 PM ET): stays On; box 156 tells a caller with a discount (as Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,
@@ -1542,6 +1546,7 @@ export const SETTING_DEFAULTS = {
   solaListenMaxMinutes: "10", // the longest time it listens to one call to Sola (1 to 30)
   solaListenPauseMs: "500", // the pause after Sola stops talking before the hang-up (200 to 3000 ms)
   solaListenKeyDays: "45", // P1 item 3: the helper key changes by itself every this many days (1 to 365)
+  solaListenKeyGraceHours: "2", // P1 item 4 (audit): hours the old key still works after a change (1 to 24)
   // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
   solaWordsOn: false,
   solaWordsApproved: "approved", // Sola's word for approved (comma-separated)

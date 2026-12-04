@@ -517,6 +517,42 @@ describe("P1 item 3 (Dec 3, 2026): the helper key changes by itself every 45 day
     expect(audit.length).toBeGreaterThan(0);
   });
 
+  it("audit: two changes within 2 hours keep both older keys working for their grace time; an old saved single key still works", async () => {
+    const k = await import("@/lib/sola-listen-key");
+    const now = Date.now();
+    const k0 = (await k.currentTryKey(31))!;
+    await k.changeListenKey({ userId: null, name: "the Owner" }, "button", now);
+    const k1 = (await k.currentTryKey(31))!;
+    await k.changeListenKey({ userId: null, name: "the Owner" }, "button", now + 60_000);
+    const k2 = (await k.currentTryKey(31))!;
+    for (const key of [k0, k1, k2]) expect(await k.verifyListenKey(31, key, now + 120_000)).toBe(true);
+    expect(await k.verifyListenKey(31, k0, now + k.OLD_KEY_GRACE_MS + 1)).toBe(false);
+    expect(await k.verifyListenKey(31, k1, now + k.OLD_KEY_GRACE_MS + 1)).toBe(true); // its own grace runs from the second change
+    // the state as saved before this audit (one older key, not a list) is still read
+    const { sql } = await import("drizzle-orm");
+    const st = await k.keyState();
+    const old = (st.previous as { version: string; until: number }[])[0];
+    await db.execute(sql`UPDATE app_settings SET value = ${JSON.stringify({ ...st, previous: old })}::jsonb WHERE key = 'sola-listen-key-state'`);
+    expect(await k.verifyListenKey(31, k1, now + 120_000)).toBe(true);
+  });
+
+  it("audit: the hours the old key still works are an Admin choice (2 to start, 1 to 24), used by the timer and the button", async () => {
+    const k = await import("@/lib/sola-listen-key");
+    expect(k.graceMs({})).toBe(2 * 3600_000);
+    expect(k.graceMs({ solaListenKeyGraceHours: "0" })).toBe(2 * 3600_000);
+    expect(k.graceMs({ solaListenKeyGraceHours: "6" })).toBe(6 * 3600_000);
+    const st = await k.keyState();
+    const k0 = (await k.currentTryKey(41))!;
+    const at = st.since + 45 * 86_400_000;
+    expect(await k.rotateListenKeyIfDue({ solaListenKeyGraceHours: "6" }, at)).toBe(true);
+    expect(await k.verifyListenKey(41, k0, at + 5 * 3600_000)).toBe(true);
+    expect(await k.verifyListenKey(41, k0, at + 6 * 3600_000 + 1)).toBe(false);
+    expect((await k.changeListenKey({ userId: null, name: "the Owner" }, "button", Date.now(), 3600_000)).message).toContain("for 1 hour.");
+    const page = readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8");
+    expect(page).toContain('name="listenKeyGraceHours"');
+    expect(readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8")).toContain('"solaListenKeyGraceHours"');
+  });
+
   it("the timer changes it once it is the Admin days old (45 to start); not before", async () => {
     const k = await import("@/lib/sola-listen-key");
     expect(k.keyDays({})).toBe(45);
@@ -528,7 +564,7 @@ describe("P1 item 3 (Dec 3, 2026): the helper key changes by itself every 45 day
     expect(await k.rotateListenKeyIfDue({}, st.since + 45 * 86_400_000)).toBe(true);
     const next = await k.keyState();
     expect(next.version).not.toBe(st.version);
-    expect(next.previous?.version).toBe(st.version);
+    expect((next.previous as { version: string }[])[0].version).toBe(st.version);
     const info = await k.keyInfo({ solaListenKeyDays: "10" });
     expect(info.next.getTime() - info.since.getTime()).toBe(10 * 86_400_000);
   });

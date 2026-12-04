@@ -317,6 +317,8 @@ export async function sendPayLinkAction(orderId: number): Promise<ActionResult> 
     userId: session.userId ?? null,
     event: "staff_payment_link",
   });
+  // O26 audit sweep (Dec 4, 2026): who sent the payment link, for which order and how (no link or message text kept)
+  await db.insert(schema.auditLog).values({ userId: session.userId ?? null, action: "order.pay_link_sent", entityType: "order", entityId: String(orderId), after: { texted: Boolean(r.texted), emailed: Boolean(r.emailed), dueCents: dueAll } }).catch(() => undefined);
   revalidatePath("/admin", "layout");
   if (r.texted) return { ok: true, message: "Payment link texted" };
   if (r.emailed) return { ok: true, message: r.message };
