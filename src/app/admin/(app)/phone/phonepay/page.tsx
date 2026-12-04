@@ -110,6 +110,21 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
             <span className="mt-1 block text-xs text-muted">With the helper on: no Sola voice, no key tones and no result in Sola&rsquo;s record for this long = check Sola once more. Still nothing: hang up the call to Sola and play box 147 (&ldquo;Sorry, we could not confirm your payment. To try again, press 1.&rdquo;).</span>
           </label>
         </div>
+        <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2" data-sola-words>
+          <input type="hidden" name="wordsShown" value="1" />
+          <div className="flex items-start gap-2 sm:col-span-2">
+            <Segmented name="wordsOn" defaultOn={s.solaWordsOn === true} ariaLabel="Sola word listener" />
+            <span>
+              <b>Sola word listener.</b>{" "}
+              <span className="text-sm text-muted">Needs the hang-up helper above (and its key). The helper also listens to what Sola says, on Sola&rsquo;s side of the call only (never the caller&rsquo;s side): declined = hang up Sola at once (the caller hears the usual retry line); approved = hang up right after Sola reads the reference number, save the number, and play our approved line. Key tones are never sent and nothing is recorded or kept. Uses Google Speech-to-Text (data logging off): about $0.024 a minute after the first 60 free minutes a month, each piece of Sola talking counted as at least 15 seconds, so about 5 to 8 cents a card try. When the words are not heard clearly, today&rsquo;s way decides. A payment taken on the heard number is checked against Sola&rsquo;s report; if it does not match, you get an email. Nothing is ever voided or refunded by it. Off: exactly as today.</span>
+            </span>
+          </div>
+          <label className="block"><span className="label">Sola&rsquo;s Approved Words</span><input name="wordsApproved" defaultValue={String(s.solaWordsApproved ?? "approved")} className="input" /></label>
+          <label className="block"><span className="label">Sola&rsquo;s Declined Words</span><input name="wordsDeclined" defaultValue={String(s.solaWordsDeclined ?? "declined,denied,not approved")} className="input" /></label>
+          <label className="block"><span className="label">Pause After the Reference Number, in Milliseconds</span><input name="wordsRefPauseMs" type="number" min={300} max={5000} defaultValue={String(s.solaWordsRefPauseMs ?? "1000")} className="input" /></label>
+          <label className="block"><span className="label">Seconds to Wait for the Reference Number</span><input name="wordsRefWaitSeconds" type="number" min={5} max={60} defaultValue={String(s.solaWordsRefWaitSeconds ?? "15")} className="input" /></label>
+          <label className="block"><span className="label">Safety Check, in Minutes</span><input name="wordsCheckMinutes" type="number" min={5} max={120} defaultValue={String(s.solaWordsCheckMinutes ?? "15")} className="input" /></label>
+        </div>
         <label className="block">
           <span className="label">Digits Sent to PhonePay</span>
           <input name="digits" defaultValue={s.solaPhonePayDigits} className="input font-mono" />

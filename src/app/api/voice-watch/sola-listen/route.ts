@@ -13,6 +13,12 @@ export async function POST(req: Request) {
   const what = u.searchParams.get("do") ?? "";
   if (!verifyHelper(a, what, u.searchParams.get("s"))) return new Response("Not found", { status: 404 });
   try {
+    // Sola word listener (solaWordsOn, Off): one stretch of Sola's side (never kept), or Sola's spoken result
+    if (what === "words" || what === "heard") {
+      const W = await import("@/lib/sola-words");
+      const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+      return Response.json(what === "words" ? await W.solaWordsSegment(a, body) : await W.solaHeard(a, body));
+    }
     return Response.json(what === "hangup" ? await helperHangup(a) : await helperSilence(a));
   } catch (e) {
     console.error("[sola listen]", (e as Error).message);

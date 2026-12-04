@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1561 keys.
+1567 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1382,6 +1382,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
+| solaWordsApproved | Sola word listener: approved words | Payments | its own page |
+| solaWordsCheckMinutes | Sola word listener: safety check minutes | Payments | its own page |
+| solaWordsDeclined | Sola word listener: declined words | Payments | its own page |
+| solaWordsOn | Sola word listener | Payments | its own page |
+| solaWordsRefPauseMs | Sola word listener: pause after the reference number (ms) | Payments | its own page |
+| solaWordsRefWaitSeconds | Sola word listener: seconds to wait for the reference number | Payments | its own page |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
 | splitPaymentOn | Split Payment | Payments | All Settings |
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |

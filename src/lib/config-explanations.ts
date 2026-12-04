@@ -2750,6 +2750,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card.",
     ifChanged: "Shorter moves on faster but may cut a slow payment.",
   },
+  solaWordsOn: {
+    what: "Sola word listener (Abraham approved Dec 3, 2026). The listening helper also listens to what Sola says on Sola's side of the call only (never the caller's side) and acts on it: declined = hang up Sola at once; approved = hang up right after Sola reads the reference number, save the number, and play our approved line. Uses Google Speech-to-Text (the existing key, data logging off): about $0.024 a minute after the first 60 free minutes a month, each piece of Sola talking counted as at least 15 seconds, so about 5 to 8 cents a card try. Key tones are never sent; nothing is recorded or kept.",
+    where: "Callers paying by card on the phone line, with the Sola listening helper on and its key set.",
+    ifChanged: "Off (the default): exactly today (Sola's record and the loudness end). On: Sola's spoken result is used first; when words are not heard clearly, today's way decides. A try paid on the heard number is matched against Sola's report later, and the Owner is emailed if it does not match. Never voids, refunds or charges.",
+  },
+  solaWordsApproved: { what: "The word Sola says when a card is approved (comma-separated if more than one).", where: "The Sola word listener, while it is On.", ifChanged: "Must match Sola's own wording; approved to start." },
+  solaWordsDeclined: { what: "The words Sola says when a card is declined (comma-separated).", where: "The Sola word listener, while it is On.", ifChanged: "Declined words are checked first, so not approved counts as declined. declined, denied, not approved to start." },
+  solaWordsRefPauseMs: { what: "How long Sola is quiet after reading the reference number before the Sola call is hung up (milliseconds).", where: "The Sola word listener, while it is On.", ifChanged: "1000 to start (300 to 5000). Shorter hangs up sooner; too short may cut Sola off in the middle of the number." },
+  solaWordsRefWaitSeconds: { what: "After Sola says approved, how long the listener waits to hear the reference number.", where: "The Sola word listener, while it is On.", ifChanged: "15 to start (5 to 60). No number in time: today's way decides (Sola hangs up by itself)." },
+  solaWordsCheckMinutes: { what: "The safety check: how long Sola's report has to show the heard reference number for a try paid on Sola's spoken approval.", where: "Tries paid by the Sola word listener.", ifChanged: "15 to start (5 to 120). Not found by then, or a different amount: the Owner is emailed. Nothing is voided or refunded." },
   solaListenOn: {
     what: "Uses the listening helper that hangs up the Sola call half a second after Sola stops talking.",
     where: "Callers paying by card.",

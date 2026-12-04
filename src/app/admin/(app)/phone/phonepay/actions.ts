@@ -58,6 +58,20 @@ export async function savePhonePayAction(form: FormData) {
   if (waitRaw !== "") await saveSetting("phonePayDeclineHangupSeconds", String(waitSec), owner.userId, tag);
   await saveSetting("phonePaySilenceSeconds", String(silence), owner.userId, tag);
   await saveSetting("solaListenOn", form.get("listenOn") === "on", owner.userId, tag);
+  // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET; Off by default): only when its fields were on the form
+  if (form.get("wordsShown") === "1") {
+    const int = (k: string, lo: number, hi: number, d: string) => {
+      const n = Number(String(form.get(k) ?? "").trim());
+      return Number.isInteger(n) && n >= lo && n <= hi ? String(n) : d;
+    };
+    const words = (k: string, d: string) => String(form.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || d;
+    await saveSetting("solaWordsOn", form.get("wordsOn") === "on", owner.userId, tag);
+    await saveSetting("solaWordsApproved", words("wordsApproved", "approved"), owner.userId, tag);
+    await saveSetting("solaWordsDeclined", words("wordsDeclined", "declined,denied,not approved"), owner.userId, tag);
+    await saveSetting("solaWordsRefPauseMs", int("wordsRefPauseMs", 300, 5000, "1000"), owner.userId, tag);
+    await saveSetting("solaWordsRefWaitSeconds", int("wordsRefWaitSeconds", 5, 60, "15"), owner.userId, tag);
+    await saveSetting("solaWordsCheckMinutes", int("wordsCheckMinutes", 5, 120, "15"), owner.userId, tag);
+  }
   await saveSetting("solaPhonePayOn", on, owner.userId, tag);
   await saveSetting("solaPhonePayOwnerOnly", ownerOnly, owner.userId, tag);
   await saveSetting("solaPhonePayNumber", number, owner.userId, tag);

@@ -698,8 +698,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "heard": [
+  "app/api/voice-watch/sola-listen/route.ts",
   "lib/ivr/flow.ts",
-  "lib/ivr/screen-explanations.ts"
+  "lib/ivr/screen-explanations.ts",
+  "lib/phonepay-watch.ts"
  ],
  "idle_warning": [],
  "instr_balloons": [

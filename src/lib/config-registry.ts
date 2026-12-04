@@ -1188,6 +1188,12 @@ const EXACT: Record<string, Spec> = {
   paymentTestNumbers: page("/admin/phone/phonepay", "Payments", { label: "Card payment test numbers", type: "list" }),
   phoneCardProvider: page("/admin/phone/phonepay", "Payments", { label: "Card payment service on the phone", type: "choice", choices: ["sola", "stripe"] }),
   solaListenOn: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper", type: "bool" }),
+  solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),
+  solaWordsApproved: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: approved words" }),
+  solaWordsDeclined: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: declined words" }),
+  solaWordsRefPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: pause after the reference number (ms)", type: "int" }),
+  solaWordsRefWaitSeconds: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: seconds to wait for the reference number", type: "int" }),
+  solaWordsCheckMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: safety check minutes", type: "int" }),
 };
 
 /** Website words (website Phase W2, Nov 27, 2026): edited here as customer words, checked by the website's own rules. */

@@ -280,8 +280,10 @@ export function silenceSeconds(s: Record<string, unknown>): number {
 const signFor = (scope: string, attemptId: number) => createHmac("sha256", signingSecret()).update(`${scope}:${attemptId}`).digest("hex").slice(0, 32);
 const same = (a: string, b: string | null) => Boolean(b) && a.length === (b ?? "").length && timingSafeEqual(Buffer.from(a), Buffer.from(b ?? ""));
 /** Our signed addresses the helper calls: "hangup" (the result is in and Sola stopped talking) or "silence". */
-export const helperUrl = (attemptId: number, what: "hangup" | "silence") => `${config.baseUrl()}/api/voice-watch/sola-listen?a=${attemptId}&do=${what}&s=${signFor(`sola-listen-${what}`, attemptId)}`;
-export const verifyHelper = (attemptId: number, what: string, s: string | null) => (what === "hangup" || what === "silence") && attemptId > 0 && same(signFor(`sola-listen-${what}`, attemptId), s);
+// Sola word listener (solaWordsOn, Off): "words" (one stretch of Sola's side to turn into words) and "heard" (Sola said
+// approved or declined: hang up now), each signed for this try only
+export const helperUrl = (attemptId: number, what: "hangup" | "silence" | "words" | "heard") => `${config.baseUrl()}/api/voice-watch/sola-listen?a=${attemptId}&do=${what}&s=${signFor(`sola-listen-${what}`, attemptId)}`;
+export const verifyHelper = (attemptId: number, what: string, s: string | null) => ["hangup", "silence", "words", "heard"].includes(what) && attemptId > 0 && same(signFor(`sola-listen-${what}`, attemptId), s);
 
 /**
  * The helper's key for one try (deep check Nov 27, item 18): HMAC-SHA256 of "sola-listen:<try>" with SOLA_LISTEN_KEY
@@ -309,6 +311,17 @@ export function startSolaListen(vr: { start: () => { stream: (a: Record<string, 
   stream.parameter({ name: "solaTrack", value: solaTrack });
   stream.parameter({ name: "pauseMs", value: String(HELPER_PAUSE_MS) });
   stream.parameter({ name: "silenceSec", value: String(silenceSeconds(s)) });
+  // Sola word listener (Abraham, Dec 3, 2026, 7:58 PM ET; solaWordsOn, Off): only with the switch on does the helper
+  // send Sola's side to be turned into words; Off, the stream is exactly today's
+  if (s.solaWordsOn === true || s.solaWordsOn === "true") {
+    stream.parameter({ name: "words", value: "1" });
+    stream.parameter({ name: "wordsUrl", value: helperUrl(attemptId, "words") });
+    stream.parameter({ name: "heard", value: helperUrl(attemptId, "heard") });
+    const pause = Number(String(s.solaWordsRefPauseMs ?? "1000"));
+    const wait = Number(String(s.solaWordsRefWaitSeconds ?? "15"));
+    stream.parameter({ name: "refPauseMs", value: String(Number.isInteger(pause) && pause >= 300 && pause <= 5000 ? pause : 1000) });
+    stream.parameter({ name: "refWaitSec", value: String(Number.isInteger(wait) && wait >= 5 && wait <= 60 ? wait : 15) });
+  }
 }
 
 /** Tell the helper Sola's record shows the result; true = it is listening to this call and will hang up. */

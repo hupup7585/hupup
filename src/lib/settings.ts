@@ -1201,6 +1201,13 @@ export const SETTING_DEFAULTS = {
   // helper, which hangs up about half a second after Sola stops talking once Sola's record shows the result. Off until
   // the real test call passes (then the Owner ticks it in Admin > Phone > Sola PhonePay).
   solaListenOn: false,
+  // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
+  solaWordsOn: false,
+  solaWordsApproved: "approved", // Sola's word for approved (comma-separated)
+  solaWordsDeclined: "declined,denied,not approved", // Sola's words for declined (comma-separated)
+  solaWordsRefPauseMs: "1000", // Sola's pause after the reference number before the hang-up (300 to 5000 ms)
+  solaWordsRefWaitSeconds: "15", // after approved, how long to wait for the reference number (5 to 60 s)
+  solaWordsCheckMinutes: "15", // safety check window: Sola's report must show the heard number by then (5 to 120)
   // Silence check: no Sola voice, no key tones and no result for this many seconds = check Sola once more, then box 147
   phonePaySilenceSeconds: "20",
   /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),

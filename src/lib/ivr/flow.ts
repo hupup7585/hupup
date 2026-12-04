@@ -8419,8 +8419,25 @@ const handlers: Record<string, Handler> = {
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
       // Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; Admin solaWaitBeforeDeclineOn, Off = today): nothing found yet is
       // not said as not approved; the caller waits with the hold music while Sola is looked at (pay-wait)
-      const waitOn = solaWaitOn((await getSettings()) as unknown as Record<string, unknown>);
-      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, waitOn ? { holdDecline: true, extraTxns: await recentPhoneNotices() } : {});
+      const st0 = (await getSettings()) as unknown as Record<string, unknown>;
+      const waitOn = solaWaitOn(st0);
+      // Sola word listener (Abraham, Dec 3, 2026, 7:58 PM ET; Admin solaWordsOn, Off = today exactly): what Sola SAID on
+      // the call, heard by the helper. Declined: no wait for Sola's record (today's decline flow at once). Approved with
+      // the reference number: Sola's record still comes first; when it does not show the charge yet, the try is paid on
+      // the heard number (today's approved line) and the safety check matches it later (the Owner emailed if not).
+      const W2 = await import("@/lib/sola-words");
+      const heard = W2.solaWordsOn(st0) ? await W2.heardFor(a) : null;
+      const heardRef = heard?.word === "approved" && attempt?.orderId === o ? heard.ref : null;
+      let r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, (waitOn && heard?.word !== "declined") || heardRef ? { holdDecline: true, extraTxns: await recentPhoneNotices() } : {});
+      if (r.held && heardRef) {
+        if (await (await import("@/lib/sola-phonepay")).recordHeardApproval(o, a, heardRef)) {
+          await W2.queueHeardCheck(a, st0);
+          await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: Sola said approved (reference number ${heardRef}); not in Sola's report yet, paid on the heard number (safety check queued)`, { attempt: a });
+          return back(vr, "pay-approved", { o });
+        }
+        // not recorded (the try already has a result): today's way
+        if (!waitOn) r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, {});
+      }
       if (r.held) {
         await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: nothing in Sola yet; waiting with the hold music (Wait for Sola)`, { attempt: a });
         return back(vr, "pay-wait", { o, a, n: attempt?.tryNumber ?? n });

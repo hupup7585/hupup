@@ -80,6 +80,7 @@ export async function GET(req: Request) {
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
   // Hotline deep check B item 9 (Dec 1, 2026): phone card tries nobody checked for 20 minutes are checked in Sola
   await runJob("Phone hang-up checks (every 3 hours)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
+  await runJob("Sola word listener safety check (every 3 hours)", async () => (await import("@/lib/sola-words")).runHeardChecks());
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
   await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting("3-hourly check"));
   await runJob("Card Approved banners on orders paid in full", async () => (await import("@/lib/sola-automatch")).clearStaleCardBanners());

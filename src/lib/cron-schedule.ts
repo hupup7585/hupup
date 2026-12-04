@@ -78,6 +78,8 @@ export async function runWhileAwake(): Promise<void> {
   await runJob("Phone hang-up checks (while in use)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
   // Payments deep check Dec 2 item 1.3 (Admin switch, Off by default): phone card charges not on any order
   await runJob("Unmatched phone charges (while in use)", async () => (await import("@/lib/unmatched-phone-charges")).runUnmatchedPhoneChargeReport());
+  // Sola word listener (solaWordsOn, Off): tries paid on Sola's spoken approval matched against Sola's report
+  await runJob("Sola word listener safety check (while in use)", async () => (await import("@/lib/sola-words")).runHeardChecks());
   // Payments deep check Dec 2 items 19, 20, 22, 24 (each Off by default): only what is switched on and due runs
   await runJob("Payment checks (while in use)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
 }
