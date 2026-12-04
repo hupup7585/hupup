@@ -46,8 +46,8 @@ describe("phone audit, Nov 24 list", () => {
     for (const f of ["email-actions.ts", "pricing-actions.ts"]) expect(read(`src/app/admin/(app)/settings/${f}`), f).toContain("Not saved. Please try again.");
   });
   it("20, 27: headings name the real extensions; times say Eastern; Holidays says what shows on the website", () => {
-    expect(read("src/app/admin/(app)/phone/settings/page.tsx")).toContain("Extensions 2, 3, 4, 5 and 0, and Bookings menu key 9: Schools");
-    expect(read("src/app/admin/(app)/settings/RoutingForm.tsx")).toContain("Eastern time");
+    expect(read("src/app/admin/(app)/phone/settings/page.tsx")).toContain("Extensions 2, 3, 4, 5 and 0, and Bookings Menu Key 9: Schools"); // Title Case heading (capitals style guide)
+    expect(read("src/app/admin/(app)/settings/RoutingForm.tsx")).toContain("Eastern Time"); // Title Case label (capitals style guide)
     expect(read("src/app/admin/(app)/holidays/page.tsx")).toContain("Only the website note under the hours");
   });
   it("18: slot statuses never contradict: a waiting line with an older live recording says so, and the empty Recorded filter is hidden", () => {
