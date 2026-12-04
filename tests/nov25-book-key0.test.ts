@@ -103,3 +103,10 @@ describe("the after-hours set", () => {
     expect(redirect(await call("cats-choice", { Digits: "0" }))).toBe("cart");
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("catsKey0Cart" as never, false as never); // P32 (Dec 3, 2026): this test checks the behavior before it
+});

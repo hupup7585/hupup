@@ -6,15 +6,16 @@ import { balloonEntry } from "@/lib/ivr/balloon-menu";
 export { LETTERS, WORDS, numberWords, ordinalWords, wordSlotsFor } from "@/lib/spoken-words";
 
 /**
- * Every recording slot on the hotline (Abraham, Nov 15, 2026). Hark records each one in Achird only after Abraham
- * confirms its exact text; Claude never records or uploads audio.
+ * Every recording slot on the hotline (Abraham, Nov 15, 2026). Hark records each one in Puck (P24, Abraham, Dec 3,
+ * 2026: the hotline voice is Puck forever; Achird is never used) only after Abraham confirms its exact text; Claude
+ * never records or uploads audio.
  *  - line:   a whole fixed line (plays as soon as its recording is uploaded and approved)
  *  - piece:  the fixed words of a line that has changing parts ("Your total is" ... "for delivery,")
  *  - word:   numbers, money words, ordinals, days, months, time words
  *  - letter: A to Z
  *  - item:   a rental's spoken name (from the catalog)
- * Lines with changing parts are put together from pieces and words only when the Owner turns on "Achird for the
- * whole line"; until then they stay in the live voice (Puck).
+ * Lines with changing parts are put together from pieces and words whenever every part is recorded (Nov 22, 2026);
+ * the old "Achird for the whole line" switch can no longer be turned on (P24).
  */
 export type SlotKind = "line" | "piece" | "word" | "letter" | "item";
 export type Slot = { key: string; kind: SlotKind; group: string; label: string; text: string };
@@ -23,7 +24,12 @@ export type Slot = { key: string; kind: SlotKind; group: string; label: string; 
 /** Keypad symbols and "basement" (Nov 22, 2026): one recording each. */
 export const KEYPAD_WORDS: readonly [string, string][] = [["dot", "Keypad - dot"], ["dash", "Keypad - dash"], ["underscore", "Keypad - underscore"], ["basement", "Word - basement"]];
 
-export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day"];
+export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day",
+  // P18: the master words only (Hark records the weekday pieces a and b)
+  "yomtov_cutoff_saved",
+  // P33: empty until Abraham writes and approves the words (nothing to record yet)
+  "ext33_menu_key", "ext33_enter_number", "ext33_typed"];
+// P32's draft empty-cart line is listed like any draft (recorded once Abraham approves it)
 
 /**
  * Hark's 33 number clips (Nov 19, 2026): live numbers, item digits and prices, each its own row, in his order.

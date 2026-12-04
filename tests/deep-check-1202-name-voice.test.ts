@@ -29,10 +29,10 @@ describe("deep check Dec 2 item 23: the voice for names", () => {
     await nameVoiceAudio("Cohen", 1);
     expect(h.voices).toEqual(["en-US-Chirp3-HD-Puck"]);
   });
-  it("switched to Achird: made again in Achird (the Puck copy is not reused)", async () => {
+  it("a saved Achird is never used (P24, Dec 3: Puck forever): the Puck copy plays", async () => {
     await saveSetting("nameVoice", "en-US-Chirp3-HD-Achird");
-    expect(String(await nameVoiceAudio("Cohen", 1))).toBe("audio-en-US-Chirp3-HD-Achird");
-    expect(h.voices).toEqual(["en-US-Chirp3-HD-Puck", "en-US-Chirp3-HD-Achird"]);
+    expect(String(await nameVoiceAudio("Cohen", 1))).toBe("audio-en-US-Chirp3-HD-Puck");
+    expect(h.voices).toEqual(["en-US-Chirp3-HD-Puck"]);
   });
   it("a value that is not a Google voice name is ignored (Puck)", async () => {
     await saveSetting("nameVoice", "Polly.Matthew");

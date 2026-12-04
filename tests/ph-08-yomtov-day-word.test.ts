@@ -8,7 +8,8 @@ import { RECORDING_USAGE } from "@/lib/recording-usage.generated";
    line says the real weekday and date from the calendar ({date}, weekday month ordinal), never a fixed "Thursday". */
 describe("PH-08: Yom Tov cut-off day word", () => {
   it("yomtov_cutoff_saved is played nowhere", () => {
-    expect((RECORDING_USAGE as Record<string, unknown[]>).yomtov_cutoff_saved).toEqual([]);
+    // P18 (Dec 3, 2026): recording-slots.ts only names it to keep the master words off the recording list
+    expect(((RECORDING_USAGE as Record<string, unknown[]>).yomtov_cutoff_saved ?? []).filter((u) => !String(JSON.stringify(u)).includes("recording-slots"))).toEqual([]);
     expect(readFileSync("src/lib/ivr/flow.ts", "utf8")).not.toContain('"yomtov_cutoff_saved"');
   });
   it("the Yom Tov closing line takes its date from the calendar, never a fixed weekday", () => {

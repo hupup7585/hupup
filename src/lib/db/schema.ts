@@ -314,6 +314,8 @@ export const serviceCatalog = pgTable("service_catalog", {
 });
 
 export type CallData = {
+  /** Google speech: the stream names the last reply opened (stopped next step if their answer never came). */
+  sttOpen?: string[];
   /** New plan 3B item 1g (Dec 2, 2026): menus with a "first time on this screen only" line already played on this call */
   seenScreens?: string[];
   /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */
@@ -405,6 +407,9 @@ export type CallData = {
   /** PH-28: the halls found for key 4 (Directory entry numbers), and the hall picked */
   hallMatches?: number[];
   hallName?: string;
+  /** P36: the order the caller check found (another phone or a house number), and the check passed on this call */
+  key5OrderId?: number;
+  idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];
   /** The address lookup ran before the name (Nov 23, 2026): the name step then goes straight to the house number */

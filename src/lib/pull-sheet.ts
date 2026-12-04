@@ -3,6 +3,7 @@ import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
 import { staffDeliveryDay } from "@/lib/mutze-night";
 import { itemPhoto } from "@/lib/item-name";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * New plan, Abraham's list of Dec 3, 2026, 2:52 PM ET (Admin, pull sheets). The Pull Sheet page, staff only, behind
@@ -185,6 +186,6 @@ export async function fulfillmentReport(from: string, to: string): Promise<{ nam
 
 /** A456: the sheet as rows for a spreadsheet. */
 export function sheetRows(stops: PullStop[]): string[][] {
-  return stops.flatMap((s) => s.lines.map((l) => [String(s.orderId), s.kind === "delivery" ? "Going Out" : "Coming Back", s.time ?? "", s.customer ?? "", l.category, l.name, String(l.qty), l.stage, l.changed ? "Changed since pulled" : "", s.closed ? "Closed" : "Open"]));
+  return stops.flatMap((s) => s.lines.map((l) => [orderNumber(s.orderId), s.kind === "delivery" ? "Going Out" : "Coming Back", s.time ?? "", s.customer ?? "", l.category, l.name, String(l.qty), l.stage, l.changed ? "Changed since pulled" : "", s.closed ? "Closed" : "Open"]));
 }
 export const SHEET_HEADER = ["Order", "Stop", "Time", "Customer", "Category", "Item", "Quantity", "Stage", "Note", "Stop Status"];
