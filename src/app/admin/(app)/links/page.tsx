@@ -63,6 +63,7 @@ export default async function LinksPage({ searchParams }: { searchParams: Promis
             <label className="block"><span className="label">Where It Is Shared</span><input name="source" className="input" required placeholder="flyer" /></label>
             <label className="block"><span className="label">How It Is Shared</span><input name="medium" className="input" required placeholder="print" /></label>
             <label className="block"><span className="label">Campaign Name</span><input name="campaign" className="input" required placeholder="spring_2027" /></label>
+            <label className="block"><span className="label">Which Version (Optional)</span><input name="content" className="input" placeholder="red_flyer" /></label>
             {shortOn && <label className="flex items-center gap-2"><input type="checkbox" name="short" value="1" /> Also Make a Short Link</label>}
             <button className="btn-dark sm:col-span-2" type="submit">Make Tracking Link</button>
           </form>

@@ -104,6 +104,8 @@ export async function GET(req: Request) {
   await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
   // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
   await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
+  // After-sale messages (Dec 4, 2026): survey, add-on suggestion and referral invitation (each Off by default; nothing is sent until its words are approved)
+  await runJob("After-sale messages (every 3 hours)", async () => (await import("@/lib/after-sale")).runAfterSale());
   await runJob("Staff shift reminder texts (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders()); // A47: sets the next wake (Off = nothing)
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
@@ -117,6 +119,9 @@ export async function GET(req: Request) {
   await runJob("Wind alerts on booked days (every 3 hours)", async () => (await import("@/lib/weather-alerts")).runWindAlerts());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
+  // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)
+  // CR-B133, A786-A788: deliveries and pickups to Google Calendar (switch calendarSyncOn, off = nothing)
+  await runJob("Google Calendar sync (every 3 hours)", async () => (await import("@/lib/google-calendar")).runCalendarSync());
   // O-13: no info@ email for the days set: the Owner's alert (off by default; once a day at most)
   await runJob("No email received at info@ (every 3 hours)", async () => (await import("@/lib/inbound-quiet")).inboundQuietAlert());
   // O-02: the next full run is written only now, after the batch finished (a run cut off midway is tried again)

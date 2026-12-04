@@ -55,7 +55,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string; ro?: string; ros?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; contract?: string; contracts?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string; ro?: string; ros?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -782,6 +782,30 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           );
         })())}
         {(staff.role === "owner" || staff.role === "secretary") && (await (async () => {
+          // WF-166 / CR-B94 rental agreement email: only while contractEmailOn is on (otherwise nothing shows, as today)
+          const CE = await import("@/lib/contract-email");
+          const r = CE.contractRules((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+          if (!r.on) return null;
+          const { sendContractEmailAction } = await import("./contract-actions");
+          const { trustedMsg } = await import("@/lib/url-message");
+          const sp = (await searchParams) ?? {};
+          const m = trustedMsg(sp.contract, sp.contracts);
+          return (
+            <section className="card mb-5 p-5" data-contract-email>
+              <h2 className="mb-1 font-bold">Rental Agreement</h2>
+              {m && <p className="mb-3 rounded-xl bg-bg p-3 text-sm font-semibold text-navy" data-contract-msg>{m}</p>}
+              {r.ready ? (
+                <form action={sendContractEmailAction.bind(null, o.id)}>
+                  <ConfirmSubmit message={`Email the rental agreement link to ${customer?.email || "the customer"}?`} className="btn-dark">Send Rental Agreement</ConfirmSubmit>
+                </form>
+              ) : (
+                <p className="text-sm" data-contract-not-ready>{CE.CONTRACT_MESSAGES.words}</p>
+              )}
+              <p className="mt-2 text-xs text-muted">The link opens this order&rsquo;s review-and-pay page with the rental terms. If the customer already accepted, the signed copy is attached.</p>
+            </section>
+          );
+        })())}
+        {(staff.role === "owner" || staff.role === "secretary") && (await (async () => {
           // Payment reminder emails (Complete Rental System #75-#79): only while the switch is On and the words are
           // approved (otherwise nothing shows, as today). Owner and Secretary; messages only, never a charge
           const PR = await import("@/lib/payment-reminders");
@@ -1011,8 +1035,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               )}
               {upsell.length > 0 && (
                 <div className="mb-2" data-upsell-suggestion>
-                  <b>Add-on Offer (Draft, Not Sent):</b>
-                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.UPSELL_AFTER_BOOKING_DRAFT, r)}</li>)}</ul>
+                  <b>{MK.upsellPreviewWords(st, "afterBooking").approved ? "Add-on Offer (Not Sent):" : "Add-on Offer (Draft, Not Sent):"}</b>
+                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.upsellPreviewWords(st, "afterBooking").words, r)}</li>)}</ul>
                 </div>
               )}
               {history && (

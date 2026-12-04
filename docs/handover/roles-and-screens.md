@@ -6,6 +6,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | --- | --- | --- | --- |
 | /admin/account | yes | yes |  |
 | /admin/activity | yes |  |  |
+| /admin/automations | yes |  |  |
 | /admin/bookings-by-date | yes | yes |  |
 | /admin/bookkeeping/invoice/[id] | yes | if given Books |  |
 | /admin/bookkeeping | yes | if given Books |  |
@@ -13,7 +14,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/bookkeeping/statement | yes | if given Books |  |
 | /admin/calendar | yes | yes |  |
 | /admin/calendar/weather | yes | yes |  |
+| /admin/calendar-sync | yes |  |  |
 | /admin/calls | yes | yes |  |
+| /admin/campaigns/email | yes |  |  |
 | /admin/campaigns | yes | yes |  |
 | /admin/catalog/item-tools | yes |  |  |
 | /admin/catalog | yes |  |  |
@@ -49,6 +52,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/links | yes |  |  |
 | /admin/marketing | yes | yes |  |
 | /admin/message-triggers | yes |  |  |
+| /admin/messages/bulk | yes |  |  |
 | /admin/messages | yes | yes |  |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
@@ -56,6 +60,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/orders/check-in | yes |  |  |
 | /admin/orders/incomplete | yes | yes |  |
 | /admin/orders | yes | yes |  |
+| /admin/owner-settings/after-sale | yes |  |  |
 | /admin/owner-settings/auto-replies | yes |  |  |
 | /admin/owner-settings/business-numbers | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |
@@ -74,7 +79,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/surface-accessories | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
+| /admin/owner-settings/words/translations | yes |  |  |
 | /admin | yes |  |  |
+| /admin/pauses | yes |  |  |
 | /admin/pay-sheets | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |
 | /admin/payments/more | yes | yes |  |

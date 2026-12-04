@@ -84,7 +84,26 @@ describe("A100: gift cards taxed when used", () => {
     expect(await G.giftAtRedemption()).toBe(true);
     const after = await salesTaxSummary("2026-11-01", "2026-11-30", "paid");
     expect(after.exemptCents + after.taxableCents).toBe(3000);
-    expect(await G.giftCardBalance("2026-11-30")).toEqual({ soldCents: 5000, usedCents: 3000, outstandingCents: 2000 });
+    expect(await G.giftCardBalance("2026-11-30")).toEqual({ soldCents: 5000, usedCents: 3000, voidedCents: 0, outstandingCents: 2000 });
+  });
+
+  it("deep audit: reads the real gift cards (issued, used, put back, voided) up to the day asked", async () => {
+    const at = (d: string) => new Date(`${d}T15:00:00Z`);
+    const [a] = await db.insert(schema.giftCards).values({ code: "AAAA-BBBB-CCC1", initialCents: 10000, balanceCents: 6000, createdAt: at("2026-12-01") } as never).returning();
+    const [b] = await db.insert(schema.giftCards).values({ code: "AAAA-BBBB-CCC2", initialCents: 4000, balanceCents: 4000, status: "voided", createdAt: at("2026-12-01") } as never).returning();
+    await db.insert(schema.giftCards).values({ code: "AAAA-BBBB-CCC3", initialCents: 9900, balanceCents: 9900, createdAt: at("2026-12-20") } as never);
+    await db.insert(schema.giftCardUses).values([
+      { giftCardId: a.id, cents: 5000, createdAt: at("2026-12-02") },
+      { giftCardId: a.id, cents: -1000, note: "Put back", createdAt: at("2026-12-02") },
+    ] as never);
+    await db.insert(schema.auditLog).values({ action: "gift_card.voided", entityType: "gift_card", entityId: String(b.id), createdAt: at("2026-12-03") } as never);
+    const manualSold = 5000;
+    const manualUsed = 3000;
+    const before = await G.giftCardBalance("2026-12-02");
+    expect(before).toEqual({ soldCents: 14000 + manualSold, usedCents: 4000 + manualUsed, voidedCents: 0, outstandingCents: 10000 + manualSold - manualUsed });
+    const after = await G.giftCardBalance("2026-12-03");
+    expect(after.voidedCents).toBe(4000);
+    expect(after.outstandingCents).toBe(6000 + manualSold - manualUsed);
   });
 });
 

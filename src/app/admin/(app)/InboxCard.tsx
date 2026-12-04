@@ -5,11 +5,12 @@ import { listEmails } from "@/lib/inbox-folders";
 import { inboxWhen } from "@/lib/inbox-format";
 
 /** Dashboard: unread info@ emails and the newest 3 (Abraham, Nov 12, 2026). */
-export default async function InboxCard() {
+export default async function InboxCard({ role }: { role?: string } = {}) {
   let unread = 0;
   let newest: Awaited<ReturnType<typeof listEmails>>["rows"] = [];
   try {
-    const [u, list] = await Promise.all([inboxUnreadCount(), listEmails({ folder: "inbox" })]);
+    const hide = await (await import("@/lib/inbox-hide")).hidesFor(role ?? null); // A516
+    const [u, list] = await Promise.all([inboxUnreadCount(hide), listEmails({ folder: "inbox", hideHidden: hide })]);
     unread = u;
     newest = list.rows.slice(0, 5);
   } catch {

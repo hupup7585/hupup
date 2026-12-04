@@ -40,6 +40,7 @@ import { snoozeMenu } from "@/lib/inbox-snooze-menu";
 export default async function InboxPage({ searchParams }: { searchParams: Promise<SP> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
   const me = await requireOwner("/admin/inbox");
+  const hideHidden = await (await import("@/lib/inbox-hide")).hidesFor(me.role); // A516
   // decided item A44 (Off): Send Now on held emails, for the Owner
   const sendNowOn = me.role === "owner" && (await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const sp = await searchParams;
@@ -167,7 +168,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
     );
   } else {
     // One row per conversation, like Gmail (Nov 19, 2026)
-    const [r, labels] = await Promise.all([listThreads({ folder, label: sp.label, page, filters }), listLabels()]);
+    const [r, labels] = await Promise.all([listThreads({ folder, label: sp.label, page, filters, hideHidden }), listLabels()]);
     total = r.total;
     const color = Object.fromEntries(labels.map((l) => [l.name, l.color]));
     const files = await filesFor(r.rows.flatMap((x) => x.ids));

@@ -47,6 +47,7 @@ export async function sendReplyAction(emailId: number, body: string, fileIds: nu
   const s = await requireOwner("/admin/inbox");
   const cc = await ccFor(ccRaw, "");
   if (!Array.isArray(cc)) return cc;
+  if (await (await import("@/lib/inbox-hide")).blockedFor(s.role, emailId)) return { ok: false, message: "Email not found." }; // A516
   // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
   if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
@@ -126,9 +127,11 @@ export async function sendNewEmailAction(to: string, subject: string, body: stri
 
 /** The check boxes and the toolbar: one action on every chosen email. Comes back to the same folder. */
 export async function bulkAction(form: FormData) {
-  await requireOwner("/admin/inbox");
+  const me = await requireOwner("/admin/inbox");
   const action = String(form.get("action") ?? "") as BulkAction;
-  const ids = form.getAll("id").map(Number);
+  const hide = await import("@/lib/inbox-hide");
+  const ids: number[] = [];
+  for (const n of form.getAll("id").map(Number)) if (!(await hide.blockedFor(me.role, n))) ids.push(n); // A516
   const back = String(form.get("back") || "/admin/inbox");
   // Snooze: a preset (later today, tomorrow, weekend, next week) or a date and time picked (Eastern)
   let until: Date | null = null;
@@ -153,9 +156,9 @@ export async function bulkAction(form: FormData) {
 }
 
 export async function createLabelAction(form: FormData) {
-  await requireOwner("/admin/inbox");
+  const me = await requireOwner("/admin/inbox");
   try {
-    await createLabel(String(form.get("name") ?? ""), String(form.get("color") ?? ""));
+    await createLabel(String(form.get("name") ?? ""), String(form.get("color") ?? ""), me.userId ?? null);
   } catch {
     /* empty name: nothing to add */
   }
@@ -164,8 +167,8 @@ export async function createLabelAction(form: FormData) {
 }
 
 export async function removeLabelAction(form: FormData) {
-  await requireOwner("/admin/inbox");
-  await removeLabel(String(form.get("name") ?? ""));
+  const me = await requireOwner("/admin/inbox");
+  await removeLabel(String(form.get("name") ?? ""), me.userId ?? null);
   revalidatePath("/admin/inbox");
   redirect("/admin/inbox");
 }
@@ -271,4 +274,17 @@ export async function sendHeldEmailNowAction(form: FormData): Promise<void> {
   const sent = await (await import("@/lib/inbox")).sendScheduledNow(id);
   await db.insert(schema.auditLog).values({ userId: s.userId ?? null, action: "inbox.send_now", entityType: "inbox_draft", entityId: String(id), after: { sent } });
   revalidatePath("/admin/inbox");
+}
+
+/** A516 (Dec 3, 2026): the Owner hides one email from other staff, or shows it again. Owner only; switch inboxHideOn. */
+export async function hideEmailAction(form: FormData) {
+  const s = await requireOwner("/admin/inbox");
+  const id = Number(form.get("id"));
+  const back = isDbId(id) ? `/admin/inbox/${id}` : "/admin/inbox";
+  const hide = await import("@/lib/inbox-hide");
+  if (s.role === "owner" && isDbId(id) && (await hide.inboxHideOn())) {
+    await hide.setHidden(id, form.get("hide") === "1", { userId: s.userId, name: s.name });
+    revalidatePath("/admin/inbox");
+  }
+  redirect(back);
 }
