@@ -1701,6 +1701,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "New quotes use it from now on; quotes already made keep their dates.",
   },
+  booksDocNamedTerms: {
+    what: "Not shown (today): an invoice shows its due date. Shown: it also says its terms by name, like Net 30. Draft words until approved.",
+    where: "Customers: invoices they open and print, once the words are approved. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "Invoices show the terms line once the words are approved; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

@@ -137,6 +137,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksTimeClockSelf: true,
   booksExpectedWindow: true,
   booksQuoteValidDays: true,
+  booksDocNamedTerms: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,

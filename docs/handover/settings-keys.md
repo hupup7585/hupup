@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1521 keys.
+1522 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDocEventInfo | Bookkeeping: guest count and event type on documents | Bookkeeping | its own page |
 | booksDocItemPhotos | Bookkeeping: item photos on documents | Bookkeeping | its own page |
 | booksDocLanguage | Bookkeeping: document language | Bookkeeping | its own page |
+| booksDocNamedTerms | Bookkeeping: named payment terms on invoices | Bookkeeping | its own page |
 | booksDocPriceQty | Bookkeeping: document prices and quantities | Bookkeeping | its own page |
 | booksDocSender | Bookkeeping: who made the document | Bookkeeping | its own page |
 | booksDocWordsApproved | Bookkeeping: document words approved by Abraham | Bookkeeping | its own page |

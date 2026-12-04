@@ -117,3 +117,20 @@ describe("document options", () => {
     expect(parseApproved("event, xx").error).toMatch(/Not known: xx/);
   });
 });
+
+describe("A72: named payment terms (draft words, group terms)", () => {
+  it("off or not approved: nothing; shown and approved: Net N on invoices, Due on receipt at 0 days, never on a quote", async () => {
+    const base = { id: 999999, orderId: null, createdBy: null };
+    await set("booksDocLanguage", "");
+    await set("booksDocWordsApproved", "");
+    await set("booksDocNamedTerms", "shown");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual([]);
+    await set("booksDocWordsApproved", "terms");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual(["Terms: Net 30"]);
+    expect((await docView({ ...base, kind: "invoice", termsDays: 0 })).topLines).toEqual(["Terms: Due on receipt"]);
+    expect((await docView({ ...base, kind: "quote", termsDays: 30 })).topLines).toEqual([]);
+    await set("booksDocNamedTerms", "");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual([]);
+    expect(parseApproved("terms, event").error).toBeNull();
+  });
+});
