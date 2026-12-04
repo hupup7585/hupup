@@ -1070,6 +1070,7 @@ const EXACT: Record<string, Spec> = {
   problemAlertPhotos: { mode: "edit", label: "Deliveries: Photos With the Problem Email to the Owner (Off, Links or Attach)", group: "Delivery", type: "choice", choices: ["off", "links", "attach"] }, // delivery idea #4
   problemAlertPhotoKinds: { mode: "edit", label: "Deliveries: Which Photos Go With a Problem (All or Damage Only)", group: "Delivery", type: "choice", choices: ["all", "damage"] }, // delivery idea #4
   problemPhotoRequired: { mode: "edit", label: "Deliveries: Photo Required Before Reporting a Problem", group: "Delivery", type: "bool" }, // delivery idea #4
+  deliveryPhotoRequiredKind: { mode: "edit", label: "Deliveries: Which Photo Is Required (Any or by Type)", group: "Delivery", type: "choice", choices: ["any", "typed"] }, // delivery idea #2
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
   leadFlagsOn: { mode: "edit", label: "Orders: Attention Flags", group: "Orders", type: "bool", }, // new plan A323
   leadFlagList: { mode: "edit", label: "Orders: Attention Flag Names and Colors, One a Line", group: "Orders", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A323

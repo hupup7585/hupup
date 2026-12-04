@@ -191,6 +191,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/db/schema.ts",
   "lib/delivery-photos.ts",
+  "lib/delivery-stop-steps.ts",
   "lib/problem-photos.ts"
  ],
  "problemTypesOn": [
@@ -253,6 +254,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-stop-steps.ts",
   "lib/problem-photos.ts",
   "lib/return-checklist.ts"
+ ],
+ "deliveryPhotoRequiredKind": [
+  "lib/delivery-stop-steps.ts"
  ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",

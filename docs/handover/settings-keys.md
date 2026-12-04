@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1949 keys.
+1950 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -463,6 +463,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryPaddleOutCents | Delivery Paddle Out Cents | Fees and tax | its own page |
 | deliveryPhotoDrivers | Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone) | Bookings | All Settings |
 | deliveryPhotoRequired | Deliveries: photo required before Delivered / Picked up | Bookings | All Settings |
+| deliveryPhotoRequiredKind | Deliveries: Which Photo Is Required (Any or by Type) | Delivery | All Settings |
 | deliveryPhotoStops | Deliveries: which stops need the photo (when photos are needed) | Bookings | All Settings |
 | deliveryPriceBase | Delivery Price Base: Flat by Item or Map Zone | Delivery | All Settings |
 | deliveryPromoAreaCents | Delivery promo price: nearby towns (cents) | Offers and discounts | its own page |

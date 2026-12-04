@@ -75,6 +75,7 @@ export const SETTING_DEFAULTS = {
   problemAlertPhotos: "off", // delivery idea #4 (Dec 4, 2026): the stop's photos with the Owner's problem email; off (today), links, attach
   problemAlertPhotoKinds: "all", // delivery idea #4: all the stop's photos, or damage (only photos marked Damage; needs photoTypesOn)
   problemPhotoRequired: false, // delivery idea #4: a problem report (or a unit marked Damaged at pickup) needs a photo first; Off = today
+  deliveryPhotoRequiredKind: "any", // delivery idea #2 (Dec 4, 2026): with Photo Required on, any photo (today) or typed (Setup at delivery, Condition or Damage at pickup; needs photoTypesOn)
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
   leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line
