@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { toggleLine } from "@/lib/ivr/menu-editor";
-import { ScreenDraftError, discardScreens, draftChanges, draftEditor, editingEditor, liveEditor, publishScreens, saveScreenDraft, undoScreens } from "@/lib/screen-drafts";
+import { ScreenDraftError, discardScreens, draftChanges, draftEditor, editScreenDraft, editingEditor, liveEditor, publishScreens, saveScreenDraft, undoScreens } from "@/lib/screen-drafts";
 import { configHistory } from "@/lib/config-versions";
 
 const live = async () => {
@@ -62,5 +62,22 @@ describe("phone screens, draft first", () => {
     const actions = readFileSync("src/app/admin/(app)/phone/screens/actions.ts", "utf8");
     expect(actions).toContain("editScreenDraft("); // the locked edit (review item 13)
     expect(actions).not.toMatch(/insert\(schema\.appSettings\)/);
+  });
+});
+
+describe("every Screens edit is on the Activity log (audit sweep o26 counts editScreenDraft as recorded)", () => {
+  it("editScreenDraft writes one Activity log row with the action, the screen, before and after", async () => {
+    const before = (await db.select().from(schema.auditLog)).length;
+    const r = await editScreenDraft("menu", 7, "phone.screen_line_removed", (d) => toggleLine(d, { screen: "menu" }, 0, true));
+    expect(r.error).toBeUndefined();
+    const rows = (await db.select().from(schema.auditLog)).slice(before);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ userId: 7, action: "phone.screen_line_removed_draft", entityType: "settings", entityId: "screen:menu" });
+  });
+  it("an edit refused by the editor records nothing", async () => {
+    const before = (await db.select().from(schema.auditLog)).length;
+    const r = await editScreenDraft("menu", 7, "phone.screen_key_set", () => ({ error: "Not saved." }));
+    expect(r.error).toBe("Not saved.");
+    expect((await db.select().from(schema.auditLog)).length).toBe(before);
   });
 });

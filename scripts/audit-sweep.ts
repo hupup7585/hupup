@@ -22,6 +22,9 @@ const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPasswo
 // Admin deep audit (Dec 4, 2026): Admin library helpers that write the audit log themselves, proved line by line in
 // tests/admin-audit-records.test.ts (reset to original, staff access end, two-step reset, device removal, auto-reply
 // switch, unit status and care, the page password and its code)
+/** Main (Dec 4, 2026): Phone > Screens edits go through editScreenDraft, which writes an Activity log row ("<action>_draft")
+ *  in the same transaction as the draft; proved in tests/phase3-screen-drafts.test.ts. */
+const MAIN_RECORDS = /\beditScreenDraft\(/;
 const ADMIN_RECORDS = /\b(resetToOriginal|setAccessEnd|resetTwoStep|removeDevice|setAutoReplyOn|setUnitStatus|recordCare|setPagePassword|checkCode|publishNow|createLabel|removeLabel|setHandPrice)\(/;
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
 // Admin deep audit (Dec 4, 2026): marking an email read or unread is everyday reading, not a change that needs a record
@@ -45,7 +48,7 @@ function bodies(src: string): Map<string, string> {
 /** Admin deep audit (Dec 4, 2026): an action also counts as recorded when a helper in the same file that it calls
  *  (followed call by call) writes the record, e.g. the staff page's log() helper. */
 function recordsVia(text: string, b: Map<string, string>, seen: Set<string>): boolean {
-  if (RECORDS.test(text) || OTHER_RECORDS.test(text) || ADMIN_RECORDS.test(text)) return true;
+  if (RECORDS.test(text) || OTHER_RECORDS.test(text) || ADMIN_RECORDS.test(text) || MAIN_RECORDS.test(text)) return true;
   for (const [, c] of text.matchAll(/\b(\w+)\s*\(/g)) {
     if (seen.has(c) || !b.has(c)) continue;
     seen.add(c);
