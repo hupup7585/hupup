@@ -1389,6 +1389,7 @@ export const SETTING_DEFAULTS = {
   slowQueryWatchOn: false, // CR-B144: slow database queries on System Status
   slowQueryMs: "500", // CR-B144: average milliseconds from which a query counts as slow
   bulkOrderTextsOn: false, // A38 / CR-B90: one text to a filtered group of orders, with a logged reason (costs texts)
+  bulkOrderTextsMax: "200", // audit (Dec 4): the most phone numbers one group text may go to (1 to 1000)
   uploadScreenOn: false, // WF-75: refuse programs, scripts, PDFs that run code and macro files on Admin uploads
   emailCardCheckOn: false, // CR-B97: an email that looks like it holds a card number is not sent
   emailBlastOn: false, // A527: email newsletters (Owner only)
