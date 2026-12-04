@@ -1018,6 +1018,28 @@ export const SETTING_DEFAULTS = {
   surveyExperienceWords: "", // approved copy (empty = not approved: staff do not read it to customers)
   surveyItemWordsDraft: "From 1 to 5, how was the item you rented (clean, working, as shown)?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
   surveyItemWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  afterSaleSurveyOn: false, // After-sale messages (Dec 4, 2026): send the survey message automatically (Off = never, as today)
+  afterSaleSurveyDaysAfter: "3", // After-sale messages: days after pickup
+  afterSaleSurveyChannel: "email", // After-sale messages: email, text or both
+  afterSaleSurveySubjectWordsDraft: "How was your rental?", // After-sale messages: draft words (never sent until approved)
+  afterSaleSurveySubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleSurveyMessageWordsDraft: "Hup Up Attractions: Thank you for renting with us! How did your event go? Please tell us in a short survey: {link}", // After-sale messages: draft words (never sent until approved)
+  afterSaleSurveyMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleUpsellOn: false, // After-sale messages (Dec 4, 2026): send the add-on suggestion automatically (Off = never, as today)
+  afterSaleUpsellDaysAfter: "2", // After-sale messages: days after the booking
+  afterSaleUpsellChannel: "email", // After-sale messages: email, text or both
+  afterSaleUpsellSubjectWordsDraft: "Add more to your event?", // After-sale messages: draft words (never sent until approved)
+  afterSaleUpsellSubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleUpsellMessageWordsDraft: "Hup Up Attractions: Thank you for booking with us! Many customers who rent the {item} also add the {addon}. Would you like us to add it to your order? Reply or call us at (845) 777-7585.", // After-sale messages: draft words (never sent until approved)
+  afterSaleUpsellMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleReferralOn: false, // After-sale messages (Dec 4, 2026): send the referral invitation automatically (Off = never, as today)
+  afterSaleReferralDaysAfter: "3", // After-sale messages: days after pickup
+  afterSaleReferralChannel: "email", // After-sale messages: email, text or both
+  afterSaleReferralSubjectWordsDraft: "Tell your friends about us", // After-sale messages: draft words (never sent until approved)
+  afterSaleReferralSubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleReferralMessageWordsDraft: "Hup Up Attractions: Thank you for renting with us! When friends book with us, ask them to give your code {code}, so we know you sent them.", // After-sale messages: draft words (never sent until approved)
+  afterSaleReferralMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleSurveyLink: "", // After-sale messages: the survey link, put where the words say {link}
   docLanguageSpanishApproved: false, // Admin deep audit Dec 4: Abraham's OK for the Spanish quote and invoice headings on the customer's link
   docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */

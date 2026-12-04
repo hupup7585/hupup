@@ -104,6 +104,8 @@ export async function GET(req: Request) {
   await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
   // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
   await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
+  // After-sale messages (Dec 4, 2026): survey, add-on suggestion and referral invitation (each Off by default; nothing is sent until its words are approved)
+  await runJob("After-sale messages (every 3 hours)", async () => (await import("@/lib/after-sale")).runAfterSale());
   await runJob("Staff shift reminder texts (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders()); // A47: sets the next wake (Off = nothing)
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)

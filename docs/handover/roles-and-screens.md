@@ -56,6 +56,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/orders/check-in | yes |  |  |
 | /admin/orders/incomplete | yes | yes |  |
 | /admin/orders | yes | yes |  |
+| /admin/owner-settings/after-sale | yes |  |  |
 | /admin/owner-settings/auto-replies | yes |  |  |
 | /admin/owner-settings/business-numbers | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |

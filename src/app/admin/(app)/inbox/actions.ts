@@ -153,9 +153,9 @@ export async function bulkAction(form: FormData) {
 }
 
 export async function createLabelAction(form: FormData) {
-  await requireOwner("/admin/inbox");
+  const me = await requireOwner("/admin/inbox");
   try {
-    await createLabel(String(form.get("name") ?? ""), String(form.get("color") ?? ""));
+    await createLabel(String(form.get("name") ?? ""), String(form.get("color") ?? ""), me.userId ?? null);
   } catch {
     /* empty name: nothing to add */
   }
@@ -164,8 +164,8 @@ export async function createLabelAction(form: FormData) {
 }
 
 export async function removeLabelAction(form: FormData) {
-  await requireOwner("/admin/inbox");
-  await removeLabel(String(form.get("name") ?? ""));
+  const me = await requireOwner("/admin/inbox");
+  await removeLabel(String(form.get("name") ?? ""), me.userId ?? null);
   revalidatePath("/admin/inbox");
   redirect("/admin/inbox");
 }

@@ -76,6 +76,10 @@ describe("A513 A539 links", () => {
   it("A539 tracking link with campaign tags and a square barcode, and a short link when asked", async () => {
     expect(L.trackingUrl(`${SITE}/`, { source: "Flyer", medium: "print", campaign: "Spring 2027" })).toBe(`${SITE}/?utm_source=flyer&utm_medium=print&utm_campaign=spring_2027`);
     expect(() => L.trackingUrl(`${SITE}/`, { source: "", medium: "print", campaign: "x" })).toThrow();
+    // Admin (Dec 4, 2026): the optional version tag (utm_content); empty adds nothing, a bad one is refused
+    expect(L.trackingUrl(`${SITE}/`, { source: "Flyer", medium: "print", campaign: "Spring 2027", content: "Red Flyer" })).toBe(`${SITE}/?utm_source=flyer&utm_medium=print&utm_campaign=spring_2027&utm_content=red_flyer`);
+    expect(L.trackingUrl(`${SITE}/`, { source: "Flyer", medium: "print", campaign: "x", content: "  " })).toBe(`${SITE}/?utm_source=flyer&utm_medium=print&utm_campaign=x`);
+    expect(() => L.trackingUrl(`${SITE}/`, { source: "Flyer", medium: "print", campaign: "x", content: "a/b" })).toThrow();
     expect(await L.squareBarcodeSvg(`${SITE}/`)).toMatch(/^<svg/);
     await expect(L.makeTrackingLink({ page: "https://facebook.com/x", source: "a", medium: "b", campaign: "c" }, ON, SITE, owner)).rejects.toThrow(/own website/);
     const t = await L.makeTrackingLink({ page: `${SITE}/rentals`, source: "flyer", medium: "print", campaign: "spring", short: true }, ON, SITE, owner);
