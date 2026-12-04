@@ -722,6 +722,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | key7CsIntro | Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | key7DeliveryFromPieces | Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces | Phone: ringing | All Settings |
 | key7HoursSource | Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours) | Phone: booking | All Settings |
+| key7NoBoatLine | Key 7: Delivery Line Without the Extra Boat Charge | Phone: menus | All Settings |
 | key7OceanLineP14 | Key 7: Delivery Line With Ocean Balls Alone (P14) | Phone: menus | All Settings |
 | key7OfficeIntro | Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | keysLockMinutes | API Keys page: minutes it stays locked | Sign-in | All Settings |

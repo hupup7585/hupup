@@ -276,6 +276,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The Terms step at checkout, press 1, on the phone.",
     ifChanged: "The next caller whose Terms link fails.",
   },
+  key7NoBoatLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when the extra paddle boat charge is turned off, key 7 would say plus 0 dollars for each extra boat. On: in that case key 7 plays the draft line delivery_charges_live_noboat (the same words without the extra boat part), once its words are approved. Off (today): the approved line.",
+    where: "Main menu key 7, the delivery charges.",
+    ifChanged: "The next call uses it.",
+  },
   key7OceanLineP14: {
     what: "Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_live_p14 instead, once its words are approved and P14 is on. Off (today): the approved line.",
     where: "Main menu key 7, the delivery charges.",

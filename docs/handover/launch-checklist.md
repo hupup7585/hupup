@@ -217,6 +217,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] jobGuardOn: Two safety rules for the timed jobs. A job that is already running is not started a second time (for example when two checks start at the same moment). A job that failed the set number of runs in a row is Stopped: it is 
 - [ ] jobRerunButtons: A Run Again button next to a failed timed job in System Status, so you can run it now instead of waiting for the next run. Only jobs that are safe to run twice have it (each one does only what is due). Pausing a job is a
 - [ ] joinInviteOn: The JOIN invitation by text: one separate text per customer who gets order texts and is not on promotions, inviting them to reply JOIN. Off today.
+- [ ] key7NoBoatLine: Open question for Abraham (Dec 4, 2026): when the extra paddle boat charge is turned off, key 7 would say plus 0 dollars for each extra boat. On: in that case key 7 plays the draft line delivery_charges_live_noboat (the 
 - [ ] key7OceanLineP14: Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_l
 - [ ] laserPackHolidayOff: When on, the laser every Nth pack price is not given in Chanukah and Chol Hamoed weeks. Off (today): it stays on those weeks.
 - [ ] lateReturnsOn: Whether the Dashboard lists late returns: orders still marked Delivered after their pickup day, the most overdue first, with the items and how many days late.
