@@ -199,6 +199,10 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   const ft = await import("@/lib/delivery-free-text");
   const req = (await ft.waitingFreeTexts()).find((r) => r.id === id);
   if (!req) return;
+  // audit Dec 4 (Other): one decision per request (two taps at once sent the text twice)
+  const claim = await ft.claimFreeText(id);
+  if (!claim) return;
+  const { releaseClaim } = await import("@/lib/action-claims");
   if (!approve) {
     await ft.closeFreeText(id, false, staff.userId);
     revalidatePath("/admin/deliveries");
@@ -206,9 +210,10 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   }
   const full = await getOrderWithItems(req.orderId);
   const textTo = full ? full.order.textPhone || full.customer?.phone : null;
-  if (!full?.customer || !textTo) return;
+  if (!full?.customer || !textTo) return void (await releaseClaim(claim));
   const r = await sendOrderText({ phone: textTo, email: full.customer.email, subject: `${BUSINESS_NAME} order #${orderNumber(req.orderId)}`, body: req.text, orderId: req.orderId, customerId: full.customer.id, userId: staff.userId, event: "delivery_free_text" });
   if (r.texted || r.emailed) await ft.closeFreeText(id, true, staff.userId, { orderId: req.orderId, texted: r.texted, emailed: r.emailed });
+  else await releaseClaim(claim); // not sent: the Owner can try again
   revalidatePath("/admin/deliveries");
 }
 
