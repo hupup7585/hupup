@@ -2696,9 +2696,13 @@ async function clearCartNow(ctx: Ctx, vr: VR) {
 
 /** Ocean balls lines on an order and their price each (Dec 4 question: the new price after a balloon is removed). */
 async function oceanPrices(orderId: number): Promise<Map<number, { name: string; cents: number }>> {
-  const rows = await db.select({ id: schema.orderItems.id, cents: schema.orderItems.unitPriceCents, name: schema.products.name }).from(schema.orderItems)
-    .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.orderId, orderId));
-  return new Map(rows.filter((r) => /ocean/i.test(r.name)).map((r) => [r.id, { name: r.name, cents: r.cents }]));
+  const rows = await db.select({ id: schema.orderItems.id, cents: schema.orderItems.unitPriceCents, name: schema.products.name, catId: schema.categories.id, cat: schema.categories.name }).from(schema.orderItems)
+    .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+    .where(eq(schema.orderItems.orderId, orderId));
+  // phone audit (Dec 4, 2026): the ocean balls category kind, as the repricing uses it (never the item's name)
+  const { categoryKind } = await import("@/lib/item-types");
+  const types = await phoneItemTypes();
+  return new Map(rows.filter((r) => categoryKind({ id: r.catId, name: r.cat }, types) === "ocean_balls").map((r) => [r.id, { name: r.name, cents: r.cents }]));
 }
 /** Admin "oceanPriceChangeLine" (off): the draft ocean_price_changed line for each ocean balls line whose price changed. */
 async function sayOceanPriceChange(ctx: Ctx, vr: VR, orderId: number, before: Map<number, { name: string; cents: number }>) {
@@ -3018,7 +3022,9 @@ async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
  * question (Admin "termsLinkFailGo"): "terms" plays went_wrong_try and the Terms step again, once its words are approved.
  */
 async function termsLinkFailed(ctx: Ctx, vr: VR, n?: string): Promise<VR> {
-  if ((await getSettings() as Record<string, unknown>).termsLinkFailGo === "terms" && !promptWaiting(ctx.prompts, "went_wrong_try")) {
+  // phone audit (Dec 4, 2026): once only; a second failure on the same call goes to the main menu as today
+  if ((await getSettings() as Record<string, unknown>).termsLinkFailGo === "terms" && !promptWaiting(ctx.prompts, "went_wrong_try") && !(ctx.session?.data as { termsFailRetried?: boolean } | undefined)?.termsFailRetried) {
+    await updateSession(ctx.callSid, { data: { termsFailRetried: true } as never }, ctx.session);
     sp(vr, ctx, "went_wrong_try");
     return back(vr, "terms", { n });
   }
