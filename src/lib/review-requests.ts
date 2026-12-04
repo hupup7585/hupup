@@ -39,6 +39,11 @@ async function askedWithin(customerId: number, months: number, now: Date): Promi
   return r.rows.length > 0;
 }
 
+async function triedBefore(orderId: number): Promise<boolean> {
+  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'review.not_sent' AND entity_type = 'order' AND entity_id = ${String(orderId)} LIMIT 1`);
+  return r.rows.length > 0;
+}
+
 export type ReviewRun = { skipped?: string; sent: number; checked: number };
 
 export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
@@ -71,12 +76,22 @@ export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
     const phone = o.textPhone ?? c?.phone ?? null;
     if (!(await hasOrderTextConsent(phone))) continue;
+    // Admin deep audit (Dec 4, 2026): an order whose request was refused once (texting not active, opted out) is not
+    // tried again every 3 hours; a held text counts as asked (the held-texts run sends it)
+    if (await triedBefore(o.id)) continue;
     let ok = false;
-    if (rr.channel !== "email" && phone) ok = Boolean((await notify.sendSms(phone, rr.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId })).sent);
+    const refused: string[] = [];
+    if (rr.channel !== "email" && phone) {
+      const t = await notify.sendSms(phone, rr.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId });
+      if (t.sent || t.blocked === "quiet_hours") ok = true;
+      else if (t.blocked) refused.push(t.blocked);
+    }
     if (rr.channel !== "text" && c?.email) ok = Boolean((await notify.sendEmail(c.email, "Hup Up Attractions", rr.words)).sent) || ok;
     if (ok) {
       sent++;
       await db.insert(schema.auditLog).values({ userId: null, action: "review.asked", entityType: "customer", entityId: String(o.customerId), after: { orderId: o.id, channel: rr.channel } });
+    } else if (refused.length) {
+      await db.insert(schema.auditLog).values({ userId: null, action: "review.not_sent", entityType: "order", entityId: String(o.id), after: { customerId: o.customerId, channel: rr.channel, refused } });
     }
   }
   return { sent, checked };
