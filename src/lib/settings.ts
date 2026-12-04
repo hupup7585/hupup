@@ -786,7 +786,6 @@ export const SETTING_DEFAULTS = {
   payLinkSplitOn: false,
   payLinkSplitMaxCards: "2", // 2 to 4 cards
   payLinkSplitMinDollars: "10", // the smallest amount per card
-  payLinkSplitHoldMinutes: "15", // minutes the items stay held after a card's part, for the next card (1 to 60)
   payLinkSplitWordsDraft: "", // draft words above the amount box
   payLinkSplitWords: "", // approved words (empty = no box)
   // Ideas #8 (Abraham, Dec 4, 2026): a tip at checkout on the payment link (Off = none, as today)

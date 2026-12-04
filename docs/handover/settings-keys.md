@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1962 keys.
+1961 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -954,7 +954,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | payLinkQrOn | Payment Link QR Code on the Order Page | Payments | All Settings |
 | payLinkRealOpenOnly | Payment link: count it as opened only when the customer really opens it | Payments | All Settings |
 | payLinkReopenRule | Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day) | Payments | All Settings |
-| payLinkSplitHoldMinutes | More Than One Card: Minutes Held for the Next Card | Payments | All Settings |
 | payLinkSplitMaxCards | More Than One Card: Most Cards per Order | Payments | All Settings |
 | payLinkSplitMinDollars | More Than One Card: Smallest Amount per Card (Dollars) | Payments | All Settings |
 | payLinkSplitOn | Payment Link: Pay with More Than One Card | Payments | All Settings |

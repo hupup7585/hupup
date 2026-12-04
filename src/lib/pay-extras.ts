@@ -10,8 +10,9 @@ import { cleanWords } from "@/lib/draft-words";
  *  - the customer types the amount for this card; the server checks it (never more than is due, at least the minimum,
  *    and what is left is either nothing or at least the minimum), up to the Owner's number of cards;
  *  - the first card's payment keeps the order waiting for the rest (Awaiting payment, balance due, never Needs
- *    attention), like a partial amount staff chose with Charge Card Now, and the items stay held for the Owner's minutes
- *    so the next card can be used; the last card always pays what is left;
+ *    attention), like a partial amount staff chose with Charge Card Now: a part-paid order keeps its items booked and its
+ *    link open (no hold end time, audit Dec 4: an end time would have shown the link as expired for the next card);
+ *    the last card always pays what is left;
  *  - one-day orders only (several days paid together go as one payment, as today); not with a deposit or a payment plan
  *    part (then the link takes that amount, as today).
  *  Staff already split a payment on the Admin order page (A92, splitPaymentOn) and charge part of a balance with Charge
@@ -43,9 +44,9 @@ const dollarsToCents = (v: unknown, dflt: number) => {
 
 export const SPLIT_ACTION = "order.customer_split_started";
 
-/** The Owner's split rules: how many cards (2 to 4), the smallest amount per card, minutes the items stay held between cards. */
-export function splitRule(s: S): { maxCards: number; minCents: number; holdMinutes: number } {
-  return { maxCards: int(s.payLinkSplitMaxCards, 2, 4, 2), minCents: dollarsToCents(s.payLinkSplitMinDollars, 1000), holdMinutes: int(s.payLinkSplitHoldMinutes, 1, 60, 15) };
+/** The Owner's split rules: how many cards (2 to 4) and the smallest amount per card. */
+export function splitRule(s: S): { maxCards: number; minCents: number } {
+  return { maxCards: int(s.payLinkSplitMaxCards, 2, 4, 2), minCents: dollarsToCents(s.payLinkSplitMinDollars, 1000) };
 }
 
 /** The approved box words, or "" (nothing shown). Needs the switch On. */

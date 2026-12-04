@@ -47,7 +47,7 @@ describe("switches: Off and empty by default (today)", () => {
     const d = SETTING_DEFAULTS as unknown as Record<string, unknown>;
     expect([d.payLinkSplitOn, d.payTipOn, d.payTipCustomOn]).toEqual([false, false, false]);
     expect([d.payLinkSplitWords, d.payLinkSplitWordsDraft, d.payTipHeading, d.payTipHeadingDraft]).toEqual(["", "", "", ""]);
-    expect([d.payLinkSplitMaxCards, d.payLinkSplitMinDollars, d.payLinkSplitHoldMinutes]).toEqual(["2", "10", "15"]);
+    expect([d.payLinkSplitMaxCards, d.payLinkSplitMinDollars]).toEqual(["2", "10"]);
     expect([d.payTipMode, d.payTipChoices, d.payTipBase, d.payTipMaxDollars, d.payTipGoesTo]).toEqual(["percent", "10,15,20", "rentals", "200", "deliveryStaff"]);
   });
   it("Off: no split box and no tip box, even with approved words", async () => {
@@ -69,9 +69,9 @@ describe("switches: Off and empty by default (today)", () => {
 
 describe("#3 pay with more than one card", () => {
   it("the Owner's rules, with safe fallbacks", () => {
-    expect(X.splitRule({})).toEqual({ maxCards: 2, minCents: 1000, holdMinutes: 15 });
-    expect(X.splitRule({ payLinkSplitMaxCards: "4", payLinkSplitMinDollars: "25.50", payLinkSplitHoldMinutes: "30" })).toEqual({ maxCards: 4, minCents: 2550, holdMinutes: 30 });
-    expect(X.splitRule({ payLinkSplitMaxCards: "9", payLinkSplitMinDollars: "abc", payLinkSplitHoldMinutes: "0" })).toEqual({ maxCards: 2, minCents: 1000, holdMinutes: 15 });
+    expect(X.splitRule({})).toEqual({ maxCards: 2, minCents: 1000 });
+    expect(X.splitRule({ payLinkSplitMaxCards: "4", payLinkSplitMinDollars: "25.50" })).toEqual({ maxCards: 4, minCents: 2550 });
+    expect(X.splitRule({ payLinkSplitMaxCards: "9", payLinkSplitMinDollars: "abc" })).toEqual({ maxCards: 2, minCents: 1000 });
   });
   it("checks the amount for this card", () => {
     const s = { ...SPLIT_ON };
@@ -102,20 +102,21 @@ describe("#3 pay with more than one card", () => {
     expect(await X.isCustomerSplitPart(o.id, 12000)).toBe(true);
     expect(await X.isCustomerSplitPart(o.id, 8000)).toBe(false);
   });
-  it("the first card's payment keeps the order waiting for the rest, items held for the Owner's minutes", async () => {
-    h.s = { ...SPLIT_ON, payLinkSplitHoldMinutes: "20" };
+  it("the first card's payment keeps the order waiting for the rest, items booked, link still open for the next card", async () => {
+    h.s = { ...SPLIT_ON };
     const { markPaid } = await import("@/lib/orders");
+    const { linkExpired } = await import("@/lib/late-payment");
     const o = await mkOrder();
     await X.startSplitPart(o.id, 12000, 20000, 0);
-    const before = Date.now();
     await markPaid(o.id, 12000, "sola", "sp1");
     const [after] = await db.select().from(schema.orders).where(eq(schema.orders.id, o.id));
     expect(after.paidCents).toBe(12000);
-    expect(after.status).not.toBe("NEEDS_ATTENTION");
+    expect(after.status).toBe("PENDING_PAYMENT");
     expect(after.notes ?? "").toContain("the customer is paying with more than one card");
-    const until = +after.holdExpiresAt!;
-    expect(until).toBeGreaterThanOrEqual(before + 19 * 60_000);
-    expect(until).toBeLessThanOrEqual(Date.now() + 21 * 60_000);
+    expect(after.holdExpiresAt).toBeNull();
+    // an hour later the link is still open for the second card
+    expect(await linkExpired([{ order: after }], new Date(Date.now() + 3600_000))).toBe(false);
+    expect(await X.splitOffer(SPLIT_ON, [o.id], 8000, true, 12000)).toMatchObject({ lastCard: true });
     h.s = {};
   });
   it("without a split part the same partial payment needs attention, as today", async () => {

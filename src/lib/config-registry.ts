@@ -765,7 +765,6 @@ const EXACT: Record<string, Spec> = {
   payLinkSplitOn: { mode: "edit", label: "Payment Link: Pay with More Than One Card", group: "Payments", type: "bool" },
   payLinkSplitMaxCards: { mode: "edit", label: "More Than One Card: Most Cards per Order", group: "Payments", type: "int", min: 2, max: 4 },
   payLinkSplitMinDollars: { mode: "edit", label: "More Than One Card: Smallest Amount per Card (Dollars)", group: "Payments", type: "text", rule: (v) => (/^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 10.") },
-  payLinkSplitHoldMinutes: { mode: "edit", label: "More Than One Card: Minutes Held for the Next Card", group: "Payments", type: "int", min: 1, max: 60 },
   payLinkSplitWordsDraft: page("/admin/payments/more", "Payments", { label: "More than one card box words (draft)" }),
   payLinkSplitWords: page("/admin/payments/more", "Payments", { label: "More than one card box words (approved)" }),
   payTipOn: { mode: "edit", label: "Payment Link: Tip at Checkout", group: "Payments", type: "bool" },
