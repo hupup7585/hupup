@@ -30,6 +30,10 @@ export const LOCKED_LOOKUP_RULES = [
   "A charge of a different amount never counts as payment; it is voided and you are emailed.",
   "When two charges could match, nothing is marked paid; you are emailed to check.",
   "No card number is ever heard, recorded or kept by us.",
+  // the Sola listening helper (Abraham, Dec 3, 2026): its money rules, shown here and never changed in Admin (R7)
+  "The Sola listening helper hears only Sola's side of the call. Key presses (the card digits) are taken out before anything is turned into words, and nothing is recorded.",
+  "A try paid on Sola's spoken approval is always checked again against Sola's own report. A mismatch emails you; this check never voids, refunds or charges.",
+  "The silence check never hangs up a call. It only checks Sola's record again; a stuck call ends at the normal call time limit.",
 ];
 
 const KEYS = FAIL_EMAILS.map((e) => e.key) as string[];
