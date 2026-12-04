@@ -2066,9 +2066,22 @@ export const deliveryPhotos = pgTable(
     /** CR-12-9 (migration 0179): setup | condition | damage | other; null = not asked (photoTypesOn) */
     photoType: text("photo_type"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Main proof ED-18 (migration 0195): the phone's own id for the upload, so a retried upload is saved once */
+    clientUploadId: text("client_upload_id"),
   },
-  (t) => [index("delivery_photos_order_idx").on(t.orderId)],
+  (t) => [index("delivery_photos_order_idx").on(t.orderId), uniqueIndex("delivery_photos_client_upload_idx").on(t.clientUploadId).where(sql`${t.clientUploadId} IS NOT NULL`)],
 );
+
+/** Main proof ED-25 (migration 0195): one-time keys for staff app calls that change something (apiOfflineSyncOn). */
+export const apiIdempotency = pgTable("api_idempotency", {
+  key: text("key").primaryKey(),
+  userId: integer("user_id"),
+  route: text("route").notNull(),
+  requestHash: text("request_hash").notNull(),
+  status: integer("status").notNull(),
+  response: jsonb("response").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Files sent and received with texts (Abraham, Nov 16, 2026): the files live in Cloudflare R2; only the key here. */
 export const messageFiles = pgTable(
@@ -2659,6 +2672,26 @@ export const staffApiKeys = pgTable(
     revokedBy: integer("revoked_by"),
   },
   (t) => [uniqueIndex("staff_api_keys_hash_idx").on(t.keyHash), index("staff_api_keys_user_idx").on(t.userId)],
+);
+
+/**
+ * Main proof part 1 (migration 0194): one profile per customer ("customer") or venue ("venue", a saved address in
+ * customer_contacts) or order ("order", CR-B31 line tax snapshot, src/lib/line-tax-snapshot.ts): billing address
+ * (tags, referred by and block are Admin's customer_profiles), purchase order details, consolidated
+ * billing, and the venue's access, map pin, permit and surface or power notes (src/lib/record-profiles.ts). Written
+ * and read only while customerProfileExtrasOn, orgBillingDetailsOn, venueDetailsOn or lineTaxSnapshotOn is on (all Off).
+ */
+export const recordProfiles = pgTable(
+  "record_profiles",
+  {
+    id: serial("id").primaryKey(),
+    entityType: text("entity_type").$type<"customer" | "venue" | "order">().notNull(),
+    entityId: integer("entity_id").notNull(),
+    data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+    updatedBy: integer("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("record_profiles_entity_idx").on(t.entityType, t.entityId)],
 );
 
 /* ---- Payments: Abraham's approved list of 26 items (Dec 3, 2026; migration 0190). Each table is used only while its

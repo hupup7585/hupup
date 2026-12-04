@@ -403,7 +403,17 @@ export async function deliveryQuote(address: string | null | undefined, s: ZoneP
     const R = await import("@/lib/delivery-rules");
     const sx = s as unknown as Record<string, unknown>;
     if (R.deliveryRulesOn(sx)) {
-      const r = R.ruleFor(address, R.parseDeliveryRules(sx.deliveryRules));
+      const r0 = R.ruleFor(address, R.parseDeliveryRules(sx.deliveryRules));
+      // Main proof 3: State, Miles, Per mile and Max miles rules and the rule order (src/lib/delivery-miles.ts); with
+      // none of those lines written this is exactly the ZIP or town rule above
+      const M = await import("@/lib/delivery-miles");
+      const hit = await M.ruleQuote(address, sx, r0 ? { cents: r0.cents, label: r0.label, line: r0.line ?? 0, type: r0.type } : null, async () => {
+        const home = M.warehouseSpot(sx.warehouseLatLng);
+        const g = home ? await geocodeDetail(address, fetcher, { census: true, osm: true, google: false, order: "" }) : null;
+        return home && g?.found && !g.found.rough ? M.milesBetween(home, g.found) : null;
+      });
+      if (hit && "outside" in hit) return { ok: false, reason: "outside" };
+      const r = hit;
       if (r) {
         const { deliveryZone } = await import("@/lib/pricing");
         return { ok: true, zone: r.label, feeCents: r.cents, kind: deliveryZone(address, s) === "kj" ? "local" : "area", source: "rule", fixed: true };

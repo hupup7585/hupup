@@ -92,6 +92,11 @@ export function collectionsShown(s: Record<string, unknown>): Collection[] {
   return on(s.siteCollectionsOn) ? parseCollections(s.siteCollections) : [];
 }
 
+/** Audit Dec 3: only collections with at least one public item (an empty one has no page, so no sitemap or menu link). */
+export function collectionsWithItems<T extends { name: string }>(s: Record<string, unknown>, items: readonly T[]): Collection[] {
+  return collectionsShown(s).filter((c) => collectionItems(c, items).length > 0);
+}
+
 /** A collection's items, in the Owner's order, from the public catalog (unknown or hidden names are left out). */
 export function collectionItems<T extends { name: string }>(c: Collection, items: readonly T[]): T[] {
   const byName = new Map(items.map((i) => [key(i.name), i]));

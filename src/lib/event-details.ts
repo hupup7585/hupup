@@ -7,10 +7,14 @@ import { toE164 } from "@/lib/phone";
  * on the driver's stop. Staff only (never in customer messages). Behind eventDetailsOn (default Off). Logged.
  */
 export const eventDetailsOn = (s: Record<string, unknown>) => s.eventDetailsOn === true;
-export const EVENT_FIELDS = ["venue", "contact", "contactPhone", "eventType", "surface", "power", "guests", "windowFrom", "windowTo"] as const;
+// Main proof 3 (Dec 3, 2026): Rental Starts / Rental Ends, staff only, read by the hourly and time-of-day price rules
+// (src/lib/rule-types/rate-rules.ts, rateRulesOn, Off by default); empty = not known, so no hourly rule applies.
+export const EVENT_FIELDS = ["venue", "contact", "contactPhone", "eventType", "surface", "power", "guests", "windowFrom", "windowTo", "startTime", "endTime"] as const;
 export type EventField = (typeof EVENT_FIELDS)[number];
-export const EVENT_LABEL: Record<EventField, string> = { venue: "Venue Name", contact: "On-Site Contact", contactPhone: "On-Site Phone", eventType: "Event Type", surface: "Surface", power: "Power Access", guests: "Guest Count", windowFrom: "Arrive From", windowTo: "Arrive By" };
+export const EVENT_LABEL: Record<EventField, string> = { venue: "Venue Name", contact: "On-Site Contact", contactPhone: "On-Site Phone", eventType: "Event Type", surface: "Surface", power: "Power Access", guests: "Guest Count", windowFrom: "Arrive From", windowTo: "Arrive By", startTime: "Rental Starts", endTime: "Rental Ends" };
 export class EventDetailsError extends Error {}
+/** Keys other services save in event details (never typed in the box, never shown to customers). */
+export const SYSTEM_DETAIL_KEYS = ["bufferBeforeDays", "bufferAfterDays", "deliveryMethod", "pullSheetItems", "optionalLines", "closedAs", "closedReason", "quoteHoldFor"] as const;
 
 export function parseEventDetails(fd: FormData): Record<string, string> {
   const out: Record<string, string> = {};
@@ -25,7 +29,7 @@ export function parseEventDetails(fd: FormData): Record<string, string> {
     } else if (f === "guests") {
       if (!/^\d{1,5}$/.test(v)) throw new EventDetailsError("Guest count: a whole number.");
       out[f] = String(Number(v));
-    } else if (f === "windowFrom" || f === "windowTo") {
+    } else if (f === "windowFrom" || f === "windowTo" || f === "startTime" || f === "endTime") {
       // WF-8-3: a staff-only time window for the delivery stop, typed like 9:00 AM or 14:30
       const t = clockMinutes(v);
       if (t === null) throw new EventDetailsError(`${EVENT_LABEL[f]}: a time like 9:00 AM.`);
@@ -33,6 +37,7 @@ export function parseEventDetails(fd: FormData): Record<string, string> {
     } else out[f] = v;
   }
   if (out.windowFrom && out.windowTo && clockMinutes(out.windowTo)! <= clockMinutes(out.windowFrom)!) throw new EventDetailsError("Arrive By must be after Arrive From.");
+  if (out.startTime && out.endTime && clockMinutes(out.endTime)! <= clockMinutes(out.startTime)!) throw new EventDetailsError("Rental Ends must be after Rental Starts.");
   return out;
 }
 
@@ -68,10 +73,15 @@ export async function saveEventDetails(orderId: number, details: Record<string, 
     details = { ...details, surfaceKey: before.surfaceKey, ...(before.surface ? { surface: before.surface } : {}) };
     if (acc) (details as Record<string, unknown>).surfaceAccessories = acc;
   }
+  // Main proof (Dec 3, 2026): keys other services keep on the order (buffer days, delivery method, pull sheet extras,
+  // lost or declined, the quote a hold came from) are not event fields, so the box never removes them
+  for (const k of SYSTEM_DETAIL_KEYS) if ((before as Record<string, unknown>)[k] !== undefined && (details as Record<string, unknown>)[k] === undefined) (details as Record<string, unknown>)[k] = (before as Record<string, unknown>)[k];
   const same = (a: Record<string, string>) => JSON.stringify(Object.entries(a).sort(([x], [y]) => x.localeCompare(y)));
   if (same(before) === same(details)) return false; // jsonb keeps its own key order
   await db.update(schema.orders).set({ eventDetails: details }) /* audit: not updatedAt, so an open Edit Order is not refused for it */.where(eq(schema.orders.id, orderId));
   await db.insert(schema.auditLog).values({ userId, action: "order.event_details", entityType: "order", entityId: String(orderId), before, after: details });
+  // Main proof 3 (feeRulesOn, Off = nothing): a guest count or surface typed now can bring an automatic fee
+  await (await import("@/lib/rule-types/fee-rules")).addMissingFeeRules(orderId, userId).catch(() => []);
   return true;
 }
 

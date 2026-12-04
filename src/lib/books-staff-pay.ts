@@ -200,3 +200,9 @@ export function nyLocalToIso(v: string): string {
   const utc = new Date(new Date(guess).toLocaleString("en-US", { timeZone: "UTC" }));
   return new Date(guess + (utc.getTime() - ny.getTime())).toISOString();
 }
+
+/** Shifts still open from a day before today (someone forgot to clock out), for the Owner to fix with a reason. */
+export async function staleOpenShifts(today: string) {
+  const rows = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.kind, SHIFT), eq(schema.bookRecords.status, "open")));
+  return rows.filter((r) => (r.startsOn ?? today) < today).map((r) => ({ id: r.id, name: r.title, day: r.startsOn!, clockIn: r.details.clockIn })).sort((a, b) => a.day.localeCompare(b.day));
+}

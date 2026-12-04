@@ -70,6 +70,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/v1/staff/customers/[id] | GET | open (public) |
 | /api/v1/staff/deliveries/[orderId]/[stop] | PATCH | open (public) |
 | /api/v1/staff/deliveries | GET | open (public) |
+| /api/v1/staff/events | GET | open (public) |
+| /api/v1/staff/items | GET | open (public) |
 | /api/v1/staff/orders/[id] | GET | open (public) |
 | /api/v1/staff/orders | GET | open (public) |
 | /api/v1/staff/quotes/[id] | GET | open (public) |

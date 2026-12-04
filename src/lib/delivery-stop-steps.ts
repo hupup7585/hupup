@@ -140,3 +140,32 @@ export async function setStopStage(staff: DeliveryStaff, orderId: number, stop: 
   }
   return { ok: true, message: stage === "problem" ? "Problem reported. The office was told." : stage === "out_for_delivery" ? "Out for delivery." : "Out for pickup." };
 }
+
+/**
+ * Main proof ED-14 (Driver App p2 §6: "undo/correction with reason"): take back a Delivered or Picked Up marked by
+ * mistake, one step only (Delivered back to Confirmed, Picked Up back to Delivered), with a reason. The same stop rules
+ * (a Delivery login only on its own stops), the order status rules (WF-17) and the double-click guard as marking it.
+ * Kept in the Activity log with the reason; the stop's history keeps the first mark. Owner switch stopUndoOn, Off to
+ * start = refused (today). Never charges, refunds or sends anything.
+ */
+export async function undoStopDone(staff: DeliveryStaff, orderId: number, stop: "delivery" | "pickup", reasonRaw: string): Promise<DeliveryResult> {
+  const s = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  if (s.stopUndoOn !== true && s.stopUndoOn !== "true") return { ok: false, message: "Taking back a stop is off. The Owner turns it on in Settings." };
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const reason = String(reasonRaw ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (!reason) return { ok: false, message: "Write the reason (for example: marked the wrong stop)." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  const from = full.order.status;
+  const need = stop === "delivery" ? "DELIVERED" : "PICKED_UP";
+  if (from !== need) return { ok: false, message: stop === "delivery" ? "This stop is not marked delivered." : "This stop is not marked picked up." };
+  const to = stop === "delivery" ? "CONFIRMED" : "DELIVERED";
+  const refused = await (await import("@/lib/order-status-rules")).checkStatusChange(orderId, to, { from, by: staff.userId ?? null, via: "admin" });
+  if (refused) return { ok: false, message: refused };
+  const { and, eq } = await import("drizzle-orm");
+  const [changed] = await db.update(schema.orders).set({ status: to, updatedAt: new Date() }).where(and(eq(schema.orders.id, orderId), eq(schema.orders.status, from))).returning({ id: schema.orders.id });
+  if (!changed) return { ok: false, message: "Already taken back." };
+  await db.insert(schema.auditLog).values({ userId: staff.userId, action: `delivery.undo_${stop === "delivery" ? "delivered" : "picked_up"}`, entityType: "order", entityId: String(orderId), before: { status: from }, after: { status: to, reason } });
+  return { ok: true, message: stop === "delivery" ? "Taken back: the order is Confirmed again." : "Taken back: the order is Delivered again." };
+}

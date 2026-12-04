@@ -63,7 +63,7 @@ export async function createDocAction(f: FormData) {
         billingAddress: s(f, "billingAddress") || null,
         orderId: s(f, "orderId") ? orderIdFromParam(s(f, "orderId")) || null : null, // T6: the booking number typed
         issueDate: s(f, "issueDate") || todayISO(),
-        termsDays: s(f, "termsDays") ? Number(s(f, "termsDays")) : 0, // checked in createDoc (0 to 365)
+        termsDays: kind === "quote" && s(f, "quoteDays") ? Number(s(f, "quoteDays")) : s(f, "termsDays") ? Number(s(f, "termsDays")) : 0, // checked in createDoc (0 to 365); A420: a quote's own days while that Books Option is set
         lines,
         discountCents: money(f, "discount"),
         taxCents: money(f, "tax"),
@@ -93,7 +93,7 @@ export async function fromBookingAction(f: FormData) {
       if (has) throw new BooksError(`Booking number ${s(f, "orderId")} already has invoice ${has.number ?? "(draft)"}. Open it, or void it first.`);
     }
     // A24: pressed twice made two drafts from the same booking
-    const doc = await makeOnce(`from-booking:${orderId}:${kind}`, 15, userId, () => docFromBooking(orderId, kind, userId, Number(s(f, "termsDays") || 0)));
+    const doc = await makeOnce(`from-booking:${orderId}:${kind}`, 15, userId, () => docFromBooking(orderId, kind, userId, Number((kind === "quote" && s(f, "quoteDays")) || s(f, "termsDays") || 0)));
     return { msg: `${doc.number} drafted from booking number ${s(f, "orderId")}. Check it, then issue it.`, to: `/admin/bookkeeping/invoice/${doc.id}` };
   }, true);
 }

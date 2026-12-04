@@ -146,7 +146,9 @@ export async function ensurePriced(orderId: number, opts: { keepDeliveryCents?: 
   const { totalsWithFee } = await import("@/lib/pricing");
   // Payments decision Y2: the Owner's delivery price by hand on this order (switch off = never)
   const { deliveryOverrideFor } = await import("@/lib/delivery-override");
-  const hand = first ? ((await deliveryOverrideFor(orderId)) ?? (opts.keepDeliveryCents ?? null)) : null;
+  // Main proof CR-B59 (deliveryMethodsOn, Off = null): customer pickup or staffed service charges its own fee
+  const methodFee = first ? await (await import("@/lib/delivery-methods")).deliveryMethodCentsFor(orderId) : null;
+  const hand = first ? ((await deliveryOverrideFor(orderId)) ?? methodFee ?? (opts.keepDeliveryCents ?? null)) : null;
   const t = hand !== null ? totalsWithFee(fresh.subtotalCents, t0.zone, hand, s, o.deliveryAddress, untaxed) : first ? t0 : totalsWithFee(fresh.subtotalCents, t0.zone, 0, s, o.deliveryAddress, untaxed);
   // Custom-amount services staff added (Nov 26, 2026) count in the total and the sales tax
   const { serviceSumsFor, withServices } = await import("@/lib/order-services");
@@ -331,7 +333,7 @@ export async function quoteBooking(input: { items: { productId: number; qty: num
   });
   // Main plan row 24 (WF-28 / WF-29): the same day and season prices and customer price lists a saved order gets
   // (orders.ts recalcSubtotal). Both switches Off (default): the lines above, untouched (src/lib/rule-types/line-prices.ts)
-  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone }, s as unknown as Record<string, unknown>);
+  const lines = await (await import("@/lib/rule-types/line-prices")).quoteLineRules(todayLines, (pid) => byId.get(pid)!.name, { eventDate: input.eventDate, phone: input.phone, address: input.address }, s as unknown as Record<string, unknown>);
   const itemsCents = lines.reduce((t, l) => t + l.qty * l.unitPriceCents, 0);
   const { addDays, todayISO } = await import("@/lib/dates");
   const { pickupDateFor } = await import("@/lib/availability");

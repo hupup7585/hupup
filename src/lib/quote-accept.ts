@@ -9,19 +9,14 @@ import { todayISO } from "@/lib/dates";
  * - A413: with the switch On, that page shows an Accept box: the customer types their name and the acceptance is recorded
  *   on the quote's timeline (Quote Tools). Paying stays on the existing pay steps; nothing is charged here.
  * - A426: staff can turn online accepting off for one quote; the box is then never shown for it.
- * The customer words are drafts (QUOTE_ACCEPT_DRAFT) and wait for Abraham's OK. Nothing is sent, charged or deleted.
+ * The customer words are Abraham's approved copy (Settings, New Plan Words); nothing shows before every line is approved. Nothing is sent, charged or deleted.
  */
 type St = Record<string, unknown> | null | undefined;
 export const quoteAcceptOnlineOn = (st: St) => st?.quoteAcceptOnlineOn === true;
 export class QuoteAcceptError extends Error {}
 
-/** Draft, waits for Abraham's OK. Shown only while quoteAcceptOnlineOn is On. */
-export const QUOTE_ACCEPT_DRAFT = {
-  heading: "Accept This Quote",
-  body: "If everything looks right, type your full name and press Accept. We will call you to confirm the booking and the payment.",
-  button: "Accept",
-  done: "Thank you. We have your acceptance and will be in touch soon.",
-};
+/* The customer words for this part are settings now (Admin deep audit, Dec 4, 2026): a draft and Abraham's approved copy
+   per line, edited on Settings, New Plan Words (src/lib/draft-words.ts, group "quoteAccept"). Customers see only the approved copy. */
 
 const nameOk = (v: unknown) => {
   const t = String(v ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 120);
@@ -54,6 +49,8 @@ async function accepted(quoteId: number): Promise<boolean> {
 /** Whether the Accept box shows: switch On, an open quote, not turned off for it, not accepted yet, not past its due date. */
 export async function canAcceptOnline(quoteId: number, st: St, today = todayISO()): Promise<"yes" | "accepted" | "no"> {
   if (!quoteAcceptOnlineOn(st)) return "no";
+  // Admin deep audit (Dec 4, 2026): not before Abraham approves every line of the customer words (Settings, New Plan Words)
+  if (!(await import("@/lib/draft-words")).approvedWords("quoteAccept", st as Record<string, unknown>)) return "no";
   const [q] = await db.select().from(schema.bookInvoices).where(and(eq(schema.bookInvoices.id, quoteId), eq(schema.bookInvoices.kind, "quote"))).limit(1);
   if (!q || q.status !== "open" || q.dueDate < today) return "no";
   if (await noOnlineAccept(quoteId)) return "no";

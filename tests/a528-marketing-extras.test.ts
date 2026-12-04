@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import * as L from "@/lib/marketing-extras";
+import { approvedAll } from "./helpers/approved-words";
 
 const D = SETTING_DEFAULTS as unknown as Record<string, unknown>;
 const office = { userId: 1, role: "secretary" };
@@ -83,6 +84,10 @@ describe("A528 A530 A531 A533 A538 A542 marketing extras", () => {
   it("A533 survey answers by phone: 1 to 5 each, office only, logged; averages", async () => {
     const o = await order(null, "2026-06-01");
     await expect(L.recordSurvey(o, { service: 5, experience: 4, item: 3 }, "", { userId: 9, role: "delivery" })).rejects.toThrow(/Only the Owner/);
+    // Admin deep audit Dec 4: nothing is saved until Abraham approves every question
+    await expect(L.recordSurvey(o, { service: 5, experience: 4, item: 3 }, "", office)).rejects.toThrow(/wait for Abraham's approval/);
+    const { saveSetting } = await import("@/lib/settings");
+    for (const [k, v] of Object.entries(approvedAll("survey"))) await saveSetting(k as never, v as never, null, "test");
     await expect(L.recordSurvey(o, { service: 6, experience: 4, item: 3 }, "", office)).rejects.toThrow(/1 to 5/);
     await expect(L.recordSurvey(999999, { service: 5, experience: 5, item: 5 }, "", office)).rejects.toThrow(/not found/);
     await L.recordSurvey(o, { service: 5, experience: 4, item: 3 }, "Great  team", office);

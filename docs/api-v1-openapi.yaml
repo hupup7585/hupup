@@ -266,6 +266,7 @@ paths:
       parameters:
         - { name: orderId, in: path, required: true, schema: { type: integer } }
         - { name: stop, in: path, required: true, schema: { type: string, enum: [delivery, pickup] } }
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 8, maxLength: 100 }, description: "Main proof ED-25 (apiOfflineSyncOn): the same key again returns the first answer (Idempotent-Replayed: true) and records nothing twice" }
       requestBody:
         required: true
         content:
@@ -276,6 +277,7 @@ paths:
               properties:
                 stage: { type: string, enum: [out_for_delivery, delivered, out_for_pickup, picked_up, problem, accepted, loaded, arrived, returned, inspected] }
                 note: { type: string, maxLength: 1000 }
+                baseUpdatedAt: { type: string, format: date-time, description: "Main proof ED-25 (apiOfflineSyncOn): the order's last change time the phone saw; a later office change answers 409" }
       responses:
         "200":
           description: Done.
@@ -379,6 +381,72 @@ paths:
                             number: { type: string }
                             status: { type: string }
                             eventDate: { type: string, format: date }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /items:
+    get:
+      summary: Staff item search (Main proof CR-B49)
+      description: |
+        Scope availability:read. Answers 404 unless itemSearchOn is on as well. For each active item whose name matches
+        q: owned, available that day (the same check a booking's save uses), price per day (office keys only), its
+        equipment details, the accessories it needs (while accessories are limited stock), the alternatives when none is
+        free (next size up or down, nearest free days; never swapped in by itself) and the orders that hold it that day.
+        Read only.
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 60 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        "200":
+          description: The matching items.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  date: { type: string, format: date }
+                  items: { type: array, items: { type: object } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotAvailable" }
+        "429": { $ref: "#/components/responses/TooMany" }
+  /events:
+    get:
+      summary: Event list for staff apps (Main proof CR-B138 / ED-26)
+      description: |
+        Scope orders:read, office keys only. Answers 404 unless eventFeedOn is on as well. The events after since, oldest
+        first: order.created, order.status_changed, order.canceled, payment.status_changed, delivery.stage,
+        delivery.completed, inventory.maintenance, lead.created, consent.changed. No money amounts, message text or phone
+        numbers. Ask again from next. Read only; nothing is sent anywhere.
+      parameters:
+        - { name: since, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: The events.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: { type: integer }
+                  next: { type: string, format: date-time }
+                  events:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        at: { type: string, format: date-time }
+                        kind: { type: string }
+                        entity: { type: string }
+                        entityId: { type: string }
+                        data: { type: object }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotAvailable" }

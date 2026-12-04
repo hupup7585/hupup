@@ -150,6 +150,12 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   blockPickupDay: "WF-19 the pickup day counts against stock",
   outageImportOn: "CR-17 paper order import after an outage",
   savedVenuesOn: "CR-3 an order links to one of its customer's saved venues",
+  // Main proof part 1 (Dec 3, 2026)
+  extraUnitStatusesOn: "WF-109 Cleaning and Retired unit statuses",
+  customerProfileExtrasOn: "CR-B25 customer billing address",
+  orgBillingDetailsOn: "CR-B26 purchase order details and consolidated billing",
+  venueDetailsOn: "CR-B27 venue access, map pin, permit, surface and power",
+  lineTaxSnapshotOn: "CR-B31 each order line keeps its tax category, rate and taxable amount",
   taxCategoriesOn: "WF-34 tax categories on catalog items",
   deliveryRulesOn: "WF-30 ZIP and town delivery rules",
   deliveryRulesOnly: "WF-30 no automatic price outside every delivery rule",
@@ -164,6 +170,42 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   equipmentDetailsPublicOn: "WF-26 equipment details marked public show on the website",
   featureRegisterPageOn: "WF-215 / CR-B112 / CR-B157 the Owner's read-only Feature Register page",
   surfaceAccessoriesOn: "A458 setup surface adds free stakes or sandbags (staff only)",
+  salesItemsOn: "A212 sales items take from supplies stock",
+  readOnlyUsersOn: "A599 look-only sign-ins",
+  rentalLifecycleOn: "Main proof CR-B46 the rental lifecycle step",
+  orderLostReopenOn: "Main proof CR-B53 mark lost or declined, and reopen",
+  itemSearchOn: "Main proof CR-B49 staff item search",
+  optionalQuoteLinesOn: "Main proof CR-B51 optional quote lines",
+  deliveryMethodsOn: "Main proof CR-B59 customer pickup and staffed service",
+  apiOfflineSyncOn: "Main proof ED-25 offline-safe staff app changes",
+  eventFeedOn: "Main proof CR-B138 / ED-26 event list for staff apps",
+  stopUndoOn: "Main proof ED-14 take back a stop step with a reason",
+  driverAppInstallOn: "Main proof CR-B102 / CR-B140 Deliveries on the home screen",
+  recurringOrdersOn: "Main proof CR-B51 repeat an order every week or month",
+  // Main proof 3 (Dec 3, 2026)
+  rateRulesOn: "A110/A112/A114-A117/A121/A122/A124/A193/A241/A242 more item price rules",
+  extraCategoriesOn: "A192 items in more than one category",
+  feeRulesOn: "A150-A152/A164/A165/A189 automatic surface, sandbag, guest, item and category fees",
+  couponRulesOn: "A170-A174 / CR-B60 coupon conditions (one module, Main proof 2 and 3)",
+  discountAfterTaxOn: "A131 discounts after the sales tax",
+  damageWaiverOptional: "A158 the customer chooses the damage waiver",
+  deliveryMilesOn: "A141/A142/A146 delivery rules by straight-line miles",
+  taxPerLineOn: "A186 sales tax on each line in Why This Price",
+  taxExemptReasonsOn: "A181 tax exempt reasons",
+  nestedAccessoriesOn: "A209 accessories of accessories",
+  nestedPackagesOn: "A243 packages inside packages",
+  packageExtrasOn: "A244/A249 package add-on and service reminders",
+  packageUnpackOn: "A245/A246 a package changed on one order only",
+  packingListPartsOn: "A208/A247 packing list shows accessories and package contents",
+  variationsOn: "A199 versions of one product",
+  priceFormulaOn: "A135 a short sum in the Price by Hand box",
+  textSecondNumberOn: "A43 texts also go to a customer's other phones",
+  stockConflictListOn: "Main proof 4, A253-A255 stock conflicts with their orders, and close turnarounds",
+  lateReturnsOn: "Main proof 4, A335 late returns on the Dashboard",
+  orderBufferDaysOn: "Main proof 4, A257 buffer days on one order",
+  editLockOn: "Main proof 4, A325 Edit Order lock (D-6 lock side)",
+  recalcTotalsOn: "Main proof 4, A328 Recalculate Totals (Owner, unpaid orders)",
+  pastOrderImportOn: "Main proof 4, A333 past orders from before the system",
 };
 
 describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
@@ -171,6 +213,11 @@ describe("new plan switches are all Off by default (WF-15 T14/T16)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>)[key], key).toBe(false);
     expect(configDef(key), key).toBeTruthy();
     expect((CONFIG_EXPLANATIONS as Record<string, { what?: string }>)[key]?.what, key).toBeTruthy();
+  });
+  it("Main proof 4, A259: booking beyond stock starts at never (today) with no items listed", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookingMode).toBe("never");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).overbookItems).toBe("");
+    expect(configDef("overbookingMode")).toBeTruthy();
   });
   it("the opt-in Dashboard cards start with none switched on", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).dashboardCardsOptIn).toBe("");
