@@ -3006,9 +3006,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payLinkSplitMinDollars": [
   "lib/pay-extras.ts"
  ],
- "payLinkSplitHoldMinutes": [
-  "lib/pay-extras.ts"
- ],
  "payLinkSplitWordsDraft": [
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"

@@ -1110,9 +1110,9 @@ export async function markPaid(orderId: number, cents: number, method: string, r
   // Hark, Nov 29, 2026, 7:21 PM (order 1096): a partial amount staff chose on purpose with Charge card now is recorded
   // and the order keeps waiting for the rest (Awaiting payment, balance due): never Needs attention, no underpaid email
   const staffPartial = short && waiting && !staffCancelled && !(late && !stillFree) && method === "sola" && ((await staffPartialCharge(orderId, cents)) || (await customerSplitPart(orderId, cents)));
-  // Ideas #3 (Dec 4, 2026, payLinkSplitOn, Off): a customer's planned part (several cards) keeps the items held for the
-  // Owner's minutes so the next card can be used; null = no hold, as for a partial amount staff chose
-  const splitHoldUntil = staffPartial && (await customerSplitPart(orderId, cents)) ? await splitHoldEnd() : null;
+  // Ideas #3 (Dec 4, 2026, payLinkSplitOn, Off): a customer's planned part (several cards), noted as such; like a staff
+  // partial, no hold end time (a part-paid order keeps its items booked, and its link stays open for the next card)
+  const customerSplit = staffPartial && (await customerSplitPart(orderId, cents));
   // Books request B-20 (Dec 3, 2026): with deposits active (depositOn "yes" and approved customer words), a payment that
   // reaches the order's deposit confirms it, like staffPartial never Needs attention and no underpaid email; the rest
   // stays due by the balance day. depositOn "no" (the default): nothing here runs, as today.
@@ -1150,7 +1150,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
       askNote = "Paid in full in cash after it was cancelled automatically: check it and confirm it to bring it back (Ask Before Reviving is on). ";
     }
   }
-  const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (${splitHoldUntil ? "the customer is paying with more than one card" : "a partial card payment staff chose"})` : "";
+  const dueLeft = staffPartial ? `; $${((owed - paid) / 100).toFixed(2)} still due (${customerSplit ? "the customer is paying with more than one card" : "a partial card payment staff chose"})` : "";
   const depositNote = deposit && planFirst ? `Payment plan: $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} left, next part due ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : deposit ? `Deposit $${(paid / 100).toFixed(2)} paid; $${((owed - paid) / 100).toFixed(2)} due by ${(await import("@/lib/deposit-rules")).writtenDay(deposit.dueDate)}. ` : "";
   const shortNote0 = staffCancelled ? "Payment received on an order staff had cancelled: refund or re-book. " : deposit ? depositNote : waiting && short ? `Paid $${(paid / 100).toFixed(2)} of $${(owed / 100).toFixed(2)}${dueLeft}. ` : "";
   const shortNote = shortNote0 + askNote;
@@ -1159,7 +1159,7 @@ export async function markPaid(orderId: number, cents: number, method: string, r
     .set({
       paymentMethod: method,
       status,
-      holdExpiresAt: splitHoldUntil,
+      holdExpiresAt: null,
       updatedAt: new Date(),
       notes:
         late || shortNote
@@ -1219,10 +1219,6 @@ export async function markPaid(orderId: number, cents: number, method: string, r
 /** Ideas #3: the customer chose this exact amount for one card on the payment link (paying with several cards). */
 async function customerSplitPart(orderId: number, cents: number): Promise<boolean> {
   return (await import("@/lib/pay-extras")).isCustomerSplitPart(orderId, cents);
-}
-async function splitHoldEnd(): Promise<Date> {
-  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-  return new Date(Date.now() + (await import("@/lib/pay-extras")).splitRule(st).holdMinutes * 60_000);
 }
 /** Charge card now for this exact amount, started on this order in the last day, as a partial amount (Hark, Nov 29). */
 async function staffPartialCharge(orderId: number, cents: number): Promise<boolean> {
