@@ -2750,6 +2750,10 @@ const OTHER: Record<string, Explanation> = {
     where: "Callers paying by card.",
     ifChanged: "Shorter moves on faster but may cut a slow payment.",
   },
+  solaListenSteps: { what: "Which payment steps the Sola listening helper listens on: the direct call to Sola, the call to Sola with hold music, and the backup Sola number.", where: "Callers paying by card, while the helper is On.", ifChanged: "All three to start. A step left out works as with the helper Off." },
+  solaListenMaxMinutes: { what: "The longest time the Sola listening helper listens to one call to Sola, in minutes.", where: "Callers paying by card, while the helper is On.", ifChanged: "10 to start (1 to 30). After it, the helper stops listening; nothing is hung up (the payment call's own time limit applies)." },
+  solaListenPauseMs: { what: "How long Sola must be quiet, after Sola's record shows the result, before the helper hangs up the call to Sola (milliseconds).", where: "Callers paying by card, while the helper is On.", ifChanged: "500 to start (200 to 3000). Shorter returns the caller sooner; too short may cut off the end of Sola's sentence." },
+  solaListenKeyDays: { what: "The Sola listening helper's key changes by itself every this many days (Abraham, Dec 3, 2026). The Owner can also change it at once with Change Key Now.", where: "The Sola PhonePay page.", ifChanged: "45 to start (1 to 365). Calls already on the line keep working with the old key for 2 hours; nothing needs to be done in Cloudflare." },
   solaWordsOn: {
     what: "Sola word listener (Abraham approved Dec 3, 2026). The listening helper also listens to what Sola says on Sola's side of the call only (never the caller's side) and acts on it: declined = hang up Sola at once; approved = hang up right after Sola reads the reference number, save the number, and play our approved line. Uses Google Speech-to-Text (the existing key, data logging off): about $0.024 a minute after the first 60 free minutes a month, each piece of Sola talking counted as at least 15 seconds, so about 5 to 8 cents a card try. Key tones are never sent; nothing is recorded or kept.",
     where: "Callers paying by card on the phone line, with the Sola listening helper on and its key set.",
@@ -2761,7 +2765,7 @@ const OTHER: Record<string, Explanation> = {
   solaWordsRefWaitSeconds: { what: "After Sola says approved, how long the listener waits to hear the reference number.", where: "The Sola word listener, while it is On.", ifChanged: "15 to start (5 to 60). No number in time: today's way decides (Sola hangs up by itself)." },
   solaWordsCheckMinutes: { what: "The safety check: how long Sola's report has to show the heard reference number for a try paid on Sola's spoken approval.", where: "Tries paid by the Sola word listener.", ifChanged: "15 to start (5 to 120). Not found by then, or a different amount: the Owner is emailed. Nothing is voided or refunded." },
   solaListenOn: {
-    what: "Uses the listening helper that hangs up the Sola call half a second after Sola stops talking.",
+    what: "Uses the listening helper that hangs up the Sola call a moment after Sola stops talking (the pause is set below). Twilio Media Streams cost about $0.0044 a minute, about 1 cent per payment call (accepted by Abraham, Dec 3, 2026).",
     where: "Callers paying by card.",
     ifChanged: "On: faster return to the caller after the result. Turn on only after a passed test call.",
   },

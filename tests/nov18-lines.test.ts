@@ -17,7 +17,7 @@ describe("approved lines", () => {
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(f).not.toMatch(/"thanks_order"/);
     expect(f).not.toMatch(/ctx, "phonepay_paid"/);
-    expect(f.match(/"phonepay_approved"/g)?.length).toBe(2); // Line 1, and PH-30's error ending once paid (off by default)
+    expect(f.match(/"phonepay_approved"/g)?.length).toBe(3); // Line 1, PH-30's error ending once paid (off by default), and P5 (Dec 3, 2026: Sola approved but our save failed)
   });
   it("star lines: 'To go back, press star.' wherever star goes back one menu", () => {
     expect(PROMPTS.back_to_menu.text).toBe("To go back, press star.");

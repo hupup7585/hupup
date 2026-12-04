@@ -176,13 +176,16 @@ describe("card payment on the phone line", () => {
     expect(redirect(x)).toBe(`phonepay-retry?o=${orderId}&n=2`);
   });
 
+  // P4 (Abraham, Dec 3, 2026): after the payment-failed line, "Please try again later." (pay_try_again_later), then the
+  // shared thank-you and "Bye for now!", then the call ends
+  const P4_END = ["Please try again later.", "Thank you for calling Hup Up Attractions", "Bye for now!"];
   it("tries per call from Admin (3 to start, Abraham, Nov 17, 2026): try 2 warns and emails; try 3 ends the call and emails; no payment link anywhere", async () => {
     h.emails = [];
     let x = await call("phonepay-retry", {}, `o=${orderId}&n=2`);
     expect(said(x)).toContain("We are sorry, your card did not go through. You have one more chance. To try again, press 1.");
     expect(h.emails.some((e) => e.includes("failed 2 times"))).toBe(true);
     x = await call("phonepay-retry", {}, `o=${orderId}&n=3`);
-    expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye."]);
+    expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye.", ...P4_END]);
     expect(x).toContain("<Hangup/>");
     expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(true);
     expect(x).not.toMatch(/payment link/i);
@@ -197,7 +200,7 @@ describe("card payment on the phone line", () => {
   it("09:00 P13: when the last try could not be confirmed, the caller hears the same line but the Owner email says a charge may have gone through", async () => {
     h.emails = [];
     const x = await call("phonepay-retry", {}, `o=${orderId}&n=3&u=1`);
-    expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye."]);
+    expect(said(x)).toEqual(["We are sorry, we were not able to process your card at this time. Please call us back later to complete your order, or you can contact customer service at extension 3 from the main menu. Thank you for calling Hup Up Attractions. Goodbye.", ...P4_END]);
     expect(h.emails.some((e) => e.includes("could not be confirmed 3 times"))).toBe(true);
     expect(h.emails.some((e) => e.includes("failed 3 times"))).toBe(false);
   });

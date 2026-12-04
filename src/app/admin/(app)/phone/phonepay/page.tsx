@@ -3,13 +3,14 @@ import { shownPhrase } from "@/lib/switch-phrase";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { recentAttempts } from "@/lib/sola-phonepay";
-import { phonePayLimits, solaNoResultMs } from "@/lib/phonepay-watch";
+import { listenMaxMinutes, listenPauseMs, listenSteps, phonePayLimits, solaNoResultMs } from "@/lib/phonepay-watch";
+import { keyDays, keyInfo } from "@/lib/sola-listen-key";
 import { digitWaits } from "@/lib/phonepay-digits";
 import { orderNumber } from "@/lib/orders";
 import { formatMoney } from "@/lib/money";
 import { formatPhone } from "@/lib/phone";
 import { dualDateTime } from "@/lib/dual-date";
-import { savePayHoldAction, savePhonePayAction, undoPhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
+import { changeListenKeyAction, savePayHoldAction, savePhonePayAction, undoPhonePayAction, savePhonePaySafetyAction, undoPayHoldAction, undoPhonePaySafetyAction } from "./actions";
 import { FAIL_EMAILS, LOCKED_EMAILS, LOCKED_LOOKUP_RULES, blockHoursOf, failEmailOn } from "@/lib/phonepay-safety";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { SwitchConfirm } from "@/components/staff/SwitchConfirm";
@@ -37,6 +38,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
   const safeOk = trustedMsg(sp.safe, sp.safes);
   const safeErr = trustedMsg(sp.safeErr, sp.safeErrs);
   const [s, attempts] = await Promise.all([getSettings(), recentAttempts(20)]);
+  const key = await keyInfo(s as never); // P1 item 3: when the helper key changed and changes next
   const ready = {
     pin: Boolean(process.env.SOLA_PHONEPAY_PIN),
     api: Boolean(process.env.SOLA_API_KEY),
@@ -107,8 +109,18 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
           <label className="block">
             <span className="label">Silence Check, in Seconds</span>
             <input name="silenceSeconds" type="number" min={5} max={120} defaultValue={String(s.phonePaySilenceSeconds)} className="input" />
-            <span className="mt-1 block text-xs text-muted">With the helper on: no Sola voice, no key tones and no result in Sola&rsquo;s record for this long = check Sola once more. Still nothing: hang up the call to Sola and play box 147 (&ldquo;Sorry, we could not confirm your payment. To try again, press 1.&rdquo;).</span>
+            <span className="mt-1 block text-xs text-muted">With the helper on: no Sola voice, no key tones and no result in Sola&rsquo;s record for this long = check Sola&rsquo;s record once more. It never hangs up the call (Abraham, Dec 3, 2026): still nothing = it checks again after the same silence, and a stuck call ends at the payment call&rsquo;s normal time limit.</span>
           </label>
+          <input type="hidden" name="listenShown" value="1" />
+          <fieldset className="block sm:col-span-2" data-listen-steps>
+            <span className="label">Payment Steps It Listens On</span>
+            {([["direct", "The direct call to Sola (no music)"], ["music", "The call to Sola with hold music"], ["backup", "The backup Sola number"]] as const).map(([k, label]) => (
+              <label key={k} className="mr-4 inline-flex items-center gap-2 text-sm"><input type="checkbox" name={`listenStep_${k}`} defaultChecked={listenSteps(s as never).includes(k)} /> {label}</label>
+            ))}
+          </fieldset>
+          <label className="block"><span className="label">Longest Time It Listens, in Minutes</span><input name="listenMaxMinutes" type="number" min={1} max={30} defaultValue={String(listenMaxMinutes(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">After this it stops listening; nothing is hung up.</span></label>
+          <label className="block"><span className="label">Pause After Sola Stops Talking, in Milliseconds</span><input name="listenPauseMs" type="number" min={200} max={3000} defaultValue={String(listenPauseMs(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">Once Sola&rsquo;s record shows the result, the hang-up waits for this much quiet (the end of Sola&rsquo;s sentence).</span></label>
+          <label className="block"><span className="label">Change the Helper Key Every, in Days</span><input name="listenKeyDays" type="number" min={1} max={365} defaultValue={String(keyDays(s as never))} className="input" /><span className="mt-1 block text-xs text-muted">The key changes by itself (last changed {key.since.toLocaleDateString("en-US", { timeZone: "America/New_York" })}, next {key.next.toLocaleDateString("en-US", { timeZone: "America/New_York" })}). Calls already on the line keep working with the old key for 2 hours.</span></label>
         </div>
         <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2" data-sola-words>
           <input type="hidden" name="wordsShown" value="1" />
@@ -144,6 +156,9 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
       <form action={undoPhonePayAction} className="-mt-3 mb-5" data-phonepay-undo>
         <ConfirmSubmit message="Undo the last save of the numbers and digits above? Press again later to step back further." className="text-sm font-semibold text-navy underline">Undo the Last Change</ConfirmSubmit>
         <span className="block text-xs text-muted">Puts back the numbers, phone numbers and digits. It never turns on card payments by phone, Stripe, calls from every number or the hang-up helper: use their switches above (with the safety check).</span>
+      </form>
+      <form action={changeListenKeyAction} className="-mt-2 mb-5" data-listen-key-change>
+        <ConfirmSubmit message="Change the Sola helper key now? Calls already on the line keep working for 2 hours." className="text-sm font-semibold text-navy underline">Change Key Now</ConfirmSubmit>
       </form>
 
       <section id="safety" className="card mb-5 p-5" data-phonepay-safety>

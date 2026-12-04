@@ -11,6 +11,11 @@ export async function POST(req: Request) {
   const u = new URL(req.url);
   const a = Number(u.searchParams.get("a"));
   const what = u.searchParams.get("do") ?? "";
+  // P1 item 3: the helper asks whether a stream's key is good (the key changes by itself; Cloudflare keeps no copy)
+  if (what === "key") {
+    const { verifyListenKey } = await import("@/lib/sola-listen-key");
+    return Response.json({ ok: await verifyListenKey(a, u.searchParams.get("k")).catch(() => false) });
+  }
   if (!verifyHelper(a, what, u.searchParams.get("s"))) return new Response("Not found", { status: 404 });
   try {
     // Sola word listener (solaWordsOn, Off): one stretch of Sola's side (never kept), or Sola's spoken result

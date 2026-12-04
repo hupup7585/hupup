@@ -195,10 +195,10 @@ describe("the helper: Sola's side only, words acted on, today's way kept", () =>
     }
     const twilio = (await import("twilio")).default;
     const off = new twilio.twiml.VoiceResponse();
-    startSolaListen(off as never, 7, "outbound", {});
+    await startSolaListen(off as never, 7, "outbound", {});
     expect(off.toString()).not.toContain('name="words"');
     const onR = new twilio.twiml.VoiceResponse();
-    startSolaListen(onR as never, 7, "outbound", { solaWordsOn: true });
+    await startSolaListen(onR as never, 7, "outbound", { solaWordsOn: true });
     expect(onR.toString()).toContain('<Parameter name="words" value="1"/>');
     expect(onR.toString()).toContain("do=words");
     expect(onR.toString()).toContain("do=heard");

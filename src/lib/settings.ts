@@ -1201,6 +1201,11 @@ export const SETTING_DEFAULTS = {
   // helper, which hangs up about half a second after Sola stops talking once Sola's record shows the result. Off until
   // the real test call passes (then the Owner ticks it in Admin > Phone > Sola PhonePay).
   solaListenOn: false,
+  // P1 item 4 (Abraham, Dec 3, 2026): everything about the listening helper editable in Admin
+  solaListenSteps: "direct,music,backup", // the payment steps it listens on
+  solaListenMaxMinutes: "10", // the longest time it listens to one call to Sola (1 to 30)
+  solaListenPauseMs: "500", // the pause after Sola stops talking before the hang-up (200 to 3000 ms)
+  solaListenKeyDays: "45", // P1 item 3: the helper key changes by itself every this many days (1 to 365)
   // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
   solaWordsOn: false,
   solaWordsApproved: "approved", // Sola's word for approved (comma-separated)

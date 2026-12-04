@@ -112,7 +112,9 @@ describe("Q19 backup: a phone card try that still finishes after the cut-off", (
   it("every phone card payment path runs the check before the 'payment received' messages (Sola PhonePay twice, Stripe)", () => {
     const sp = readFileSync("src/lib/sola-phonepay.ts", "utf8");
     // Payments deep check Dec 2 item 11: the old matchPhonePay (no callers) was taken out, so one Sola PhonePay path is left
-    expect(sp.match(/flagPhonePaidAfterCutoff\(waited,/g)).toHaveLength(1);
+    // Sola word listener (Dec 3, 2026): recordHeardApproval is the second path, with the same check before the notices
+    expect(sp.match(/flagPhonePaidAfterCutoff\(waited,/g)).toHaveLength(2);
+    expect(sp.indexOf("flagPhonePaidAfterCutoff(waited, cents, ref, at)")).toBeLessThan(sp.indexOf("paymentReceivedNotices(orderId, cents)"));
     for (const [a, b] of [["flagPhonePaidAfterCutoff(waited, c.paid.amountCents", "paymentReceivedNotices(orderId, c.paid.amountCents)"]]) expect(sp.indexOf(a)).toBeGreaterThan(-1), expect(sp.indexOf(a)).toBeLessThan(sp.indexOf(b, sp.indexOf(a) - 2000));
     const st = readFileSync("src/lib/stripe-pay-voice.ts", "utf8");
     expect(st.indexOf("flagPhonePaidAfterCutoff(waitedIds")).toBeLessThan(st.indexOf("if (fresh) await paymentReceivedNotices"));

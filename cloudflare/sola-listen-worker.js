@@ -5,13 +5,15 @@
  *  - after our site says Sola's record shows approved or declined (POST /result/<try>), it waits until Sola has been
  *    quiet for about half a second (the end of Sola's sentence), then asks our site to hang up the call to Sola;
  *  - silence check: no Sola voice, no caller key tones and no result for N seconds (Admin setting, 20 to start): it asks
- *    our site to check Sola's record once more (our site hangs up and plays box 147 when there is still no result).
+ *    our site to check Sola's record once more. It never hangs up (Abraham, Dec 3, 2026): no result = look again after
+ *    the same silence; a stuck call ends at the payment call's normal time limit.
  * No card digits are kept or sent anywhere: the audio is only measured for loudness, never stored or transcribed.
  * Our site's addresses (signed by our site) arrive in the stream's start message.
- * Key (deep check Nov 27, item 18): every /stream and /result address carries a key made from the try number and the
- * Worker secret LISTEN_KEY (the same value as SOLA_LISTEN_KEY in Vercel). Without the secret, or with a wrong key, the
- * Worker answers 403, so nobody else can open a stream or end a payment call. Set it once (free):
- *   npx wrangler secret put LISTEN_KEY --name hupup-sola-listen
+ * Key (deep check Nov 27, item 18; P1 item 3, Dec 3, 2026): every /stream and /result address carries a key made from
+ * the try number and our site's helper key, which changes by itself every few days (Admin, 45 to start). The Worker
+ * keeps no copy of it: it asks our site (SITE_URL, in wrangler.sola-listen.toml) whether the key is good, so a key
+ * change needs nothing done here and there is no downtime. A wrong key, or our site not answering: 403, so nobody else
+ * can open a stream or end a payment call.
  *
  * Sola word listener (Abraham approved, Dec 3, 2026, 7:58 PM ET; Admin switch solaWordsOn, Off): only when our site
  * sends words=1 in the start message. Then, besides everything above (kept as the backup, unchanged), the helper
@@ -94,6 +96,7 @@ export class SolaListen {
     this.solaTrack = "inbound";
     this.pauseMs = 500;
     this.silenceMs = 20000;
+    this.maxUntil = 0; // P1 item 4: the longest time it listens (Admin)
     this.lastSola = 0;
     this.lastActivity = Date.now();
     this.resultAt = 0;
@@ -162,6 +165,7 @@ export class SolaListen {
       this.solaTrack = p.solaTrack === "outbound" ? "outbound" : "inbound";
       this.pauseMs = Number(p.pauseMs) || 500;
       this.silenceMs = (Number(p.silenceSec) || 20) * 1000;
+      this.maxUntil = now + (Number(p.maxSec) || 600) * 1000;
       this.lastActivity = now;
       if (p.words === "1" && p.wordsUrl && p.heard) this.words = { url: p.wordsUrl, heard: p.heard, refPauseMs: Number(p.refPauseMs) || 1000, refWaitMs: (Number(p.refWaitSec) || 15) * 1000 };
     } else if (m.event === "media" && m.media) {
@@ -246,6 +250,11 @@ export class SolaListen {
   tick() {
     if (this.done || !this.urls) return;
     const now = Date.now();
+    // P1 item 4: past the longest listening time: stop listening (nothing is hung up; the call's own time limit applies)
+    if (this.maxUntil && now > this.maxUntil) {
+      this.stop();
+      return;
+    }
     this.wordsTick(now);
     if (this.done) return;
     // After the result: Sola quiet for about half a second = the end of its sentence
@@ -260,7 +269,11 @@ export class SolaListen {
       this.call(this.urls.silence).then((r) => {
         // Our site found a result after all: hang up at the end of Sola's sentence, as usual
         if (r && r.result) this.resultAt = Date.now();
-        else this.done = true;
+        else {
+          // P1 silence fix (Dec 3, 2026): nothing is hung up; keep listening and check again after the same silence
+          this.lastActivity = Date.now();
+          this.silenceAsked = false;
+        }
       });
     }
   }
@@ -291,12 +304,26 @@ export async function tryKey(secret, tryId) {
   return Array.from(sig, (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
 }
 
-/** Same length and same characters, without stopping at the first difference. */
-function sameKey(a, b) {
-  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
+const CHECKED = new Map(); // "<try>:<key>" -> time it was found good (this Worker copy only; 10 minutes)
+
+/** P1 item 3: our site says whether this is the try's key (the key changes by itself there; no copy is kept here). */
+export async function keyIsGood(env, tryId, key, fetcher = fetch) {
+  const k = `${tryId}:${key}`;
+  const at = CHECKED.get(k);
+  if (at && Date.now() - at < 600_000) return true;
+  const site = String(env.SITE_URL || "").replace(/\/+$/, "");
+  if (!/^https:\/\/[a-z0-9.-]+$/i.test(site)) return false;
+  try {
+    const r = await fetcher(`${site}/api/voice-watch/sola-listen?a=${tryId}&do=key&k=${key}`, { method: "POST", signal: AbortSignal.timeout(4000) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok === true) {
+      CHECKED.set(k, Date.now());
+      return true;
+    }
+  } catch {
+    /* our site did not answer: refused (the call goes on with the watcher's own timing) */
+  }
+  return false;
 }
 
 export default {
@@ -304,9 +331,8 @@ export default {
     const url = new URL(req.url);
     const m = url.pathname.match(/^\/(stream|result)\/(\d+)\/([0-9a-f]{32})$/);
     if (!m) return new Response("Hup Up Attractions", { status: 200 });
-    // No secret set, or a wrong key: nothing is opened or ended
-    const secret = env.LISTEN_KEY;
-    if (!secret || secret.length < 24 || !sameKey(await tryKey(secret, m[2]), m[3])) return new Response("Forbidden", { status: 403 });
+    // A wrong key (or our site not answering): nothing is opened or ended
+    if (!(await keyIsGood(env, m[2], m[3]))) return new Response("Forbidden", { status: 403 });
     const stub = env.LISTEN.get(env.LISTEN.idFromName(`try-${m[2]}`));
     return stub.fetch(req);
   },

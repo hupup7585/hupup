@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1567 keys.
+1571 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1370,7 +1370,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaFeePercent | Sola Fee Percent | Bookkeeping | its own page |
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
+| solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
+| solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
+| solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |
+| solaListenSteps | Sola listening helper: payment steps it listens on | Payments | its own page |
 | solaPhonePayBackup | Sola Phone Pay Backup | Payments | its own page |
 | solaPhonePayCustomCapCents | Sola Phone Pay Custom Cap Cents | Payments | its own page |
 | solaPhonePayCustomDigits | Sola Phone Pay Custom Digits | Payments | its own page |
