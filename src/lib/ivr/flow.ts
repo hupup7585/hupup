@@ -11816,6 +11816,14 @@ export async function handleCallStatus(callSid: string, status: string) {
     outcome: s.outcome === "carted" ? "dropped" : s.outcome,
     status,
   });
+  // Idea #13 (Admin "phoneCallSummary", off): a short summary of the call to staff (text, email or both)
+  {
+    const missed = !booked && (!(s.data?.menuKeys?.length) || ringingLast(last?.step, s.data) || (Boolean(s.data?.vmReached) && !s.data?.leftMessage && !keptMessages));
+    const r = await (await import("@/lib/call-summary"))
+      .sendCallSummary({ callSid, from: s.fromNumber, startedAt: new Date(s.startedAt), endedAt: new Date(), menuKeys: s.data?.menuKeys ?? [], booked, orderId: s.orderId ?? null, endedAtLabel: booked ? "after booking" : last ? (STEP_LABELS[last.step ?? ""] ?? last.label) : "before any menu", missed })
+      .catch((e) => ({ sent: 0, reason: (e as Error).message }));
+    if (r.sent) await track(callSid, "step", `Call summary sent to staff (${r.sent})`).catch(() => undefined);
+  }
   await updateSession(
     callSid,
     {

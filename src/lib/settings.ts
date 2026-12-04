@@ -1065,6 +1065,16 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #13 (Dec 4, 2026): a call summary to staff when a call ends: "off" (today), "text", "email" or "both". */
+  phoneCallSummary: "off",
+  /** Idea #13: which calls: "all", "booked", "not_booked" or "missed". */
+  phoneCallSummaryWhen: "all",
+  /** Idea #13: to "owner" (ADMIN_PHONE and ADMIN_EMAIL) or "list" (the numbers and emails below). */
+  phoneCallSummaryTo: "owner",
+  /** Idea #13: staff numbers for the summary text, one a line. */
+  phoneCallSummaryPhones: "",
+  /** Idea #13: staff emails for the summary, one a line. */
+  phoneCallSummaryEmails: "",
   /** Idea #12 (Dec 4, 2026): a wish for the day after the greeting: "off" (today) or "after_greeting". */
   phoneHolidayGreeting: "off",
   /** Idea #12: which days get the wish (chanukah, chol_hamoed, purim, lag_baomer, erev_yomtov, erev_shabbes). */

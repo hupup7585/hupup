@@ -176,6 +176,22 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneCallSummary: {
+    off: { label: "Off", note: "No call summary (today)." },
+    text: { label: "Text", note: "A text to staff after each chosen call (about $0.0083 a text plus carrier fees)." },
+    email: { label: "Email", note: "An email to staff after each chosen call (free)." },
+    both: { label: "Text and Email", note: "Both a text and an email." },
+  },
+  phoneCallSummaryWhen: {
+    all: { label: "Every Call", note: "A summary after every call." },
+    booked: { label: "Booked Calls", note: "Only calls that ended with a booking." },
+    not_booked: { label: "Calls with No Booking", note: "Only calls that did not book." },
+    missed: { label: "Missed Calls", note: "Hung up before a choice or while ringing, or reached voicemail without a message." },
+  },
+  phoneCallSummaryTo: {
+    owner: { label: "The Owner", note: "The Owner's phone and email (as the other staff alerts)." },
+    list: { label: "Staff List", note: "The staff numbers and emails listed below." },
+  },
   phoneHolidayGreeting: {
     off: { label: "Off", note: "The greeting as today." },
     after_greeting: { label: "After the Greeting", note: "On Chanukah, Chol Hamoed, Purim, Lag BaOmer, Erev Yom Tov and Erev Shabbes, a short wish after the greeting (lines waiting for Abraham's words)." },
