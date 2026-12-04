@@ -131,7 +131,7 @@ export default function AddSlotForm({ groups, slots, places = [] }: { groups: st
             </label>
           </div>
           <label className="block">
-            <span className="label">Exact spoken text (word for word, with every comma and period)</span>
+            <span className="label">Exact Spoken Text (Word for Word, with Every Comma and Period)</span>
             <textarea name="text" className="input min-h-[70px]" maxLength={1200} required />
           </label>
           <div className="flex flex-wrap items-center gap-3">

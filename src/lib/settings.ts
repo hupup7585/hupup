@@ -769,6 +769,8 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  invoiceTextMessageWordsDraft: "Hup Up Attractions: your invoice {number} is ready: {link}", // Books: draft invoice text (staff only)
+  invoiceTextMessageWords: "", // Books: approved invoice text (empty = no Send Invoice by Text button, today)
   changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
   changedTimeTextWords: "", // Books BK-02: approved message (empty = nothing is sent, today)
   changedTimeSubjectWordsDraft: "Hup Up Attractions: an update on your order {order}", // Books BK-02: draft email subject (staff only)
@@ -1340,6 +1342,7 @@ export const SETTING_DEFAULTS = {
   orderEmailHistoryOn: false, // new plan A511 list of emails sent about the order on the order page
   shortLinksOn: false, // new plan A513 our own short links with a click count
   shortLinkHosts: "", // new plan A513 other websites a short link may send visitors to
+  mailchimpExportOn: false, // new plan A540: the Owner's download of promotion sign-ups for a Mailchimp import (Off; open question)
   trackingLinksOn: false, // new plan A539 tracking links with campaign tags and square barcodes for flyers
   campaignFiltersOn: false, // new plan A528 choose promotion recipients by filters, preview only
   upsellAfterBookingOn: false, // new plan A530 add-on offer after booking, staff preview with draft words
@@ -1876,6 +1879,7 @@ export const SETTING_DEFAULTS = {
   payNowNoCardGo: "today", // Dec 4 question: P11 pay now chosen but card payment on the call is not open: "today", "operator" or "text"
   streetMoreLettersLine: false, // P20 question (Dec 4, 2026): more than nine streets: the draft street_search_more_letters line first (off; words waiting)
   termsLinkFailGo: "menu", // Terms link could not be sent (Dec 4, 2026 question): "menu" (today, went_wrong) or "terms" (went_wrong_try, the Terms step again; once its words are approved)
+  key7NoBoatLine: false, // Dec 4 question: key 7 with no extra-boat charge plays the draft line without the boat amount, once approved
   key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
   oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
