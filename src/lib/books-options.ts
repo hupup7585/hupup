@@ -1242,8 +1242,8 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   },
   {
     key: "booksQuoteValidDays",
-    label: "Quote Good For (Days)",
-    help: "New plan A420. Empty (today): a quote's good-until date uses the payment terms, like an invoice. Or a number of days, 1 to 365: the new-document forms show Quote Good For (Days), and a quote uses it.",
+    label: "Quote Good for (Days)",
+    help: "New plan A420. Empty (today): a quote's good-until date uses the payment terms, like an invoice. Or a number of days, 1 to 365: the new-document forms show Quote Good for (Days), and a quote uses it.",
     text: { rows: 1, placeholder: "30", check: (v) => parseDays(v, 1, 365).error },
   },
   {

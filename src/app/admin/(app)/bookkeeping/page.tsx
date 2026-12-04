@@ -375,7 +375,7 @@ async function Invoices({ today }: { today: string }) {
           <Field label="Booking Number" hint="For example 1234."><input name="orderId" inputMode="numeric" className="input w-28" required /></Field>
           <Field label="Type" hint="Invoice = asks for payment. Quote = price offer only."><select aria-label="Type" name="kind" className="input"><option value="invoice">Invoice</option><option value="quote">Quote</option></select></Field>
           <Field label="Payment Terms (Days)" hint="Days the customer has to pay. 0 = due now."><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input w-24" /></Field>
-          {quoteDays && <Field label="Quote Good For (Days)" hint="Used only when the type is Quote."><input name="quoteDays" type="number" min={0} max={365} defaultValue={quoteDays} className="input w-24" data-quote-days /></Field>}
+          {quoteDays && <Field label="Quote Good for (Days)" hint="Used only when the type is Quote."><input name="quoteDays" type="number" min={0} max={365} defaultValue={quoteDays} className="input w-24" data-quote-days /></Field>}
           <Save label="Make Draft" />
         </form>
       </Card>
@@ -389,7 +389,7 @@ async function Invoices({ today }: { today: string }) {
             <Field label="Billing Address" wide><input name="billingAddress" className="input" /></Field>
             <Field label="Date"><input type="date" name="issueDate" defaultValue={today} className="input" /></Field>
             <Field label="Payment Terms (Days)"><input name="termsDays" type="number" min={0} max={365} defaultValue={settings.invoiceTermsDays ?? "0"} className="input" /></Field>
-            {quoteDays && <Field label="Quote Good For (Days)" hint="Used only when the type is Quote."><input name="quoteDays" type="number" min={0} max={365} defaultValue={quoteDays} className="input" /></Field>}
+            {quoteDays && <Field label="Quote Good for (Days)" hint="Used only when the type is Quote."><input name="quoteDays" type="number" min={0} max={365} defaultValue={quoteDays} className="input" /></Field>}
             <Field label="Booking Number (Optional)"><input name="orderId" inputMode="numeric" className="input" /></Field>
             <Field label="Credit Note for Invoice" hint="Only for a credit note: the invoice it belongs to.">
               <select aria-label="Related Invoice" name="relatedInvoiceId" className="input" defaultValue="">
