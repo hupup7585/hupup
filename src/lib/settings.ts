@@ -1741,6 +1741,15 @@ export const SETTING_DEFAULTS = {
   smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
   resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
   laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
+  // Batch Dec 3, 2026 (Abraham, 9:02 to 9:30 PM ET; Hark sent 11:53 PM): each on once its tests passed (Dec 3 rule)
+  laserPackSizeOn: true, // P10: the key 9 offer by each laser item's pack size (Admin laserPackSizes; blank = from the name)
+  laserPackSizes: "{}", // P10: {"item number": pack size}; any whole number; 6 and 4 have key 9 lines
+  oceanTakenLineOn: true, // P13: ocean balls taken a moment before confirming: ocean_taken (press 1 = the sizes left)
+  oceanAlonePriceOn: true, // ocean balls booked with no jumping balloon on the day: the price when booked alone
+  oceanAlonePrices: "200 | 20\n500 | 30\n700 | 40", // balls | dollars, the price when booked alone
+  mazeOnlyNoPacks: true, // maze alone ("Inflatable maze only"): the extra laser packs stay only with a maze with guns
+  deliveryOceanAloneAsBalloon: true, // P14: ocean balls only: the jumping balloon delivery charge; never "0 dollars"
+  key7DeliveryFromPieces: true, // P15: key 7 delivery charges from recorded pieces and number clips, current Admin prices
   laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
   payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
   retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)

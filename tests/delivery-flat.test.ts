@@ -75,8 +75,12 @@ describe("the rule, every combination (Abraham's prices)", () => {
     expect(flatDelivery(n({ laser: 1, bounce: 2, ocean: 1 }), false, D).cents).toBe(2000);
   });
   it("ocean balls: no delivery charge; with other items the others' price", () => {
-    expect(flatDelivery(n({ ocean: 1 }), true, D).cents).toBe(0);
-    expect(flatDelivery(n({ ocean: 3 }), false, D).cents).toBe(0);
+    // P14 (Abraham, Dec 3, 2026, 9:27 PM; Admin "deliveryOceanAloneAsBalloon", on): balls only pay the jumping balloon delivery
+    expect(flatDelivery(n({ ocean: 1 }), true, D).cents).toBe(1000);
+    expect(flatDelivery(n({ ocean: 3 }), false, D).cents).toBe(1500);
+    // switch off: free, as before
+    expect(flatDelivery(n({ ocean: 1 }), true, { ...D, deliveryOceanAloneAsBalloon: false }).cents).toBe(0);
+    expect(flatDelivery(n({ ocean: 3 }), false, { ...D, deliveryOceanAloneAsBalloon: false }).cents).toBe(0);
     expect(flatDelivery(n({ ocean: 1, bounce: 1 }), true, D).cents).toBe(1000);
   });
   it("paddle boats: the first KJ $10 / outside $15, + $5 each extra (3 in KJ = $20; 2 with laser in KJ = $20)", () => {
@@ -115,7 +119,7 @@ describe("the same price everywhere it is charged", () => {
     h.kind = "local";
     expect((await quote([["Castle", 1], ["Slide", 1]])).deliveryCents).toBe(1000);
     expect((await quote([["6 Laser Guns", 2], ["Castle", 1]])).deliveryCents).toBe(1500);
-    expect((await quote([["500 Ocean Balls", 1]])).deliveryCents).toBe(0);
+    expect((await quote([["500 Ocean Balls", 1]])).deliveryCents).toBe(1000); // P14: the jumping balloon delivery
     expect((await quote([["Paddle Boat", 3]])).deliveryCents).toBe(2000);
     expect((await quote([["Paddle Boat", 2], ["6 Laser Guns", 1]])).deliveryCents).toBe(2000);
     h.kind = "area";
@@ -191,7 +195,7 @@ describe("the phone line after the address (no extras: one price; extra boats: t
     expect(SETTING_DEFAULTS.deliveryTwoZoneOceanFree).toBe(false);
     expect(flatDelivery(n({ ocean: 2 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(0);
     expect(flatDelivery(n({ ocean: 1, bounce: 1 }), false, { ...ON, deliveryTwoZoneOceanFree: true }).cents).toBe(1500);
-    expect(flatDelivery(n({ ocean: 1 }), true, { deliveryTwoZoneOceanFree: true }).cents).toBe(0); // two-zone off: today
+    expect(flatDelivery(n({ ocean: 1 }), true, { deliveryTwoZoneOceanFree: true, deliveryOceanAloneAsBalloon: false }).cents).toBe(0); // two-zone off: today (P14 off)
     expect(flatDelivery(n({ laser: 1 }), true, { ...ON, deliveryFeeKjCents: "1200" }).cents).toBe(1200); // the Admin zone price
     await saveSetting("deliveryTwoZoneOnly" as never, true as never);
     try {

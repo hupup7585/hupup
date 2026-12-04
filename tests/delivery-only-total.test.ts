@@ -73,12 +73,45 @@ describe("delivery charge: say only the total", () => {
     await saveSetting("deliveryOnlyTotal", true);
     clearSettingsCache();
   });
-  it("ocean balls only: the zero line used today", async () => {
+  it("ocean balls only: the jumping balloon delivery charge (P14, Dec 3, 2026), never 0 dollars", async () => {
     h.kind = "local";
     await cart([["500 Ocean Balls", 1]]);
-    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 0 dollars.");
+    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 10 dollars.");
   });
   it("key 7 delivery prices menu unchanged", () => {
     expect(PROMPTS.delivery_charges.text.startsWith("Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel")).toBe(true);
+  });
+});
+
+/* P14 (Abraham, Dec 3, 2026, 9:27-9:29 PM) and P15 (8:35 PM, confirmed 9:30 PM ET), on the phone */
+describe("P14 and P15 on the phone", () => {
+  it("ocean balls only outside Kiryas Joel: 15 dollars spoken; with a balloon: the balloon delivery only", async () => {
+    h.kind = "area";
+    await cart([["500 Ocean Balls", 1]]);
+    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 15 dollars.");
+    h.kind = "local";
+    await cart([["Castle", 1], ["500 Ocean Balls", 1]]);
+    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 10 dollars.");
+  });
+  it("no delivery charge at all: the price part is left out, never 0 dollars", async () => {
+    h.kind = "local";
+    await saveSetting("deliveryOceanAloneAsBalloon" as never, false as never);
+    clearSettingsCache();
+    await cart([["500 Ocean Balls", 1]]);
+    const s = said(await call("addr-price"));
+    expect(s).not.toMatch(/0 dollars/);
+    expect(s).toBe(PROMPTS.addr_saved.text);
+    await saveSetting("deliveryOceanAloneAsBalloon" as never, true as never);
+    clearSettingsCache();
+  });
+  it("key 7: the delivery charges with the current Admin price (balloon Kiryas Joel $12), then back to $10", async () => {
+    await saveSetting("deliveryBounceKjCents" as never, "1200" as never);
+    clearSettingsCache();
+    const s = said(await call("hours"));
+    expect(s).toContain("Bounce houses:");
+    expect(s).toMatch(/12 dollars in Kiryas Joel/);
+    await saveSetting("deliveryBounceKjCents" as never, "1000" as never);
+    clearSettingsCache();
+    expect(said(await call("hours"))).toMatch(/10 dollars in Kiryas Joel/);
   });
 });
