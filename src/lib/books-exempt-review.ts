@@ -1,5 +1,7 @@
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { localISO } from "@/lib/jewish-calendar";
+import { orderNumber } from "@/lib/order-number"; // the order number staff see (display only; the id is unchanged)
 
 /**
  * Books Spec P2-27 (Abraham, Dec 3, 2026): an alert when a tax exempt booking's certificate is missing or older than
@@ -37,8 +39,8 @@ export async function exemptReminders(today: string, daysAhead?: number): Promis
   const out: { due: string; label: string; overdue: boolean }[] = [];
   for (const o of live) {
     const at = o.fileId != null ? files.get(o.fileId) : undefined;
-    if (!at) out.push({ due: o.eventDate, label: `Order ${o.id} is tax exempt with no certificate on file`, overdue: false });
-    else if (addYears(at, years) <= todayDate) out.push({ due: o.eventDate, label: `Order ${o.id}: exempt certificate on file since ${at.toISOString().slice(0, 10)}, over ${years} ${years === 1 ? "year" : "years"} old; check it is still good`, overdue: false });
+    if (!at) out.push({ due: o.eventDate, label: `Order ${orderNumber(o.id)} is tax exempt with no certificate on file`, overdue: false });
+    else if (addYears(at, years) <= todayDate) out.push({ due: o.eventDate, label: `Order ${orderNumber(o.id)}: exempt certificate on file since ${localISO(at)}, over ${years} ${years === 1 ? "year" : "years"} old; check it is still good`, overdue: false });
   }
   return out;
 }

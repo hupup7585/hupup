@@ -9678,6 +9678,12 @@ const handlers: Record<string, Handler> = {
     if (taken.length) return back(vr, "goodbye");
     const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
     sp(g, ctx, "card_not_confirmed");
+    // Q-P4b (parked for Abraham; Off = today): no key, then the P4 pieces before the call ends
+    if ((await getSettings() as Record<string, unknown>).unconfirmedTryAgainEnding === true) {
+      sp(vr, ctx, "pay_try_again_later");
+      sp(vr, ctx, "goodbye_thanks_calling");
+      sp(vr, ctx, BYE_FOR_NOW_KEY);
+    }
     vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
     return vr;
   },

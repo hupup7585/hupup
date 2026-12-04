@@ -430,6 +430,7 @@ const EXACT: Record<string, Spec> = {
   slowQueryWatchOn: { mode: "edit", label: "System Status: slow database queries", group: "System", type: "bool" }, // CR-B144
   slowQueryMs: { mode: "edit", label: "Slow database queries: from how many milliseconds on average", group: "System", type: "text", rule: rules.wholeBetween(10, 60000, "a number of milliseconds") }, // CR-B144
   bulkOrderTextsOn: { mode: "edit", label: "Messages: one text to a group of orders (for example all weekend events; costs texts)", group: "Texts and emails", type: "bool" }, // A38 / CR-B90
+  bulkOrderTextsMax: { mode: "edit", label: "Messages: group text, the most phone numbers at a time", group: "Texts and emails", type: "int", min: 1, max: 1000 },
   uploadScreenOn: { mode: "edit", label: "Uploads: refuse programs, scripts, PDFs that run code and macro files", group: "System", type: "bool" }, // WF-75
   emailCardCheckOn: { mode: "edit", label: "Emails: do not send one that looks like it holds a card number", group: "System", type: "bool" }, // CR-B97
   emailBlastOn: { mode: "edit", label: "Campaigns: email newsletters", group: "Texts and emails", type: "bool" }, // A527
@@ -1560,6 +1561,7 @@ const EXACT: Record<string, Spec> = {
   solaListenSteps: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: payment steps it listens on" }),
   solaListenMaxMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: longest time it listens (minutes)", type: "int" }),
   solaListenPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: pause after Sola stops talking (ms)", type: "int" }),
+  unconfirmedTryAgainEnding: page("/admin/phone/phonepay", "Payments", { label: "Payment not confirmed: also end with try again later and Bye for now", type: "bool" }),
   solaListenKeyGraceHours: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: hours the old key still works", type: "int" }),
   solaListenKeyDays: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: change the key every (days)", type: "int" }),
   solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),

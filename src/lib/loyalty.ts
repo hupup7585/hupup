@@ -1,5 +1,6 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * Payments A101 (Abraham's approved list, Dec 3, 2026): loyalty points, a ledger per customer. Admin switch loyaltyOn
@@ -71,7 +72,7 @@ export async function earnForOrder(s: S, orderId: number, by: By): Promise<{ ok:
     if (pts <= 0) return { ok: false, message: "Points for this order were already added." };
     const b = (await tx.execute(sql`SELECT COALESCE(SUM(points), 0)::int AS p FROM loyalty_entries WHERE customer_id = ${customerId}`)).rows[0] as { p?: number } | undefined;
     const have = Number(b?.p ?? 0);
-    const note = `Order ${orderId}`;
+    const note = `Order number ${orderNumber(orderId)}`; // the order number staff see, never the internal id (the id stays in orderId)
     await tx.insert(schema.loyaltyEntries).values({ customerId, points: pts, orderId, note, byUser: by.userId });
     await tx.insert(schema.auditLog).values({ userId: by.userId, action: "customer.loyalty_points", entityType: "customer", entityId: String(customerId), after: { points: pts, orderId, note, balance: have + pts, by: by.name } });
     return { ok: true, message: `Added ${pts} points. Balance: ${have + pts}.` };

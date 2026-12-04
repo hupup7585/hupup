@@ -10,6 +10,7 @@ vi.mock("@/lib/db", async () => {
 });
 
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 import { makeZip, readZip } from "@/lib/zip";
 import { BOOKS_FILES_ATTACH_MAX, BOOKS_FILES_R2_KEY, booksFilesForBackupEmail, buildBooksFilesZip } from "@/lib/books-files-backup";
 import { saveSetting } from "@/lib/settings";
@@ -34,7 +35,8 @@ describe("the Books files zip", () => {
     expect(files.map((f) => f.name)).toEqual(["index.csv", `files/${f1.id}-gas receipt.pdf`, `files/${f2.id}-st119_cert.jpg`]);
     expect(files[1].data.toString()).toBe("PDF1");
     const index = files[0].data.toString();
-    expect(index).toContain(`"Order ${o.id} (tax exempt)"`);
+    expect(index).toContain(`"Order ${orderNumber(o.id)} (tax exempt)"`); // the order number staff see, not the id
+    expect(orderNumber(o.id)).not.toBe(String(o.id));
     expect(index).toContain('"Nothing (not attached)"');
   });
 
@@ -60,5 +62,17 @@ describe("the Books files zip", () => {
     const full = await booksFilesForBackupEmail(now, "https://x", { r2Ready: () => true, r2Used: async () => 8 * 1024 ** 3, r2Put: put });
     expect(full?.text).not.toContain("saved=1");
     expect(put).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Books audit Dec 4: invoices in the backup index", () => {
+  it("named by their own number; a draft says it has none yet", async () => {
+    const [f3] = await db.insert(schema.bookFiles).values({ name: "cert2.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("C") }).returning();
+    const [f4] = await db.insert(schema.bookFiles).values({ name: "cert3.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("D") }).returning();
+    await db.insert(schema.bookInvoices).values({ customerName: "A", issueDate: "2027-01-01", dueDate: "2027-01-01", amountCents: 1, number: "INV-7001", status: "open", exemptFileId: f3.id } as never);
+    await db.insert(schema.bookInvoices).values({ customerName: "B", issueDate: "2027-01-01", dueDate: "2027-01-01", amountCents: 1, status: "draft", exemptFileId: f4.id } as never);
+    const index2 = readZip((await buildBooksFilesZip(now)).zip)[0].data.toString();
+    expect(index2).toContain("Invoice INV-7001 (tax exempt)");
+    expect(index2).toContain("Invoice draft (no number yet) (tax exempt)");
   });
 });

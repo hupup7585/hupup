@@ -84,9 +84,11 @@ export async function safetyAction(fd: FormData) {
 }
 export async function surveyAction(fd: FormData) {
   const { lib, who, go, run } = await start(fd, (l, s) => l.staffSurveyOn(s), true);
-  if (!isDbId(id(fd, "orderId"))) go("Not found.");
+  // Admin deep audit (Dec 4, 2026): the Order Number box takes the order number people see (11001), not the inside id
+  const orderId = (await import("@/lib/order-path")).orderIdFromParam(String(fd.get("orderId") ?? ""));
+  if (!isDbId(orderId)) go("Not found.");
   // record: addSurvey writes the auditLog row "staff.survey"
-  await run("Survey saved.", () => lib.addSurvey(id(fd, "orderId"), fd.get("rating"), fd.get("note"), who));
+  await run("Survey saved.", () => lib.addSurvey(orderId, fd.get("rating"), fd.get("note"), who));
 }
 export async function eventReportAction(fd: FormData) {
   const { lib, who, go, run } = await start(fd, (l, s) => l.staffEventReportOn(s));
