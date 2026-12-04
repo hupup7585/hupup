@@ -1923,7 +1923,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The download shows or hides at once; nothing in the books changes.",
   },
   booksYearEndPdf: {
-    what: "Empty: the year-end package in Excel (today). Summary: adds one PDF with the profit and loss and the balance sheet. All: a PDF beside every Excel report.",
+    what: "Empty: the year-end package in Excel (today). Summary: adds one printable file with the profit and loss and the balance sheet. All: a printable file beside every Excel report.",
     where: "Owner and accountant: Reports, Year-End Package.",
     ifChanged: "The next package made follows it; nothing in the books changes.",
     askAccountant: true,
