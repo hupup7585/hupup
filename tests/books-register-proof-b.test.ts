@@ -123,3 +123,16 @@ describe("A620: staff clock themselves (Books Options, Off to start)", () => {
     expect(src).not.toMatch(/staffId/);
   });
 });
+
+describe("A620: a shift left open from an earlier day is flagged", () => {
+  it("open from yesterday shows; open today and closed shifts do not", async () => {
+    await set("booksTimeClock", "on");
+    const [u] = await db.insert(schema.adminUsers).values({ name: "Shimon", phone: "+18455550451", role: "delivery" }).returning();
+    await P.clock(u.id, "in", null, new Date(Date.UTC(2026, 11, 1, 14)));
+    const stale = await P.staleOpenShifts("2026-12-04");
+    expect(stale.map((x) => [x.name, x.day])).toContainEqual(["Shimon", "2026-12-01"]);
+    expect((await P.staleOpenShifts("2026-12-01")).some((x) => x.name === "Shimon")).toBe(false);
+    await P.clock(u.id, "out", null, new Date(Date.UTC(2026, 11, 1, 20)));
+    expect((await P.staleOpenShifts("2026-12-04")).some((x) => x.name === "Shimon")).toBe(false);
+  });
+});

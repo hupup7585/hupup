@@ -15,9 +15,16 @@ import * as pricing from "@/lib/services/pricing";
 import * as payments from "@/lib/services/payments";
 import * as customers from "@/lib/services/customers";
 import * as deliveries from "@/lib/services/deliveries";
+// CR-B17 (Main proof part 1): the rest of the Complete Rental document's modules
+import * as inventory from "@/lib/services/inventory";
+import * as documents from "@/lib/services/documents";
+import * as notifications from "@/lib/services/notifications";
+import * as routing from "@/lib/services/routing";
+import * as reports from "@/lib/services/reports";
+import * as audit from "@/lib/services/audit";
 
-const MODULES = { orders, availability, pricing, payments, customers, deliveries } as Record<string, Record<string, unknown>>;
-const SERVICES = ["orders", "availability", "pricing", "payments", "customers", "deliveries"] as const;
+const MODULES = { orders, availability, pricing, payments, customers, deliveries, inventory, documents, notifications, routing, reports, audit } as Record<string, Record<string, unknown>>;
+const SERVICES = ["orders", "availability", "pricing", "payments", "customers", "deliveries", "inventory", "documents", "notifications", "routing", "reports", "audit"] as const;
 
 /** The value re-exports of one service file: `export { a, b } from "@/lib/x"` → [["a", "@/lib/x"], ...]. */
 function reExports(file: string): [name: string, from: string][] {
@@ -62,7 +69,18 @@ describe("WF-1 / WF-2 / CR-1: domain service layer", () => {
     });
   }
 
-  it("the index groups the six services by name", async () => {
+  it("CR-B17: the ten modules of the Complete Rental document each have a service (inventory, pricing, orders, payments, documents, notifications, routing, customers, reports, audit)", async () => {
+    const all = (await import("@/lib/services")) as Record<string, unknown>;
+    for (const m of ["inventory", "pricing", "orders", "payments", "documents", "notifications", "routing", "customers", "reports", "audit"]) expect(all[m], m).toBeTruthy();
+    expect(inventory.setUnitStatus).toBe((await import("@/lib/units")).setUnitStatus);
+    expect(documents.issueDoc).toBe((await import("@/lib/invoices")).issueDoc);
+    expect(notifications.sendSms).toBe((await import("@/lib/notify")).sendSms);
+    expect(routing.dayRunLinks).toBe((await import("@/lib/delivery-route")).dayRunLinks);
+    expect(reports.reportFor).toBe((await import("@/lib/reports")).reportFor);
+    expect(audit.listOrderFieldHistory).toBe((await import("@/lib/order-field-history")).listOrderFieldHistory);
+  });
+
+  it("the index groups the twelve services by name", async () => {
     const all = await import("@/lib/services");
     for (const name of SERVICES) expect(all[name]).toBe(MODULES[name]);
   });

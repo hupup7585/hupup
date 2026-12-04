@@ -32,7 +32,7 @@ async function run(sw: (l: M, st: Record<string, unknown>) => boolean, ok: strin
 export async function surveyAnswerAction(fd: FormData) {
   const orderId = orderIdFromNumber(Number(fd.get("orderNumber") || 0));
   if (!isDbId(orderId)) go("Not saved: write the order number.");
-  await run((l, st) => l.customerSurveyOn(st), "Survey answers saved.", (L, _st, who) => L.recordSurvey(orderId, Object.fromEntries(L.SURVEY_QUESTIONS_DRAFT.map((q) => [q.key, fd.get(q.key)])), String(fd.get("comment") ?? ""), who));
+  await run((l, st) => l.customerSurveyOn(st), "Survey answers saved.", (L, _st, who) => L.recordSurvey(orderId, Object.fromEntries(L.SURVEY_KEYS.map((k) => [k, fd.get(k)])), String(fd.get("comment") ?? ""), who));
 }
 
 /** A538: the reward for a referral marked as given (a record; no money moves). record: markRewardGiven writes staff_entries "mkt_referral_reward" and auditLog "marketing.referral_reward". */

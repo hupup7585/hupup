@@ -9,6 +9,7 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 
+import { approvedAll } from "./helpers/approved-words";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
@@ -73,7 +74,7 @@ describe("A427 a quote holds a website inquiry", () => {
 });
 
 describe("A430 event planning form", () => {
-  const ON = { eventPlanFormOn: true };
+  const ON = { eventPlanFormOn: true, ...approvedAll("eventPlan") }; // Admin deep audit Dec 4: the words must be approved too
   const fd = (o: Record<string, string>) => {
     const f = new FormData();
     for (const [k, v] of Object.entries(o)) f.set(k, v);
@@ -107,6 +108,6 @@ describe("A430 event planning form", () => {
   it("the customer reaches it only through their own signed link, which the action checks again", () => {
     const a = readFileSync("src/app/invoice/[id]/actions.ts", "utf8");
     expect(a).toMatch(/saveEventPlanAction[\s\S]*invoiceLinkState\(id, q, await invoiceLinkVersion\(id\)\) !== "ok"\) redirect\("\/"\)/);
-    expect(X.EVENT_PLAN_DRAFT.heading).toBeTruthy();
+    expect(readFileSync("src/app/invoice/[id]/page.tsx", "utf8")).toContain('approvedWords("eventPlan", st)');
   });
 });

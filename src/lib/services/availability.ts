@@ -13,6 +13,8 @@ export { checkBookable, bookableQty, pickupDateFor } from "@/lib/availability";
 
 // Usage
 export { getUsage, sharedUsage, usedOn, freeOnDay, lastHeldDay, stockGroupIds } from "@/lib/availability";
+// Which orders hold stock (the same filter every count reads; Main proof 4, A255 conflict orders)
+export { ACTIVE_ORDER_SQL } from "@/lib/availability";
 export type { Usage, UsageMap } from "@/lib/availability";
 
 // Stock view (WF-23)
@@ -21,3 +23,6 @@ export type { StockCell, StockRow } from "@/lib/stock-view";
 
 // Alternatives when an item is taken
 export { itemFreeOn, nearestFreeDay, nearbyDays, nearestSize } from "@/lib/alternatives";
+
+// Main proof CR-B49: the staff item search (free, owned, price, details, accessories, alternatives, conflicts)
+export { searchItems, itemSearchOn } from "@/lib/item-search";

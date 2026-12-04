@@ -6,8 +6,11 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/payment-methods-actions.ts",
   "lib/bank-plaid.ts",
   "lib/books.ts",
+  "lib/config-registry.ts",
   "lib/db/schema.ts",
   "lib/ivr/flow.ts",
+  "lib/settings.ts",
+  "lib/tax-lines.ts",
   "lib/word-diff.ts"
  ],
  "addr_house": [

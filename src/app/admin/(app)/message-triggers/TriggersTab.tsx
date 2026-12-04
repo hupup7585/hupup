@@ -111,7 +111,7 @@ function TriggerForm({ action, t, choices, button }: { action: (f: FormData) => 
       <label className="grid gap-1 text-sm">Who Gets It<select name="who" defaultValue={t?.who ?? "customer"} className="input"><option value="customer">The Customer</option><option value="owner">The Owner</option></select></label>
       <label className="grid gap-1 text-sm">How<select name="channel" defaultValue={t?.channel ?? "text"} className="input"><option value="text">Text</option><option value="email">Email</option><option value="both">Text and Email</option></select></label>
       <label className="grid gap-1 text-sm">Template<select name="template" defaultValue={t?.template ?? ""} className="input"><option value="">None Yet</option>{choices.map((c) => <option key={c.id} value={`custom.${c.id}`}>{c.label}</option>)}</select></label>
-      <label className="grid gap-1 text-sm">Delay (minutes after the event; 0 = right away)<input name="delayMinutes" type="number" min={0} max={43200} defaultValue={t?.delayMinutes ?? 0} className="input" /></label>
+      <label className="grid gap-1 text-sm">Delay (Minutes After the Event; 0 = Right Away)<input name="delayMinutes" type="number" min={0} max={43200} defaultValue={t?.delayMinutes ?? 0} className="input" /></label>
       <div className="flex items-center gap-2 text-sm">On or Off <Segmented name="on" defaultOn={t?.on ?? true} ariaLabel="Trigger on or off" /></div>
       <div className="sm:col-span-2"><SubmitButton>{button}</SubmitButton></div>
     </form>

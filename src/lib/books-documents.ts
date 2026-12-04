@@ -13,13 +13,14 @@ import { db, schema } from "@/lib/db";
  *    lines added to one document on its Admin page. The Owner writes these words himself.
  *  - A444 "Document Language": Spanish or French documents (draft translations).
  * Customer words that are new here are DRAFT: they show only once Abraham approves them in Books Options,
- * "Document Words Approved" (Owner only), which lists the approved groups (event, sender, es, fr). Until then the
+ * "Document Words Approved" (Owner only), which lists the approved groups (event, sender, terms, es, fr). Until then the
  * document stays as today even when its option is chosen. Nothing here sends anything.
  */
 
 export const DOC_DRAFT_WORDS = {
   event: { guests: "Guests: {guests}", eventType: "Event: {eventType}" },
   sender: { preparedBy: "Prepared by {name}" },
+  terms: { termsNet: "Terms: Net {days}", termsReceipt: "Terms: Due on receipt" },
 } as const;
 
 /** Draft translations of the invoice words (Settings > Wording keys). Business name, phone, website, email and the
@@ -55,6 +56,8 @@ export const DOC_TRANSLATIONS: Record<"es" | "fr", Record<string, string>> = {
     guests: "Invitados: {guests}",
     eventType: "Evento: {eventType}",
     preparedBy: "Preparado por {name}",
+    termsNet: "Condiciones: neto {days} días",
+    termsReceipt: "Condiciones: pago al recibir",
   },
   fr: {
     "invoice.badgePaid": "Payée",
@@ -86,10 +89,12 @@ export const DOC_TRANSLATIONS: Record<"es" | "fr", Record<string, string>> = {
     guests: "Invités : {guests}",
     eventType: "Événement : {eventType}",
     preparedBy: "Préparé par {name}",
+    termsNet: "Conditions : net {days} jours",
+    termsReceipt: "Conditions : payable à réception",
   },
 };
 
-export const APPROVAL_GROUPS = ["event", "sender", "es", "fr"] as const;
+export const APPROVAL_GROUPS = ["event", "sender", "terms", "es", "fr"] as const;
 export type ApprovalGroup = (typeof APPROVAL_GROUPS)[number];
 
 /** "event, es" → ["event", "es"]; an unknown word is an error (the option's check). */
@@ -130,7 +135,7 @@ export const TODAY_VIEW: DocView = { hidePriceQty: false, hideDetails: false, to
 const DOC_FIELDS_KIND = "doc_fields";
 
 /** The document options for one document (TODAY_VIEW while every option is empty). */
-export async function docView(doc: { id: number; orderId: number | null; createdBy: number | null }): Promise<DocView> {
+export async function docView(doc: { id: number; orderId: number | null; createdBy: number | null; kind?: string; termsDays?: number | null }): Promise<DocView> {
   const { booksOptionNow } = await import("@/lib/books-options");
   const approved = new Set(parseApproved(await booksOptionNow("booksDocWordsApproved")).groups);
   const langChoice = await booksOptionNow("booksDocLanguage");
@@ -146,6 +151,10 @@ export async function docView(doc: { id: number; orderId: number | null; created
   if ((await booksOptionNow("booksDocSender")) === "shown" && approved.has("sender") && doc.createdBy) {
     const [u] = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, doc.createdBy));
     if (u?.name?.trim()) topLines.push(t("preparedBy", DOC_DRAFT_WORDS.sender.preparedBy, { name: u.name.trim() }));
+  }
+  // A72 (named terms; draft words, group "terms"): an invoice says its terms by name; a quote or credit note does not
+  if ((await booksOptionNow("booksDocNamedTerms")) === "shown" && approved.has("terms") && doc.kind === "invoice" && doc.termsDays != null) {
+    topLines.push(doc.termsDays > 0 ? t("termsNet", DOC_DRAFT_WORDS.terms.termsNet, { days: String(doc.termsDays) }) : t("termsReceipt", DOC_DRAFT_WORDS.terms.termsReceipt, {}));
   }
   const customLines = (await booksOptionNow("booksDocCustomFields")) === "" ? [] : [...parseFieldLines(await booksOptionNow("booksDocCustomFields")).lines, ...(await docFields(doc.id))];
   const photos = (await booksOptionNow("booksDocItemPhotos")) === "shown" ? await itemPhotos(doc.id) : undefined;

@@ -337,11 +337,14 @@ export async function checkBookable(productId: number, quantity: number, eventDa
   // CR-7 (rentalBuffersOn, Off = 0 days): the new booking's own buffer days after its pickup must be free too. A stock
   // block (opts.block, Main's audit Dec 3) has no cleaning days and needs no accessories: only its own days are checked.
   const bufferDays = opts.block ? 0 : await (await import("@/lib/rental-buffers")).bufferDaysFor(exec, productId);
-  const usage = await sharedUsage(productId, eventDate, bufferDays > 0 ? addDays(pickup, bufferDays) : pickup, exec);
+  // Main proof 4, A256 ("b:" entries in the same list, rentalBuffersOn; none = 0): the days before its delivery too
+  const beforeDays = opts.block ? 0 : await (await import("@/lib/rental-buffers")).beforeDaysFor(exec, productId);
+  const usage = await sharedUsage(productId, beforeDays > 0 ? addDays(eventDate, -beforeDays) : eventDate, bufferDays > 0 ? addDays(pickup, bufferDays) : pickup, exec);
   // WF-19: a stock block has no pickup day (`pickup` is the day after it ends), so it checks only its own days: a plain
   // copy of the usage (without the blockPickupDay mark) keeps bookableQty to the days before `pickup`
   let free = bookableQty(quantity, opts.block ? new Map(usage) : usage, productId, eventDate, pickup);
   if (bufferDays > 0) for (let d = pickup > eventDate ? pickup : addDays(eventDate, 1); d <= addDays(pickup, bufferDays); d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
+  if (beforeDays > 0) for (let d = addDays(eventDate, -beforeDays); d < eventDate; d = addDays(d, 1)) free = Math.min(free, freeOnDay(quantity, usage, productId, d));
   // CR-2 (packagesOn, Off = not a package): a package is limited by its contents on every day it is out; its own
   // Catalog quantity caps it only when the Owner set it above 0
   const pkg = await (await import("@/lib/packages")).packageCheck(exec, productId, Math.max(free, 1), eventDate, lastHeldDay(eventDate, pickup), opts.block ? undefined : pickup);

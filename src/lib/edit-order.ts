@@ -151,6 +151,38 @@ export async function editConflict(o: { id: number; updatedAt: Date | string }, 
 export const EDIT_PRESENCE_MINUTES = 15;
 export const editPresenceOn = (s: Record<string, unknown>) => s.editPresenceOn === true;
 
+/**
+ * Main proof 4 (Dec 3, 2026), checklist A325 "Lead lock (stop others editing)", the lock side of difference D-6 (the
+ * warning side is editPresenceOn and orderEditConflictCheckOn). Switch editLockOn, Off to start = no lock, as today.
+ * On: the first staff member who opens Edit Order holds the order for 15 minutes (or until they save); anyone else sees
+ * "Locked" and their save is refused, naming who holds it. Opens are the same activity log rows as the presence warning.
+ */
+export const editLockOn = (s: Record<string, unknown>) => s.editLockOn === true || s.editLockOn === "true";
+
+export async function editLockHolder(orderId: number, userId: number | null, now = new Date()): Promise<{ name: string; at: Date } | null> {
+  const { and, asc, gt, isNotNull } = await import("drizzle-orm");
+  const [o] = await db.select({ u: schema.orders.updatedAt }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) return null;
+  const windowStart = new Date(Math.max(now.getTime() - EDIT_PRESENCE_MINUTES * 60_000, new Date(o.u).getTime()));
+  const [first] = await db
+    .select({ at: schema.auditLog.createdAt, userId: schema.auditLog.userId, name: schema.adminUsers.name })
+    .from(schema.auditLog)
+    .leftJoin(schema.adminUsers, eq(schema.adminUsers.id, schema.auditLog.userId))
+    .where(and(eq(schema.auditLog.action, "order.edit_opened"), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)), gt(schema.auditLog.createdAt, windowStart), isNotNull(schema.auditLog.userId)))
+    .orderBy(asc(schema.auditLog.createdAt), asc(schema.auditLog.id))
+    .limit(1);
+  if (!first || first.userId === userId) return null;
+  return { name: first.name ?? "Another staff member", at: new Date(first.at) };
+}
+
+/** The refusal shown when the order is locked by someone else (null = free to save). */
+export async function editLockRefusal(orderId: number, userId: number | null, now = new Date()): Promise<string | null> {
+  const h = await editLockHolder(orderId, userId, now);
+  if (!h) return null;
+  const at = h.at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  return `Not saved. This order is locked: ${h.name} opened it to edit at ${at}. It unlocks when they save, or ${EDIT_PRESENCE_MINUTES} minutes after they opened it. Nothing was changed.`;
+}
+
 export async function noteEditOpened(orderId: number, userId: number | null, now = new Date()): Promise<{ name: string; at: Date } | null> {
   const { and, desc, gt, ne, isNotNull } = await import("drizzle-orm");
   const since = new Date(now.getTime() - EDIT_PRESENCE_MINUTES * 60_000);

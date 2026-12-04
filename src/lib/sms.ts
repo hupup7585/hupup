@@ -32,6 +32,8 @@ export type SendInput = {
   mmsResend?: boolean;
   /** Payments PA-02: saved as held and sent by the held-texts run at this moment (STOP is checked again then). */
   holdUntil?: Date | null;
+  /** Main proof 3 (textSecondNumberOn): this text is the copy to a customer's other phone (never copied again). */
+  secondCopy?: boolean;
 };
 
 export type SendResult = {
@@ -459,11 +461,44 @@ export function nextPromoWindow(to: string, from: Date, customerTimeZone?: strin
 }
 
 /**
+ * Main proof 3 (Dec 3, 2026; checklist A43; switch textSecondNumberOn, Off by default = today: one number per customer):
+ * a transactional text (order, payment, reminder; never a promotion) that was sent to a customer also goes to the
+ * other phones staff saved for that customer (Customers, Other Contacts, customerContactsOn). Each copy goes through
+ * every check of its own number (consent, STOP, quiet hours, the preview guard), exactly like a text to that number.
+ */
+export async function secondNumbersFor(customerId: number | null | undefined, primary: string): Promise<string[]> {
+  if (!customerId) return [];
+  const { and, eq, isNull } = await import("drizzle-orm");
+  const rows = await db.select({ v: schema.customerContacts.value }).from(schema.customerContacts).where(and(eq(schema.customerContacts.customerId, customerId), eq(schema.customerContacts.kind, "phone"), isNull(schema.customerContacts.removedAt)));
+  return [...new Set(rows.map((r) => toE164(r.v)).filter((p): p is string => Boolean(p) && p !== primary))];
+}
+
+/**
  * The single way the app sends a text. Logs every message (content, type, who, links, status), applies every
  * consent rule, holds promotions that fall outside quiet hours for the next window, refuses card numbers, and
  * falls back from MMS to SMS if media fails.
+ *
+ * Consolidation review (Dec 3, 2026): the text itself is sent by sendOneMessage, which is the earlier sendMessage body
+ * unchanged (its MMS retry calls itself, so a retry is never copied). With textSecondNumberOn Off (the default) this
+ * wrapper sends nothing more and returns sendOneMessage's own result; the only extra step is reading the settings after
+ * a sent order text with a customer, and a failure there can never change the result
+ * (tests/sms-second-number-off.test.ts proves one send with the same arguments).
  */
 export async function sendMessage(input: SendInput): Promise<SendResult> {
+  const r = await sendOneMessage(input);
+  if (!r.sent || input.secondCopy || (input.kind ?? "transactional") !== "transactional" || !input.customerId) return r;
+  try {
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (st.textSecondNumberOn !== true || st.customerContactsOn !== true) return r;
+    for (const n of await secondNumbersFor(input.customerId, toE164(input.to) ?? "")) await sendOneMessage({ ...input, to: n, secondCopy: true }).catch(() => null);
+  } catch {
+    // the first text was sent; a copy problem never changes its result
+  }
+  return r;
+}
+
+/** One text to one number: the earlier sendMessage body (exported for tests/sms-second-number-off.test.ts only). */
+export async function sendOneMessage(input: SendInput): Promise<SendResult> {
   const to = toE164(input.to);
   if (!to) return { sent: false, error: "Invalid phone number" };
   // WF-4 (PREVIEW_WRITE_GUARD "on", off by default): the preview site sends no text and saves no message row
@@ -576,7 +611,7 @@ export async function sendMessage(input: SendInput): Promise<SendResult> {
   // of our free timer (today). Only with the messaging service and a time 15 minutes to 35 days ahead; otherwise as today.
   if (held && messageId && sendAfter && (await twilioScheduled(messageId, to, input.body, input.mediaUrls, sendAfter))) return { sent: false, blocked: blocked ?? undefined, held, messageId, error: "Scheduled at Twilio" };
   if (blocked) return { sent: false, blocked, held, messageId, error: await blockReasonText(blocked) };
-  return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, kind, retry: () => sendMessage({ ...input, mediaUrls: [], mmsResend: true }) });
+  return deliver({ messageId, to, body: input.body, mediaUrls: input.mediaUrls, customer, logBody: log, kind, retry: () => sendOneMessage({ ...input, mediaUrls: [], mmsResend: true }) });
 }
 
 async function twilioScheduled(messageId: number, to: string, body: string, mediaUrls: string[] | undefined, sendAt: Date): Promise<boolean> {
@@ -584,6 +619,8 @@ async function twilioScheduled(messageId: number, to: string, body: string, medi
   if (!codeSwitch("twilio_scheduling", false) || !process.env.TWILIO_MESSAGING_SERVICE_SID) return false;
   const ahead = sendAt.getTime() - Date.now();
   if (ahead < 15 * 60_000 || ahead > 35 * 86_400_000) return false;
+  // audit Dec 4: never hand Twilio a send time inside Shabbos or Yom Tov; our own held-texts job checks the calendar then
+  if (restNow(sendAt)) return false;
   const client = getTwilio();
   if (!client) return false;
   try {

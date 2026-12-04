@@ -53,7 +53,7 @@ import { word } from "@/lib/customer-words";
 import { titleCase } from "@/lib/title-case";
 import { getSettings } from "@/lib/settings";
 import { DASHBOARD_CARDS, OPT_IN_CARDS, cardsFor, dashboardCardsOff, dashboardCardsOptIn, dashboardPerUser, type DashboardCard, type OptInCard } from "@/lib/dashboard-cards";
-import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard, QuotesWaitingCard } from "./ProblemCards";
+import { InventoryProblemsCard, MoneyProblemsCard, OfficeQueueCard, QuotesWaitingCard, StockConflictsCard } from "./ProblemCards";
 import { saveDashboardCardsAction } from "./dashboard-cards-actions";
 
 /** WF-4.1: may this person see the Dashboard's sales and money figures? */
@@ -182,6 +182,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("failedTexts") && <FailedTextsCard />}
       <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
+      <StockConflictsCard today={today} />{/* Main proof 4, A253-A255 and A335: only while stockConflictListOn or lateReturnsOn is on */}
       {onOpt("moneyProblems") && <MoneyProblemsCard today={today} />}
       {(await (await import("@/lib/setting-scope")).settingHere("dashboardJobHealth", { channel: "admin" })) === true && <JobHealthCard />}
       <InboundQuietWarning />

@@ -172,3 +172,5 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | 184 | 0184_sign_documents |
 | 190 | 0190_payments_more |
 | 193 | 0193_payments_parked |
+| 194 | 0194_record_profiles |
+| 195 | 0195_photo_type_idempotency |

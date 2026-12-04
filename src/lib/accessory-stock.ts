@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, lastCountedDay, pickupDayCounted, type Usage, type UsageMap } from "@/lib/availability";
 import { addDays } from "@/lib/dates";
-import { parseAccessoryNeeds, type AccessoryNeeds } from "@/lib/accessory-needs";
+import { flattenAccessoryNeeds, parseAccessoryNeeds, type AccessoryNeeds } from "@/lib/accessory-needs";
 
 export { parseAccessoryNeeds, accessoryNeedsRule, type AccessoryNeed, type AccessoryNeeds } from "@/lib/accessory-needs";
 
@@ -39,10 +39,12 @@ export async function accessoryNeedsInEffect(exec: Exec): Promise<AccessoryNeeds
 
 /** accessoryStockCheck and the needs, read through the caller's connection. */
 async function accessorySettings(exec: Exec): Promise<{ on: boolean; needs: AccessoryNeeds }> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('accessoryStockCheck', 'accessoryNeeds')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('accessoryStockCheck', 'accessoryNeeds', 'nestedAccessoriesOn')`);
   const v = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, x.value]));
   const on = isOn(v.get("accessoryStockCheck"));
-  return { on, needs: on ? parseAccessoryNeeds(v.get("accessoryNeeds")) : new Map() };
+  const needs = on ? parseAccessoryNeeds(v.get("accessoryNeeds")) : new Map();
+  // Main proof 3 (nestedAccessoriesOn, Off = one level, as today): an accessory's own accessories count too
+  return { on, needs: on && isOn(v.get("nestedAccessoriesOn")) ? flattenAccessoryNeeds(needs) : needs };
 }
 
 /** One day's use of an accessory onto the map, with the booking's kind of day (WF-19: the pickup day counts when marked). */

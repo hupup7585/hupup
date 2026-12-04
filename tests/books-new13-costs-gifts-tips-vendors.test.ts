@@ -97,6 +97,15 @@ describe("A626: tip split (a report only)", () => {
     const [o2] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "ADMIN", eventDate: "2026-10-12", pickupDate: "2026-10-13", subtotalCents: 0 } as never).returning();
     await db.insert(schema.bookEntries).values({ entryDate: "2026-10-10", kind: "income", category: "Rentals", amountCents: 20001, tipCents: 1001, orderId: o.id, source: "order" } as never);
     await db.insert(schema.bookEntries).values({ entryDate: "2026-10-12", kind: "income", category: "Rentals", amountCents: 10500, tipCents: 500, orderId: o2.id, source: "order" } as never);
+    // the Books Option chooses the mode; empty (today) shows nothing; an unknown value counts as empty
+    expect(await T.tipSplitMode()).toBe("");
+    await set("booksTipSplit", "even");
+    expect(await T.tipSplitMode()).toBe("even");
+    expect((await T.tipSplitReport("2026-10-01", "2026-10-31"))!.mode).toBe("even");
+    await set("booksTipSplit", "delivery");
+    expect((await T.tipSplitReport("2026-10-01", "2026-10-31"))!.mode).toBe("delivery");
+    await set("booksTipSplit", "");
+    expect(await T.tipSplitReport("2026-10-01", "2026-10-31")).toBeNull();
     const even = (await T.tipSplitReport("2026-10-01", "2026-10-31", "even"))!;
     expect(even.rows.map((r) => [r.name, r.cents])).toEqual([["Driver A", 501], ["Driver B", 500]]);
     expect(even.unassignedCents).toBe(500);

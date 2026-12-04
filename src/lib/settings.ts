@@ -60,7 +60,7 @@ export const SETTING_DEFAULTS = {
   staffSendNowOn: false, // decided item A44: held texts and info@ emails wait until after Shabbos or Yom Tov (the decision); the Owner's Send Now is the alternative
   deliveryFreeTextOn: false, // decided item A42: template texts only (the decision); a driver's own words after the Owner's OK is the alternative
   driverActionIdsOn: false, // new plan EA-13: a driver button press sent twice is done once; Off = as today
-  photoTypesOn: false, // new plan CR-12-9: each delivery photo gets a type (Setup, Condition, Damage, Other); Off = not asked
+  photoTypesOn: false, // new plan CR-12-9: each delivery photo gets a type (Setup, Condition, Damage, Other), and a photo resent with the same upload id is saved once (Main proof ED-18, migration 0192); Off = not asked
   problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
@@ -209,6 +209,12 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDocNamedTerms: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksQuoteValidDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksExpectedWindow: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksTimeClockSelf: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -917,11 +923,103 @@ export const SETTING_DEFAULTS = {
   featureRegisterPageOn: false,
   /** New plan A458 (Dec 3, 2026): staff pick the setup surface on New Booking and Edit Order, and the free accessories for that surface (stakes, sandbags) are added to the order (src/lib/surface-accessories.ts). Off = today (nothing picked, nothing added). */
   surfaceAccessoriesOn: false,
+  /** Feature register A212 (Dec 3, 2026): a Services line on the list below is a sales item: adding it to an order takes one unit from its supply (Supplies Stock), removing it puts the unit back (src/lib/sales-items.ts). Off = today. */
+  salesItemsOn: false,
+  /** A212: one sales item per line, "Service name: Supply name" (e.g. "Popcorn Kit: Popcorn Packs"). Empty = none. */
+  salesItemSupplies: "",
+  /** Feature register A599 (Dec 3, 2026): a sign-in with the "Look Only" tick (Staff > Roles) can open its screens but every change is refused (src/lib/read-only-users.ts). Off = today (the tick does nothing). */
+  readOnlyUsersOn: false,
   /** A458: one rule per line, "surface: Accessory xN per item kind" (e.g. "grass: Stakes x4 per bounce house"), or "surface: no stakes". Surfaces: grass, concrete (or asphalt), indoor, sand, other. Numbers proposed, waiting for Abraham. */
   surfaceAccessoryRules: "grass: Stakes x4 per bounce house\nconcrete: Sandbags x4 per bounce house\nindoor: no stakes",
   /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
   surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
   surfaceQuestionWords: "",
+  /** Main proof CR-B46 (Complete Rental p7 §5.3): each lead, quote and order is shown on the document's lifecycle (src/lib/rental-lifecycle.ts). Off = today (nothing worked out). */
+  rentalLifecycleOn: false,
+  /** Main proof CR-B53 (Complete Rental p8 §6.1, checklist A331): staff mark an unbooked order lost or declined, or reopen it as a staff hold, with a reason. Off = today (no such actions). */
+  orderLostReopenOn: false,
+  /** Main proof CR-B47 / D-1 (Complete Rental p7 §5.3 against Website-First p6 §4.4), built both ways: who may put a quote's items on hold (src/lib/quote-hold.ts). "never" = today; "staff_explicit" = staff press Hold on one quote; "owner_only" = only the Owner. */
+  quoteHoldMode: "never" as "never" | "staff_explicit" | "owner_only",
+  /** Main proof CR-B49 (Complete Rental p8 §6.1): the staff item search with free, owned, price, details, accessories, alternatives and conflicts (src/lib/item-search.ts, /api/v1/staff/items). Off = today (no search). */
+  itemSearchOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A302): optional lines on a saved quote, outside its total, moved in when the customer says yes (src/lib/quote-optional-lines.ts). Off = today. */
+  optionalQuoteLinesOn: false,
+  /** Main proof CR-B59 (Complete Rental p9 §7, checklist A148, A149): customer pickup and staffed service, each with its own fee and allowed items (src/lib/delivery-methods.ts). Off = today (every order delivered and priced as now). */
+  deliveryMethodsOn: false,
+  /** CR-B59: one method a line, "pickup: $0" or "staffed: $75 items 12, 13". Empty = only delivery. Fees proposed, waiting for Abraham. */
+  deliveryMethodRules: "",
+  /** Coupon conditions, one module (Main proof 2 CR-B60 and Main proof 3 A170-A174, consolidated Dec 3, 2026; src/lib/coupons.ts): from, min, uses, per customer, items, days, only (phones), per unit. Off = today (a coupon without conditions works as now; one with conditions is refused). */
+  couponRulesOn: false,
+  /** Main proof ED-25 (Driver App p5 §14, migration 0192): staff app changes sent with a one-time key are done once, and a change made offline never overwrites a later office change (src/lib/api-v1.ts). Off = today. */
+  apiOfflineSyncOn: false,
+  /** Main proof CR-B138 / ED-26 (Complete Rental p16 §18; Driver App p5): the event list a staff app reads (/api/v1/staff/events, src/lib/event-feed.ts). Read only; sends nothing. Off = today. */
+  eventFeedOn: false,
+  /** Main proof ED-14 (Driver App p2 §6): take back a Delivered or Picked Up marked by mistake, one step, with a reason (src/lib/delivery-stop-steps.ts undoStopDone). Off = today. */
+  stopUndoOn: false,
+  /** Main proof CR-B102 / CR-B140 (Complete Rental p13 §12, p16 §19): drivers can save Deliveries to the phone's home screen as an app (src/lib/driver-app.ts, /staff-app.webmanifest). Off = today. */
+  driverAppInstallOn: false,
+  /** Main proof CR-B51 (Complete Rental p8 §6.1, checklist A295): staff repeat an order every week or month, each repeat its own staff hold, checked like a booking (src/lib/recurring-orders.ts). Off = today. */
+  recurringOrdersOn: false,
+  /** Main proof 4, A253-A255 (Dec 3, 2026): the Dashboard's Stock Conflicts card lists every upcoming day booked beyond stock with the orders that cause it, and close turnarounds (picked up and delivered the same day) (src/lib/stock-conflicts.ts). Off = today (no card). */
+  stockConflictListOn: false,
+  /** Main proof 4, A335: the Dashboard lists orders still marked Delivered after their pickup day (late returns). Off = today (nothing listed). */
+  lateReturnsOn: false,
+  /** Main proof 4, A257: the Owner or Secretary sets buffer days on one order (days held before delivery and after pickup), counted on every channel (src/lib/order-buffers.ts). Off = today (no box, nothing counted). */
+  orderBufferDaysOn: false,
+  /** Main proof 4, A325 (the lock side of D-6): the first staff member who opens Edit Order holds the order for 15 minutes or until they save; others' saves are refused (src/lib/edit-order.ts editLockHolder). Off = today (no lock). */
+  editLockOn: false,
+  /** Main proof 4, A328: Recalculate Totals on the order page (Owner only, unpaid open orders): prices, delivery and tax worked out again from today's rules (src/lib/order-recalc.ts). Off = today (no button). */
+  recalcTotalsOn: false,
+  /** Main proof 4, A333: the paper order import also takes past dates, recorded as finished (Picked Up) orders for history (src/lib/outage-import.ts). Off = today (a past date is refused). */
+  pastOrderImportOn: false,
+  /** Main proof 4, A259 (question Q-3 / D-3), every option built: "never" = a booking never goes beyond stock (today); "owner" = the Owner on New Booking may book the listed items beyond stock up to their extra units, to sub-rent; "staff" = the Owner or the Secretary may (src/lib/overbooking.ts). */
+  overbookingMode: "never",
+  /** Main proof 4, A259: the items that may be booked beyond stock and how many extra units, one "item number: extra units" per line. Empty = none. Read only when overbookingMode is not "never". */
+  overbookItems: "",
+  quoteAcceptHeadingWordsDraft: "Accept This Quote", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptHeadingWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptBodyWordsDraft: "If everything looks right, type your full name and press Accept. We will call you to confirm the booking and the payment.", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptBodyWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptButtonWordsDraft: "Accept", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptButtonWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptDoneWordsDraft: "Thank you. We have your acceptance and will be in touch soon.", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptDoneWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanHeadingWordsDraft: "Tell Us About Your Event", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanHeadingWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanBodyWordsDraft: "Fill in what you know so far. We will look it over and call you if anything needs to change.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanBodyWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanButtonWordsDraft: "Send Event Details", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanButtonWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanDoneWordsDraft: "Thank you. We have your event details.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanDoneWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanErrorWordsDraft: "Please check the details and try again.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanErrorWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetTitleWordsDraft: "Customer Pickup Sheet", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetTitleWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetIntroWordsDraft: "You are picking up these items from Hup Up Attractions and bringing them back at the return time below.", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetIntroWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetAgreeWordsDraft: "I received the items listed above in good condition and will bring them back on time.", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetAgreeWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetSignatureWordsDraft: "Customer Signature", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetSignatureWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetPrintedNameWordsDraft: "Printed Name", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetPrintedNameWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetDateWordsDraft: "Date", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetDateWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewGuestsWordsDraft: "Guest count", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewGuestsWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewEventTypeWordsDraft: "Event type", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewEventTypeWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewSenderWordsDraft: "Prepared by", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewSenderWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  surveyServiceWordsDraft: "From 1 to 5, how happy were you with our service (calls, delivery and pickup)?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
+  surveyServiceWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  surveyExperienceWordsDraft: "From 1 to 5, how was the party or event overall?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
+  surveyExperienceWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  surveyItemWordsDraft: "From 1 to 5, how was the item you rented (clean, working, as shown)?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
+  surveyItemWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  docLanguageSpanishApproved: false, // Admin deep audit Dec 4: Abraham's OK for the Spanish quote and invoice headings on the customer's link
+  docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */
@@ -1026,6 +1124,39 @@ export const SETTING_DEFAULTS = {
   damageWaiverPercent: "", // the waiver, a percent of the item prices (empty = none)
   damageWaiverLineName: "", // customer-facing line name: draft until the Owner approves it (empty = no line)
   damageWaiverTaxed: true, // whether the waiver line is taxed (ask the accountant)
+  // Main proof 3 (Dec 3, 2026): checklist rows built behind switches, each Off (or at today's choice) by default
+  rateRulesOn: false, // A110, A112, A114-A117, A121, A122, A124, A193, A241, A242: more item price rules; Off = today's prices
+  rateRules: "", // one a line: Castle Bounce House: hour = $40, week = $500, fixed = $200, type School = 90%, Party Pack: contents = 90%
+  extraCategoriesOn: false, // A192: an item also listed under other categories; Off = its one category
+  extraCategories: "", // one item a line: Castle Bounce House: Water Rides, Party Packages
+  feeRulesOn: false, // A150-A152, A164, A165, A189: automatic surface, sandbag, guest, item and category fees; Off = none
+  feeRules: "", // customer wording (line names): surface concrete: Hard Surface Fee = $25
+  discountAfterTaxOn: false, // A131: new discounts come off after the sales tax; Off = before it, as today
+  damageWaiverOptional: false, // A158: the waiver is offered (staff add it on the customer's yes); Off = added by itself while the waiver is on
+  damageWaiverExcludedItems: "", // A159: items left out of the waiver, one a line (empty = none)
+  minOrderByArea: "", // A162: minimums by ZIP or town, one a line (empty = one minimum, as today)
+  minOrderMeasure: "rentals", // A163: rentals (today) or total
+  deliveryMilesOn: false, // A141, A142, A146: straight-line distance rules from the warehouse (free map services); Off = never
+  warehouseLatLng: "", // the warehouse spot for the distance rules, "41.34, -74.17"
+  deliveryRuleOrder: "written", // A143: written (today) or zip-distance-state-mile
+  taxBasis: "destination", // A179: destination (today: the event address's rate) or origin (the business's own rate)
+  taxPerLineOn: false, // A186: Why This Price shows each line's part of the sales tax; Off = not shown
+  priceTaxDisplay: "added", // A187: added (today) or included (staff price checks with the tax in)
+  taxExemptReasonsOn: false, // A181: why an order is tax exempt (resale, exempt organization); Off = no reason
+  taxExemptReasons: "Exempt Organization\nResale\nGovernment Agency", // the reasons, one a line
+  nestedAccessoriesOn: false, // A209: an accessory's own accessories count too; Off = one level, as today
+  nestedPackagesOn: false, // A243: packages inside packages (nestedPackageContents); Off = one level, as today
+  nestedPackageContents: "", // the packages that may contain other packages, the same format as packageContents
+  packageExtrasOn: false, // A244, A249: New Booking reminds staff of a package's add-ons and service; Off = nothing
+  packageExtras: "", // one a line: Party Pack: offer Ball Pit, Popcorn Machine; remind Setup
+  packageUnpackOn: false, // A245, A246: a package's contents changed on one order only; Off = refused
+  packageChoices: "", // one a line: Party Pack: Castle Bounce House | Princess Bounce House
+  packingListPartsOn: false, // A208, A247: the packing list also shows accessories and package contents; Off = items only
+  packageContentsOrder: "", // A247: the order of a package's items on the packing list, one a line: Party Pack: Maze, Slide
+  variationsOn: false, // A199: versions of one product (sizes, models); Off = each item on its own
+  itemVariations: "", // one a line: Castle Bounce House: Small = #12, Large = #13
+  priceFormulaOn: false, // A135: a short sum in the Price by Hand box; Off = a plain amount only
+  textSecondNumberOn: false, // A43: order and payment texts also go to a customer's other phones; Off = one number
   identityCheckOn: false, // new plan WF-4.2-8: an order opened from a call hides private details until Identity Confirmed; Off = as today
   moreDriverStagesOn: false, // new plan WF-8-7: more driver steps (accepted, loaded, arrived, back, checked); Off = today's six
   posAlternativesOn: false, // new plan WF-4.4-5: New Booking shows the nearest options when an item has none free; Off = as today
@@ -1075,6 +1206,12 @@ export const SETTING_DEFAULTS = {
   taxExemptRulesOn: false, // new plan WF-6 (Dec 3, 2026): On = marking an order tax-exempt needs the tick "Mark Orders Tax-Exempt" (not the Owner) and a certificate number; Off = as today
   ordersNoDeleteOn: false, // new plan (Dec 3, 2026): On = the database refuses to delete any order (cancel instead); Off = as today
   orderEditConflictCheckOn: false, // new plan WF-4.4 (Dec 3, 2026): Off = today (the last save wins); On = a save is refused when someone else changed the order after it was opened
+  // Main proof part 1 (Dec 3, 2026): every one Off = today
+  extraUnitStatusesOn: false, // WF-109 (src/lib/stock-statuses.ts): On = Cleaning and Retired are unit statuses too
+  customerProfileExtrasOn: false, // CR-B25 (src/lib/record-profiles.ts): On = a billing address on the customer page (tags, referred by, block: Admin's customerTagsOn, customerReferralOn, customerBlockOn)
+  orgBillingDetailsOn: false, // CR-B26: On = purchase order details and consolidated billing on the customer page
+  venueDetailsOn: false, // CR-B27: On = access instructions, map pin, permit, surface and power for each saved venue
+  lineTaxSnapshotOn: false, // CR-B31 (src/lib/line-tax-snapshot.ts): On = each order line keeps its tax category, rate, taxable amount and overrides
   askBeforeMoveCustomer: false, // deep check A-10: Off = a phone of another customer moves the booking to them, as today
   editAddKeepDeliveryOn: false, // open question (Dec 3, 2026): On = items added to a paid order keep the delivery charge it was paid with; Off = priced again as today
   confirmUnpaidNeedsReason: false, // deep check A-11: Off = confirm an unpaid order without a reason, as today
@@ -1823,7 +1960,11 @@ export const SETTING_DEFAULTS = {
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
   onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  speechRecognition: "twilio", // Abraham Dec 3, 2026, 8:34 PM: who types up a speaking step: "twilio" (today, default until he picks), "google", "google_then_twilio"
+  googleSpeechFreeMinutes: "60", // Google free minutes a month (mode google_then_twilio); our own count, starts again on the 1st
+  googleSpeechTimeoutSeconds: "3", // wait for Google's words before the step goes on with Twilio's
   shiftReminderLines: "", // A47 (RS A-checklist p.24): "Name | phone | start time", one per worker
+  shiftReminderWords: "", // A47 audit Dec 4: the staff reminder words with {time}; empty = the built-in words
   shiftReminderMinutes: "0", // A47: minutes before the shift the reminder text goes; 0 = Off (today); costs money per text
   scheduledTextsOn: false, // A39 (RS A-checklist p.24): Send Later on the Owner's reply box in Messages; Off (today: texts go at once)
   secondPhoneTextsOn: false, // A43 (RS A-checklist p.24): texts from and to a customer's saved extra phones are filed under that customer (needs More Contacts on); Off
