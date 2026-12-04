@@ -62,7 +62,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
     const dm = await import("@/lib/driver-mileage");
     const r = dm.driverMileageRules((await getSettings()) as unknown as Record<string, unknown>);
     if (r.mode === "off") return null;
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const today = (await import("@/lib/dates")).todayISO();
     const days = Array.from({ length: r.days + 1 }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10));
     return { mode: r.mode, vehicles: r.vehicles, days, today, logged: await dm.milesLogged(staff.name ?? null, today) };
   })();

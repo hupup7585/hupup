@@ -222,32 +222,39 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/running-late.ts"
  ],
  "runningLateChannel": [
+  "lib/choice-info.ts",
   "lib/running-late.ts"
  ],
  "runningLateMaxPerStop": [
+  "lib/choice-info.ts",
   "lib/running-late.ts"
  ],
  "runningLateWho": [
+  "lib/choice-info.ts",
   "lib/running-late.ts"
  ],
  "driverMileageMode": [
   "app/admin/deliveries/MileageEntry.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/choice-info.ts",
   "lib/driver-mileage.ts"
  ],
  "driverMileageVehicles": [
   "lib/driver-mileage.ts"
  ],
  "driverMileageDays": [
+  "lib/choice-info.ts",
   "lib/driver-mileage.ts"
  ],
  "problemAlertPhotos": [
+  "lib/choice-info.ts",
   "lib/delivery-stages.ts",
   "lib/problem-photos.ts",
   "lib/signed-link.ts"
  ],
  "problemAlertPhotoKinds": [
+  "lib/choice-info.ts",
   "lib/problem-photos.ts"
  ],
  "problemPhotoRequired": [
@@ -256,6 +263,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/return-checklist.ts"
  ],
  "deliveryPhotoRequiredKind": [
+  "lib/choice-info.ts",
   "lib/delivery-stop-steps.ts"
  ],
  "orderCoordinatorOn": [
