@@ -155,7 +155,7 @@ export default function SlotRow(props: { slotKey: string; label: string; text: s
               <select className="input !min-h-8 !py-0.5 text-xs" value={props.voice} disabled={pending} onChange={(e) => run(() => setSlotVoiceAction(props.slotKey, e.target.value))} aria-label="Voice for this slot">
                 <option value="default">Default (Today)</option>
                 <option value="puck">Puck</option>
-                <option value="achird">Achird (Paid Google Voice)</option>
+                <option value="achird" disabled>Achird: Not Used (Abraham, Dec 3)</option>
               </select>
             </label>
           )}

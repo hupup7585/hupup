@@ -48,7 +48,8 @@ export function defaultLinks(s: Record<string, unknown> = {}): RecordingLink[] {
   // the delivery prices and the hours are also linked to the whole key 7 recording and the delivery charges line, so a
   // change in Admin warns on the Recordings page and those lines say the new price or hours until recorded again
   const deliveryKeys = ["deliveryBounceKjCents", "deliveryBounceOutCents", "deliveryLaserKjCents", "deliveryLaserOutCents", "deliveryPaddleKjCents", "deliveryPaddleOutCents", "deliveryExtraBoatCents"];
-  const prices: RecordingLink[] = s.pricesFromCatalogInLines === true ? deliveryKeys.map((k) => ({ source: `setting:${k}`, label: `Delivery charge (${k.replace(/^delivery|Cents$/g, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()})`, slots: ["delivery_charges", "whole_hours"] })) : [];
+  // P15 (Dec 3, 2026): with key 7 read from pieces (on), a delivery price change alerts Abraham too
+  const prices: RecordingLink[] = s.pricesFromCatalogInLines === true || s.key7DeliveryFromPieces !== false ? deliveryKeys.map((k) => ({ source: `setting:${k}`, label: `Delivery charge (${k.replace(/^delivery|Cents$/g, "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase()})`, slots: s.key7DeliveryFromPieces !== false ? ["delivery_charges", "whole_hours", "delivery_charges_live"] : ["delivery_charges", "whole_hours"] })) : [];
   const hoursSlots = s.hoursLineFromSchedule === true ? ["key7_cs_hours", "book_r3c", "whole_hours"] : ["key7_cs_hours", "book_r3c"];
   return [
     { source: "product:Ocean balls:1", label: "Price of 200 ocean balls", slots: ["ocean_200", "ocean_balls", "whole_ocean_200"] },

@@ -94,6 +94,11 @@ export async function publishDraft(key: string, versionId: number, userId: numbe
   // D19: checked before the locked step (reads the other pages' live values)
   const [waiting] = await db.select().from(schema.configVersions).where(and(eq(schema.configVersions.id, versionId), eq(schema.configVersions.key, key)));
   if (waiting) await refuseSeoClash(key, String(unwrap(waiting.value) ?? ""));
+  // P33: options 2 and 3 for new extensions need approved main-menu words (read before the locked step)
+  if (waiting && waiting.status === "draft") {
+    const blocked = await (await import("@/lib/ivr/new-ext-reach")).refuseNewExtReach(key, unwrap(waiting.value));
+    if (blocked) throw new ConfigError(blocked);
+  }
   // audit (Dec 2, 2026): the delivery zones come from the map, so a new map link (from any page, Undo included) is
   // read first and its zones are used at once; a map that cannot be read leaves the link as it was
   // audit (Dec 2, 2026): an extra STOP, HELP or NOPROMO word can mean only one thing (it is not in the other two lists)

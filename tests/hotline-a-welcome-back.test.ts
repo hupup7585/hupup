@@ -84,3 +84,10 @@ describe("item 43: welcome back names every item no longer free", () => {
     expect(redirect(xml)).toBe(`booked?p=${a.id}&d=${date}`);
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("resumeTakenEach" as never, false as never); // P12 (Dec 3, 2026): this test checks the behavior before it
+});

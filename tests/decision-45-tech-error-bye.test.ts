@@ -20,7 +20,7 @@ describe("decision 45: technical-error goodbye", () => {
   it("the error line, 'Thank you for calling Hup Up Attractions', then 'Bye for now!', then the call ends", async () => {
     process.env.PUBLIC_BASE_URL = "https://hupup.example";
     const xml = await brokenCall();
-    const oops = xml.indexOf("Oops, something went wrong on our end.");
+    const oops = xml.indexOf("Our phone system is having a technical problem right now.");
     const thanks = xml.indexOf(PROMPTS.goodbye_thanks_calling.text);
     const bye = xml.indexOf(PROMPTS.goodbye_bye_for_now.text);
     expect(oops).toBeGreaterThanOrEqual(0);

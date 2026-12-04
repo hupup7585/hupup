@@ -19,7 +19,7 @@ import { SETTING_DEFAULTS } from "@/lib/settings";
 
 const choiceDefs = configDefs().filter((d) => d.type === "choice" && d.choices?.length);
 // Locked on purpose until Abraham approves the words or the replacement lines (each refusal says why)
-const LOCKED_CHOICES: Record<string, string[]> = { payLinkReopenRule: ["next_working_day"], takenOldSlots: ["retire"], voiceSwitchMode: ["achird_everywhere"] };
+const LOCKED_CHOICES: Record<string, string[]> = { payLinkReopenRule: ["next_working_day"], takenOldSlots: ["retire"], voiceSwitchMode: ["achird_everywhere"], newExtReach: ["menu_key", "typed"] }; // P33: wait for approved main-menu words
 
 describe("addendum 2: every choice shows with a label and a note", () => {
   it("finds the choice settings", () => expect(choiceDefs.length).toBeGreaterThan(20));
