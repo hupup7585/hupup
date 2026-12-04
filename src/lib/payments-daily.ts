@@ -303,7 +303,9 @@ export async function runPaymentsDaily(deps: Deps = {}): Promise<Record<string, 
   out.health = await runSolaHealthCheck(s, deps);
   out.reconcile = (await runSolaReconcile(s, deps).catch((err) => ({ error: String(err) }))) ?? null;
   out.export = (await runPaymentsExport(s, deps).catch((err) => ({ error: String(err) }))) ?? null;
-  const anyDaily = on(s.dailySolaReconcile) || on(s.dailyPaymentsExport) || Boolean(String(s.pciReminderMonth ?? ""));
+  // Ideas #4 (cardHoldOn, Off): card holds due for release by the Owner's rule (nothing charged)
+  if (on(s.cardHoldOn)) out.cardHolds = await (await import("@/lib/card-hold")).releaseDueHolds(s, now, deps.fetcher ?? fetch).catch((err) => ({ error: String(err) }));
+  const anyDaily = on(s.dailySolaReconcile) || on(s.dailyPaymentsExport) || on(s.cardHoldOn) || Boolean(String(s.pciReminderMonth ?? ""));
   const next = on(s.solaHealthCheck) ? new Date(now.getTime() + healthWindow(s).everyMs) : anyDaily ? new Date(now.getTime() + 3600_000) : null;
   // the small timer file on free storage: set while a check is on; removed once all are off (so the database can sleep)
   try {

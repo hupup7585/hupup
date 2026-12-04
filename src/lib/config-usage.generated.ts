@@ -2634,6 +2634,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "securityDepositValue": [
   "lib/security-deposits.ts"
  ],
+ "cardHoldOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/payments-daily.ts",
+  "lib/sola-notice.ts"
+ ],
+ "cardHoldRelease": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/choice-info.ts"
+ ],
+ "cardHoldReleaseDays": [
+  "lib/card-hold.ts"
+ ],
+ "cardHoldWordsDraft": [
+  "lib/draft-words.ts"
+ ],
+ "cardHoldWords": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/card-hold.ts",
+  "lib/draft-words.ts"
+ ],
  "poNumberOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",

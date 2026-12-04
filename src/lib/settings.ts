@@ -734,6 +734,11 @@ export const SETTING_DEFAULTS = {
   securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
   securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
   securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  cardHoldOn: false, // ideas #4 (Dec 4, 2026): damage deposit held on the card (Sola authorization only); Off = none
+  cardHoldRelease: "pickup", // ideas #4: pickup | days | ownerClick
+  cardHoldReleaseDays: "3", // ideas #4: days after the event, for "days"
+  cardHoldWordsDraft: "", // ideas #4: the card page's description (draft)
+  cardHoldWords: "", // ideas #4: approved copy ("" = no description)
   poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
   invoicePoLabelDraft: "", // A74: draft invoice PO line
   invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)

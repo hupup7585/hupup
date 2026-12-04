@@ -60,6 +60,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
     deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
   },
+  cardHoldRelease: {
+    pickup: { label: "After Pickup", note: "The hold is released once the order is picked up (the daily check)." },
+    days: { label: "Days After the Event", note: "Released the set number of days after the event." },
+    ownerClick: { label: "Only When the Owner Clicks", note: "Never released by itself; the Owner clicks Release Hold." },
+  },
   securityDepositMethod: {
     fixed: { label: "A Set Dollar Amount", note: "The Security Deposit Amount, in dollars, on every order." },
     percentOrder: { label: "Percent of the Order", note: "A percent of the order total." },

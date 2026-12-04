@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1957 keys.
+1962 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -293,6 +293,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | cardApprovedShowPaid | Card Approved: Show the Payment Line as Paid (Staff Screens) | Payments | All Settings |
 | cardApprovedShowPaidWho | Card Approved Shown as Paid: For Whom | Payments | All Settings |
 | cardApprovedVerifyRef | Card Approved: Only for a Sola Reference Sola Knows (Checked in Sola First) | Payments | All Settings |
+| cardHoldOn | Damage Deposit Card Hold | Payments | All Settings |
+| cardHoldRelease | Card Hold: When It Is Released | Payments | All Settings |
+| cardHoldReleaseDays | Card Hold: Days After the Event | Payments | All Settings |
+| cardHoldWords | Card hold card page description (approved) | Payments | its own page |
+| cardHoldWordsDraft | Card hold card page description (draft) | Payments | its own page |
 | cardRetryNoKey | No Key Twice After the Card Retry Line | Payments | All Settings |
 | careBlockOverdue | Equipment Units: block booking a unit when its inspection is overdue | Delivery | All Settings |
 | careInspectEveryDays | Equipment Units: inspection due every this many days (0 = off) | Delivery | All Settings |
