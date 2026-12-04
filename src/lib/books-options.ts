@@ -10,7 +10,7 @@ import { parseDays, parseLabelList, parseUnusualExpense } from "@/lib/books-list
  * setting means. A choice that changes how tax is counted or reported works only once the Owner ticks that the
  * accountant said OK for it; until then today's behavior stays.
  */
-export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos", "booksTimeClock", "booksStaffItemCost", "booksCommissions", "booksContractorSplit", "booksIncomeByCategory", "booksPoExport", "booksTaxOverrideFlag", "booksOrderListDue", "booksRptFulfillment", "booksContractRemindDays", "booksCostScenarios", "booksTimeClockSelf", "booksExpectedWindow", "booksQuoteValidDays", "booksDocNamedTerms", "booksDepositLateDays"] as const;
+export const BOOKS_OPTION_KEYS = ["booksCancelFeeTax", "booksEstimatedTax", "booksMoveDueDates", "booksGovHolidays", "booksCountyTownsAll", "salesTaxByCounty", "salesTaxCountyRates", "booksFilesBackup", "booksReuseExemptCert", "booksSolaFees", "booksSolaMatchTolerance", "booksSolaBatchDays", "booksQuickbooksAccounts", "booksCorrectionDate", "booksTaxBasis", "taxRoundPerBooking", "booksInvoicePrefixes", "booksInvoiceYear", "booksLateFee", "booksBankBalance", "booksOverpaidExtra", "booksTrackDeposits", "booksReceiptOver", "booksPhoneCardWord", "booksPhoneCardCustom", "booksTaxPeriodEdit", "booksEntryKinds", "booksExtraKinds", "booksInterestOwnerMoney", "booksNotSalesCategories", "booksChartLock", "booksOverpaymentName", "booksOverpaymentCustom", "booksMissingOrders", "booksDepositCategory", "booksSimpleMode", "booksInvoiceStreet", "booksInvoiceTermsLine", "booksInvoiceFooter", "booksRefundApproval", "booksPaidServices", "booksBankFileTypes", "booksReconciliation", "booksMatchSuggestions", "booksMoneyGuard", "booksDepositRecognition", "booksMoneyExceptions", "booksMoneyDashboard", "booksBookkeeperRole", "booksDocCategories", "booksUnitValues", "booksBusinessReports", "booksRptCustomers", "booksRptTowns", "booksRptStaff", "booksRptItems", "booksRptExpected", "booksRptOverpaid", "booksRptOverdue", "booksRptFeesTips", "booksRptYearCompare", "booksRptJobCost", "booksRptKpi", "booksRptTelecom", "booksRptRouteCost", "booksRestoreTest", "booksRestoreTestedOn", "booksBackupPlan", "booksCloseChecklist", "booksConfirmAgain", "booksEntryStatus", "booksLegalName", "booksDba", "booksBusinessAddress", "booksSetupHelper", "booksProtectAccounts", "booksBankFileDetails", "booksBankLineTools", "booksDuplicateBills", "booksBillApprovalOver", "booksRecords", "booksTaxChecklist", "booksPlanning", "booksBudget", "booksCashCushion", "booksDisasterExport", "booksCashCount", "booksSupplies", "booksTaxFilingDetails", "booksUseTaxCategories", "booksUseTaxRate", "booksHealthCheck", "booksRetentionYears", "booksCustomerGroups", "booksQuoteExpiry", "booksInvoiceTracking", "booksExemptReview", "booksStatementStyles", "booksChargebackCases", "booksAccountPanel", "booksBillLines", "booksReview1099", "booksWorkerRecords", "booksImportUndo", "booksEquipmentDetails", "booksPayback", "booksSeasonReport", "booksVehicleCategories", "booksMonthEndPackage", "booksAlertsOver", "booksGoals", "booksMilestones", "booksReceiptText", "booksReportEmails", "booksProfitBy", "booksChargebackEvidence", "booksEquipmentConditions", "booksChargebackRemindDays", "booksExemptRemindDays", "booksRenewRemindDays", "booksAlertsDays", "booksYearCloseExtra", "booksFreeToSpendDays", "booksDuplicateDays", "booksDuplicatePayDays", "booksUnusualExpense", "booksSettingsWho", "booksDailyReconInvoices", "booksQbDiscountLines", "booksAlertsEmail", "booksUnitValuesWho", "booksSupplierCredits", "booksTelecomTwilio", "booksTaxIds", "booksRetentionRemove", "booksRptPay", "booksAccountingSync", "booksBankFeed", "booksLocations", "booksDocPriceQty", "booksDocDescriptions", "booksDocEventInfo", "booksDocSender", "booksDocCustomFields", "booksDocLanguage", "booksDocWordsApproved", "booksUsageAlerts", "booksUsageAlertLevels", "booksCostPackets", "booksGiftCards", "booksTipSplit", "booksVendorContracts", "booksVendorEmails", "booksPdfAttach", "booksRptInventory", "booksDocItemPhotos", "booksTimeClock", "booksStaffItemCost", "booksCommissions", "booksContractorSplit", "booksIncomeByCategory", "booksPoExport", "booksTaxOverrideFlag", "booksOrderListDue", "booksRptFulfillment", "booksContractRemindDays", "booksCostScenarios", "booksTimeClockSelf", "booksExpectedWindow", "booksQuoteValidDays", "booksDocNamedTerms", "booksDepositLateDays", "booksGiftSoldFrom", "booksPnlPercent", "booksReceiptCamera", "booksItemCostCategories", "booksByItemOrder", "booksRptVendors", "booksYearEndPdf", "booksCashByStaff"] as const;
 export type BooksOptionKey = (typeof BOOKS_OPTION_KEYS)[number];
 
 export type BooksOption = {
@@ -1077,6 +1077,87 @@ export const BOOKS_OPTIONS: BooksOption[] = [
       { value: "atRedemption", label: "Not taxed when sold, taxed when used" },
     ],
     accountant: true,
+  },
+  {
+    key: "booksGiftSoldFrom",
+    label: "Gift Cards Sold Counted From",
+    help: "Books audit (the accountant's question). The Gift Cards card adds cards issued in Payments, Gift Cards and money in typed under the category Gift Card Sale. If staff do both for the same card, it is counted twice (the card lists possible pairs). Both (today) or only the cards issued in Payments. Ask the accountant first. Only changes the Gift Cards card; nothing in the books changes.",
+    choices: [
+      { value: "", label: "Both (today)" },
+      { value: "payments", label: "Only cards issued in Payments" },
+    ],
+    showWhen: ["booksGiftCards", "atRedemption"],
+    accountant: true,
+  },
+  {
+    key: "booksPnlPercent",
+    label: "P&L Percent of Income",
+    help: "Books ideas #1 (Dec 4, 2026). The Profit and Loss by month is already built (Reports, download or print). Off (today). Net profit: adds the net profit as a percent of income for each month. Every line: also each expense line and the total expenses. Only the download changes; nothing in the books changes.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "net", label: "Net profit" },
+      { value: "all", label: "Every line" },
+    ],
+  },
+  {
+    key: "booksReceiptCamera",
+    label: "Receipt Camera",
+    help: "Books ideas #2 (Dec 4, 2026). Add Expense already takes a receipt photo or PDF and keeps it with the expense. File picker (today): the phone asks camera or file. Add Expense: the receipt field opens the back camera first (photos only, no PDF there). Every file field: all Books file fields do.",
+    choices: [
+      { value: "", label: "File picker (today)" },
+      { value: "expense", label: "Add Expense" },
+      { value: "all", label: "Every file field" },
+    ],
+  },
+  {
+    key: "booksItemCostCategories",
+    label: "Item Costs by Category",
+    help: "Books ideas #4 (Dec 4, 2026). Costs per item are already built: an expense with the rental item chosen counts as that item's repairs. Off (today): one Repairs column. On: Income by Item and the By Item download also split each item's costs by expense category (for example repairs and cleaning).",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "on", label: "On" },
+    ],
+  },
+  {
+    key: "booksByItemOrder",
+    label: "By Item Order",
+    help: "Books ideas #5 (Dec 4, 2026). Profit per item is already built (Income by Item and the By Item download). Income (today): most income first. Profit: most profit first. Margin: profit as a percent of income first, with a column for it in the download. Costs: most repair costs first.",
+    choices: [
+      { value: "", label: "Income (today)" },
+      { value: "profit", label: "Profit" },
+      { value: "margin", label: "Margin" },
+      { value: "cost", label: "Costs" },
+    ],
+  },
+  {
+    key: "booksRptVendors",
+    label: "Vendor List",
+    help: "Books ideas #7 (Dec 4, 2026). Off (today). By vendor: Reports, Accounting Downloads has a Vendor List: each supplier with what was bought (categories and rental items), the number of purchases, the total paid, the first and last purchase, and open bills beside it (not in the total). By vendor and category: one line per supplier and category. From the expenses in the dates; sales tax payments are left out.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "vendor", label: "By vendor" },
+      { value: "category", label: "By vendor and category" },
+    ],
+  },
+  {
+    key: "booksYearEndPdf",
+    label: "Year-End PDF",
+    help: "Books ideas #8 (Dec 4, 2026). The year-end package for the accountant is already built (Excel reports, QuickBooks files and receipts in one zip). Excel only (today). Summary PDF: adds one PDF with the profit and loss and the balance sheet. Every report: also a PDF beside every Excel report.",
+    choices: [
+      { value: "", label: "Excel only (today)" },
+      { value: "summary", label: "Summary PDF" },
+      { value: "all", label: "Every report" },
+    ],
+  },
+  {
+    key: "booksCashByStaff",
+    label: "Cash by Staff",
+    help: "Books ideas #10 (Dec 4, 2026). The end-of-day cash count is already built (End-of-Day Cash Count). Off (today). Today: Payments shows the cash each staff member entered today. Until deposited: the cash each one entered that is not deposited yet (needs Track Cash and Checks Until Deposited; else the same as Today). By the person who entered each payment. Read only.",
+    choices: [
+      { value: "", label: "Off (today)" },
+      { value: "day", label: "Today" },
+      { value: "open", label: "Until deposited" },
+    ],
   },
   {
     key: "booksTipSplit",

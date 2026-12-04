@@ -45,9 +45,9 @@ describe("A25: info@ email texts", () => {
     expect((await sendInfoDigest(T0)).why).toBe("no new email");
     const e = schema.inboxEmails;
     await db.insert(e).values([
-      { fromAddress: "sara@example.com", fromName: "Sara Klein", subject: "Bounce house for Sunday", receivedAt: new Date(T0.getTime() - 3600_000) } as typeof e.$inferInsert,
-      { fromAddress: "x@example.com", fromName: null, subject: null, receivedAt: new Date(T0.getTime() - 1800_000) } as typeof e.$inferInsert,
-      { fromAddress: "junk@example.com", fromName: "Junk", subject: "Win", receivedAt: new Date(T0.getTime() - 1800_000), spamAt: T0 } as typeof e.$inferInsert,
+      { fromAddress: "sara@example.com", fromName: "Sara Klein", subject: "Bounce house for Sunday", receivedAt: new Date(T0.getTime() - 3600_000), createdAt: new Date(T0.getTime() - 3600_000) } as typeof e.$inferInsert,
+      { fromAddress: "x@example.com", fromName: null, subject: null, receivedAt: new Date(T0.getTime() - 1800_000), createdAt: new Date(T0.getTime() - 1800_000) } as typeof e.$inferInsert,
+      { fromAddress: "junk@example.com", fromName: "Junk", subject: "Win", receivedAt: new Date(T0.getTime() - 1800_000), createdAt: new Date(T0.getTime() - 1800_000), spamAt: T0 } as typeof e.$inferInsert,
     ]);
     const r = await sendInfoDigest(T0);
     expect(r).toMatchObject({ sent: true, count: 2 });
@@ -73,13 +73,28 @@ describe("A25: info@ email texts", () => {
   it("A516 audit (Dec 4): while the hide switch is on, an email the Owner hid is left out", async () => {
     const at = new Date(Date.now() + 60_000);
     await db.insert(schema.inboxEmails).values([
-      { fromAddress: "a@example.com", fromName: "Shown", subject: "Party", receivedAt: at } as typeof schema.inboxEmails.$inferInsert,
-      { fromAddress: "b@example.com", fromName: "Hidden One", subject: "Private", receivedAt: at, hiddenAt: at } as typeof schema.inboxEmails.$inferInsert,
+      { fromAddress: "a@example.com", fromName: "Shown", subject: "Party", receivedAt: at, createdAt: at } as typeof schema.inboxEmails.$inferInsert,
+      { fromAddress: "b@example.com", fromName: "Hidden One", subject: "Private", receivedAt: at, createdAt: at, hiddenAt: at } as typeof schema.inboxEmails.$inferInsert,
     ]);
     h.st = { infoTextMode: "digest", inboxHideOn: true };
     expect(await sendInfoDigest(new Date(Date.now() + 120_000))).toMatchObject({ sent: true, count: 1 });
     expect(h.texts[0].body).toContain("Shown");
     expect(h.texts[0].body).not.toContain("Hidden One");
+  });
+
+  it("audit Dec 4 (Other): by when the email was filed here, not its Date line; from the moment the last digest looked", async () => {
+    h.st = { infoTextMode: "digest" };
+    const t1 = new Date(Date.now() + 10 * 60_000);
+    // a delayed email (or a wrong clock): its Date line is two days ago, it was filed just now
+    await db.insert(schema.inboxEmails).values({ fromAddress: "late@example.com", fromName: "Late Sender", subject: "Delayed", receivedAt: new Date(Date.now() - 2 * 86_400_000), createdAt: new Date(t1.getTime() - 60_000) } as typeof schema.inboxEmails.$inferInsert);
+    // filed after this run looked (t1): left for the next digest, not lost and not listed twice
+    await db.insert(schema.inboxEmails).values({ fromAddress: "next@example.com", fromName: "Next One", subject: "Later", createdAt: new Date(t1.getTime() + 1000) } as typeof schema.inboxEmails.$inferInsert);
+    expect(await sendInfoDigest(t1)).toMatchObject({ sent: true, count: 1 });
+    expect(h.texts[0].body).toContain("Late Sender");
+    h.texts.length = 0;
+    expect(await sendInfoDigest(new Date(t1.getTime() + 3 * 3600_000))).toMatchObject({ sent: true, count: 1 });
+    expect(h.texts[0].body).toContain("Next One");
+    expect(h.texts[0].body).not.toContain("Late Sender");
   });
 
   it("lists at most 8 and says how many more", () => {

@@ -177,7 +177,14 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // unchecked) and no Terms box; with no delivery address there is no box to show, so straight to the secure page as before
   const payDelivery = full.order.deliveryAddress ?? days.find((d) => d.order.deliveryAddress)?.order.deliveryAddress ?? null;
   // WB-52: "review" shows this page (with the Setup box) even with no Terms box and no delivery address
-  const reviewPage = String(((await getSettings()) as Record<string, unknown>).payReviewPageMode ?? "direct") === "review";
+  // Ideas #3 and #8 (Dec 4, 2026, both Off): the amount box for paying with more than one card and the tip box, worked
+  // out here on the server; either one shows this page first (null = nothing new, as today)
+  const XP = await import("@/lib/pay-extras");
+  const xSt = (await getSettings()) as unknown as Record<string, unknown>;
+  const waitingToPay = o.status === "PENDING_PAYMENT" && due > 0 && !balance;
+  const tipBox = waitingToPay ? await XP.tipOffer(xSt, full.order.id) : null;
+  const splitBox = waitingToPay && !depositLine ? await XP.splitOffer(xSt, group.orders.map((d) => d.order.id), charge, charge === due, group.orders[0].order.paidCents) : null;
+  const reviewPage = String(((await getSettings()) as Record<string, unknown>).payReviewPageMode ?? "direct") === "review" || Boolean(tipBox || splitBox);
   // B-20: a deposit link always shows this page first (depositLine), so the customer reads the approved deposit words before paying
   // B-20 gap: the balance after a deposit, the same way (no hold: the items are booked; approved balance words show the page first)
   if (balance && !depositLine && !reviewPage && !(await (await import("@/lib/terms-scope")).termsOnFor("pay")) && !payDelivery) {
@@ -362,7 +369,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <div className="mt-6">
           {/* Hark for Abraham, Nov 30, 2026, 10:21 PM: a link paid in full is closed and shows the paid confirmation (Abraham's
               approved /paid line, Settings > Wording), never the pay form or "not waiting for payment" */}
-          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : (o.status === "PENDING_PAYMENT" && due > 0) || balance ? <PayForm greyLine={(await import("@/lib/decided-alternatives")).greyLineFor("pay", (await getSettings()) as never, (await import("@/lib/sms-grey-line")).SMS_GREY_LINE)} orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} billingBox={(await import("@/lib/pay-alternatives")).billingBoxMode((await getSettings()) as Record<string, unknown>)} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
+          {paidInFull ? <p className="font-semibold" data-link-paid>{String((await getSettings()).paidConfirmedLine ?? "").trim() || "Thank you, your payment was received and your order is confirmed."}</p> : (o.status === "PENDING_PAYMENT" && due > 0) || balance ? <PayForm greyLine={(await import("@/lib/decided-alternatives")).greyLineFor("pay", (await getSettings()) as never, (await import("@/lib/sms-grey-line")).SMS_GREY_LINE)} orderId={id} token={t!} consent={{ transactionalText: webConsentCopy().transactional, marketingText: webConsentCopy().marketing, smsNumber: smsNumberDisplay() }} deliveryAddress={payDelivery} words={{ button: payWords.button, pending: payWords.buttonPending, secureLine: payWords.secureLine }} askTerms={await (await import("@/lib/terms-scope")).termsOnFor("pay")} billingBox={(await import("@/lib/pay-alternatives")).billingBoxMode((await getSettings()) as Record<string, unknown>)} saveCardLabel={(await (await import("@/lib/saved-card")).savedCardOffered()) ? (await import("@/lib/saved-card")).SAVED_CARD_AGREE_PROPOSED : null} tip={tipBox} split={splitBox} /> : removed.length ? null : <p className="font-semibold">{payWords.notWaiting}</p>}
         </div>
       </div>
     </main>

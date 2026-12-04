@@ -30,6 +30,7 @@ const HELPERS: [string, string][] = [
   ["src/lib/books-vendors.ts", "saveTemplate"],
   ["src/lib/books-vendors.ts", "retireTemplate"],
   ["src/lib/invoice-send.ts", "sendOrderInvoiceText"], // Books, invoice by text (Dec 4, 2026)
+  ["src/lib/invoices.ts", "sendStatementEmail"], // Books B-27, statement email (Dec 4, 2026)
 ];
 
 function body(file: string, fn: string): string {

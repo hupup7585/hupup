@@ -109,6 +109,8 @@ import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
 import { methodRulesRule } from "@/lib/delivery-method-rules";
+import { checkLateMinutes } from "@/lib/running-late-rules";
+import { checkVehicleList } from "@/lib/driver-mileage-rules";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
 import { checkRateRules } from "@/lib/rule-types/rate-rules";
@@ -729,6 +731,9 @@ const EXACT: Record<string, Spec> = {
   securityDepositOn: { mode: "edit", label: "Security Deposits", group: "Payments", type: "bool" },
   securityDepositMethod: { mode: "edit", label: "Security Deposit: How Much", group: "Payments", type: "choice", choices: ["fixed", "percentOrder", "percentItemValue"] },
   securityDepositValue: { mode: "edit", label: "Security Deposit: Amount or Percent", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim()) > 0) ? null : "Enter dollars (like 100) or a whole percent, or leave it empty.") },
+  cardHoldOn: { mode: "edit", label: "Damage Deposit Card Hold", group: "Payments", type: "bool" },
+  cardHoldRelease: { mode: "edit", label: "Card Hold: When It Is Released", group: "Payments", type: "choice", choices: ["pickup", "days", "ownerClick"] },
+  cardHoldReleaseDays: { mode: "edit", label: "Card Hold: Days After the Event", group: "Payments", type: "text", rule: (v) => (/^\d{1,2}$/.test(v.trim()) && Number(v.trim()) >= 1 && Number(v.trim()) <= 30 ? null : "Enter whole days from 1 to 30.") },
   poNumberOn: { mode: "edit", label: "PO Number on Orders", group: "Payments", type: "bool" },
   invoicePoLabelDraft: page("/admin/payments/more", "Payments", { label: "Invoice PO number line (draft)" }),
   invoicePoLabel: page("/admin/payments/more", "Payments", { label: "Invoice PO number line (approved)" }),
@@ -760,6 +765,10 @@ const EXACT: Record<string, Spec> = {
   giftCardPayPageNo: page("/admin/payments/more", "Payments", { label: "Gift card not used line (approved)" }),
   damageWaiverGiveBackOn: { mode: "edit", label: "Give Back the Damage Waiver", group: "Payments", type: "bool" },
   orderTipsOn: { mode: "edit", label: "Tip Line on the Order", group: "Payments", type: "bool" },
+  statementEmailSubjectWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Statement email subject (draft)" }),
+  statementEmailSubjectWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Statement email subject (approved)" }),
+  statementEmailMessageWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Statement email message (draft)" }),
+  statementEmailMessageWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Statement email message (approved)" }),
   invoiceTextMessageWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (draft)" }),
   invoiceTextMessageWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (approved)" }),
   changedTimeTextWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time message (draft)" }),
@@ -768,6 +777,23 @@ const EXACT: Record<string, Spec> = {
   changedTimeSubjectWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time email subject (approved)" }),
   tipLineNameDraft: page("/admin/payments/more", "Payments", { label: "Tip line name (draft)" }),
   tipLineName: page("/admin/payments/more", "Payments", { label: "Tip line name (approved)" }),
+  payLinkSplitOn: { mode: "edit", label: "Payment Link: Pay with More Than One Card", group: "Payments", type: "bool" },
+  payLinkSplitMaxCards: { mode: "edit", label: "More Than One Card: Most Cards per Order", group: "Payments", type: "int", min: 2, max: 4 },
+  payLinkSplitMinDollars: { mode: "edit", label: "More Than One Card: Smallest Amount per Card (Dollars)", group: "Payments", type: "text", rule: (v) => (/^\$?\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 10.") },
+  payLinkSplitHoldMinutes: { mode: "edit", label: "More Than One Card: Minutes Held for the Next Card", group: "Payments", type: "int", min: 1, max: 60 },
+  payLinkSplitWordsDraft: page("/admin/payments/more", "Payments", { label: "More than one card box words (draft)" }),
+  payLinkSplitWords: page("/admin/payments/more", "Payments", { label: "More than one card box words (approved)" }),
+  payTipOn: { mode: "edit", label: "Payment Link: Tip at Checkout", group: "Payments", type: "bool" },
+  payTipMode: { mode: "edit", label: "Tip at Checkout: Percent or Dollars", group: "Payments", type: "choice", choices: ["percent", "dollars"] },
+  payTipChoices: { mode: "edit", label: "Tip at Checkout: Choices (Up to 5, Comma Separated)", group: "Payments", type: "text", rule: (v) => (/^\s*\d{1,4}(\.\d{1,2})?(\s*,\s*\d{1,4}(\.\d{1,2})?){0,4}\s*$/.test(v) ? null : "Enter up to 5 numbers, like 10,15,20.") },
+  payTipBase: { mode: "edit", label: "Tip at Checkout: Percent Of", group: "Payments", type: "choice", choices: ["rentals", "total"] },
+  payTipCustomOn: { mode: "edit", label: "Tip at Checkout: Customer's Own Amount", group: "Payments", type: "bool" },
+  payTipMaxDollars: { mode: "edit", label: "Tip at Checkout: Largest Tip (Dollars)", group: "Payments", type: "text", rule: (v) => (/^\$?\d{1,5}(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim().replace(/^\$/, "")) > 0 ? null : "Enter a dollar amount like 200.") },
+  payTipGoesTo: { mode: "edit", label: "Tip at Checkout: Who Gets It", group: "Payments", type: "choice", choices: ["deliveryStaff", "bothStaff", "business"] },
+  payTipHeadingDraft: page("/admin/payments/more", "Payments", { label: "Tip at checkout heading (draft)" }),
+  payTipHeading: page("/admin/payments/more", "Payments", { label: "Tip at checkout heading (approved)" }),
+  cardHoldWordsDraft: page("/admin/payments/more", "Payments", { label: "Card hold card page description (draft)" }),
+  cardHoldWords: page("/admin/payments/more", "Payments", { label: "Card hold card page description (approved)" }),
   loyaltyPointsPerDollar: { mode: "edit", label: "Loyalty: Points per Dollar Paid", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v.trim()) <= 1000 ? null : "Enter a whole number from 0 to 1000.") },
   loyaltyPointValueCents: { mode: "edit", label: "Loyalty: Value of One Point (Cents)", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v.trim()) <= 1000 ? null : "Enter a whole number of cents from 0 to 1000.") },
   postEventChargesOn: { mode: "edit", label: "Charges After the Event (Owner Review)", group: "Payments", type: "bool" },
@@ -1069,6 +1095,18 @@ const EXACT: Record<string, Spec> = {
   problemTypesOn: { mode: "edit", label: "Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other)", group: "Delivery", type: "bool" }, // new plan CR-2-9
   payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   returnChecklistOn: { mode: "edit", label: "Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing)", group: "Delivery", type: "bool" }, // new plan CR-12-7
+  runningLateButton: { mode: "edit", label: "Deliveries: Running Late Button (Empty = Off)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || v.trim() === "delay" || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty (off), type delay (the approved Delivery Delay words), or a driver template's code from Messages and Triggers > Templates (like custom.c4).") }, // delivery idea #5
+  runningLateMinutes: { mode: "edit", label: "Deliveries: Running Late Minute Choices", group: "Delivery", type: "text", rule: (v) => checkLateMinutes(v) }, // delivery idea #5
+  runningLateChannel: { mode: "edit", label: "Deliveries: Running Late Sent By (Text, Email or Both)", group: "Delivery", type: "choice", choices: ["text", "email", "both"] }, // delivery idea #5
+  runningLateMaxPerStop: { mode: "edit", label: "Deliveries: Running Late Sends per Stop per Day", group: "Delivery", type: "choice", choices: ["1", "2", "3", "4", "5"] }, // delivery idea #5
+  runningLateWho: { mode: "edit", label: "Deliveries: Who Can Send Running Late (All or Office)", group: "Delivery", type: "choice", choices: ["all", "office"] }, // delivery idea #5
+  driverMileageMode: { mode: "edit", label: "Deliveries: Mileage Entry on the Delivery Screen (Off, Miles or Odometer)", group: "Delivery", type: "choice", choices: ["off", "miles", "odometer"] }, // delivery idea #7
+  driverMileageVehicles: { mode: "edit", label: "Deliveries: Mileage Vehicles (One per Line)", group: "Delivery", type: "text", rule: (v) => checkVehicleList(v) }, // delivery idea #7
+  driverMileageDays: { mode: "edit", label: "Deliveries: Mileage Days Back a Trip May Be Dated", group: "Delivery", type: "choice", choices: ["0", "1", "2", "3", "4", "5", "6", "7"] }, // delivery idea #7
+  problemAlertPhotos: { mode: "edit", label: "Deliveries: Photos With the Problem Email to the Owner (Off, Links or Attach)", group: "Delivery", type: "choice", choices: ["off", "links", "attach"] }, // delivery idea #4
+  problemAlertPhotoKinds: { mode: "edit", label: "Deliveries: Which Photos Go With a Problem (All or Damage Only)", group: "Delivery", type: "choice", choices: ["all", "damage"] }, // delivery idea #4
+  problemPhotoRequired: { mode: "edit", label: "Deliveries: Photo Required Before Reporting a Problem", group: "Delivery", type: "bool" }, // delivery idea #4
+  deliveryPhotoRequiredKind: { mode: "edit", label: "Deliveries: Which Photo Is Required (Any or by Type)", group: "Delivery", type: "choice", choices: ["any", "typed"] }, // delivery idea #2
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
   leadFlagsOn: { mode: "edit", label: "Orders: Attention Flags", group: "Orders", type: "bool", }, // new plan A323
   leadFlagList: { mode: "edit", label: "Orders: Attention Flag Names and Colors, One a Line", group: "Orders", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A323
@@ -1202,6 +1240,14 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksPnlPercent: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: P&L percent of income" }),
+  booksReceiptCamera: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: receipt camera" }),
+  booksItemCostCategories: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: item costs by category" }),
+  booksByItemOrder: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: by item order" }),
+  booksRptVendors: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: vendor list download" }),
+  booksYearEndPdf: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: year-end PDF" }),
+  booksCashByStaff: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cash by staff" }),
+  booksGiftSoldFrom: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: where gift cards sold are counted from" }),
   booksDepositLateDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before an unmatched bank deposit is listed" }),
   booksDocNamedTerms: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: named payment terms on invoices" }),
   booksQuoteValidDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a quote is good for" }),

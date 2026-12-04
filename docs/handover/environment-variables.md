@@ -4,7 +4,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 
 | Name | Read in |
 | --- | --- |
-| ADMIN_EMAIL | app/api, lib/cancel-text-alert.ts, lib/catalog-send.ts, lib/config.ts, lib/email-auto-replies.ts, lib/inbound-quiet.ts, lib/inbox.ts, lib/refunds.ts, lib/stripe-ops.ts, lib/vm-privacy.ts, lib/voicemail.ts |
+| ADMIN_EMAIL | app/api, lib/cancel-text-alert.ts, lib/catalog-send.ts, lib/config.ts, lib/email-auto-replies.ts, lib/inbound-quiet.ts, lib/inbox.ts, lib/refunds.ts, lib/running-late.ts, lib/stripe-ops.ts, lib/vm-privacy.ts, lib/voicemail.ts |
 | ADMIN_PHONE | lib/config.ts, lib/ivr, lib/owner-alert-routes.ts, lib/payment-result.ts, lib/settings.ts, lib/vm-privacy.ts |
 | ALLOW_PREVIEW_DB_WRITES | app/text-alerts |
 | AUTH_SECRET | lib/auth.ts, lib/rental-terms.ts, lib/two-step.ts |
@@ -33,9 +33,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | RESEND_API_KEY | app/api, lib/config.ts, lib/notify.ts |
 | RESEND_WEBHOOK_SECRET | app/admin, app/api |
 | RUN_WHILE_AWAKE_TEST | lib/cron-schedule.ts |
-| SOLA_API_KEY | app/admin, lib/refunds.ts, lib/saved-card.ts |
+| SOLA_API_KEY | app/admin, lib/card-hold.ts, lib/refunds.ts, lib/saved-card.ts |
 | SOLA_LISTEN_KEY | lib/feature-switches.ts |
-| SOLA_PAYMENTSITE_NAME | app/admin, lib/config.ts, lib/sola.ts |
+| SOLA_PAYMENTSITE_NAME | app/admin, lib/card-hold.ts, lib/config.ts, lib/sola.ts |
 | SOLA_PHONEPAY_PIN | app/admin, lib/ivr, lib/stripe-pay-voice.ts |
 | SOLA_WEBHOOK_PIN | app/admin, app/api |
 | STRIPE_DISPUTES_KEY | app/admin |

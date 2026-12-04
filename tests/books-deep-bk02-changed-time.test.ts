@@ -8,10 +8,10 @@ vi.mock("@/lib/db", async () => {
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-const out = vi.hoisted(() => ({ texts: [] as string[], emails: [] as string[], subjects: [] as string[], stop: new Set<string>() }));
+const out = vi.hoisted(() => ({ to: [] as string[], texts: [] as string[], emails: [] as string[], subjects: [] as string[], stop: new Set<string>() }));
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
-  sendSms: async (to: string, body: string) => (out.stop.has(to) ? { sent: false, blocked: "opted_out" } : (out.texts.push(body), { sent: true })),
+  sendSms: async (to: string, body: string) => (out.stop.has(to) ? { sent: false, blocked: "opted_out" } : (out.to.push(to), out.texts.push(body), { sent: true })),
   sendEmail: async (to: string, s: string, text: string) => (out.emails.push(text), out.subjects.push(s), { sent: true }),
 }));
 
@@ -48,6 +48,15 @@ describe("notify the customer of a changed time", () => {
     expect(out.texts).toHaveLength(1);
     expect((await N.notifyChangedTime(o.id, "8:10 PM", "email", null, { now, approved: true })).done).toBe("sent");
     expect(out.emails).toHaveLength(1);
+  });
+
+  it("BK-02 (Dec 4): the text goes to the order's text number when set, else the customer's phone", async () => {
+    const o = await order("8455550111");
+    await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now, approved: true });
+    expect(out.to.at(-1)).toBe("8455550111");
+    await db.update(schema.orders).set({ textPhone: "8455550222" }).where(eq(schema.orders.id, o.id));
+    await N.notifyChangedTime(o.id, "8:10 PM", "text", null, { now, approved: true });
+    expect(out.to.at(-1)).toBe("8455550222");
   });
 
   it("a number that replied STOP is never texted", async () => {

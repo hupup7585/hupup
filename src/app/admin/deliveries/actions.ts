@@ -199,6 +199,10 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   const ft = await import("@/lib/delivery-free-text");
   const req = (await ft.waitingFreeTexts()).find((r) => r.id === id);
   if (!req) return;
+  // audit Dec 4 (Other): one decision per request (two taps at once sent the text twice)
+  const claim = await ft.claimFreeText(id);
+  if (!claim) return;
+  const { releaseClaim } = await import("@/lib/action-claims");
   if (!approve) {
     await ft.closeFreeText(id, false, staff.userId);
     revalidatePath("/admin/deliveries");
@@ -206,9 +210,10 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   }
   const full = await getOrderWithItems(req.orderId);
   const textTo = full ? full.order.textPhone || full.customer?.phone : null;
-  if (!full?.customer || !textTo) return;
+  if (!full?.customer || !textTo) return void (await releaseClaim(claim));
   const r = await sendOrderText({ phone: textTo, email: full.customer.email, subject: `${BUSINESS_NAME} order #${orderNumber(req.orderId)}`, body: req.text, orderId: req.orderId, customerId: full.customer.id, userId: staff.userId, event: "delivery_free_text" });
   if (r.texted || r.emailed) await ft.closeFreeText(id, true, staff.userId, { orderId: req.orderId, texted: r.texted, emailed: r.emailed });
+  else await releaseClaim(claim); // not sent: the Owner can try again
   revalidatePath("/admin/deliveries");
 }
 
@@ -238,4 +243,28 @@ export async function returnCheckAction(orderId: number, marks: Record<string, s
     if (e instanceof RC.ReturnCheckError) return { ok: false, message: e.message };
     throw e;
   }
+}
+
+/** Delivery idea #5 (Dec 4, 2026; runningLateButton, empty = Off): the one-tap Running Late message on a stop. */
+export async function runningLateAction(orderId: number, stop: "delivery" | "pickup", minutes: number | null): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId) || (stop !== "delivery" && stop !== "pickup")) return { ok: false, message: "Order not found." };
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  // a driver: only their own stop, today (the same rule as the stop's other buttons)
+  if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  if (staff.role === "delivery" && !isCurrentStopFor(full.order, stop)) return { ok: false, message: NOT_CURRENT_STOP };
+  const m = minutes === null || minutes === undefined ? null : Number(minutes);
+  const r = await (await import("@/lib/running-late")).sendRunningLate({ orderId, stop, minutes: m !== null && Number.isInteger(m) ? m : null, staff: { userId: staff.userId ?? null, role: staff.role, name: staff.name ?? null } });
+  revalidatePath("/admin/deliveries");
+  return r;
+}
+
+/** Delivery idea #7 (Dec 4, 2026; driverMileageMode, off = today): the person's own trip miles into the Books mileage log. */
+export async function driverMileageAction(form: FormData): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  const g = (k: string) => String(form.get(k) ?? "");
+  const r = await (await import("@/lib/driver-mileage")).saveDriverMileage({ staff: { userId: staff.userId ?? null, name: staff.name ?? null }, tripDate: g("tripDate"), miles: g("miles"), start: g("start"), end: g("end"), vehicle: g("vehicle") });
+  revalidatePath("/admin/deliveries");
+  return r;
 }

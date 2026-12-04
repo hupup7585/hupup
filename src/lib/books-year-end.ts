@@ -19,7 +19,17 @@ export async function buildYearEndPackage(year: number, now = new Date()) {
   const from = `${year}-01-01`;
   const to = `${year}-12-31`;
   const parts: { name: string; data: Uint8Array }[] = [];
-  const xlsx = async (name: string, report: Parameters<typeof R.buildBookReport>[0], f = from, t = to, group: "month" | "quarter" | "year" = "month") => parts.push({ name, data: buildXlsx(await R.buildBookReport(report, f, t, group)) });
+  // Books #8 (Dec 4, 2026), Books Options "Year-End PDF", off to start: "summary" adds one PDF with the profit and loss
+  // and the balance sheet; "all" also adds a PDF beside every Excel report (the receipts and QuickBooks files stay as they are)
+  const X = await import("@/lib/books-dec4");
+  const pdfMode = await X.yearEndPdfMode();
+  const summary: import("@/lib/xlsx").Sheet[] = [];
+  const xlsx = async (name: string, report: Parameters<typeof R.buildBookReport>[0], f = from, t = to, group: "month" | "quarter" | "year" = "month") => {
+    const sheets = await R.buildBookReport(report, f, t, group);
+    parts.push({ name, data: buildXlsx(sheets) });
+    if (pdfMode === "all") parts.push({ name: name.replace(/\.xlsx$/, ".pdf"), data: await X.sheetsPdf(`${name.replace(/^\d+ |\.xlsx$/g, "")} (Hup Up Attractions)`, sheets) });
+    if (pdfMode === "summary" && (report === "pnl" || report === "balance-sheet") && f === from && t === to) summary.push(...sheets);
+  };
   await xlsx(`01 Profit and loss by month ${year}.xlsx`, "pnl");
   await xlsx(`02 Balance sheet ${to}.xlsx`, "balance-sheet");
   await xlsx(`03 Sales tax ${year}.xlsx`, "sales-tax");
@@ -30,6 +40,7 @@ export async function buildYearEndPackage(year: number, now = new Date()) {
   await xlsx(`07 Mileage ${year}.xlsx`, "mileage");
   await xlsx(`08 Expenses by category ${year}.xlsx`, "expenses");
   await xlsx(`09 Ledger ${year}.xlsx`, "ledger");
+  if (pdfMode === "summary") parts.push({ name: `12 Year summary ${year}.pdf`, data: await X.sheetsPdf(`Year summary ${year} (Hup Up Attractions)`, summary) });
   const entries = await R.entriesBetween(from, to);
   const qbNames = R.parseQbAccounts((await import("@/lib/books-options")).booksOption((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, "booksQuickbooksAccounts")) ?? undefined;
   parts.push({ name: `10 QuickBooks Desktop ${year}.iif`, data: Buffer.from(R.quickbooksIif(entries, qbNames, await R.qbDiscounts(entries)), "utf8") });

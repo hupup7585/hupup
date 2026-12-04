@@ -60,6 +60,24 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
     deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
   },
+  payTipMode: {
+    percent: { label: "Percents", note: "Each choice is a percent of the amount chosen below (for example 10, 15, 20)." },
+    dollars: { label: "Dollar Amounts", note: "Each choice is a fixed dollar amount (for example 10, 20, 30)." },
+  },
+  payTipBase: {
+    rentals: { label: "The Rentals", note: "A percent tip is worked out on the rentals amount." },
+    total: { label: "The Order Total", note: "A percent tip is worked out on the whole order total." },
+  },
+  payTipGoesTo: {
+    deliveryStaff: { label: "The Delivery Staff", note: "The tips report gives each tip to the order's delivery driver." },
+    bothStaff: { label: "Delivery and Pickup Staff", note: "Split evenly between the delivery and pickup drivers (a leftover cent to the first)." },
+    business: { label: "The Business", note: "The business keeps the tip; the report shows no staff." },
+  },
+  cardHoldRelease: {
+    pickup: { label: "After Pickup", note: "The hold is released once the order is picked up (the daily check)." },
+    days: { label: "Days After the Event", note: "Released the set number of days after the event." },
+    ownerClick: { label: "Only When the Owner Clicks", note: "Never released by itself; the Owner clicks Release Hold." },
+  },
   securityDepositMethod: {
     fixed: { label: "A Set Dollar Amount", note: "The Security Deposit Amount, in dollars, on every order." },
     percentOrder: { label: "Percent of the Order", note: "A percent of the order total." },
@@ -927,6 +945,36 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   phoneStarHouseMode: STAR,
   phoneStarUnitMode: STAR,
+  // Delivery ideas #2, #4, #5 and #7 (Abraham's ideas list, Dec 4, 2026, 11:05 AM ET; all Off to start)
+  runningLateChannel: {
+    text: { label: "Text", note: "A text; an email only when the customer has no text consent (like the other driver texts)." },
+    email: { label: "Email Only", note: "The Running Late message goes by email only." },
+    both: { label: "Text and Email", note: "A text and an email, each when the customer allows it." },
+  },
+  runningLateMaxPerStop: Object.fromEntries(["1", "2", "3", "4", "5"].map((n) => [n, { label: n === "1" ? "Once per Stop" : `Up to ${n} Times per Stop`, note: `The Running Late message can go ${n === "1" ? "once" : `${n} times`} for one stop${n === "2" ? " (to start)" : ""}.` }])),
+  runningLateWho: {
+    all: { label: "Driver and Office", note: "The driver of the stop, the Owner and the Secretary see the button." },
+    office: { label: "Office Only", note: "Only the Owner and the Secretary see the button." },
+  },
+  driverMileageMode: {
+    off: { label: "Off", note: "Miles are entered in Bookkeeping, Mileage only (today)." },
+    miles: { label: "Type the Miles", note: "Drivers and the office type the miles driven on the Delivery screen." },
+    odometer: { label: "Odometer Readings", note: "They type the start and end readings; the miles are worked out." },
+  },
+  driverMileageDays: Object.fromEntries(["0", "1", "2", "3", "4", "5", "6", "7"].map((n) => [n, { label: n === "0" ? "Today Only" : `Up to ${n} Day${n === "1" ? "" : "s"} Back`, note: n === "0" ? "A trip can be dated today only." : `A trip can be dated today or up to ${n} day${n === "1" ? "" : "s"} back${n === "1" ? " (to start)" : ""}.` }])),
+  problemAlertPhotos: {
+    off: { label: "Off", note: "The problem email has the note and the order's link (today)." },
+    links: { label: "Photo Links", note: "Links to the stop's newest photos, good for 7 days." },
+    attach: { label: "Photos Attached", note: "Up to 5 photos attached (15 MB); the rest as links." },
+  },
+  problemAlertPhotoKinds: {
+    all: { label: "All Photos", note: "Every photo of that stop (to start)." },
+    damage: { label: "Damage Photos Only", note: "Only photos marked Damage; needs Photo Types on." },
+  },
+  deliveryPhotoRequiredKind: {
+    any: { label: "Any Photo", note: "With Photo Required on, any photo of the stop is enough (today)." },
+    typed: { label: "By Type", note: "A Setup photo at delivery, a Condition or Damage photo at pickup; needs Photo Types on." },
+  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */

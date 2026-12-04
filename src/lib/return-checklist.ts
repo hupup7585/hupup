@@ -57,6 +57,12 @@ export async function saveReturnCheck(orderId: number, raw: Record<string, unkno
     marks[String(u.unitId)] = m;
   }
   const clean = String(note ?? "").trim().slice(0, 300);
+  // delivery idea #4 (problemPhotoRequired, Off): a unit marked Damaged needs a photo of the pickup first (checked
+  // before anything is saved; a Missing unit never needs one)
+  if (Object.values(marks).includes("damaged")) {
+    const block = await (await import("@/lib/problem-photos")).problemPhotoBlock(orderId, "pickup", (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    if (block) throw new ReturnCheckError(block);
+  }
   await db.insert(schema.auditLog).values({ userId: who.userId, action: "order.return_check", entityType: "order", entityId: String(orderId), after: { marks, note: clean || null } });
   const bad = units.filter((u) => marks[String(u.unitId)] !== "returned");
   if (!bad.length) return { outOfService: [] };

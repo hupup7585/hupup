@@ -110,9 +110,11 @@ async function deliver(o: OrderRow, c: NonNullable<CustomerRow>, st: St, opts: {
   // about $0.0083 per text segment (Twilio, US), listed for Abraham's yes before it is turned on.
   const tw = reminderTextWords(st);
   let texted: boolean | null = null;
-  if (tw && c.phone?.trim() && !r.held) {
+  // Audit (Dec 4, 2026): to the order's text number when it has one, like every other order text (else the customer's)
+  const textTo = (o.textPhone || c.phone)?.trim();
+  if (tw && textTo && !r.held) {
     const { sendSms } = await import("@/lib/notify");
-    const t = await sendSms(c.phone.trim(), fillReminder(tw, v), { kind: "transactional", event: "payment_reminder", orderId: o.id, customerId: c.id, userId: opts.userId });
+    const t = await sendSms(textTo, fillReminder(tw, v), { kind: "transactional", event: "payment_reminder", orderId: o.id, customerId: c.id, userId: opts.userId });
     texted = t.sent;
   }
   await db.insert(schema.auditLog).values({ userId: opts.userId, action: "order.payment_reminder", entityType: "order", entityId: String(o.id), after: { day, dueDay, balanceCents: v.balanceCents, to, manual: opts.manual, held: r.held?.toISOString() ?? null, charged: false, ...(texted === null ? {} : { texted }) } });

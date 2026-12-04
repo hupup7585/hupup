@@ -11,7 +11,8 @@ import { DRAFT_WORDS, cleanWords, type DraftWordsId } from "@/lib/draft-words";
 // paymentReminderTextWords, invoicePoLabelDraft, invoicePoLabel, combinedSummaryTitleDraft and combinedSummaryTitle;
 // parked items: offlineReceiptSubjectDraft, offlineReceiptSubject, offlineReceiptWordsDraft, offlineReceiptWords, giftCardPayPageWordsDraft,
 // giftCardPayPageWords, giftCardPayPageDoneDraft, giftCardPayPageDone, giftCardPayPageNoDraft,
-// giftCardPayPageNo, tipLineNameDraft and tipLineName (src/lib/draft-words.ts)
+// giftCardPayPageNo, tipLineNameDraft and tipLineName; ideas list (Dec 4, 2026): payLinkSplitWordsDraft, payLinkSplitWords,
+// payTipHeadingDraft, payTipHeading, cardHoldWordsDraft and cardHoldWords (src/lib/draft-words.ts)
 export type DraftWordsResult = { ok: boolean; message: string };
 const known = (id: string): id is DraftWordsId => Object.hasOwn(DRAFT_WORDS, id);
 

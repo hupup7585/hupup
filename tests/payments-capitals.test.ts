@@ -23,3 +23,22 @@ describe("Payments: no ALL-CAPS words in emails, notes and the dispute proof", (
     for (const h of ['"Order"', '"Phone Record"', '"Payment"', '"Terms"', '"Delivery Photos: ']) expect(s).toContain(h);
   });
 });
+
+describe("Payments Admin labels are in Title Case (Admin found 'No Result from Sola', Dec 4, 2026)", () => {
+  it("every form label on the Payments Admin pages passes titleCase()", async () => {
+    const { titleCase } = await import("@/lib/title-case");
+    const { readdirSync, existsSync } = await import("node:fs");
+    const pages = [
+      "src/app/admin/(app)/phone/phonepay/page.tsx",
+      "src/app/admin/(app)/phone/card-blocks/page.tsx",
+      "src/app/admin/(app)/payments/page.tsx",
+      "src/app/admin/(app)/discounts/page.tsx",
+      // the Offers page is left to Admin's own guard (tests/admin-audit-label-capitals.test.ts, AUDIT-22)
+      "src/app/admin/(app)/owner-settings/stripe-backup/page.tsx",
+      ...readdirSync("src/app/admin/(app)/payments", { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => `src/app/admin/(app)/payments/${d.name}/page.tsx`),
+    ].filter((f) => existsSync(f));
+    const bad = pages.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/className="label">([^<{]+)</g)].map((m) => m[1].trim()).filter((t) => titleCase(t) !== t).map((t) => `${f}: ${t}`));
+    expect(bad).toEqual([]);
+    expect(readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8")).toContain("Minutes with No Result From Sola");
+  });
+});
