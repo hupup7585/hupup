@@ -7244,6 +7244,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteSoldOutOn": [
+  "app/collections/[slug]/page.tsx",
+  "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/site-browse.ts",
   "lib/website-preview.ts"

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { cutAtWord } from "@/lib/meta-description";
 import { brandTitle } from "@/lib/title-style";
 import { getSiteContent } from "@/lib/site-content";
 import { getSettings } from "@/lib/settings";
@@ -24,7 +25,8 @@ async function find(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const f = await find((await params).slug);
   if (!f) return { title: "Page Unavailable | Hup Up Attractions", robots: { index: false, follow: true }, description: null };
-  return { title: brandTitle(titleCase(f.col.name), f.s), alternates: { canonical: `/collections/${f.col.slug}` } };
+  // audit Dec 4: the Owner's own description, or none (never the home page's, so every page's description is its own)
+  return { title: brandTitle(titleCase(f.col.name), f.s), description: cutAtWord(f.col.description) || null, alternates: { canonical: `/collections/${f.col.slug}` } };
 }
 
 /** Coverage A194 (switch siteCollectionsOn, Off): the Owner's curated group of rentals. */

@@ -4298,7 +4298,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "The pages appear at once. Every change is in the history and Undo puts back the setting before.",
   },
   siteCollections: {
-    what: "The collections, one per line, for example: Summer Favorites | summer-favorites | Castle Bounce House, Water Slide. The name is the page title (your words); items are named as in the catalog. Empty (now): none.",
+    what: "The collections, one per line, for example: Summer Favorites | summer-favorites | Castle Bounce House, Water Slide. The name is the page title (your words); items are named as in the catalog. You may add a fourth part, | and a short description of the page for Google (your words, up to 300 characters); without it the page has no description of its own. Empty (now): none.",
     where: "The collection pages, while collections are on.",
     ifChanged: "The new list is used at once. Every change is in the history and Undo puts back the list before.",
   },
