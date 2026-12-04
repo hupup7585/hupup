@@ -8,6 +8,7 @@ import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { websiteCsHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
 import VisitorCityLine from "@/components/site/VisitorCityLine";
+import { visitorCityWords } from "@/lib/site-visitor-city";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
@@ -303,7 +304,7 @@ export default async function Home() {
     area: (
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
-        {(settings as unknown as Record<string, unknown>).siteVisitorCityOn === true && <VisitorCityLine />}
+        {visitorCityWords(settings as unknown as Record<string, unknown>) && <VisitorCityLine /> /* audit Dec 4: only when the line can show, so no wasted request */}
         <ServiceAreaC c={c} />
       </>
     ),

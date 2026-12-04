@@ -7210,7 +7210,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteVisitorCityOn": [
   "app/api/visitor-city/route.ts",
-  "app/page.tsx",
   "components/site/VisitorCityLine.tsx",
   "lib/choice-notes.ts",
   "lib/site-visitor-city.ts",
