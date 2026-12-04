@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1938 keys.
+1953 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -945,6 +945,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | payLinkQrOn | Payment Link QR Code on the Order Page | Payments | All Settings |
 | payLinkRealOpenOnly | Payment link: count it as opened only when the customer really opens it | Payments | All Settings |
 | payLinkReopenRule | Payment link after Shabbos or Yom Tov opens again (q21 = right after the closed days end, next_working_day = at business hours on the first open day) | Payments | All Settings |
+| payLinkSplitHoldMinutes | More Than One Card: Minutes Held for the Next Card | Payments | All Settings |
+| payLinkSplitMaxCards | More Than One Card: Most Cards per Order | Payments | All Settings |
+| payLinkSplitMinDollars | More Than One Card: Smallest Amount per Card (Dollars) | Payments | All Settings |
+| payLinkSplitOn | Payment Link: Pay with More Than One Card | Payments | All Settings |
+| payLinkSplitWords | More than one card box words (approved) | Payments | its own page |
+| payLinkSplitWordsDraft | More than one card box words (draft) | Payments | its own page |
 | payLinkStarMainMenu | Payment Link Menu: Star Goes to the Main Menu | Payments | All Settings |
 | payLinkTextFailEmail | Payment Link Text Failed: Send to the Email on File | Payments | All Settings |
 | paymentExceptionsDays | Payment Exceptions List: Days to Look Back | Payments | All Settings |
@@ -982,6 +988,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paySolaNoticeAlertMinutes | Refused Sola Notice: Email at Most Every (minutes) | Payments | All Settings |
 | payStartEachTime | Payment link: the start-paying minutes each time (off = once per link) | Payments | All Settings |
 | payStartMinutes | Payment link: minutes when the customer starts paying | Payments | All Settings |
+| payTipBase | Tip at Checkout: Percent Of | Payments | All Settings |
+| payTipChoices | Tip at Checkout: Choices (Up to 5, Comma Separated) | Payments | All Settings |
+| payTipCustomOn | Tip at Checkout: Customer's Own Amount | Payments | All Settings |
+| payTipGoesTo | Tip at Checkout: Who Gets It | Payments | All Settings |
+| payTipHeading | Tip at checkout heading (approved) | Payments | its own page |
+| payTipHeadingDraft | Tip at checkout heading (draft) | Payments | its own page |
+| payTipMaxDollars | Tip at Checkout: Largest Tip (Dollars) | Payments | All Settings |
+| payTipMode | Tip at Checkout: Percent or Dollars | Payments | All Settings |
+| payTipOn | Payment Link: Tip at Checkout | Payments | All Settings |
 | payTryLookbackHours | Card Tries: Look Back (hours) | Payments | All Settings |
 | payVoidTimeoutMs | Sola Void: Wait for Answer (ms) | Payments | All Settings |
 | payWatchStopMinutes | Card Try Watch: Stop After (minutes) | Payments | All Settings |

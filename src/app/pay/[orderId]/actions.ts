@@ -14,8 +14,11 @@ import { recordBookingConsents } from "@/lib/booking-consent";
 import { LINK_TEXT, chooseLinkOption, linkOptionsActive, holdAgain, linkExpired, holdForCardPage, linkRulesActive } from "@/lib/late-payment";
 
 
+/** Ideas #3 and #8 (Dec 4, 2026, both Off): the amount for this card (several cards) and the tip picked; checked on the server. */
+export type PayExtras = { splitCents?: number | null; tipIndex?: number | null; tipCents?: number | null };
+
 /** Customer checked the (unchecked-by-default) box: record the acceptance, then continue to Sola. */
-export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false): Promise<{ error: string } | void> {
+export async function agreeAndPayAction(orderId: number, token: string, agreed: boolean, sms: { transactional: boolean; marketing: boolean } = { transactional: false, marketing: false }, billingSame?: boolean, saveCard = false, extras: PayExtras = {}): Promise<{ error: string } | void> {
   {
     const { payLinkClosed, holdRefusedLinkForShabbes } = await import("@/lib/payments-closed");
     const closed = await payLinkClosed(); // PA-01: the Admin lead minutes before the cut-off (0 = today)
@@ -54,9 +57,8 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     if (!pre.paid && (await recheckSolaBeforePay(pre.orders, orderId))) pre = (await getPaymentGroup(orderId)) ?? pre;
   }
   if (!(await ensureGroupPriced(pre.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id)))) return { error: "This order is not ready for payment yet. Please call us." };
-  const group = await getPaymentGroup(orderId); // priced: items + delivery + tax
+  let group = await getPaymentGroup(orderId); // priced: items + delivery + tax
   if (!group) return { error: "Order not found." };
-  const full = group.primary;
   // The link rule (preview until Abraham approves the wording): an ended hold can't be paid
   // Deep check Nov 27 #3: a day staff cancelled does not make the link expired, and does not stop paying for the others
   if (linkRulesActive() && (await linkExpired(group.orders))) {
@@ -71,14 +73,42 @@ export async function agreeAndPayAction(orderId: number, token: string, agreed: 
     if (bal) return payBalance(group, bal, orderId, askTerms, sms, billingSame, saveCard);
   }
   if (!group.orders.some((d) => d.order.status === "PENDING_PAYMENT")) return { error: "This order is not waiting for payment. Please call us." };
+  const linkSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const X = await import("@/lib/pay-extras");
+  // Ideas #8 (Dec 4, 2026, payTipOn, Off): the tip the customer chose becomes the order's tip line (no tax) before the
+  // amount is worked out, so the card page asks for the total with the tip. Checked here; never taken as an amount alone.
+  // A customer who comes back before paying chooses again (no tip removes the box's own unpaid tip line).
+  {
+    const offer = await X.tipOffer(linkSt, group.primary.order.id);
+    if (offer) {
+      const tip = X.chosenTipCents(linkSt, group.primary.order, { index: extras.tipIndex, cents: extras.tipCents });
+      if (tip && "error" in tip) return { error: tip.error };
+      if (await X.setCheckoutTip(linkSt, group.primary.order.id, tip ? tip.cents : 0)) {
+        await ensureGroupPriced(group.orders.filter((d) => d.order.status === "PENDING_PAYMENT").map((d) => d.order.id));
+        group = (await getPaymentGroup(orderId)) ?? group;
+      }
+    }
+  }
+  const full = group.primary;
   const fullDue = group.due;
   if (fullDue <= 0) return { error: "Nothing left to pay." };
   // Books request B-20 (Dec 3, 2026): with deposits active (depositOn "yes" and approved words) the link charges the
   // deposit still missing; otherwise the amount due, as today. Worked out here on the server, never taken from the page.
-  const linkSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   // Question (c), built Off: with "Payment Link Takes the Next Part" on, a one-day order with a plan pays its next part
   const part = group.orders.length === 1 ? await (await import("@/lib/payment-plan")).planLinkPart(linkSt, group.orders[0].order) : null;
-  const due = part ? Math.min(fullDue, part.cents) : (await import("@/lib/deposit-rules")).linkChargeCents(group.orders, fullDue, linkSt);
+  let due = part ? Math.min(fullDue, part.cents) : (await import("@/lib/deposit-rules")).linkChargeCents(group.orders, fullDue, linkSt);
+  // Ideas #3 (Dec 4, 2026, payLinkSplitOn, Off): the amount for this card, when the customer pays with several cards.
+  // Only a one-day order whose link takes the whole amount due (no deposit or plan part); checked here on the server.
+  if (extras.splitCents != null && extras.splitCents !== due) {
+    const paidNow = group.orders[0].order.paidCents;
+    const offer = await X.splitOffer(linkSt, group.orders.map((d) => d.order.id), due, due === fullDue, paidNow);
+    if (offer) {
+      const why = X.checkSplitAmount(linkSt, due, extras.splitCents, await X.splitPartsSoFar(group.orders[0].order.id, paidNow));
+      if (why) return { error: why };
+      await X.startSplitPart(group.orders[0].order.id, extras.splitCents, due, paidNow);
+      due = extras.splitCents;
+    }
+  }
   const h = await headers();
   // One record per rental day paid together (Abraham: every reservation), each with date, time, IP and version
   const pendingDays = group.orders.filter((x) => x.order.status === "PENDING_PAYMENT");

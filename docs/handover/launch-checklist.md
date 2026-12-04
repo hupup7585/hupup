@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (492; money or costs: 17)
+## Switches That Start Off (495; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -296,12 +296,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] payLinkOwnMethodsOn: Off (as before): the payment link shows only the card form. On: your own paid-by-hand methods that tick Payment Link show under the heading below, each with its How to pay words. Turning it on is your OK of those words.
 - [ ] payLinkQrOn: Payments phase plan, second step (payment QR code). The order's payment link shown as a QR code for a customer in the office to scan.
 - [ ] payLinkRealOpenOnly: Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so 
+- [ ] payLinkSplitOn: Abraham's ideas #3 (Dec 4, 2026). The customer may pay one order with more than one card on the payment link: an amount box for this card, the rest with the next card.
 - [ ] payLinkStarMainMenu: Payments item Y30 (Dec 3, 2026). Where the star key goes in the phone menu that asks how to send the payment link.
 - [ ] payLinkTextFailEmail: Payments deep check (Dec 2, 2026) item 21. When the payment link text cannot go out on the phone line (for example, texting is down), and the customer already has an email on file.
 - [ ] payMethodChangeOn: Payments decision Y45: staff may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid. It is new, so it starts Off.
 - [ ] payMethodChangeOwnerOnly: Payments decision Y45 alternative. Who may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid.
 - [ ] payQrOn: While an order still has money due, its Admin page shows a QR code of that order's own pay link. The customer scans it with their phone camera and lands on the same pay page you would text or email them. The QR is made o
 - [ ] payStartEachTime: Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than th
+- [ ] payTipCustomOn: Whether the customer may type an own tip amount as well.
+- [ ] payTipOn: Abraham's ideas #8 (Dec 4, 2026). The customer may add a tip on the payment link before paying (never preselected).
 - [ ] paymentExceptionsOn: Website-First specification, pages 5 and 7. One read-only list, for the Owner, of the payments that need a look: refunds with no answer, still sending or failed, refunds made but not fully saved, orders paid more or less
 - [ ] paymentPlanLinkPart: With payment plans on, an order with a plan normally still pays its whole balance on the payment link. This switch lets the link ask for the next part only.
 - [ ] paymentPlanOn: Payment plans: the Owner splits an order's total into parts, each with its own date (for example half now and half a week before the event). Payments recorded on the order pay the parts in date order. A plan never charge

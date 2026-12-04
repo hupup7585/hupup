@@ -2669,7 +2669,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "splitPaymentOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
-  "lib/combined-billing.ts"
+  "lib/combined-billing.ts",
+  "lib/pay-extras.ts"
  ],
  "combinedBillingOn": [
   "app/admin/(app)/payments/more/page.tsx",
@@ -2829,7 +2830,61 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/draft-words.ts",
+  "lib/pay-extras.ts",
   "lib/payments-parked.ts"
+ ],
+ "payLinkSplitOn": [
+  "app/pay/[orderId]/actions.ts",
+  "lib/orders.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMaxCards": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMinDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitHoldMinutes": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitWordsDraft": [
+  "lib/draft-words.ts"
+ ],
+ "payLinkSplitWords": [
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipOn": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/pay/[orderId]/actions.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipMode": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipChoices": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipBase": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipCustomOn": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipMaxDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipGoesTo": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/pay-extras.ts"
+ ],
+ "payTipHeadingDraft": [
+  "lib/draft-words.ts"
+ ],
+ "payTipHeading": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
  ],
  "notReadyFeeDollars": [
   "lib/post-event-charges.ts"
