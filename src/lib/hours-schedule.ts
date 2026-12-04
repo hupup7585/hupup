@@ -341,9 +341,11 @@ export function officeLines(sch: Schedule, at: Date = new Date()): string[] {
  * "Sunday - Thursday: 11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM" and "Friday: 10:30 AM - the season's closing time".
  * The same words the Customer Service row said, in the card's row style.
  */
-export function customerServiceLines(sch: Schedule): string[] {
+/** Abraham's words for a window that ends at the season's closing time (Dec 3, 2026); Admin "siteSeasonCloseWords". */
+export const SEASON_CLOSE_WORDS = "the season's closing time";
+export function customerServiceLines(sch: Schedule, seasonWords: string = SEASON_CLOSE_WORDS): string[] {
   const names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Mutze Shabbos"];
-  const end = (to: string) => (to.trim().toLowerCase() === "season" ? "the season's closing time" : dashTime(to));
+  const end = (to: string) => (to.trim().toLowerCase() === "season" ? seasonWords.trim() || SEASON_CLOSE_WORDS : dashTime(to));
   const words = (d: Day) => (d.closed ? "" : d.windows.map((w) => `${dashTime(w.from)} - ${end(w.to)}`).join(" and "));
   return grouped(sch, words, names, " - ").map(([day, w]) => `${day}: ${w}`);
 }

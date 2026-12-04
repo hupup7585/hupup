@@ -1165,6 +1165,13 @@
       "breakpoints": true
     },
     {
+      "idx": 190,
+      "version": "7",
+      "when": 1796271490460,
+      "tag": "0190_payments_more",
+      "breakpoints": true
+    },
+    {
       "idx": 191,
       "version": "7",
       "when": 1796271491460,
@@ -1176,6 +1183,13 @@
       "version": "7",
       "when": 1796271492460,
       "tag": "0192_photo_type_idempotency",
+      "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1796271493460,
+      "tag": "0193_payments_parked",
       "breakpoints": true
     }
   ]

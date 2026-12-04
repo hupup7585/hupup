@@ -14,7 +14,7 @@ import { getSettings, saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { createOrderWithItems } from "@/lib/orders";
 import { configDef } from "@/lib/config-registry";
 import { feeLinesFor, parseFeeRules, addMissingFeeRules } from "@/lib/rule-types/fee-rules";
-import { addWaiverInTx, waiverBackByDiscount, waiverOfferFor } from "@/lib/rule-types/damage-waiver";
+import { addWaiverInTx, waiverOfferFor } from "@/lib/rule-types/damage-waiver";
 import { minOrderForArea, minOrderProblem, parseMinOrderAreas } from "@/lib/order-thresholds";
 import { milesBetween, parseMileRules, ruleQuote, stateOf, warehouseSpot } from "@/lib/delivery-miles";
 import { deliveryRulesProblem } from "@/lib/delivery-rules";
@@ -131,17 +131,9 @@ describe("A108, A158, A159, A160: damage waiver choices", () => {
     expect(readFileSync("src/app/admin/(app)/orders/[id]/services-actions.ts", "utf8")).toContain('"damage-waiver"');
     expect(readFileSync("src/app/admin/(app)/orders/[id]/page.tsx", "utf8")).toContain("waiverOfferFor(o.id)");
   });
-  it("A108 the waiver given back as a discount line: Off refused; On a discount of the same amount, nothing refunded", async () => {
-    expect(D.waiverRefundByDiscountOn).toBe(false);
-    const a = await product(20000, "Bounce Houses", "Back Castle");
-    const id = await book([{ productId: a.id, qty: 1 }]);
-    expect((await waiverBackByDiscount(id, null, "")).ok).toBe(false);
-    await set("waiverRefundByDiscountOn", true);
-    expect(await waiverBackByDiscount(id, null, "")).toEqual({ ok: true, cents: 2000 });
-    expect(await lines(id)).toEqual([["Damage Waiver", 2000, true], ["Discount", -2000, true]]);
-    const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, id));
-    expect(o.paidCents).toBe(0);
-    await set("waiverRefundByDiscountOn", false);
+  it("A108 the waiver given back is Payments' damageWaiverGiveBackOn (Main's duplicate switch removed)", async () => {
+    expect("waiverRefundByDiscountOn" in D).toBe(false);
+    expect(D.damageWaiverGiveBackOn).toBe(false);
     await set("damageWaiverOn", false);
   });
 });

@@ -189,7 +189,6 @@ const NEW_PLAN_SWITCHES: Record<string, string> = {
   couponRulesOn: "A170-A174 / CR-B60 coupon conditions (one module, Main proof 2 and 3)",
   discountAfterTaxOn: "A131 discounts after the sales tax",
   damageWaiverOptional: "A158 the customer chooses the damage waiver",
-  waiverRefundByDiscountOn: "A108 damage waiver given back as a discount",
   deliveryMilesOn: "A141/A142/A146 delivery rules by straight-line miles",
   taxPerLineOn: "A186 sales tax on each line in Why This Price",
   taxExemptReasonsOn: "A181 tax exempt reasons",

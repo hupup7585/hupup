@@ -1,5 +1,6 @@
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { requireStaff } from "@/lib/auth";
+import TextingRegistryCard from "./TextingRegistryCard";
 import { CAMPAIGNS_NOT_ACTIVE, campaignMessage, campaignRecipients, campaignsCanSend, eligibleOf, listCampaigns, promoSignups, segments } from "@/lib/campaigns";
 import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
 import { JOIN_INVITE_MAX, JOIN_INVITE_ON, joinInviteTemplate, joinInviteText } from "@/lib/join-invite";
@@ -56,6 +57,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       {!canSend && (
         <p data-not-active="campaigns" className="rounded-xl bg-[#FFF8E1] px-4 py-3 text-sm text-[#5C4600]"><b>{CAMPAIGNS_NOT_ACTIVE}</b><span className="block">You can write and approve campaigns now; sending starts once texting is approved.</span></p>
       )}
+      {owner && <TextingRegistryCard />}
       {sp.msg && <p className="rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
 

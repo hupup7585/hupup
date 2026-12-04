@@ -62,6 +62,8 @@ export const products = pgTable(
     /** New plan WF-26 (migration 0176): the detail names the Owner marked public on this item; empty = all internal
      *  (src/lib/equipment-details-public.ts; read only while equipmentDetailsPublicOn is on) */
     detailsPublic: jsonb("details_public").$type<string[]>().notNull().default([]),
+    /** Payments A57 (migration 0190): this item's own deposit in cents (used only with depositKind "perItem") */
+    depositCents: integer("deposit_cents"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("products_category_idx").on(t.categoryId)],
@@ -90,6 +92,8 @@ export const customers = pgTable(
     /** Where timeZone came from: web_form | phone | staff */
     timeZoneSource: text("time_zone_source"),
     timeZoneSetAt: timestamp("time_zone_set_at", { withTimezone: true }),
+    /** Payments A67/A73/A60 (migration 0190): this customer's standing payment policy (an id from Admin's paymentPolicies list) */
+    paymentPolicyId: text("payment_policy_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("customers_phone_idx").on(t.phone)],
@@ -153,6 +157,14 @@ export const orders = pgTable(
     deliveryTime: text("delivery_time"),
     /** WF-4.4-3 (migration 0162): venue, on-site contact and phone, event type, surface, power, guests (staff only; eventDetailsOn) */
     eventDetails: jsonb("event_details").$type<Record<string, string>>().notNull().default({}),
+    /** Payments A74 (migration 0190): the customer's purchase order number (staff; poNumberOn) */
+    poNumber: text("po_number"),
+    /** Payments A61 (migration 0193): this order's own deposit in cents, set by the Owner (depositPerOrderOn) */
+    depositOverrideCents: integer("deposit_override_cents"),
+    /** Payments A65 (migration 0193): this order's own payment policy (paymentPolicyPerOrderOn), else the customer's */
+    paymentPolicyId: text("payment_policy_id"),
+    /** Payments A85 (migration 0193): cash left off this order's pay page (cashPerOrderOn) */
+    cashHidden: boolean("cash_hidden").notNull().default(false),
     /** CR-A-315 (migration 0171): a note the customer may see (pay page), apart from the staff-only notes; customerNoteOn */
     customerNote: text("customer_note"),
     /** "Delivery info" (decision 13, Nov 30, 2026, 10:44 PM ET): extra details for the delivery team, edited by staff */
@@ -2662,8 +2674,8 @@ export const staffApiKeys = pgTable(
 
 /**
  * Main proof part 1 (migration 0191): one profile per customer ("customer") or venue ("venue", a saved address in
- * customer_contacts) or order ("order", CR-B31 line tax snapshot, src/lib/line-tax-snapshot.ts): tags, referral
- * source, blocked status, billing address, purchase order details, consolidated
+ * customer_contacts) or order ("order", CR-B31 line tax snapshot, src/lib/line-tax-snapshot.ts): billing address
+ * (tags, referred by and block are Admin's customer_profiles), purchase order details, consolidated
  * billing, and the venue's access, map pin, permit and surface or power notes (src/lib/record-profiles.ts). Written
  * and read only while customerProfileExtrasOn, orgBillingDetailsOn, venueDetailsOn or lineTaxSnapshotOn is on (all Off).
  */
@@ -2679,3 +2691,80 @@ export const recordProfiles = pgTable(
   },
   (t) => [uniqueIndex("record_profiles_entity_idx").on(t.entityType, t.entityId)],
 );
+
+/* ---- Payments: Abraham's approved list of 26 items (Dec 3, 2026; migration 0190). Each table is used only while its
+   Admin switch is on (all Off by default). Records only: nothing here charges, refunds or voids a card. ---- */
+
+/** A58/A59: a refundable security deposit, separate from the rental price (held, returned, or kept with a reason). */
+export const securityDeposits = pgTable("security_deposits", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id),
+  amountCents: integer("amount_cents").notNull(),
+  /** how it was taken: cash | check | zelle | bank | other | card (recorded only) */
+  method: text("method").notNull(),
+  /** held | returned | kept */
+  status: text("status").notNull().default("held"),
+  keptCents: integer("kept_cents").notNull().default(0),
+  note: text("note"),
+  createdBy: integer("created_by"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("security_deposits_order_idx").on(t.orderId)]);
+
+/** A98/A99/A215: gift cards issued in Admin (Owner only) and their balance. */
+export const giftCards = pgTable("gift_cards", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  initialCents: integer("initial_cents").notNull(),
+  balanceCents: integer("balance_cents").notNull(),
+  customerId: integer("customer_id"),
+  /** A215: the order the gift card was sold on (a gift card item), if any */
+  soldOnOrderId: integer("sold_on_order_id"),
+  /** active | cancelled */
+  status: text("status").notNull().default("active"),
+  note: text("note"),
+  issuedBy: integer("issued_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A99: each gift card change (issued +, used on an order -), its history. */
+export const giftCardUses = pgTable("gift_card_uses", {
+  id: serial("id").primaryKey(),
+  giftCardId: integer("gift_card_id").notNull().references(() => giftCards.id),
+  orderId: integer("order_id"),
+  cents: integer("cents").notNull(),
+  note: text("note"),
+  byUser: integer("by_user"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** A101: loyalty points, each earned (+) or used (-) line. */
+export const loyaltyEntries = pgTable("loyalty_entries", {
+  id: serial("id").primaryKey(),
+  customerId: integer("customer_id").notNull(),
+  points: integer("points").notNull(),
+  orderId: integer("order_id"),
+  note: text("note"),
+  byUser: integer("by_user"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("loyalty_entries_customer_idx").on(t.customerId)]);
+
+/** CR-B07/CR-B70/A106: an itemized charge after the event, proposed by staff and reviewed by the Owner. */
+export const postEventCharges = pgTable("post_event_charges", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull().references(() => orders.id),
+  /** notReady | damage | lateReturn | waiver | tip */
+  kind: text("kind").notNull(),
+  item: text("item"),
+  amountCents: integer("amount_cents").notNull(),
+  note: text("note"),
+  /** proposed | approved | declined */
+  status: text("status").notNull().default("proposed"),
+  proposedBy: integer("proposed_by"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  /** the order's service line the approval added */
+  serviceId: integer("service_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("post_event_charges_order_idx").on(t.orderId)]);

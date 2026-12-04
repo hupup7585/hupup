@@ -103,6 +103,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         types: cc.customerTypes(ccSettings.customerTypes),
         type: (await db.select({ t: schema.customers.customerType }).from(schema.customers).where(eq(schema.customers.id, c.id)).limit(1))[0]?.t ?? "",
         actions: await import("./contact-actions"),
+        texts: (await import("@/lib/second-phone")).secondPhoneTextsOn(ccSettings), // A43 (Off)
       }
     : null;
   // Main proof part 1 (CR-B25, CR-B26, CR-B27): the Profile box, only for the parts the Owner turned on
@@ -179,6 +180,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
                   <span className="font-semibold">{cc.CONTACT_KIND_LABEL[k.kind as keyof typeof cc.CONTACT_KIND_LABEL] ?? k.kind}:</span>
                   <span>{k.kind === "phone" ? formatPhone(k.value) : k.value}</span>
                   {k.label && <span className="text-slate-500">({k.label})</span>}
+                  {k.kind === "phone" && contactsBox.texts && <Link className="text-xs font-semibold text-navy underline" href={`/admin/messages?p=${encodeURIComponent(k.value)}`} data-second-phone-texts>Texts</Link>}
                   <form action={contactsBox.actions.removeContactAction}>
                     <input type="hidden" name="customerId" value={c.id} />
                     <input type="hidden" name="contactId" value={k.id} />

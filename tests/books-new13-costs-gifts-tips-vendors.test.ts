@@ -62,6 +62,11 @@ describe("CR-B161, CR-B164, CR-B165: usage alerts and cost packets", () => {
       { orders: 500, cents: 2000 + 400 * 5 },
       { orders: 1000, cents: 2000 + 900 * 5 },
     ]);
+    // the Owner's order counts (Books Options, Cost Packet Order Counts)
+    await set("booksCostScenarios", "200, 50");
+    expect((await C.costPackets()).find((x) => x.privacy === "Message logs kept 400 days")!.scenarios).toEqual([{ orders: 50, cents: 2000 }, { orders: 200, cents: 2000 + 100 * 5 }]);
+    expect(C.parseScenarios("10, 0").error).toBeTruthy();
+    await set("booksCostScenarios", "");
     expect(p.overage).toBe("per text");
     expect(p.privacy).toBe("Message logs kept 400 days");
   });
@@ -111,6 +116,10 @@ describe("A833, A835: vendor contracts and email templates", () => {
     await expect(V.addContract({ ...c, endsOn: "2025-01-01" }, null)).rejects.toThrow(/before the start/);
     expect((await V.contractsEndingSoon("2026-12-10")).map((x) => x.id)).toEqual([r.id]);
     expect(await V.contractsEndingSoon("2026-10-01")).toEqual([]);
+    // the Owner's window (Books Options, Contract Reminder Days): 100 days ahead lists it from late September
+    await set("booksContractRemindDays", "100");
+    expect((await V.contractsEndingSoon("2026-10-01")).map((x) => x.id)).toEqual([r.id]);
+    await set("booksContractRemindDays", "");
     await V.endContract(r.id, null);
     expect(await V.contractsEndingSoon("2026-12-10")).toEqual([]);
     expect(await V.listContracts()).toHaveLength(1);

@@ -48,6 +48,16 @@ describe("A492/A383 visit detail", () => {
     settings.siteVisitsOn = false;
     expect(await countVisitDetail("page", "/faq", { live: true })).toBe(false);
   });
+  it("at most 300 different pages a day are counted; known ones keep counting (audit Dec 3)", async () => {
+    settings.siteVisitsOn = true;
+    settings.siteVisitDetailOn = true;
+    const { DETAIL_KINDS_PER_DAY } = await import("@/lib/site-visit-detail");
+    const now = new Date("2026-12-03T17:00:00Z");
+    await db.insert(schema.siteVisitDays).values(Array.from({ length: DETAIL_KINDS_PER_DAY }, (_, i) => ({ day: "2026-12-03", kind: `page:/p${i}`, count: 1 })));
+    expect(await countVisitDetail("page", "/new-one", { live: true, now })).toBe(false);
+    expect(await countVisitDetail("page", "/p5", { live: true, now })).toBe(true);
+    expect(await countVisitDetail("click", "tel:+1", { live: true, now })).toBe(true); // taps are capped separately
+  });
   it("the beacon sends detail only when told; the layout passes the switch; Admin shows it only while on", () => {
     const b = readFileSync("src/components/site/VisitBeacon.tsx", "utf8");
     expect(b).toContain('if (detail) send("page", path)');

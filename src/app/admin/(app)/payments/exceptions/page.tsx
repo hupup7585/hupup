@@ -33,6 +33,7 @@ export default async function PaymentExceptionsPage() {
       <p className="mb-5 flex flex-wrap gap-3 text-sm" data-payment-downloads>
         <a className="font-semibold text-navy underline" href="/api/admin/export/payment-exceptions?format=csv">Download This List (CSV)</a>
         <a className="font-semibold text-navy underline" href="/api/admin/export/balances?format=csv">Download Outstanding Balances (CSV)</a>
+        <Link className="font-semibold text-navy underline" href="/admin/payments/more">More Payment Tools</Link>
       </p>
       {keys.length > 0 && (
         <div className="card mb-5 p-5" data-payment-key-warnings>

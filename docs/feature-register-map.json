@@ -175,9 +175,9 @@
  },
  "A30": {
   "status": "Behind switch",
-  "where": "softphoneOn; src/lib/softphone.ts",
-  "test": "tests/a30-softphone.test.ts",
-  "note": "server side built; the browser bar needs the @twilio/voice-sdk package (waits for the Owner); costs money per minute"
+  "where": "softphoneOn; src/lib/softphone.ts; src/lib/softphone-bar.ts",
+  "test": "tests/a30-phone-bar-screen.test.ts",
+  "note": "server side (tests/a30-softphone.test.ts) and the bar screen built (Check Setup, dial pad, mute, hang up, timer); OPEN QUESTION: the free @twilio/voice-sdk package plugs in at NO_DEVICE (waits for the Owner); costs money per minute"
  },
  "A31": {
   "status": "Behind switch",
@@ -199,93 +199,93 @@
  },
  "A34": {
   "status": "Behind switch",
-  "where": "eventDetailsOn",
-  "test": "",
-  "note": "event details box: on-site contact and phone"
+  "where": "eventDetailsOn; src/lib/event-details.ts",
+  "test": "tests/wf-event-details.test.ts",
+  "note": "on-site contact and phone on the order"
  },
  "A35": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/app/admin/(app)/messages; src/lib/messages.ts",
+  "test": "tests/messages-customers.test.ts",
+  "note": "conversations by customer in Messages; the customer page links to them"
  },
  "A36": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/sms-inbound.ts",
+  "test": "tests/message-files.test.ts",
+  "note": "every incoming text is filed under the customer with that number"
  },
  "A37": {
   "status": "Included",
-  "where": "messageTemplates",
-  "test": "",
-  "note": "template list with fill-ins (Messages and Triggers)"
+  "where": "messageTemplates; src/lib/message-templates.ts",
+  "test": "tests/new-plan-33-templates.test.ts",
+  "note": ""
  },
  "A38": {
   "status": "Included",
-  "where": "src/app/admin/(app)/campaigns",
-  "test": "",
-  "note": "promotional campaigns to opted-in customers"
+  "where": "src/app/admin/(app)/campaigns; src/lib/campaigns.ts",
+  "test": "tests/campaigns.test.ts",
+  "note": ""
  },
  "A39": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "scheduledTextsOn; src/lib/scheduled-texts.ts",
+  "test": "tests/a39-send-later.test.ts",
+  "note": "Send Later in Messages; held until its time"
  },
  "A40": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/message-files.ts",
+  "test": "tests/message-files.test.ts",
+  "note": "pictures and PDFs, sent and received"
  },
  "A41": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/sms-inbound.ts",
+  "test": "tests/message-files.test.ts",
+  "note": "an unknown texter becomes a customer by itself"
  },
  "A42": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/promo-text.ts",
+  "test": "tests/a42-emoji-texts.test.ts",
+  "note": "emoji go through; counted as Unicode parts"
  },
  "A43": {
   "status": "Behind switch",
-  "where": "textSecondNumberOn; src/lib/sms.ts",
-  "test": "tests/main-proof-3-stock.test.ts",
-  "note": "Main proof 3: Transactional texts only; each copy passes its own number's consent and STOP checks. Needs customerContactsOn too."
+  "where": "secondPhoneTextsOn; src/lib/second-phone.ts",
+  "test": "tests/a43-second-phone-texts.test.ts",
+  "note": "texts from and to a saved extra phone stay on the customer; copies of order texts to those phones are textSecondNumberOn (Main proof 3)"
  },
  "A44": {
   "status": "Included",
-  "where": "smsForwardEnabled; incomingTextEmail",
-  "test": "",
-  "note": "copies and emails of incoming texts"
+  "where": "smsForwardEnabled; incomingTextEmail; src/lib/owner-alerts.ts",
+  "test": "tests/owner-alerts.test.ts",
+  "note": ""
  },
  "A45": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "paymentReminderTextsOn; paymentReminderTextWords; src/lib/payment-reminders.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: reminder as a text too; words wait for Abraham; about $0.0083 per segment (Phone Line's duplicate removed at the 7:46 PM merge)"
  },
  "A46": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "onTheWayAutoTemplate; src/lib/on-the-way-text.ts",
+  "test": "tests/a46-on-the-way-text.test.ts",
+  "note": "empty = by hand (today); the Owner's own approved template"
  },
  "A47": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "shiftReminderMinutes; shiftReminderLines; src/lib/shift-reminders.ts",
+  "test": "tests/a47-shift-reminders.test.ts",
+  "note": "0 = Off; costs money per text"
  },
  "A48": {
   "status": "Behind switch",
-  "where": "weatherAlertsOn; weatherWordsDraft",
-  "test": "",
-  "note": "emails the Owner a serious weather alert for a booked day; the customer message waits for approved words"
+  "where": "weatherAlertsOn; src/lib/weather-alerts.ts",
+  "test": "tests/o52-weather-alerts.test.ts",
+  "note": "Owner email alert; customer texts would need approved words"
  },
  "A49": {
   "status": "Behind switch",
@@ -294,34 +294,34 @@
   "note": "empty template = no text (today)"
  },
  "A50": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "shortNoticeAlertHours; src/lib/booking-alerts.ts",
+  "test": "tests/a50-a51-booking-alerts.test.ts",
+  "note": "0 = Off; costs money per text"
  },
  "A51": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "bookingAlertPhones; src/lib/booking-alerts.ts",
+  "test": "tests/a50-a51-booking-alerts.test.ts",
+  "note": "empty = only the Owner (today); costs money per text"
  },
  "A52": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Behind switch",
+  "where": "textingRegistryCheckOn; src/lib/texting-registry.ts",
+  "test": "tests/a52-a53-texting-registry.test.ts",
+  "note": "Campaigns, Texting Registration card"
  },
  "A53": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Phone Line"
+  "status": "Included",
+  "where": "src/lib/texting-registry.ts",
+  "test": "tests/a52-a53-texting-registry.test.ts",
+  "note": "carrier fees and fines note on Campaigns (Owner)"
  },
  "A54": {
   "status": "Behind switch",
-  "where": "booksRptTelecom",
-  "test": "",
-  "note": "Books N61 (A54, A785): typed-in phone and text bills"
+  "where": "booksRptTelecom; src/lib/books-more-reports.ts",
+  "test": "tests/books-plan-more-reports-3.test.ts",
+  "note": "Phone and Text Costs report"
  },
  "A55": {
   "status": "Behind switch",
@@ -336,34 +336,34 @@
   "note": "deposit as an amount"
  },
  "A57": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "depositPerItemOn; depositKind perItem; src/lib/deposit-rules.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: each item's own deposit"
  },
  "A58": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "securityDepositOn; src/lib/security-deposits.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: security deposit recorded, returned or kept (records only)"
  },
  "A59": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "securityDepositMethod; securityDepositValue; src/lib/security-deposits.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: suggested security deposit"
  },
  "A60": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: waived deposit on a customer's policy (Confirm on Payment Policy)"
  },
  "A61": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "depositPerOrderOn; src/lib/payments-parked.ts; src/lib/deposit-rules.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: the Owner types one order's own deposit (question for Abraham noted; Off)"
  },
  "A62": {
   "status": "Behind switch",
@@ -372,40 +372,40 @@
   "note": "Deposit confirms the order"
  },
  "A63": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPoliciesOn; paymentPolicies; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments > More Payment Tools: named policies"
  },
  "A64": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "depositOn; depositKind; depositValue; src/lib/deposit-rules.ts",
+  "test": "tests/b20-balance-by-link.test.ts",
+  "note": "Payments: one deposit rule applies to every new order (a named default policy is not built)"
  },
  "A65": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPolicyPerOrderOn; src/lib/payments-parked.ts; src/lib/payment-policies.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: a policy for one order before the customer's (question noted; Off)"
  },
  "A66": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPolicyPerOrderOn; src/app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: Make a New Policy from the order page (Owner; Off)"
  },
  "A67": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a standing policy per customer"
  },
  "A68": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: net terms (pay after the event)"
  },
  "A69": {
   "status": "Behind switch",
@@ -414,16 +414,16 @@
   "note": "payment plans in parts, Owner only"
  },
  "A70": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPlanOn; depositBalanceByLink; chargeCardAnyAmountOn; src/lib/payment-plan.ts",
+  "test": "tests/payment-plan.test.ts, tests/y-money-alternatives.test.ts",
+  "note": "Payments: staff record or charge part of the balance; the customer cannot type their own amount on the pay page"
  },
  "A71": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "depositBalanceByLink; src/lib/deposit-balance-link.ts",
+  "test": "tests/b20-balance-by-link.test.ts",
+  "note": "Payments: after the deposit the customer can pay the whole balance by link"
  },
  "A72": {
   "status": "Included",
@@ -432,16 +432,16 @@
   "note": "Books invoices: payment terms in days"
  },
  "A73": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentPoliciesOn; src/lib/payment-policies.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: no-deposit policy"
  },
  "A74": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "poNumberOn; invoicePoLabel; src/lib/po-number.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: PO number on the order and invoice; invoice words wait for Abraham"
  },
  "A75": {
   "status": "Behind switch",
@@ -462,16 +462,16 @@
   "note": "payment reminder emails"
  },
  "A78": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentRemindersOn; src/lib/payment-reminders.ts",
+  "test": "tests/wf-payment-reminders.test.ts",
+  "note": "Payments: Send Reminder Now on the order page"
  },
  "A79": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "paymentRemindersOn; src/lib/payment-reminders.ts",
+  "test": "tests/wf-payment-reminders.test.ts",
+  "note": "Payments: the order page shows the next reminder days and the ones sent"
  },
  "A80": {
   "status": "Included",
@@ -481,8 +481,8 @@
  },
  "A81": {
   "status": "Behind switch",
-  "where": "payLinkQrOn",
-  "test": "",
+  "where": "payLinkQrOn; src/lib/pay-link-qr.ts",
+  "test": "tests/pay-link-qr.test.ts",
   "note": "QR code on the Admin order page"
  },
  "A82": {
@@ -498,22 +498,22 @@
   "note": "cash and check today; bank transfer behind its switch"
  },
  "A84": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "offlineReceiptOn; offlineReceiptWords; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: receipt email after a hand payment; words wait for Abraham"
  },
  "A85": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "cashPerOrderOn; src/lib/payment-methods.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: cash left off one order's payment page (Off)"
  },
  "A86": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "hideCashInstructions; src/lib/payment-methods.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: hide cash methods on the pay page"
  },
  "A87": {
   "status": "Included",
@@ -522,22 +522,22 @@
   "note": ""
  },
  "A88": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/refund-anytime.ts; src/lib/refunds.ts",
+  "test": "tests/refund-anytime.test.ts",
+  "note": "Payments: a cash or check refund is recorded on the order and in Books"
  },
  "A89": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/pay-label.ts",
+  "test": "tests/nov25-pay-label.test.ts, tests/paid-status-every-path.test.ts",
+  "note": "Payments: Paid in full / Not paid / Paid and due on every order; an Overpaid label is not shown (the Owner is emailed)"
  },
  "A90": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/books.ts; src/lib/invoices.ts",
+  "test": "tests/invoices.test.ts",
+  "note": "Payments: an order's payments count toward its invoices; a payment goes to one invoice when recorded from Books"
  },
  "A91": {
   "status": "Behind switch",
@@ -546,10 +546,10 @@
   "note": "receipt PDF on the paid page and receipt email"
  },
  "A92": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "splitPaymentOn; src/lib/combined-billing.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: one payment in 2 to 4 parts, each a usual Record Payment"
  },
  "A93": {
   "status": "Behind switch",
@@ -576,82 +576,82 @@
   "note": "Website plan D (docs/new-plan-website.md): not built without Abraham's specific approval (gift card sales, #718)"
  },
  "A97": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "giftCardPayPageOn; giftCardPayPageWords; src/app/pay/[orderId]/actions.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: gift card code box on the payment page; words wait for Abraham"
  },
  "A98": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "giftCardsOn; src/lib/gift-cards.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments > More Payment Tools: issue gift cards (Owner)"
  },
  "A99": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "giftCardsOn; src/lib/gift-cards.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: gift card balance and history"
  },
  "A100": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Included",
+  "where": "src/lib/gift-cards.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: issuing a gift card is a record only, with no tax; tax is on the order it pays for (Books' liability entry is a question for the accountant)"
  },
  "A101": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "loyaltyOn; src/lib/loyalty.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: loyalty points ledger"
  },
  "A102": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "combinedBillingOn; src/lib/combined-billing.ts; src/app/api/admin/statement/route.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: customer statement of open balances"
  },
  "A103": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "combinedBillingOn; src/lib/combined-billing.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: several invoices on one statement"
  },
  "A104": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "monthlyBillingOn; src/lib/combined-billing.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a statement for one month"
  },
  "A105": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "combinedBillingOn; monthlyBillingOn; src/lib/combined-billing.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: statements per customer (an organization is a customer)"
  },
  "A106": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "postEventChargesOn; src/lib/post-event-charges.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: charges after the event, Owner review"
  },
  "A107": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "postEventChargesOn; src/lib/post-event-charges.ts",
+  "test": "tests/payments-26-more-tools.test.ts",
+  "note": "Payments: a late return charge proposed by staff, approved by the Owner; no automatic overtime rate"
  },
  "A108": {
   "status": "Behind switch",
-  "where": "waiverRefundByDiscountOn; src/lib/rule-types/damage-waiver.ts",
-  "test": "tests/main-proof-3-fees.test.ts",
-  "note": "Main proof 3: Server function; no order-page button yet (FOR Admin)."
+  "where": "damageWaiverGiveBackOn; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: the damage waiver given back as a discount (taxed line) or taken off (untaxed line); Owner; Off"
  },
  "A109": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Payments"
+  "status": "Behind switch",
+  "where": "orderTipsOn; tipLineName; src/lib/payments-parked.ts",
+  "test": "tests/payments-parked.test.ts",
+  "note": "Payments: a tip line with no tax; line name waits for Abraham"
  },
  "A110": {
   "status": "Behind switch",

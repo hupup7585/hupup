@@ -1,4 +1,5 @@
 import { checkMenuText } from "@/lib/nav-arrange";
+import { checkShiftLines } from "@/lib/shift-lines";
 import { checkAssignedList } from "@/lib/assigned-list";
 /** P22: the ringing lines (RING_KEYS in ivr/routing.ts; a test keeps them equal). */
 export const SILENT_LINE_KEYS: readonly string[] = ["2", "4", "5", "6", "8", "0"];
@@ -304,7 +305,6 @@ const EXACT: Record<string, Spec> = {
   discountAfterTaxOn: { mode: "edit", label: "Discounts Come Off After the Sales Tax", group: "Payments", type: "bool" },
   damageWaiverOptional: { mode: "edit", label: "Damage Waiver: the Customer Chooses (Staff Add It on a Yes)", group: "Payments", type: "bool" },
   damageWaiverExcludedItems: { mode: "edit", label: "Damage Waiver: Items Left Out, One a Line", group: "Payments", type: "list", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "Item names or # and the item number, one a line, without < or >.") },
-  waiverRefundByDiscountOn: { mode: "edit", label: "Damage Waiver: Give It Back as a Discount", group: "Payments", type: "bool" },
   minOrderByArea: { mode: "edit", label: "Minimum Order by ZIP or Town, One a Line (ZIP 10950: $300)", group: "Payments", type: "list", rule: (v) => checkMinOrderAreas(v) },
   minOrderMeasure: { mode: "edit", label: "Minimum Order Is Measured on the rentals or total", group: "Payments", type: "choice", choices: ["rentals", "total"] },
   deliveryMilesOn: { mode: "edit", label: "Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services)", group: "Delivery", type: "bool" },
@@ -600,6 +600,52 @@ const EXACT: Record<string, Spec> = {
   liveRefundsWho: { mode: "edit", label: "Live Refunds: Who May Refund", group: "Payments", type: "choice", choices: ["permitted", "owner"] },
   everyVoidWaitsForOwner: { mode: "edit", label: "Every Void Waits for the Owner", group: "Payments", type: "bool" },
   payLinkQrOn: { mode: "edit", label: "Payment Link QR Code on the Order Page", group: "Payments", type: "bool" },
+  solaWaitBeforeDeclineOn: { mode: "edit", label: "Wait for Sola Before Saying Not Approved", group: "Payments", type: "bool" },
+  solaWaitBeforeDeclineSeconds: { mode: "edit", label: "Wait for Sola: Most Seconds", group: "Payments", type: "int", min: 5, max: 60 },
+  // Payments, Abraham's approved list of 26 (Dec 3, 2026): all Off by default
+  paymentPoliciesOn: { mode: "edit", label: "Payment Policies per Customer", group: "Payments", type: "bool" },
+  paymentPolicies: page("/admin/payments/more", "Payments", { label: "Payment policies list" }),
+  depositPerItemOn: { mode: "edit", label: "Deposit per Item", group: "Payments", type: "bool" },
+  securityDepositOn: { mode: "edit", label: "Security Deposits", group: "Payments", type: "bool" },
+  securityDepositMethod: { mode: "edit", label: "Security Deposit: How Much", group: "Payments", type: "choice", choices: ["fixed", "percentOrder", "percentItemValue"] },
+  securityDepositValue: { mode: "edit", label: "Security Deposit: Amount or Percent", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || (/^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim()) > 0) ? null : "Enter dollars (like 100) or a whole percent, or leave it empty.") },
+  poNumberOn: { mode: "edit", label: "PO Number on Orders", group: "Payments", type: "bool" },
+  invoicePoLabelDraft: page("/admin/payments/more", "Payments", { label: "Invoice PO number line (draft)" }),
+  invoicePoLabel: page("/admin/payments/more", "Payments", { label: "Invoice PO number line (approved)" }),
+  hideCashInstructions: { mode: "edit", label: "Hide Cash on the Payment Link Page", group: "Payments", type: "bool" },
+  paymentReminderTextsOn: { mode: "edit", label: "Payment Reminder Texts", group: "Payments", type: "bool" },
+  paymentReminderTextWordsDraft: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder text (draft)" }),
+  paymentReminderTextWords: page("/admin/owner-settings/payment-reminders", "Payments", { label: "Payment reminder text (approved)" }),
+  splitPaymentOn: { mode: "edit", label: "Split Payment", group: "Payments", type: "bool" },
+  combinedBillingOn: { mode: "edit", label: "Combined Billing Statement", group: "Payments", type: "bool" },
+  monthlyBillingOn: { mode: "edit", label: "Monthly Billing Statement", group: "Payments", type: "bool" },
+  combinedSummaryTitleDraft: page("/admin/payments/more", "Payments", { label: "Statement title (draft)" }),
+  combinedSummaryTitle: page("/admin/payments/more", "Payments", { label: "Statement title (approved)" }),
+  giftCardsOn: { mode: "edit", label: "Gift Cards", group: "Payments", type: "bool" },
+  loyaltyOn: { mode: "edit", label: "Loyalty Points", group: "Payments", type: "bool" },
+  depositPerOrderOn: { mode: "edit", label: "Deposit for One Order", group: "Payments", type: "bool" },
+  paymentPolicyPerOrderOn: { mode: "edit", label: "Payment Policy for One Order", group: "Payments", type: "bool" },
+  offlineReceiptOn: { mode: "edit", label: "Receipt Email for Hand Payments", group: "Payments", type: "bool" },
+  offlineReceiptSubjectDraft: page("/admin/payments/more", "Payments", { label: "Hand payment receipt subject (draft)" }),
+  offlineReceiptSubject: page("/admin/payments/more", "Payments", { label: "Hand payment receipt subject (approved)" }),
+  offlineReceiptWordsDraft: page("/admin/payments/more", "Payments", { label: "Hand payment receipt words (draft)" }),
+  offlineReceiptWords: page("/admin/payments/more", "Payments", { label: "Hand payment receipt words (approved)" }),
+  cashPerOrderOn: { mode: "edit", label: "Hide Cash on One Order", group: "Payments", type: "bool" },
+  giftCardPayPageOn: { mode: "edit", label: "Gift Card Box on the Payment Page", group: "Payments", type: "bool" },
+  giftCardPayPageWordsDraft: page("/admin/payments/more", "Payments", { label: "Gift card box words (draft)" }),
+  giftCardPayPageWords: page("/admin/payments/more", "Payments", { label: "Gift card box words (approved)" }),
+  giftCardPayPageDoneDraft: page("/admin/payments/more", "Payments", { label: "Gift card used line (draft)" }),
+  giftCardPayPageDone: page("/admin/payments/more", "Payments", { label: "Gift card used line (approved)" }),
+  giftCardPayPageNoDraft: page("/admin/payments/more", "Payments", { label: "Gift card not used line (draft)" }),
+  giftCardPayPageNo: page("/admin/payments/more", "Payments", { label: "Gift card not used line (approved)" }),
+  damageWaiverGiveBackOn: { mode: "edit", label: "Give Back the Damage Waiver", group: "Payments", type: "bool" },
+  orderTipsOn: { mode: "edit", label: "Tip Line on the Order", group: "Payments", type: "bool" },
+  tipLineNameDraft: page("/admin/payments/more", "Payments", { label: "Tip line name (draft)" }),
+  tipLineName: page("/admin/payments/more", "Payments", { label: "Tip line name (approved)" }),
+  loyaltyPointsPerDollar: { mode: "edit", label: "Loyalty: Points per Dollar Paid", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v.trim()) <= 1000 ? null : "Enter a whole number from 0 to 1000.") },
+  loyaltyPointValueCents: { mode: "edit", label: "Loyalty: Value of One Point (Cents)", group: "Payments", type: "text", rule: (v) => (/^\d{1,4}$/.test(v.trim()) && Number(v.trim()) <= 1000 ? null : "Enter a whole number of cents from 0 to 1000.") },
+  postEventChargesOn: { mode: "edit", label: "Charges After the Event (Owner Review)", group: "Payments", type: "bool" },
+  notReadyFeeDollars: { mode: "edit", label: "Not Ready at Pickup: Suggested Fee", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,5}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 50, or leave it empty.") },
   refundOwnerAboveDollars: { mode: "edit", label: "Refunds Above This Amount: Owner Only", group: "Payments", type: "text", rule: (v) => (v.trim() === "" || /^\d{1,6}(\.\d{1,2})?$/.test(v.trim()) ? null : "Enter a dollar amount like 250, or leave it empty for no limit.") },
   solaSweepLookbackDays: { mode: "edit", label: "Hourly Sola Check: Days It Looks Back", group: "Payments", type: "int", min: 1, max: 120 },
   refundReasonRequired: { mode: "edit", label: "Refund Needs a Reason", group: "Payments", type: "bool" },
@@ -750,6 +796,14 @@ const EXACT: Record<string, Spec> = {
   phoneCouponOn: { mode: "edit", label: "Coupon by Phone Keypad", group: "Phone: booking", type: "bool" }, // A175
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
+  onTheWayAutoTemplate: { mode: "edit", label: "Out for Delivery: Automatic Text Template", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // A46
+  shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
+  shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
+  scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
+  secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
+  textingRegistryCheckOn: { mode: "edit", label: "Texting Registration: Check Status", group: "Phone: call log", type: "bool" }, // A52
+  bookingAlertPhones: { mode: "edit", label: "New Booking Texts: More Staff Phones (Costs Money per Text)", group: "Phone: call log", type: "text", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => /^\+?1?[\s().-]*\d{3}[\s().-]*\d{3}[\s.-]*\d{4}$/.test(x)) ? null : "Type staff phone numbers only, one per line or separated by commas, like (845) 555-0101.") }, // A51
+  shortNoticeAlertHours: { mode: "edit", label: "Short-Notice Booking Text: Hours Ahead (0 = Off)", group: "Phone: call log", type: "int", min: 0, max: 168 }, // A50
   adminCallTransferOn: { mode: "edit", label: "Move a Call to Another Line (Calls on the Line)", group: "Phone: call log", type: "bool" }, // A12
   softphoneOn: { mode: "edit", label: "Phone Bar in Admin (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A30
   callRecordingKeepDays: { mode: "edit", label: "Call Recordings: Days Kept (0 = Keep)", group: "Phone: call log", type: "int", min: 0, max: 3650 }, // new plan C3
@@ -1016,6 +1070,9 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksTimeClockSelf: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: staff clock themselves" }),
+  booksContractRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before a vendor contract ends to show it" }),
+  booksCostScenarios: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cost packet order counts" }),
   booksOrderListDue: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: amount due on the order list" }),
   booksRptFulfillment: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: fulfillment download" }),
   booksIncomeByCategory: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: income account by category" }),
@@ -1558,6 +1615,7 @@ EXACT.inquiryTasksOn = { mode: "edit", label: "Website Inquiries: add follow-up 
 EXACT.siteVisitDetailOn = { mode: "edit", label: "Website visits: also count each page's views and which links are tapped (Off = the four daily totals only, today)", group: "Website: switches", type: "bool" };
 EXACT.siteLeadPagesOn = { mode: "edit", label: "Website Inquiries: note how many website pages the visitor saw before asking (Off = today)", group: "Website: inquiry forms", type: "bool" };
 EXACT.catalogPhotoCrop = { mode: "edit", label: "Catalog photos: cut each new photo to one shape from its middle (off = kept as uploaded, today)", group: "Catalog", type: "choice", choices: ["off", "4:3", "1:1", "16:9"] };
+EXACT.siteSeasonCloseWords = { mode: "edit", label: "Hours: the words for a day that ends at the season's closing time (empty = your words: the season's closing time)", group: "Website: words", type: "text", wording: true, rule: (v) => (String(v).length > 60 || /[<>]|\n/.test(String(v)) ? "One line of plain words, up to 60 characters." : null) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };
