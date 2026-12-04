@@ -1,5 +1,7 @@
 import { requireBooks } from "@/lib/books";
-import { STATEMENT_EMAIL_APPROVED, STATEMENT_EMAIL_DRAFT, statement } from "@/lib/invoices";
+import { statement, statementEmailWords } from "@/lib/invoices";
+import { sendStatementEmailAction } from "./actions";
+import { trustedMsg } from "@/lib/url-message";
 import { publicEmail } from "@/lib/config";
 import { todayISO } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -9,7 +11,7 @@ export const dynamic = "force-dynamic";
 const m = (c: number) => (c < 0 ? `-${formatMoney(-c)}` : formatMoney(c));
 
 /** Customer statement (Bookkeeping spec 3.1): every invoice, credit and payment with a running balance. */
-export default async function StatementPage({ searchParams }: { searchParams: Promise<{ c?: string; style?: string; from?: string }> }) {
+export default async function StatementPage({ searchParams }: { searchParams: Promise<{ c?: string; style?: string; from?: string; se?: string; ses?: string }> }) {
   const s = await requireBooks();
   const sp = await searchParams;
   const name = (sp.c ?? "").slice(0, 200);
@@ -22,6 +24,7 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
   const from = /^\d{4}-\d{2}-\d{2}$/.test(sp.from ?? "") ? sp.from! : `${todayISO().slice(0, 7)}-01`;
   const rows = style === "forward" ? st.balanceForward(all, from) : style === "open" ? await st.customerOpenItems(name) : all;
   const balance = rows.at(-1)?.balanceCents ?? 0;
+  const emailWords = name ? await statementEmailWords() : null;
   // Books Spec P2-21: the customer's whole account in one panel (Admin only, not printed)
   const ap = await import("@/lib/books-account-panel");
   const panel = name && (await ap.panelOn()) ? ap.accountPanel(all, await st.customerInvoices(name), todayISO()) : null;
@@ -89,12 +92,18 @@ export default async function StatementPage({ searchParams }: { searchParams: Pr
         </table>
         <div className="mt-4 text-right text-base font-black">Balance due: {m(balance)}</div>
       </article>
-      {/* Books deep check B-27: the statement email waits for Abraham's OK on its words; nothing is sent meanwhile */}
-      {name && !STATEMENT_EMAIL_APPROVED && (
+      {/* Books B-27: Email Statement only once Abraham approves the words (Settings, New Plan Words); nothing is sent meanwhile */}
+      {name && trustedMsg(sp.se, sp.ses) && <p className="no-print card mt-4 p-3 text-sm font-semibold" role="status" data-statement-email-msg>{trustedMsg(sp.se, sp.ses)}</p>}
+      {name && (emailWords ? (
+        <form action={sendStatementEmailAction} className="no-print mt-4" data-statement-email>
+          <input type="hidden" name="c" value={name} />
+          <button className="btn-dark" type="submit">Email Statement</button>
+        </form>
+      ) : (
         <p className="no-print card mt-4 border-l-4 border-sun p-4 text-sm" data-statement-email-draft>
-          Email statement is off until Abraham approves the words. Draft: Subject: &ldquo;{STATEMENT_EMAIL_DRAFT.subject}&rdquo;. Message: &ldquo;{STATEMENT_EMAIL_DRAFT.body(name, m(balance), "(link)")}&rdquo;
+          Email Statement is off until Abraham approves the words on Settings, New Plan Words, Statement Email. Nothing is sent meanwhile.
         </p>
-      )}
+      ))}
     </div>
   );
 }

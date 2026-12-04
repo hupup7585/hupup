@@ -57,3 +57,13 @@ describe("QuickBooks account names", () => {
     expect(parseQbAccounts("Sales tax: NYS Sales Tax")?.["Sales tax"]).toBe("NYS Sales Tax");
   });
 });
+
+describe("Books audit Dec 4: the memo shows the order number staff see", () => {
+  it("not the internal id", async () => {
+    const { orderNumber } = await import("@/lib/order-number");
+    const iif = quickbooksIif([{ ...many[0], notes: null, orderId: 42 } as never]);
+    expect(iif).toContain(`booking ${orderNumber(42)}`);
+    expect(iif).not.toContain("booking 42\t");
+  });
+});
+

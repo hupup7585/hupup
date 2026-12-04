@@ -342,7 +342,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 // Every phone card try on this order: time and result, never card numbers (Abraham, Nov 15, 2026)
                 const tries = await db.select().from(schema.phonepayAttempts).where((await import("drizzle-orm")).eq(schema.phonepayAttempts.orderId, o.id)).orderBy(schema.phonepayAttempts.startedAt);
                 if (!tries.length) return null;
-                const label = (r: string | null) => (r === "paid" ? "Paid" : r === "wrong_amount_voided" ? "Wrong amount, voided" : r === "wrong_amount_not_voided" ? "Wrong amount, NOT voided (check Sola)" : r === "check_failed" ? "Sola could not be checked" : r === "check_failed_seen" ? "Sola could not be checked (looked at again by the next try)" : r === "declined" ? "Did not go through" : "In progress");
+                const label = (r: string | null) => (r === "paid" ? "Paid" : r === "wrong_amount_voided" ? "Wrong amount, voided" : r === "wrong_amount_not_voided" ? "Wrong amount, not voided (check Sola)" : r === "check_failed" ? "Sola could not be checked" : r === "check_failed_seen" ? "Sola could not be checked (looked at again by the next try)" : r === "declined" ? "Did not go through" : "In progress");
                 return (
                   <ul className="mt-1 text-xs text-muted" data-phone-card-tries>
                     {tries.map((t) => (
@@ -748,7 +748,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
         {staff.role !== "delivery" && (await (async () => {
           // Send invoice (Abraham, Nov 29, 2026, 12:19 AM): any order, any time, as often as needed; every send logged
           const { invoiceSends } = await import("@/lib/invoice-send");
-          const { sendOrderInvoiceAction } = await import("./invoice-send-actions");
+          const { sendOrderInvoiceAction, sendOrderInvoiceTextAction } = await import("./invoice-send-actions");
+          const textWords = await (await import("@/lib/invoice-send")).invoiceTextWords();
           const { trustedMsg } = await import("@/lib/url-message");
           const sp = (await searchParams) ?? {};
           const m = trustedMsg(sp.invoice, sp.invoices);
@@ -769,7 +770,13 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <form action={sendOrderInvoiceAction.bind(null, o.id)}>
                 <ConfirmSubmit message={`Email the invoice for this order to ${customer?.email || "the customer"}?`} className="btn-dark">Send Invoice by Email</ConfirmSubmit>
               </form>
-              <p className="mt-2 text-xs text-muted">By text: waits for Abraham&rsquo;s approval of the text words.</p>
+              {textWords ? (
+                <form action={sendOrderInvoiceTextAction.bind(null, o.id)} className="mt-2" data-send-invoice-text>
+                  <ConfirmSubmit message={`Text the invoice link for this order to ${customer?.phone ? formatPhone(customer.phone) : "the customer"}?`} className="btn-ghost">Send Invoice by Text</ConfirmSubmit>
+                </form>
+              ) : (
+                <p className="mt-2 text-xs text-muted">By text: waits for Abraham&rsquo;s approval of the text words (Settings, New Plan Words).</p>
+              )}
               {sends.length > 0 && (
                 <ul className="mt-3 grid gap-1 text-sm" data-invoice-sends>
                   {sends.map((x, n) => (

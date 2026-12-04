@@ -11,13 +11,23 @@ export default function AnnouncementPopup({ text, close }: { text: string; close
     } catch {}
     setOpen(!seen);
   }, [text]);
-  if (!open) return null;
   const shut = () => {
     try {
       sessionStorage.setItem("hu-announcement", text);
     } catch {}
     setOpen(false);
   };
+  /* Audit Dec 4: a modal window also closes with the Escape key (keyboard users). */
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") shut();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, text]);
+  if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 px-4" data-announcement-popup onClick={shut}>
       <div role="dialog" aria-modal="true" aria-labelledby="hu-announcement-text" className="max-w-md rounded-3xl border-2 border-hu-deep bg-hu-yellow p-6 text-center shadow-xl" onClick={(e) => e.stopPropagation()}>

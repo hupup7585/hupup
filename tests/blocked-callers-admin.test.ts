@@ -51,7 +51,7 @@ describe("9C item 32: blocked and withheld callers", () => {
   it("a line, then the end; the voicemail; Undo", async () => {
     await expect(saveBlockedCallersAction(form({ phoneBlockedAction: "line", phoneBlockedLine: "tech_error" }))).rejects.toThrow(/Saved/);
     const l = await ring("+18455550999");
-    expect(l).toContain("Oops, something went wrong on our end.");
+    expect(l).toContain("Our phone system is having a technical problem right now.");
     expect(l).toContain("<Hangup/>");
     await expect(saveBlockedCallersAction(form({ phoneBlockedAction: "voicemail", phoneBlockedLine: "tech_error" }))).rejects.toThrow(/Saved/);
     expect(redirectOf(await ring("+18455550999"))).toBe("voicemail");

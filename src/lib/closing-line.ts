@@ -70,3 +70,22 @@ export function closingEnd(opensAt: Date, st: St, windowMinutes: number): { zman
   const after = String(st.closingLinkZman ?? "").trim() === "phone_reopen" ? reopenExtraMinutes(st) : int(st.closingLinkOpenAfterMinutes, 1, 0, 60);
   return { zman, end: new Date(zman.getTime() + (after + windowMinutes) * 60_000) };
 }
+
+/**
+ * P18 (Abraham, Dec 3, 2026, 9:48 PM and exact words 9:52 PM ET): the Yom Tov cut-off line with items saved says the
+ * real weekday of the night the run ends and the real time, never a fixed "Thursday night". The run is the whole block
+ * of closed days (Yom Tov into Shabbos, or Shabbos into Yom Tov): its last day's end (the hotline's own end zman, from
+ * Admin), plus one hour, Eastern time in Monroe NY. Pure apart from the calendar.
+ */
+export const YOMTOV_WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export function yomTovSavedUntil(opensAt: Date, st: St): { end: Date; until: Date; weekday: (typeof YOMTOV_WEEKDAYS)[number]; time: string } {
+  const lastReopen = new Date(opensAt.getTime() - reopenExtraMinutes(st) * 60_000);
+  const end = shabbesEndsAt(localISO(lastReopen), st) ?? lastReopen;
+  const until = new Date(end.getTime() + 60 * 60_000);
+  const weekday = until.toLocaleDateString("en-US", { weekday: "long", timeZone: "America/New_York" }).toLowerCase() as (typeof YOMTOV_WEEKDAYS)[number];
+  const time = until.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  return { end, until, weekday, time };
+}
+
+/** Admin "Yom Tov Cut-Off Line": "closing" (today: the Yom Tov closing line, Dec 1) or "saved" (the P18 line). */
+export const yomTovCutoffMode = (st: Record<string, unknown>): "closing" | "saved" => (st.yomTovCutoffLine === "saved" ? "saved" : "closing");

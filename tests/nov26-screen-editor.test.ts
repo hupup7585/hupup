@@ -40,6 +40,7 @@ const save = async (e: Editor) => {
 const NEW = "custom:cats_holiday_note";
 
 beforeAll(async () => {
+  await (await import("@/lib/settings")).saveSetting("key7DeliveryFromPieces" as never, false as never); // key 7 before P15 (Dec 3, 2026); P15 has its own test
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   await saveSetting("customRecordingSlots" as never, [{ key: NEW, label: "Holiday note", group: "Menu lines", text: "We are open all week.", lookup: "cats holiday note", plays: "" }] as never);
   await call("incoming");

@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { SETTING_DEFAULTS, rawSetting, saveSetting, unwrapValue, type Settings } from "@/lib/settings";
+import { SETTING_DEFAULTS, rawSetting, saveSetting, sameSettingValue, unwrapValue, type Settings } from "@/lib/settings";
 
 /**
  * "Undo the last change" for one Admin page (rule R6, Abraham, Dec 2, 2026): the newest change to any of the page's
@@ -27,8 +27,7 @@ export async function undoLastSettingsChange(keys: readonly (keyof Settings)[], 
     seen.add(r.key);
     const live = await rawSetting(r.key);
     const was = unwrapValue(r.value);
-    const same = typeof live === "object" || typeof was === "object" ? JSON.stringify(live ?? null) === JSON.stringify(was ?? null) : String(live) === String(was);
-    if (!same) {
+    if (!sameSettingValue(live, was)) {
       skipped.push(r.key);
       continue;
     }

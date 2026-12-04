@@ -46,6 +46,7 @@ describe("Hark's bug check", () => {
     expect(s).toContain("ringableTargets(list, from).length) * ringAttempts(settings, k)");
     expect(s).toContain("const steps = ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst);");
     expect(s).not.toContain("list.targets.length) * ringAttempts");
-    expect(s).toContain("sp(g, ctx, termsKey(ctx));"); // deep check Dec 2 item 16: the "pound" draft once approved
+    expect(s).toContain("sp(g, ctx, await termsKeyFor(ctx));"); // deep check Dec 2 item 16: the "pound" draft once approved
+    expect(s).toContain('"terms_notice" : "terms_notice_pound"'); // (and Abraham's Dec 3 line behind its switch, termsKeyFor)
   });
 });

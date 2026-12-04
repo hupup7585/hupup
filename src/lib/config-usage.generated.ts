@@ -190,13 +190,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/db/schema.ts",
-  "lib/delivery-photos.ts"
+  "lib/delivery-photos.ts",
+  "lib/delivery-stop-steps.ts",
+  "lib/problem-photos.ts"
  ],
  "problemTypesOn": [
   "app/admin/deliveries/StopActions.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/problem-kinds.ts"
+  "lib/problem-kinds.ts",
+  "lib/problem-photos.ts"
  ],
  "payQrOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
@@ -206,7 +209,62 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/ReturnChecklist.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/problem-photos.ts",
   "lib/return-checklist.ts"
+ ],
+ "runningLateButton": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/running-late.ts"
+ ],
+ "runningLateMinutes": [
+  "lib/running-late.ts"
+ ],
+ "runningLateChannel": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "runningLateMaxPerStop": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "runningLateWho": [
+  "lib/choice-info.ts",
+  "lib/running-late.ts"
+ ],
+ "driverMileageMode": [
+  "app/admin/deliveries/MileageEntry.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/choice-info.ts",
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageVehicles": [
+  "lib/driver-mileage.ts"
+ ],
+ "driverMileageDays": [
+  "lib/choice-info.ts",
+  "lib/driver-mileage.ts"
+ ],
+ "problemAlertPhotos": [
+  "lib/choice-info.ts",
+  "lib/delivery-stages.ts",
+  "lib/problem-photos.ts",
+  "lib/signed-link.ts"
+ ],
+ "problemAlertPhotoKinds": [
+  "lib/choice-info.ts",
+  "lib/problem-photos.ts"
+ ],
+ "problemPhotoRequired": [
+  "lib/delivery-stop-steps.ts",
+  "lib/problem-photos.ts",
+  "lib/return-checklist.ts"
+ ],
+ "deliveryPhotoRequiredKind": [
+  "lib/choice-info.ts",
+  "lib/delivery-stop-steps.ts"
  ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
@@ -412,6 +470,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "mileagePayOn": [
   "app/admin/(app)/pay-sheets/actions.ts",
   "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/driver-mileage.ts",
   "lib/worker-time-pay.ts"
  ],
  "workerTipsOn": [
@@ -847,6 +906,52 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/books-numbers-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
+ ],
+ "booksPnlPercent": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksReceiptCamera": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksItemCostCategories": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksByItemOrder": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksRptVendors": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksYearEndPdf": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksCashByStaff": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-dec4.ts",
+  "lib/books-options.ts"
+ ],
+ "booksGiftSoldFrom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-gift-cards.ts",
+  "lib/books-options.ts"
+ ],
+ "booksDepositLateDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/money-exceptions.ts"
  ],
  "booksDocNamedTerms": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
@@ -2043,6 +2148,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/choice-notes.ts",
   "lib/ivr/flow.ts"
  ],
+ "staffWaitP29": [
+  "lib/ivr/flow.ts"
+ ],
  "emailSignature": [
   "app/admin/(app)/settings/email-actions.ts",
   "app/admin/(app)/settings/page.tsx",
@@ -2626,6 +2734,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "securityDepositValue": [
   "lib/security-deposits.ts"
  ],
+ "cardHoldOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/payments-daily.ts",
+  "lib/sola-notice.ts"
+ ],
+ "cardHoldRelease": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/choice-info.ts"
+ ],
+ "cardHoldReleaseDays": [
+  "lib/card-hold.ts"
+ ],
+ "cardHoldWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "cardHoldWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/card-hold.ts",
+  "lib/draft-words.ts"
+ ],
  "poNumberOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
@@ -2661,7 +2795,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "splitPaymentOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
-  "lib/combined-billing.ts"
+  "lib/combined-billing.ts",
+  "lib/pay-extras.ts"
  ],
  "combinedBillingOn": [
   "app/admin/(app)/payments/more/page.tsx",
@@ -2796,6 +2931,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
+ "statementEmailSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "invoiceTextMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "invoiceTextMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
  "changedTimeTextWordsDraft": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
@@ -2821,7 +2980,68 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/draft-words.ts",
+  "lib/pay-extras.ts",
   "lib/payments-parked.ts"
+ ],
+ "payLinkSplitOn": [
+  "app/pay/[orderId]/actions.ts",
+  "lib/orders.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMaxCards": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMinDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitHoldMinutes": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "payLinkSplitWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipOn": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/pay/[orderId]/actions.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipMode": [
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipChoices": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipBase": [
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipCustomOn": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipMaxDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipGoesTo": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipHeadingDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "payTipHeading": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
  ],
  "notReadyFeeDollars": [
   "lib/post-event-charges.ts"
@@ -2949,6 +3169,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
+ ],
+ "stripeBackupAlertMinutes": [
+  "lib/stripe-backup.ts"
+ ],
+ "solaHealthFromHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthToHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthEveryMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
  ],
  "solaDownAutoLinkOnly": [
   "app/admin/(app)/payments/more/actions.ts",
@@ -3956,6 +4191,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/message-pause-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/message-pause.ts",
+  "lib/on-the-way-text.ts",
   "lib/own-triggers.ts",
   "lib/review-requests.ts"
  ],
@@ -4725,6 +4961,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "shortLinkHosts": [
   "lib/links.ts"
  ],
+ "mailchimpExportOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/api/admin/mailchimp-export/route.ts",
+  "lib/mailchimp-export.ts"
+ ],
  "trackingLinksOn": [
   "app/admin/(app)/campaigns/page.tsx",
   "app/admin/(app)/links/actions.ts",
@@ -4840,7 +5081,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/inbox/[id]/page.tsx",
   "app/admin/(app)/inbox/actions.ts",
   "lib/db/schema.ts",
-  "lib/inbox-hide.ts"
+  "lib/inbox-hide.ts",
+  "lib/inbox.ts",
+  "lib/info-digest.ts"
  ],
  "contractEmailOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
@@ -4934,6 +5177,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/messages/bulk/actions.ts",
   "app/admin/(app)/messages/bulk/page.tsx",
   "app/admin/(app)/messages/page.tsx",
+  "lib/bulk-order-texts.ts"
+ ],
+ "bulkOrderTextsMax": [
   "lib/bulk-order-texts.ts"
  ],
  "uploadScreenOn": [
@@ -5528,6 +5774,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/cron-schedule.ts",
   "lib/sola-listen-key.ts"
+ ],
+ "unconfirmedTryAgainEnding": [
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/phonepay-safety.ts"
  ],
  "solaListenKeyGraceHours": [
   "app/admin/(app)/payments/more/actions.ts",
@@ -6440,6 +6692,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/settings/page.tsx",
   "app/admin/(app)/settings/routing-actions.ts",
   "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
   "lib/ivr/routing.ts"
  ],
  "ringExtraRoutes": [
@@ -6473,7 +6726,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/error-steps.ts"
  ],
  "phoneStepDeadlineSeconds": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/speech-engine.ts"
  ],
  "closedGreetingSaysDate": [
   "lib/ivr/flow.ts"
@@ -6489,6 +6743,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "callEventsKeepDays": [
   "app/api/cron/frequent/route.ts",
   "lib/call-journey.ts"
+ ],
+ "deliveryOnlyTotal": [
+  "lib/ivr/flow.ts"
+ ],
+ "itemTakenMenuV2": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "key5OrderInfo": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
  ],
  "mainKey8Action": [
   "lib/choice-info.ts",
@@ -6520,11 +6785,50 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/phone-health.ts"
  ],
+ "laserPackSizeOn": [
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
+ ],
+ "laserPackSizes": [
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
+ ],
+ "oceanTakenLineOn": [
+  "lib/ivr/flow.ts"
+ ],
+ "oceanAlonePriceOn": [
+  "lib/orders.ts"
+ ],
+ "oceanAlonePrices": [
+  "lib/orders.ts"
+ ],
+ "mazeOnlyNoPacks": [
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
+ ],
+ "deliveryOceanAloneAsBalloon": [
+  "lib/delivery-flat.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "key7DeliveryFromPieces": [
+  "lib/ivr/flow.ts",
+  "lib/recording-flags.ts"
+ ],
  "laserOfferPerItem": [
   "lib/ivr/flow.ts"
  ],
  "payEmailFailed": [
   "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "termsLinkFlowV2": [
+  "lib/ivr/flow.ts"
+ ],
+ "termsLineEmailOrText": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "stoppedLinkByEmail": [
   "lib/ivr/flow.ts"
  ],
  "retiredSlots": [
@@ -6556,6 +6860,44 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneAddAnotherCats": [
   "lib/ivr/flow.ts"
  ],
+ "newExtReach": [
+  "lib/choice-info.ts",
+  "lib/ivr/new-ext-reach.ts"
+ ],
+ "resumeTakenEach": [
+  "lib/ivr/flow.ts"
+ ],
+ "cartHoldP30": [
+  "lib/ivr/flow.ts",
+  "lib/orders.ts"
+ ],
+ "payNowNoCardGo": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "streetMoreLettersLine": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "termsLinkFailGo": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "key7NoBoatLine": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "key7OceanLineP14": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "oceanPriceChangeLine": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "catsKey0Cart": [
+  "lib/ivr/flow.ts"
+ ],
  "extReachedBy": [
   "app/admin/(app)/settings/routing-actions.ts",
   "lib/choice-info.ts",
@@ -6563,6 +6905,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/routing.ts"
  ],
  "extMainKey": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
   "lib/ivr/routing.ts"
  ],
  "checkoutOrderMode": [
@@ -6577,6 +6921,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneOfferTakenDaysOnlySingle": [
   "lib/phone-offers.ts"
+ ],
+ "thuSunWeekendWords": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
  ],
  "phoneThuSunOn": [
   "lib/ivr/flow.ts"
@@ -6615,6 +6963,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "cutoffRules": [
   "lib/choice-info.ts",
   "lib/closing-line.ts"
+ ],
+ "streetSearchP20": [
+  "lib/ivr/flow.ts"
+ ],
+ "hallSearchWays": [
+  "lib/ivr/flow.ts"
+ ],
+ "hallLetterMethod": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "callerIdCheck": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
  ],
  "lookupHallKey": [
   "lib/choice-info.ts",
@@ -7316,6 +7679,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "onTheWayAutoTemplate": [
   "lib/on-the-way-text.ts"
+ ],
+ "yomTovCutoffLine": [
+  "lib/choice-info.ts",
+  "lib/closing-line.ts"
  ],
  "speechRecognition": [
   "lib/choice-info.ts",
@@ -8054,7 +8421,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteVisitorCityOn": [
   "app/api/visitor-city/route.ts",
-  "app/page.tsx",
   "components/site/VisitorCityLine.tsx",
   "lib/choice-notes.ts",
   "lib/site-visitor-city.ts",
@@ -8088,6 +8454,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteSoldOutOn": [
+  "app/collections/[slug]/page.tsx",
+  "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/site-browse.ts",
   "lib/website-preview.ts"
@@ -8145,6 +8513,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteSeasonCloseWords": [
   "lib/business-hours.ts",
   "lib/hours-schedule.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadPagesPrivacyLine": [
+  "lib/lead-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteClarityId": [
+  "lib/site-analytics.ts",
+  "lib/site-visit-detail.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnalyticsPrivacyLine": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCookieChoicesLabel": [
+  "components/site/CookieConsent.tsx",
+  "lib/site-analytics.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [
@@ -8644,6 +9030,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "timerStaffRingBeforeMusic": [
   "app/admin/(app)/phone/music/actions.ts",
   "app/admin/(app)/phone/music/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/ivr/timers.ts"
+ ],
+ "timerHallLetterPause": [
   "lib/ivr/flow.ts",
   "lib/ivr/timers.ts"
  ],

@@ -113,7 +113,7 @@ describe("long list item 4: every phone menu path, every key", () => {
       expect(seen.size).toBeGreaterThan(20);
       expect(problems).toEqual([]);
     },
-    1_800_000,
+    3_600_000, // Main, Dec 4, 2026: about 34 min under 4-shard load in the section full runs (was 30 min)
   );
 
   // Long list B (Dec 3, 2026): the first crawl is breadth first and seldom reaches the checkout. This one starts from every
@@ -164,6 +164,6 @@ describe("long list item 4: every phone menu path, every key", () => {
       expect(actions.has("addr-zip-choice") || actions.has("addr-zip-heard")).toBe(true);
       expect(problems).toEqual([]);
     },
-    1_800_000,
+    3_600_000, // Main, Dec 4, 2026: about 34 min under 4-shard load in the section full runs (was 30 min)
   );
 });

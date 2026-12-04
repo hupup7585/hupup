@@ -32,3 +32,17 @@ describe("Books Spec P5-22: retention review", () => {
     expect(readFileSync("src/lib/books-retention.ts", "utf8")).not.toMatch(/\.delete\(/);
   });
 });
+
+describe("Books audit Dec 4: the retention cutoff is midnight New York time, summer time included", () => {
+  it("a file from 12:30 AM on the cutoff day (summer) is not past the years; one from 11:30 PM the day before is", async () => {
+    await db.insert(schema.bookFiles).values([
+      { name: "summer-after-midnight.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("a"), createdAt: new Date("2020-07-01T04:30:00Z") },
+      { name: "summer-before-midnight.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("b"), createdAt: new Date("2020-07-01T03:30:00Z") },
+    ] as never);
+    await saveSetting("booksRetentionYears", "7");
+    const names = (await filesPastRetention("2027-07-01"))!.rows.map((f) => f.name);
+    expect(names).toContain("summer-before-midnight.pdf");
+    expect(names).not.toContain("summer-after-midnight.pdf");
+  });
+});
+

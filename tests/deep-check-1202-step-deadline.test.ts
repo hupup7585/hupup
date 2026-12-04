@@ -53,7 +53,7 @@ describe("deep check Dec 2 item 4: the step time limit", () => {
     h.slowMs = 2500;
     const xml = await run("cats", "rt=1");
     h.slowMs = 0;
-    expect(xml).toContain("something went wrong on our end");
+    expect(xml).toContain("Our phone system is having a technical problem right now."); // tech_error, Abraham's words (Dec 3, 2026)
     expect(xml).toContain("<Hangup/>");
   });
   it("a fast step is not touched", async () => {

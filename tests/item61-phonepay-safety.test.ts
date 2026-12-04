@@ -61,7 +61,7 @@ describe("item 61: card by phone safety", () => {
     expect(h.emails[0]).toContain("card payment by phone blocked");
   });
 
-  it("the switchable emails are gated; the could-not-be-confirmed and wrong-amount emails are not; the page shows the locked rules", () => {
+  it("the switchable emails are gated; the could-not-be-confirmed and wrong-amount emails are not; the page shows the locked rules", async () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(flow).toContain('(maybeCharged || (await failEmailOnNow("allTriesFailed")))');
     expect(flow).toContain('!nc && (await failEmailOnNow("oneTryLeft"))');
@@ -70,6 +70,11 @@ describe("item 61: card by phone safety", () => {
     expect(sola).not.toMatch(/failEmailOnNow\("(unclear|wrongAmount)"\)/);
     const page = readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8");
     for (const x of ["data-phonepay-safety", "data-phonepay-locked", "undoPhonePaySafetyAction", "LOCKED_LOOKUP_RULES"]) expect(page).toContain(x);
+    // audit (Dec 4, 2026): the Sola listening helper's money rules are shown as locked too (R7)
+    const { LOCKED_LOOKUP_RULES } = await import("@/lib/phonepay-safety");
+    expect(LOCKED_LOOKUP_RULES.join(" ")).toContain("hears only Sola's side of the call");
+    expect(LOCKED_LOOKUP_RULES.join(" ")).toContain("this check never voids, refunds or charges");
+    expect(LOCKED_LOOKUP_RULES.join(" ")).toContain("The silence check never hangs up a call.");
     const actions = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
     expect(actions.match(/requireOwner\("[^"]+"\)/g)?.length).toBe(actions.match(/export async function/g)?.length);
     expect(actions).toContain('pageSaveTag("Card by phone safety")');

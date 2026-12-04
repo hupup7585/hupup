@@ -174,10 +174,14 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
             <span className="mt-1 block text-xs text-muted">Calls with card tries from one caller number are counted over this many hours; at the limit above, card by phone is blocked for that number. 24 is one day (as before); 168 is one week.</span>
           </label>
           <label className="block max-w-sm">
-            <span className="label">Minutes with No Result from Sola, Then Hang up the Sola Line</span>
+            <span className="label">Minutes with No Result From Sola, Then Hang up the Sola Line</span>
             <input name="solaNoResultMinutes" type="number" min={1} max={14} defaultValue={String(Math.round(solaNoResultMs(s as never) / 60_000))} className="input" />
             <span className="mt-1 block text-xs text-muted">A caller on Sola&rsquo;s payment line with no approved or declined result in Sola for this long is brought back to our line, and the try counts as not gone through. Sola is checked once more first. 3 as before.</span>
           </label>
+          <div className="flex items-start gap-2" data-unconfirmed-ending>
+            <Segmented name="unconfirmedTryAgainEnding" defaultOn={(s as Record<string, unknown>).unconfirmedTryAgainEnding === true} ariaLabel="Payment not confirmed: also end with try again later and Bye for now" />
+            <span><b>Payment Not Confirmed: Also End with Try Again Later and Bye for Now.</b> <span className="text-sm text-muted">Question for Abraham (Q-P4b); Off as today. When on and the caller presses no key after the not-confirmed line, the call also plays &ldquo;Please try again later.&rdquo;, the thank-you and &ldquo;Bye for now!&rdquo;. Careful: a charge may already have gone through, so trying again could pay twice.</span></span>
+          </div>
           <fieldset className="grid gap-3">
             <legend className="label">Emails to You When a Card Try Fails</legend>
             {FAIL_EMAILS.map((e) => (

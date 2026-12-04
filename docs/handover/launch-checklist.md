@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (488; money or costs: 17)
+## Switches That Start Off (499; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -73,6 +73,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
 - [ ] cardApprovedShowPaid: Abraham's words (Dec 2, 2026): "Card Approved means Paid, but not confirmed in Sola." When on, the payment line of a Card Approved order on the staff screens says "Paid (Card Approved)" instead of "Card approved · waitin
 - [ ] cardApprovedVerifyRef: Payments deep check (Dec 2, 2026) item 3. When on, a customer coming back from Sola's card page is marked Card Approved (items held longer) only when Sola itself knows that Sola reference, approved, for this booking's in
+- [ ] cardHoldOn: Abraham's ideas #4 (Dec 4, 2026). A damage deposit held on the customer's card (Sola authorization only: no money moves) and released after pickup.
 - [ ] careBlockOverdue: With care reminders on: a unit whose inspection is overdue is not given to new bookings (another free unit is used; if none, the usual not-enough-units email).
 - [ ] careRemindersOn: Shows the care log on Equipment Units: last cleaned, last inspected, rentals since, next inspection, repairs and the item's Books expenses, with a yellow Inspection Due on the unit and its Deliveries stop.
 - [ ] cashPerOrderOn: Payments item A85. Staff may leave cash off one order's payment page.
@@ -172,7 +173,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] emailCcOn: Adds a Copy To box to the emails staff write in the Admin inbox (new emails and replies), for up to five more addresses. Each address is checked and every copy is written in the activity log.
 - [ ] emailDnsCheckOn: System Status reads the public records of the email domain and shows whether SPF, DKIM and DMARC are set. These tell Gmail, Outlook and others that our emails really come from us, so they land in the inbox and not in spa
 - [ ] emailReadReceiptsOn: Resend can tell us when an email is opened or a link in it is clicked (free; it is also turned on in Resend, under the domain's open and click tracking). With this on, those notices are kept and System Status lists the l
-- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist or is full) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. Sign-in codes always g
+- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. A temporary bounce (a full mailbo
 - [ ] emergencyPauseSends: An emergency stop: while on, the system sends no text and no email at all (order texts, reminders, campaigns, receipts, alerts), for a wrong campaign or a job sending by mistake. Sign-in codes still go so you can always 
 - [ ] equipmentDetailsOn: Whether Catalog items have an Equipment Details box (for example capacity, blower, anchoring, footprint, power), with the names kept in Equipment Detail Names. The details show on the item in Catalog and on the driver's 
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
@@ -217,6 +218,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] jobGuardOn: Two safety rules for the timed jobs. A job that is already running is not started a second time (for example when two checks start at the same moment). A job that failed the set number of runs in a row is Stopped: it is 
 - [ ] jobRerunButtons: A Run Again button next to a failed timed job in System Status, so you can run it now instead of waiting for the next run. Only jobs that are safe to run twice have it (each one does only what is due). Pausing a job is a
 - [ ] joinInviteOn: The JOIN invitation by text: one separate text per customer who gets order texts and is not on promotions, inviting them to reply JOIN. Off today.
+- [ ] key7NoBoatLine: Open question for Abraham (Dec 4, 2026): when the extra paddle boat charge is turned off, key 7 would say plus 0 dollars for each extra boat. On: in that case key 7 plays the draft line delivery_charges_live_noboat (the 
+- [ ] key7OceanLineP14: Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_l
 - [ ] laserPackHolidayOff: When on, the laser every Nth pack price is not given in Chanukah and Chol Hamoed weeks. Off (today): it stays on those weeks.
 - [ ] lateReturnsOn: Whether the Dashboard lists late returns: orders still marked Delivered after their pickup day, the most overdue first, with the items and how many days late.
 - [ ] leadFlagsOn: Adds a colored attention flag to orders and website inquiries, chosen from the Owner's list of flags. The flag shows in the Orders list and on Website Inquiries.
@@ -225,8 +228,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] liveRefundsOn: Live refunds: whether the Refund button on an order sends real money back to the customer's card (Stripe phone payments and Sola website payments). Off: only test (sandbox) refunds work. It was set in the code (off) unti
 - [ ] lockLinePricesWhenConfirmed: Whether an order that is confirmed, delivered, picked up or has any payment keeps the prices it was booked at. Off (the starting value, today): the laser and paddle boat prices and the offer are worked out again whenever
 - [ ] loyaltyOn: Payments item A101. Loyalty points for each customer, added for paid orders or by hand.
+- [ ] mailchimpExportOn: Lets the Owner download the customers who agreed to promotions (email, name, phone and the date they agreed) in the columns Mailchimp reads, to upload by hand to a free Mailchimp account. Never includes an address that u
 - [ ] makeRecordingOn (money or costs): Shows a Make Recording button on each confirmed slot of the Recording text list. The Google voice reads the slot's exact confirmed words in the hotline voice and saves the file on the slot, waiting: the Owner listens to 
-- [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers and the review request) are skipped, and each skip is noted in the activity log. M
+- [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers, the review request and the automatic on-the-way text) are skipped, and each skip 
 - [ ] mfaRequiredOn: Whether signing in to Admin needs a second step: a 6-digit code from a free authenticator app on the person's phone, after the password, the texted or emailed code or Google. Required for the Owner and for anyone whose r
 - [ ] mileagePayOn: On the pay sheet, the miles each driver logged in the week (Bookkeeping, Mileage, by driver name) times the pay per mile the Owner enters. A record only.
 - [ ] minOrderOn: Whether New Booking refuses an order whose rentals (the catalog prices of the items) come to less than the amount set below; staff see the rentals total and the minimum.
@@ -235,6 +239,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] nestedAccessoriesOn: Whether an accessory's own accessories count too: a bounce house needs a blower and the blower needs an extension cord, so each bounce house also takes a cord.
 - [ ] nestedPackagesOn: Whether the packages in the list below can contain other packages. Each inner package counts by the items in it.
 - [ ] newDeviceEmailToStaff: When a staff member's account signs in from a computer or phone it never used before, that staff member also gets an email (at the email saved on their account), so they can tell you if it was not them. On Shabbos and Yo
+- [ ] oceanPriceChangeLine: Open question for Abraham (Dec 4, 2026): when a jumping balloon is removed and the ocean balls left switch to their price when booked alone, the caller hears it only in the cart total. On: the draft line ocean_price_chan
 - [ ] offerFourthSundayOn: Offer: rent three Sundays and the fourth Sunday is free (delivery is still charged).
 - [ ] offerThuSunOn: Offer: keep the rental Thursday to Sunday for 1.5 times the price, picked up Monday.
 - [ ] officeDiscountsOn: Lets the Secretary add and remove discounts on orders (the order page, New Booking and Edit Order). The Owner always can; Delivery never.
@@ -294,12 +299,15 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] payLinkOwnMethodsOn: Off (as before): the payment link shows only the card form. On: your own paid-by-hand methods that tick Payment Link show under the heading below, each with its How to pay words. Turning it on is your OK of those words.
 - [ ] payLinkQrOn: Payments phase plan, second step (payment QR code). The order's payment link shown as a QR code for a customer in the office to scan.
 - [ ] payLinkRealOpenOnly: Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so 
+- [ ] payLinkSplitOn: Abraham's ideas #3 (Dec 4, 2026). The customer may pay one order with more than one card on the payment link: an amount box for this card, the rest with the next card.
 - [ ] payLinkStarMainMenu: Payments item Y30 (Dec 3, 2026). Where the star key goes in the phone menu that asks how to send the payment link.
 - [ ] payLinkTextFailEmail: Payments deep check (Dec 2, 2026) item 21. When the payment link text cannot go out on the phone line (for example, texting is down), and the customer already has an email on file.
 - [ ] payMethodChangeOn: Payments decision Y45: staff may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid. It is new, so it starts Off.
 - [ ] payMethodChangeOwnerOnly: Payments decision Y45 alternative. Who may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid.
 - [ ] payQrOn: While an order still has money due, its Admin page shows a QR code of that order's own pay link. The customer scans it with their phone camera and lands on the same pay page you would text or email them. The QR is made o
 - [ ] payStartEachTime: Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than th
+- [ ] payTipCustomOn: Whether the customer may type an own tip amount as well.
+- [ ] payTipOn: Abraham's ideas #8 (Dec 4, 2026). The customer may add a tip on the payment link before paying (never preselected).
 - [ ] paymentExceptionsOn: Website-First specification, pages 5 and 7. One read-only list, for the Owner, of the payments that need a look: refunds with no answer, still sending or failed, refunds made but not fully saved, orders paid more or less
 - [ ] paymentPlanLinkPart: With payment plans on, an order with a plan normally still pays its whole balance on the payment link. This switch lets the link ask for the next part only.
 - [ ] paymentPlanOn: Payment plans: the Owner splits an order's total into parts, each with its own date (for example half now and half a week before the event). Payments recorded on the order pay the parts in date order. A plan never charge
@@ -340,6 +348,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] pricingOrderSpec71: Whether an order's total is worked out in the order the Complete Rental document sets: the items, a price set by hand, the services, delivery, the added fees, then the offer and each discount staff added, then one sales 
 - [ ] privacyEraseOn: Shows Erase Personal Details on the customer page for the Owner: the name becomes Erased and the date, and the phone, email, address and notes are cleared (also the orders' text number and delivery address). The Owner ty
 - [ ] privacyRequestLogOn: A page for the Owner to log each privacy request (a copy of their details, a correction, removal, or no more messages): who asked, how to reach them, when it came in, when it is due, and when it was done. It only keeps t
+- [ ] problemPhotoRequired: On: a driver must add a photo of the stop before reporting a problem, and before marking a unit Damaged on the pickup checklist (a Missing unit never needs one). Off (today): a note is enough.
 - [ ] problemTypesOn: When a driver reports a problem, they first pick what kind it is: not ready for pickup, item damaged, cannot get in or no one home, injury, or other. Deliveries then lists the open problems from the last 7 days for the o
 - [ ] promoCodesOn: When on, coupon codes saved on the Discounts page are checked against the code a customer gives. Off (today): coupon codes never count. There is no box for customers to type a code yet: its words wait for Abraham.
 - [ ] pullOnlyOn: Lets staff list extra things to bring for an order that are not charged, such as a cooler or extension cords.
@@ -452,7 +461,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] smsTestOnly: Sends customer texts only to the test numbers below.
 - [ ] softphoneOn (money or costs): Off (today). On: a phone bar on Calls on the Line lets the people Click-to-Call: Who May Call allows call any US or Canada number from the browser, with a headset or the computer's microphone; the customer sees the busin
 - [ ] solaDownAutoLinkOnly: Payments deep check (Dec 2, 2026) item 20. What the phone line does while the Sola health check has marked Sola down.
-- [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov).
+- [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov); 
 - [ ] solaHealthDown: Payments deep check (Dec 2, 2026) item 20. Set by the Sola health check: on after 3 failed checks in a row, off after the next good one.
 - [ ] solaListenOn (money or costs): Uses the listening helper that hangs up the Sola call a moment after Sola stops talking (the pause is set below). Twilio Media Streams cost about $0.0044 a minute, about 1 cent per payment call (accepted by Abraham, Dec 
 - [ ] solaPhonePayOwnerNumberOnly: Payments open question PA-28 (Dec 2, 2026). Who may pay by card on the phone (Sola PhonePay). The Only test calls box on the Sola PhonePay page already chooses between every caller (unticked, live today) and the test num
@@ -461,7 +470,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] solaWordsOn (money or costs): Sola word listener (Abraham approved Dec 3, 2026). The listening helper also listens to what Sola says on Sola's side of the call only (never the caller's side) and acts on it: declined = hang up Sola at once; approved =
 - [ ] splitPaymentOn: Payments item A92. One payment recorded in two to four parts (for example cash and a check).
 - [ ] staffEventReportOn: Lets a worker write a short report after their stop (what happened, and whether there was a problem).
-- [ ] staffHoldMusicOn: On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the "Waiting for staff to answer" songs from the Music page (default: 2 Phone Holding M
 - [ ] staffLastActiveOn: Keeps the time each staff member last used Admin (to the nearest 5 minutes) and shows it on the Staff page, so you can see who is active and spot an account nobody uses.
 - [ ] staffPositionsOn: Lets the office give each team member a position from the Team Positions list (for example Driver, Helper, Lead).
 - [ ] staffSafetyOn: Keeps safety records for each worker (for example Driver License or First Aid), with the date done and the date it runs out, and lists the ones running out within 30 days.
@@ -478,6 +486,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] stopOrderOn: Whether the office can set the order of a day's stops by hand on Deliveries, with Up and Down beside each stop. The Google Maps and Waze links follow the order set.
 - [ ] stopUndoOn: Whether a Delivered or Picked Up marked by mistake can be taken back one step (Delivered back to Confirmed, Picked Up back to Delivered), with a reason.
 - [ ] storeCreditOn: Store credit: the Owner gives a customer credit up to what they paid on a weather-day order; it shows on the customer's page until staff mark it used.
+- [ ] streetMoreLettersLine: Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approve
 - [ ] sunsetDefaultOn: Shows the sunset time on the event day in the order page's Event Details, and an empty Arrive By starts filled with sunset (less the lead time below).
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
 - [ ] surfaceAccessoriesOn: Whether staff pick the setup surface (grass, concrete or asphalt, indoor, sand, other) on New Booking and Edit Order, and the accessories the surface needs (for example stakes on grass, sandbags on concrete) are added to
@@ -487,6 +496,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] taxExemptRulesOn: Who may mark an order tax-exempt (no sales tax), and what they must enter. A tax override changes how much tax is collected, so the plan asks for a permission and a reason.
 - [ ] taxOverrideOn: Whether an order's sales tax can be set by hand on the order page: to an amount, or to no sales tax, with a reason. The before and after amounts, who and the reason are kept in Activity and the order's Status History. No
 - [ ] taxPerLineOn: Whether Why This Price on the order page also lists which lines are taxed and each one's part of the order's sales tax.
+- [ ] termsLineEmailOrText: The Terms line Abraham approved on Dec 3, 2026 ("They are available at hup up attractions dot com slash terms. To get the link by email or text message, press 1."). Off (the starting value) until the final Terms are in: 
 - [ ] termsLiveBookingOn: Only with separate Terms switches: New booking asks how the customer accepted the Terms. Off (now): no Terms question.
 - [ ] termsLiveOn: Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: un
 - [ ] termsLivePayOn: Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.
@@ -501,6 +511,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ttsDraftWording: Off (as Abraham asked, Dec 2, 2026): a line whose wording he has not approved yet stays silent, as today, and approved lines with no recording play in the live voice (Puck). On: draft wording also plays in the live voice
 - [ ] ttsHealthCheck: Off (today): no check. On: each time the background jobs run (about every 3 hours, 9 AM to 11 PM), Google's voice makes one short word, and System status shows whether it worked.
 - [ ] twilioFallbackCheck: Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.
+- [ ] unconfirmedTryAgainEnding: Question Q-P4b, waiting for Abraham (Off = today): when a card payment could not be confirmed (a charge may have gone through) and the caller presses no key, the call also plays the P4 pieces after the line: "Please try 
 - [ ] uniformTenMinutePaymentHold: Whether every hold created by a payment step lasts exactly 10 minutes: the phone payment link, the Admin payment link (New booking, Send Payment Link, Charge Card) and a website order's link, whatever the hold minutes se
 - [ ] unitConflictsOn: Shows a Conflicts list at the top of Equipment Units: every booking in the next 60 days that is short of a unit on a day (for example after a booked unit was marked Damaged and no other unit was free), or that sits on a 
 - [ ] unmatchedPhoneChargeReport: Payments deep check (Dec 2, 2026) item 1. Sola PhonePay charges of the last 24 hours (Invoice empty or a phone number) that are not recorded on any order, any phone try, the books or the activity log are emailed to the O

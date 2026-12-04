@@ -7,6 +7,7 @@ import { dualDateTime } from "@/lib/dual-date";
 import { orderPath } from "@/lib/order-path";
 import { docStepAction, signInPersonAction } from "../actions";
 import MarkedText from "@/components/MarkedText";
+import { orderNumber } from "@/lib/order-number";
 
 export const metadata = { title: "Document · Admin" };
 
@@ -33,7 +34,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
       <h1 className="mb-2 text-2xl font-black sm:text-3xl">{d.title}</h1>
       <p className="mb-4 text-sm text-muted">
         {D.statusLabel(d)}
-        {d.orderId ? <> · <Link className="text-navy underline" href={orderPath(d.orderId)}>Order number {d.orderId}</Link></> : " · Guest"}
+        {d.orderId ? <> · <Link className="text-navy underline" href={orderPath(d.orderId)}>Order number {orderNumber(d.orderId)}</Link></> : " · Guest"}
         {d.signerName ? ` · ${d.signerName}` : ""}
         {d.signedAt ? ` · ${dualDateTime(d.signedAt)}` : ""}
         {d.countersignedAt ? ` · Countersigned ${dualDateTime(d.countersignedAt)}` : ""}

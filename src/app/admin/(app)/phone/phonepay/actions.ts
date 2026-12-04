@@ -125,6 +125,7 @@ export async function savePhonePaySafetyAction(form: FormData) {
   await saveSetting("phonePayBlockHours" as never, String(hours) as never, owner.userId, tag);
   await saveSetting("phonePayEmailsOff" as never, off as never, owner.userId, tag);
   await saveSetting("phonePaySolaNoResultMinutes" as never, String(silentMin) as never, owner.userId, tag);
+  await saveSetting("unconfirmedTryAgainEnding" as never, (form.get("unconfirmedTryAgainEnding") === "on") as never, owner.userId, tag);
   await db.insert(schema.auditLog).values({
     userId: owner.userId,
     action: "settings.phonepay_safety",

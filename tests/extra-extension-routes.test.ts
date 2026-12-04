@@ -49,7 +49,9 @@ describe("added extensions: which phones they ring", () => {
   it("the only way to the ext step is PH-15's pound menu (off until the Owner picks it and its words are approved); Owner only", () => {
     const flow = readFileSync("src/lib/ivr/flow.ts", "utf8");
     // PH-15 (Dec 2, 2026): the way in is the "ext-pick-choice" step, reached only through extKeyLive (default "none")
-    expect(flow.match(/back\(vr, "ext"|url\("ext"/g)).toHaveLength(1);
+    // P33 (Dec 3, 2026): plus the new extensions key and the typed number, both only with Abraham's approved words
+    expect(flow.match(/back\(vr, "ext"|url\("ext"/g)).toHaveLength(3);
+    expect(flow.split('async "ext33-choice"')[1].split("\n  },\n")[0]).toContain('back(vr, "ext"');
     expect(flow.split('async "ext-pick-choice"')[1].split("\n  },\n")[0]).toContain('back(vr, "ext"');
     const fns = readFileSync("src/app/admin/(app)/phone/settings/extension-actions.ts", "utf8").split("export async function ").slice(1);
     expect(fns).toHaveLength(2);

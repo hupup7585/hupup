@@ -60,6 +60,24 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
     deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
   },
+  payTipMode: {
+    percent: { label: "Percents", note: "Each choice is a percent of the amount chosen below (for example 10, 15, 20)." },
+    dollars: { label: "Dollar Amounts", note: "Each choice is a fixed dollar amount (for example 10, 20, 30)." },
+  },
+  payTipBase: {
+    rentals: { label: "The Rentals", note: "A percent tip is worked out on the rentals amount." },
+    total: { label: "The Order Total", note: "A percent tip is worked out on the whole order total." },
+  },
+  payTipGoesTo: {
+    deliveryStaff: { label: "The Delivery Staff", note: "The tips report gives each tip to the order's delivery driver." },
+    bothStaff: { label: "Delivery and Pickup Staff", note: "Split evenly between the delivery and pickup drivers (a leftover cent to the first)." },
+    business: { label: "The Business", note: "The business keeps the tip; the report shows no staff." },
+  },
+  cardHoldRelease: {
+    pickup: { label: "After Pickup", note: "The hold is released once the order is picked up (the daily check)." },
+    days: { label: "Days After the Event", note: "Released the set number of days after the event." },
+    ownerClick: { label: "Only When the Owner Clicks", note: "Never released by itself; the Owner clicks Release Hold." },
+  },
   securityDepositMethod: {
     fixed: { label: "A Set Dollar Amount", note: "The Security Deposit Amount, in dollars, on every order." },
     percentOrder: { label: "Percent of the Order", note: "A percent of the order total." },
@@ -190,7 +208,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   voiceSwitchMode: {
     puck_until_all: { label: "Puck Until All Recorded", note: "As today: Puck for anything not yet recorded." },
     achird_fixed_puck_live: { label: "Recordings, Puck for Changing Parts", note: "Recordings for fixed lines; Puck says names, prices, dates." },
-    achird_everywhere: { label: "Achird Everywhere", note: "Needs the paid Google voice already on; refused otherwise." },
+    achird_everywhere: { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; this answer is refused." },
   },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov Notice", note: "The Yom Tov closed notice (today)." },
@@ -704,7 +722,8 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     operator: { label: "Catalog, and the Schools Staff Ring with Key 0", note: "Key 8 stays the catalog; the schools staff are added to the operator's ring list." },
   },
   cartKey4Mode: {
-    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once, as today." },
+    confirm_existing: { label: "Ask First with the Recorded Warning", note: "Key 4 plays the recorded warning; 1 clears the cart, any other key, star or no key keeps it (Abraham, Dec 3, 2026)." },
+    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once (before Dec 3, 2026)." },
     confirm: { label: "Ask First", note: "Key 4 asks the caller to press 1 to confirm, once the line is approved." },
     confirm_timed: { label: "Ask First, with a Time Limit", note: "As Ask First; with no key in the seconds set below, the cart is kept." },
     remove_list: { label: "Show the Remove List", note: "Key 4 opens the list to remove one item, with a remove-all choice." },
@@ -726,7 +745,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     per_item: { label: "Chosen per Item", note: "Each item's offer is set in the list below." },
     warn: { label: "As Today, and Warn Me", note: "As today, and System Status lists the laser items with no gun count." },
   },
+  payNowNoCardGo: {
+    today: { label: "As Today", note: "The line as it is now; the order stays on hold and someone calls back." },
+    operator: { label: "Ring Customer Service", note: "The caller is put through to customer service; the order stays on hold." },
+    text: { label: "Offer a Text Instead", note: "The payment link is offered by text instead." },
+  },
+  termsLinkFailGo: {
+    menu: { label: "Main Menu, as Today", note: "The went wrong line, then the main menu." },
+    terms: { label: "Back to the Terms Step", note: "The went wrong, please try again line (waiting for words), then the Terms step again. Until the line is approved: the main menu." },
+  },
   payEmailFailed: {
+    pay_now: { label: "Order on Hold, Pay Now", note: "Abraham's approved line: the order is saved and on hold; key 1 pays now with the automated payment system." },
     today: { label: "As Today", note: "The lines waiting for your words play once approved; until then nothing is said." },
     silent: { label: "Say Nothing", note: "No line about the failed email." },
     text: { label: "Offer a Text Instead", note: "The link is offered by text instead." },
@@ -742,6 +771,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   phoneCatsMoreKey: {
     "9": { label: "Key 9", note: "More categories is on key 9, as today." },
     "8": { label: "Key 8", note: "More categories is on key 8, once its line is approved." },
+  },
+  newExtReach: {
+    operator: { label: "Operator Only", note: "Callers ask the operator, who transfers them. The main menu is unchanged, as today." },
+    menu_key: { label: "New Main-Menu Key for Extensions", note: "Blocked: needs approved main-menu words." },
+    typed: { label: "Caller Types the Extension Number", note: "Blocked: needs approved main-menu words." },
   },
   extReachedBy: {
     none: { label: "Not Reachable", note: "Added extensions are not on any menu, as today." },
@@ -793,10 +827,22 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
   },
+  yomTovCutoffLine: {
+    closing: { label: "Closing Line (Today)", note: "The Yom Tov closing line: reserved until two hours after Yom Tov, key 1 for a payment link." },
+    saved: { label: "Items Saved (Real Weekday and Time)", note: "The Yom Tov cut-off line approved Dec 3: saved until one hour after Yom Tov, with the real weekday and time; the call ends." },
+  },
   speechRecognition: {
     twilio: { label: "Twilio (Today)", note: "Twilio types up what the caller says, as today." },
     google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
     google_then_twilio: { label: "Google, Then Twilio", note: "Google until this month's free minutes are used, then Twilio for the rest of the month." },
+  },
+  hallLetterMethod: {
+    one_press: { label: "One Press per Letter", note: "Key 2 is A, B or C; a second key narrows the list." },
+    multi_tap: { label: "Multi-Tap", note: "Key 2 once is A, twice is B, three times is C." },
+  },
+  callerIdCheck: {
+    none: { label: "None", note: "Key 5 plays the caller's order as today." },
+    house: { label: "House Number Check", note: "The caller types the house number first; from another phone, the order phone number or the house number. Waits for approved words." },
   },
   lookupHallKey: {
     off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },
@@ -891,7 +937,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   nameVoice: {
     "en-US-Chirp3-HD-Puck": { label: "Puck", note: "The hotline's voice for names and live lines." },
-    "en-US-Chirp3-HD-Achird": { label: "Achird", note: "Another Google voice for names and live lines." },
+    "en-US-Chirp3-HD-Achird": { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; a saved Achird plays as Puck." },
   },
   payLegJoinMode: {
     poll: { label: "Check Every Second", note: "The card payment call checks every second whether the hold line ended." },
@@ -899,6 +945,36 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   phoneStarHouseMode: STAR,
   phoneStarUnitMode: STAR,
+  // Delivery ideas #2, #4, #5 and #7 (Abraham's ideas list, Dec 4, 2026, 11:05 AM ET; all Off to start)
+  runningLateChannel: {
+    text: { label: "Text", note: "A text; an email only when the customer has no text consent (like the other driver texts)." },
+    email: { label: "Email Only", note: "The Running Late message goes by email only." },
+    both: { label: "Text and Email", note: "A text and an email, each when the customer allows it." },
+  },
+  runningLateMaxPerStop: Object.fromEntries(["1", "2", "3", "4", "5"].map((n) => [n, { label: n === "1" ? "Once per Stop" : `Up to ${n} Times per Stop`, note: `The Running Late message can go ${n === "1" ? "once" : `${n} times`} for one stop${n === "2" ? " (to start)" : ""}.` }])),
+  runningLateWho: {
+    all: { label: "Driver and Office", note: "The driver of the stop, the Owner and the Secretary see the button." },
+    office: { label: "Office Only", note: "Only the Owner and the Secretary see the button." },
+  },
+  driverMileageMode: {
+    off: { label: "Off", note: "Miles are entered in Bookkeeping, Mileage only (today)." },
+    miles: { label: "Type the Miles", note: "Drivers and the office type the miles driven on the Delivery screen." },
+    odometer: { label: "Odometer Readings", note: "They type the start and end readings; the miles are worked out." },
+  },
+  driverMileageDays: Object.fromEntries(["0", "1", "2", "3", "4", "5", "6", "7"].map((n) => [n, { label: n === "0" ? "Today Only" : `Up to ${n} Day${n === "1" ? "" : "s"} Back`, note: n === "0" ? "A trip can be dated today only." : `A trip can be dated today or up to ${n} day${n === "1" ? "" : "s"} back${n === "1" ? " (to start)" : ""}.` }])),
+  problemAlertPhotos: {
+    off: { label: "Off", note: "The problem email has the note and the order's link (today)." },
+    links: { label: "Photo Links", note: "Links to the stop's newest photos, good for 7 days." },
+    attach: { label: "Photos Attached", note: "Up to 5 photos attached (15 MB); the rest as links." },
+  },
+  problemAlertPhotoKinds: {
+    all: { label: "All Photos", note: "Every photo of that stop (to start)." },
+    damage: { label: "Damage Photos Only", note: "Only photos marked Damage; needs Photo Types on." },
+  },
+  deliveryPhotoRequiredKind: {
+    any: { label: "Any Photo", note: "With Photo Required on, any photo of the stop is enough (today)." },
+    typed: { label: "By Type", note: "A Setup photo at delivery, a Condition or Damage photo at pickup; needs Photo Types on." },
+  },
 };
 
 /** The label and note for one choice; a choice with no entry shows its saved value (the test keeps this from happening). */

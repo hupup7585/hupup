@@ -40,6 +40,8 @@ export const OWNER_ALERT_LIST: AlertDef[] = [
   { id: "shared_number", label: "A phone number shared by two customers was used", today: "Email to the Owner" },
   // O-09 (deep check, Dec 2, 2026): CANCEL is a carrier opt-out word; a customer with a booking may mean the booking
   { id: "cancel_text", label: "A customer with an upcoming booking texted CANCEL (they are unsubscribed from texts; the booking is not changed)", today: "Off", defaultOff: true },
+  // delivery idea #5 (Dec 4, 2026): a Running Late message was sent from a stop (the button is off until set)
+  { id: "running_late", label: "A Running Late message was sent to a customer from a delivery or pickup stop", today: "Off", defaultOff: true },
   // O-13 (deep check, Dec 2, 2026): no email reached info@ for the days set (inboundQuietDays); also a Dashboard warning
   { id: "no_inbound_email", label: "No email received at info@ for the days set in All Settings (inboundQuietDays, 3 to start); also a Dashboard warning", today: "Off", defaultOff: true },
   // O-21 (deep check, Dec 2, 2026): once a day, the new problems in the error log (System status)
@@ -112,7 +114,7 @@ export async function infoTextPhone(): Promise<string> {
  * Send one Owner alert as the Owner set it on Messages and triggers > Owner alerts. `to` is the Owner's email the
  * caller found (ADMIN_EMAIL). With nothing set: exactly today's one email to `to`. Never throws.
  */
-export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<{ sent: boolean }> {
+export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind; attachments?: { filename: string; content: string }[] } = {}): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
   let route: AlertRoute = routeOf(EMPTY_ALERTS, id); // today's route (a new alert: off)
   try {
@@ -128,15 +130,17 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   if (route.via !== "email") {
     const text = subject.length > 300 ? `${subject.slice(0, 297)}...` : subject;
     for (const p of [process.env.ADMIN_PHONE, ...staff.map((s) => s.phone)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
-      const r = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
-      texted = r.sent || texted;
+      const r: { sent: boolean; blocked?: string } = await sendSms(p, text, { kind: "system", event: "owner_alert" }).catch(() => ({ sent: false }));
+      // audit Dec 4 (Other): a text held over Shabbos or Yom Tov (owner alerts always wait, sms.ts STAFF_ALERTS_HELD)
+      // goes by itself after; it is not a failed text, so a "text only" alert does not also send the email
+      texted = r.sent || r.blocked === "quiet_hours" || texted;
     }
   }
   // An alert is never lost: set to text only but no text went out (no Owner cell set, or the text failed) = the email
   if (route.via !== "text" || !texted) {
     for (const e of [to, ...staff.map((s) => s.email)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
       // Website W-03 (Dec 3, 2026): an email of a held kind waits over Shabbos and Yom Tov when that switch is on
-      const r = await sendEmail(e, subject, body, [], emailOpts).catch(() => ({ sent: false }));
+      const r = await sendEmail(e, subject, body, emailOpts.attachments ?? [], { hold: emailOpts.hold }).catch(() => ({ sent: false }));
       sent = r.sent || sent;
     }
   }

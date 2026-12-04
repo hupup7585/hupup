@@ -39,3 +39,27 @@ describe("A42: drivers' own messages", () => {
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('{staff.role === "owner" && freeWaiting.length > 0 && (');
   });
 });
+
+describe("A42: one decision per request (two Approve taps never send twice)", () => {
+  it("the first claim wins; a second is refused; a closed request cannot be claimed; a released claim can be taken again", async () => {
+    const { claimFreeText } = await import("@/lib/delivery-free-text");
+    const { releaseClaim } = await import("@/lib/action-claims");
+    const id = await requestFreeText(11003, "Five minutes away", { userId: 5, name: "Driver One" });
+    const first = await claimFreeText(id);
+    expect(first).toBeTypeOf("number");
+    expect(await claimFreeText(id)).toBeNull();
+    await releaseClaim(first!);
+    const again = await claimFreeText(id);
+    expect(again).toBeTypeOf("number");
+    await closeFreeText(id, true, 1);
+    await releaseClaim(again!);
+    expect(await claimFreeText(id)).toBeNull();
+  });
+  it("the Owner's action claims before sending and frees the claim when nothing went out", () => {
+    const act = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
+    const dec = act.slice(act.indexOf("export async function decideFreeTextAction"));
+    expect(dec).toContain("const claim = await ft.claimFreeText(id);");
+    expect(dec.indexOf("const claim = await ft.claimFreeText(id);")).toBeLessThan(dec.indexOf("body: req.text,"));
+    expect(dec).toContain("releaseClaim(claim)");
+  });
+});

@@ -39,6 +39,11 @@ async function askedWithin(customerId: number, months: number, now: Date): Promi
   return r.rows.length > 0;
 }
 
+async function triedBefore(orderId: number): Promise<boolean> {
+  const r = await db.execute(sql`SELECT 1 FROM audit_log WHERE action = 'review.not_sent' AND entity_type = 'order' AND entity_id = ${String(orderId)} LIMIT 1`);
+  return r.rows.length > 0;
+}
+
 export type ReviewRun = { skipped?: string; sent: number; checked: number };
 
 export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
@@ -59,24 +64,36 @@ export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
   for (const o of orders) {
     if (!o.customerId || done.has(o.customerId)) continue;
     checked++;
-    done.add(o.customerId);
+    // audit Dec 4 (Other): the order's own skips (option rules, a paused order) leave the customer's other picked-up
+    // order free to ask; the customer is marked done only from the customer checks on
     // deep check addendum: the Owner's option rules for this order (a customer, item or category can be left out or
     // given other words' timing); the run itself still needs the switch on
     const so = await import("@/lib/setting-options");
     const rr = reviewRules(so.applyOptionRules(st as unknown as Record<string, unknown>, await so.orderContext(o.id, "admin")) as unknown as ReviewSettings);
     if (!rr.on || !rr.words) continue;
-    if (await askedWithin(o.customerId, rr.months, now)) continue;
     // new plan CR-20-2 (messagePauseOn, Off): automatic messages paused on this order
     if (await (await import("@/lib/message-pause")).skipPaused(st as unknown as Record<string, unknown>, o.id, "review_request")) continue;
+    done.add(o.customerId);
+    if (await askedWithin(o.customerId, rr.months, now)) continue;
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
     const phone = o.textPhone ?? c?.phone ?? null;
     if (!(await hasOrderTextConsent(phone))) continue;
+    // Admin deep audit (Dec 4, 2026): an order whose request was refused once (texting not active, opted out) is not
+    // tried again every 3 hours; a held text counts as asked (the held-texts run sends it)
+    if (await triedBefore(o.id)) continue;
     let ok = false;
-    if (rr.channel !== "email" && phone) ok = Boolean((await notify.sendSms(phone, rr.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId })).sent);
+    const refused: string[] = [];
+    if (rr.channel !== "email" && phone) {
+      const t = await notify.sendSms(phone, rr.words, { kind: "transactional", event: "review_request", orderId: o.id, customerId: o.customerId });
+      if (t.sent || t.blocked === "quiet_hours") ok = true;
+      else if (t.blocked) refused.push(t.blocked);
+    }
     if (rr.channel !== "text" && c?.email) ok = Boolean((await notify.sendEmail(c.email, "Hup Up Attractions", rr.words)).sent) || ok;
     if (ok) {
       sent++;
       await db.insert(schema.auditLog).values({ userId: null, action: "review.asked", entityType: "customer", entityId: String(o.customerId), after: { orderId: o.id, channel: rr.channel } });
+    } else if (refused.length) {
+      await db.insert(schema.auditLog).values({ userId: null, action: "review.not_sent", entityType: "order", entityId: String(o.id), after: { customerId: o.customerId, channel: rr.channel, refused } });
     }
   }
   return { sent, checked };

@@ -90,8 +90,14 @@ export function CategorySelect({ categories, name = "category", defaultValue }: 
   );
 }
 
-export function FileInput() {
-  return <input type="file" name="file" accept="application/pdf,image/*" className="input py-2 text-sm" />;
+/**
+ * Books #2 (Dec 4, 2026), Books Options "Receipt Camera", off to start: "" the file picker (today; phones offer the
+ * camera there too); "expense" the receipt on Add Expense opens the back camera first; "all" every Books file field does.
+ */
+export async function FileInput({ expense = false }: { expense?: boolean } = {}) {
+  const mode = await (await import("@/lib/books-dec4")).receiptCameraMode();
+  const camera = mode === "all" || (mode === "expense" && expense);
+  return <input type="file" name="file" accept={camera ? "image/*" : "application/pdf,image/*"} {...(camera ? { capture: "environment" as const, "data-receipt-camera": "" } : {})} className="input py-2 text-sm" />;
 }
 
 export function Table({ head, rows, empty, minWidth = 640 }: { head: string[]; rows: React.ReactNode[][]; empty: string; minWidth?: number }) {

@@ -12,6 +12,7 @@ import { NEEDS_CLAUDE, OFFERS_PAGE_KEYS, parseOfferWordsDraft, parseOffers } fro
 import OfferList from "./OfferList";
 import { canUndoPage } from "@/lib/page-undo";
 import Segmented from "@/components/Segmented";
+import { orderNumber } from "@/lib/order-number";
 
 /** Offers (Owner only): its own page in the side menu, under Catalog (Abraham, Nov 17, 2026). */
 export default async function OffersPage({ searchParams }: { searchParams: Promise<{ ok?: string; oks?: string }> }) {
@@ -46,7 +47,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
             ) : (
               <form action={thuSunRepriceAction} className="grid gap-2">
                 {rows.map((r) => (
-                  <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="id" value={r.id} defaultChecked /> Order {r.id}, {r.eventDate}: rentals {money(r.rentalsNowCents)} to {money(r.rentalsAfterCents)}</label>
+                  <label key={r.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="id" value={r.id} defaultChecked /> Order number {orderNumber(r.id)}, {r.eventDate}: rentals {money(r.rentalsNowCents)} to {money(r.rentalsAfterCents)}</label>
                 ))}
                 <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" name="confirm" value="yes" /> I confirm: reprice the ticked bookings (nothing is charged or refunded)</label>
                 <div><button className="btn-dark">Reprice</button></div>
@@ -123,7 +124,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <div className="flex items-start gap-2"><Segmented name="holidayPerDayCholHamoed" defaultOn={settings.holidayPerDayCholHamoed !== false} ariaLabel="Per-day pricing during Chol Hamoed" /> <span><b>Per-day pricing during Chol Hamoed</b></span></div>
           <div className="flex items-start gap-2 sm:col-span-2"><Segmented name="holidayNoPromos" defaultOn={settings.holidayNoPromos !== false} ariaLabel="No promos, discounts or offers during Chanukah and Chol Hamoed" /> <span><b>No promos, discounts or offers</b> during Chanukah and Chol Hamoed</span></div>
           <label className="block"><span className="label">Friday Pickup: Minutes After Shabbos Ends</span><input name="holidayPickupAfterShabbesMin" type="number" min={0} max={300} defaultValue={String(settings.holidayPickupAfterShabbesMin)} className="input" /></label>
-          <label className="block"><span className="label">Mutze Shabbos delivery: minutes after zman Rabbeinu Tam (the same time on the phone, the order page, the delivery list and texts)</span><input name="staffMutzeDeliveryAfterMin" type="number" min={0} max={360} defaultValue={String(settings.staffMutzeDeliveryAfterMin ?? 150)} className="input" /></label>
+          <label className="block"><span className="label">Mutze Shabbos Delivery: Minutes After Zman Rabbeinu Tam (the Same Time on the Phone, the Order Page, the Delivery List and Texts)</span><input name="staffMutzeDeliveryAfterMin" type="number" min={0} max={360} defaultValue={String(settings.staffMutzeDeliveryAfterMin ?? 150)} className="input" /></label>
           {/* Abraham, Dec 1, 2026, 4:54 PM ET: a summer delivery after midnight (e.g. 12:15 AM) stays under the Saturday's Mutze Shabbos */}
           <label className="block"><span className="label">Mutze Shabbos After Midnight: Belongs to Saturday Until</span><input name="mutzeNightCutoff" type="time" defaultValue={String(settings.mutzeNightCutoff ?? "06:00")} className="input" data-mutze-night-cutoff /></label>
           <label className="block"><span className="label">Sunday Pickup Time (After Mutze Shabbos)</span><input name="holidaySundayPickup" type="time" defaultValue={String(settings.holidaySundayPickup)} className="input" /></label>

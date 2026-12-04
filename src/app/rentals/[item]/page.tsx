@@ -38,6 +38,8 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const size = s.siteItemPageSizeOn === true;
   const details = itemDetailRows(s as Record<string, unknown>, item.name);
   const video = itemVideo(s as Record<string, unknown>, item.name); // coverage A218 (switch siteItemVideosOn, Off)
+  const { soldOut, isSoldOut: isSoldOutFn } = await import("@/lib/site-browse");
+  const soldOutNow = soldOut(s as Record<string, unknown>);
   // Coverage A692 (conflict switch siteItemQuantityOn, Off): how many the business owns, never availability
   const iq = await import("@/lib/item-quantity");
   const qLabel = iq.quantityLabel(s as Record<string, unknown>);
@@ -57,6 +59,11 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
         <h1 className="text-4xl font-extrabold">{titleCase(itemTitle(s, item.name))}</h1>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {item.imageUrl && <img src={item.imageUrl} alt={item.name} className="mt-8 aspect-[4/3] w-full rounded-2xl object-cover" />}
+        {/* coverage A683 (switch siteSoldOutOn, Off): the booked up badge on the item's own page too (audit Dec 3) */}
+        {(() => {
+          const so = soldOutNow;
+          return so && isSoldOutFn(so, item.name) ? <p data-sold-out className="mt-3 inline-block rounded-full bg-hu-deep px-3 py-1 text-sm font-bold text-white">{titleCase(so.label)}</p> : null;
+        })()}
         {video && (
           <div className="mt-6 aspect-video w-full overflow-hidden rounded-2xl" data-item-video>
             <iframe src={video} title={item.name} loading="lazy" className="h-full w-full" allow="encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" />

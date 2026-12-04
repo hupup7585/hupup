@@ -89,6 +89,7 @@ export default async function MorePaymentPanel({ o, st, role, due, methods }: { 
   }
   if (Sd.securityDepositOn(st)) {
     const list = await Sd.securityDepositsFor(o.id);
+    const cardHold = (await import("@/lib/card-hold")).cardHoldOn(st); // ideas #4 (Off)
     const suggest = Sd.suggestedSecurity(st, { totalCents: o.totalCents ?? o.subtotalCents, itemValueCents: await Sd.orderItemValueCents(o.id) });
     parts.push(
       <div key="security" className="space-y-2" data-more-part="security">
@@ -98,11 +99,18 @@ export default async function MorePaymentPanel({ o, st, role, due, methods }: { 
             {list.map((d) => (
               <li key={d.id}>
                 {formatMoney(d.amountCents)} by {d.method}, {titleCase(d.status)}{d.keptCents > 0 ? `, kept ${formatMoney(d.keptCents)}` : ""}{d.note ? `: ${d.note}` : ""}
-                {d.status === "held" && lead && <ToolForm tool="securityDecide" button="Return or Keep Part" hidden={{ id: d.id, orderId: o.id }} fields={[{ name: "kept", label: "Amount Kept (Empty = All Returned)" }, { name: "reason", label: "Reason" }]} />}
+                {d.status === "held" && d.method === "cardHold" && owner && cardHold && (
+                  <>
+                    <ToolForm tool="cardHoldRelease" button="Release Hold" hidden={{ id: d.id, orderId: o.id }} fields={[]} />
+                    <ToolForm tool="cardHoldKeep" button="Keep From Hold" confirm="Sola will charge the customer's card for the amount kept. Continue?" hidden={{ id: d.id, orderId: o.id }} fields={[{ name: "kept", label: "Amount Kept" }, { name: "reason", label: "Reason" }]} />
+                  </>
+                )}
+                {d.status === "held" && d.method !== "cardHold" && lead && <ToolForm tool="securityDecide" button="Return or Keep Part" hidden={{ id: d.id, orderId: o.id }} fields={[{ name: "kept", label: "Amount Kept (Empty = All Returned)" }, { name: "reason", label: "Reason" }]} />}
               </li>
             ))}
           </ul>
         )}
+        {lead && open && cardHold && !list.some((d) => d.status === "held") && <ToolForm tool="cardHoldLink" button="Make Card Hold Link" hidden={{ orderId: o.id }} fields={[{ name: "amount", label: "Hold Amount", placeholder: suggest ? (suggest / 100).toFixed(2) : "" }]} />}
         {lead && open && <ToolForm tool="securityTake" button="Record Security Deposit" hidden={{ orderId: o.id }} fields={[{ name: "amount", label: "Amount", placeholder: suggest ? (suggest / 100).toFixed(2) : "" }, { name: "way", label: "Taken By", options: Sd.TAKEN_WAYS.map((w) => ({ value: w, label: titleCase(w) })) }, { name: "note", label: "Note" }]} />}
       </div>,
     );

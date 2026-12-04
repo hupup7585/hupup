@@ -22,6 +22,22 @@ export const HEALTH_EVERY_MS = 15 * 60_000;
 export const HEALTH_FAILS_TO_ALERT = 3;
 export const EXPORT_KEEP_DAYS = 30;
 export const HEALTH_HOURS = { from: 8, to: 22 }; // business hours, Eastern
+/**
+ * Payments deep audit (Dec 4, 2026): the health check's hours and how often it runs are editable in All Settings
+ * (solaHealthFromHour 8, solaHealthToHour 22, solaHealthEveryMinutes 15: today's values when blank or out of range).
+ */
+export function healthWindow(s: Record<string, unknown>): { from: number; to: number; everyMs: number } {
+  const int = (v: unknown, lo: number, hi: number) => {
+    const t = String(v ?? "").trim();
+    const n = Number(t);
+    return /^\d{1,3}$/.test(t) && n >= lo && n <= hi ? n : null;
+  };
+  let from = int(s.solaHealthFromHour, 0, 23) ?? HEALTH_HOURS.from;
+  let to = int(s.solaHealthToHour, 1, 24) ?? HEALTH_HOURS.to;
+  if (to <= from) [from, to] = [HEALTH_HOURS.from, HEALTH_HOURS.to];
+  const every = int(s.solaHealthEveryMinutes, 5, 120) ?? HEALTH_EVERY_MS / 60_000;
+  return { from, to, everyMs: every * 60_000 };
+}
 type State = { healthLastAt?: string; healthFails?: number; healthDownSince?: string | null; pciYear?: string; pciRecMonth?: string; reconcileDate?: string; exportDate?: string };
 type Deps = { now?: Date; fetcher?: typeof fetch; r2?: { ready: () => boolean; put: (k: string, d: Uint8Array, t: string) => Promise<void>; del: (k: string) => Promise<void> } };
 
@@ -132,15 +148,16 @@ export async function runSolaHealthCheck(s: Record<string, unknown>, deps: Deps 
     return null;
   }
   const e = eastern(now);
+  const hw = healthWindow(s);
   // Review fix (Dec 3, 2026): while Sola is marked down, the recovery check also runs outside 8 AM to 10 PM, so a mark
   // set late at night does not keep card payment by phone off until the morning (never on Shabbos or Yom Tov)
   const downNow = Boolean((await readState().catch(() => ({}) as State)).healthDownSince);
-  if (!downNow && (e.minutes < HEALTH_HOURS.from * 60 || e.minutes >= HEALTH_HOURS.to * 60)) return null;
+  if (!downNow && (e.minutes < hw.from * 60 || e.minutes >= hw.to * 60)) return null;
   if (await (await import("@/lib/payments-closed")).paymentsClosed(now).catch(() => null)) return null;
   const st = await readState();
-  if (st.healthLastAt && now.getTime() - Date.parse(st.healthLastAt) < HEALTH_EVERY_MS - 30_000) return null;
-  // claim this 15-minute slot (two servers at once: one check)
-  const slot = new Date(Math.floor(now.getTime() / HEALTH_EVERY_MS) * HEALTH_EVERY_MS).toISOString();
+  if (st.healthLastAt && now.getTime() - Date.parse(st.healthLastAt) < hw.everyMs - 30_000) return null;
+  // claim this slot (15 minutes unless changed; two servers at once: one check)
+  const slot = new Date(Math.floor(now.getTime() / hw.everyMs) * hw.everyMs).toISOString();
   if (!(await claimField("healthLastAt", slot))) return null;
   let ok = true;
   let why = "";
@@ -286,8 +303,10 @@ export async function runPaymentsDaily(deps: Deps = {}): Promise<Record<string, 
   out.health = await runSolaHealthCheck(s, deps);
   out.reconcile = (await runSolaReconcile(s, deps).catch((err) => ({ error: String(err) }))) ?? null;
   out.export = (await runPaymentsExport(s, deps).catch((err) => ({ error: String(err) }))) ?? null;
-  const anyDaily = on(s.dailySolaReconcile) || on(s.dailyPaymentsExport) || Boolean(String(s.pciReminderMonth ?? ""));
-  const next = on(s.solaHealthCheck) ? new Date(now.getTime() + HEALTH_EVERY_MS) : anyDaily ? new Date(now.getTime() + 3600_000) : null;
+  // Ideas #4 (cardHoldOn, Off): card holds due for release by the Owner's rule (nothing charged)
+  if (on(s.cardHoldOn)) out.cardHolds = await (await import("@/lib/card-hold")).releaseDueHolds(s, now, deps.fetcher ?? fetch).catch((err) => ({ error: String(err) }));
+  const anyDaily = on(s.dailySolaReconcile) || on(s.dailyPaymentsExport) || on(s.cardHoldOn) || Boolean(String(s.pciReminderMonth ?? ""));
+  const next = on(s.solaHealthCheck) ? new Date(now.getTime() + healthWindow(s).everyMs) : anyDaily ? new Date(now.getTime() + 3600_000) : null;
   // the small timer file on free storage: set while a check is on; removed once all are off (so the database can sleep)
   try {
     const w = await import("@/lib/wake-flags");

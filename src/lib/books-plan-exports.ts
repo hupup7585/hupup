@@ -5,7 +5,7 @@ import type { Sheet } from "@/lib/xlsx";
  * as PDF from the browser), with the same permission as every Books download ("Books: download reports"; the Owner
  * always) and a line in the Activity log. Each downloads only while its Books Options switch shows it.
  */
-export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides", "fulfillment"] as const;
+export const PLAN_REPORTS = ["money-exceptions", "daily-reconciliation", "unit-values", "repeat-customers", "quote-conversion", "utilization", "customers", "towns", "staff", "items-rented", "expected", "overpaid", "overdue", "fees-tips", "year-compare", "job-cost", "kpi", "telecom", "route-cost", "reconciliations", "profit-by", "pay", "inventory", "income-accounts", "purchase-orders", "tax-overrides", "fulfillment", "vendors"] as const;
 export type PlanReport = (typeof PLAN_REPORTS)[number];
 export const isPlanReport = (r: string): r is PlanReport => (PLAN_REPORTS as readonly string[]).includes(r);
 
@@ -73,6 +73,13 @@ export async function planReport(report: PlanReport, from: string, to: string, t
     // A771: a totals row (units owned, and the price of every unit owned)
     const totals = [["Total", `${inv.length} items`, inv.reduce((t, r) => t + (Number(r.units) || 0), 0), $(inv.reduce((t, r) => t + (Number(r.units) || 0) * (r.priceCents ?? 0), 0)), "", "", ""]];
     return [{ name: "Inventory", header: ["Category", "Item", "Units Owned", "Price", "Active", "Size", "Image Link"], rows: [...inv.map((r) => [r.category, r.item, r.units, $(r.priceCents), r.active ? "Yes" : "No", r.size, r.image]), ...totals] }];
+  }
+  if (report === "vendors") {
+    // Books #7 (Dec 4, 2026), Books Options "Vendor List", off to start: by supplier, or by supplier and category
+    const X = await import("@/lib/books-dec4");
+    const by = await X.vendorListMode();
+    if (!by) return null;
+    return [X.vendorSheet(await X.vendorList(from, to, by), by)];
   }
   if (report === "fulfillment") {
     // A769 (Books Options "Fulfillment Download", Off to start): what goes out and comes back each day, by item

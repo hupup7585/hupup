@@ -38,7 +38,8 @@ export async function sendScheduledReports(now = new Date()): Promise<{ sent: st
   if (!list.length) return { sent: [], off: true };
   const today = localISO(now);
   const k = kinds(today).kinds;
-  if (k.has("shabbos") || k.has("yomtov")) return { sent: [], held: true };
+  // Books audit (Dec 4, 2026): also held from candle lighting (a run on a Friday evening or a Yom Tov eve)
+  if (k.has("shabbos") || k.has("yomtov") || (await import("@/lib/jewish-calendar")).bookingLock(now).locked) return { sent: [], held: true };
   const { config } = await import("@/lib/config");
   const to = config.adminEmail();
   if (!to) return { sent: [] };

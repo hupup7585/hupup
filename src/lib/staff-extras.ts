@@ -134,6 +134,9 @@ export async function addSurvey(orderId: number, rating: unknown, note: unknown,
   if (!isManager(who)) throw new StaffExtrasError("Only the Owner or the Secretary can fill the survey.");
   const r = Number(rating);
   if (!Number.isInteger(r) || r < 1 || r > 5) throw new StaffExtrasError("Choose 1 to 5.");
+  // Admin deep audit (Dec 4, 2026): a survey only for an order that exists (before, any number was saved)
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) throw new StaffExtrasError("There is no order with that number.");
   return add("survey", who, { rating: r, note: clean(note, 500) }, orderId);
 }
 /** A630: a worker's report after an event. */

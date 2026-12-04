@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { BUSINESS_NAME } from "@/lib/config";
 
@@ -27,14 +27,21 @@ export async function sendInfoDigest(now = new Date()): Promise<{ sent: boolean;
   if (mode === "each") return { sent: false, count: 0, mode, why: "a text for each email (the default)" };
   const routes = await import("@/lib/owner-alert-routes");
   if (!routes.routeOf(await routes.loadAlerts(), "info_email_text").on) return { sent: false, count: 0, mode, why: "info@ texts are off on Owner Alerts" };
-  const [last] = await db.select({ at: schema.auditLog.createdAt }).from(schema.auditLog).where(eq(schema.auditLog.action, "inbox.info_digest_sent")).orderBy(desc(schema.auditLog.createdAt)).limit(1);
-  const since = last?.at ?? new Date(now.getTime() - 24 * 3600_000);
+  const [last] = await db.select({ at: schema.auditLog.createdAt, after: schema.auditLog.after }).from(schema.auditLog).where(eq(schema.auditLog.action, "inbox.info_digest_sent")).orderBy(desc(schema.auditLog.createdAt)).limit(1);
+  // audit Dec 4 (Other): from the exact moment the last digest looked (saved with it), so an email filed while it was
+  // being sent is in the next one
+  const upTo = (last?.after as { upTo?: string } | null)?.upTo;
+  const since = upTo && !Number.isNaN(Date.parse(upTo)) ? new Date(upTo) : (last?.at ?? new Date(now.getTime() - 24 * 3600_000));
   if (mode === "daily" && last && now.getTime() - last.at.getTime() < DAY_GAP_MS) return { sent: false, count: 0, mode, why: "sent less than a day ago" };
   const e = schema.inboxEmails;
-  const list = await db.select({ fromName: e.fromName, fromAddress: e.fromAddress, subject: e.subject }).from(e).where(and(gt(e.receivedAt, since), isNull(e.trashedAt), isNull(e.spamAt))).orderBy(e.receivedAt);
+  // audit Dec 4 (Other): by when the email was filed here, not the sender's Date line (a delayed email or a wrong
+  // clock on the sender's computer was never listed)
+  // A516 audit (Dec 4, 2026): while the Owner's hide switch is on, an email the Owner hid is not listed (the text may go to staff)
+  const hide = await (await import("@/lib/inbox-hide")).inboxHideOn();
+  const list = await db.select({ fromName: e.fromName, fromAddress: e.fromAddress, subject: e.subject }).from(e).where(and(gt(e.createdAt, since), lte(e.createdAt, now), isNull(e.trashedAt), isNull(e.spamAt), hide ? isNull(e.hiddenAt) : undefined)).orderBy(e.createdAt);
   if (!list.length) return { sent: false, count: 0, mode, why: "no new email" };
   const { sendSms } = await import("@/lib/notify");
   const r = await sendSms(await routes.infoTextPhone(), digestText(list, since), { kind: "system", event: "info_email_alert" });
-  if (r.sent) await db.insert(schema.auditLog).values({ action: "inbox.info_digest_sent", entityType: "inbox", entityId: "digest", after: { count: list.length, mode } });
+  if (r.sent) await db.insert(schema.auditLog).values({ action: "inbox.info_digest_sent", entityType: "inbox", entityId: "digest", after: { count: list.length, mode, upTo: now.toISOString() } });
   return { sent: Boolean(r.sent), count: list.length, mode };
 }

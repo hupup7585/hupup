@@ -92,11 +92,12 @@ describe("box 150 and box 149 (approved Nov 18, 2026)", () => {
     h.session.orderId = null;
     h.session.data = {};
   });
-  it("box 150: pound = Friday only (picked up after Shabbes, one day's price); the Friday only line is preview only", async () => {
+  it("box 150: pound = Friday only (picked up after Shabbes, one day's price); no Friday-only line (Abraham, Dec 3, 2026, 11:56 PM ET)", async () => {
     h.session.orderId = null;
     h.session.data = {};
     const xml = await call("date-confirm", { Digits: "1" }, `p=${boat}&d=${CHANUKAH_FRIDAY}&f=1`); // 1 = Friday only (Nov 24, 2026)
-    expect(said(xml)).toContain("For Friday, you will be charged for one full day, a total of 100 dollars. Your rental will be picked up one hour after Shabbes. Please make sure it is ready outside on time.");
+    // Friday is a plain day: the Friday-only line is not approved and never plays, on preview or live
+    expect(said(xml).join(" ")).not.toContain("For Friday, you will be charged");
     expect((h.session.data.mutzeDays as string[]).includes(CHANUKAH_FRIDAY)).toBe(false);
     process.env.VERCEL_ENV = "production";
     try {

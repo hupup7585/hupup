@@ -91,7 +91,7 @@ describe("HD3: a driver acts only on today's stops", () => {
     expect(isCurrentStopFor({ eventDate: addDays(t, 7), pickupDate: addDays(t, 8) }, "delivery")).toBe(false);
     expect(isCurrentStopFor({ eventDate: addDays(t, -1), pickupDate: null }, "pickup")).toBe(true);
     const src = readFileSync("src/app/admin/deliveries/actions.ts", "utf8");
-    expect(src.match(/isCurrentStopFor\(full\.order, stop\)/g)).toHaveLength(1); // photos; Delivered and stages use the day checks M55 and H3
+    expect(src.match(/isCurrentStopFor\(full\.order, stop\)/g)).toHaveLength(2); // photos and Running Late (delivery idea #5); Delivered and stages use the day checks M55 and H3
   });
   it("a Delivery login can't mark next week's stop delivered", async () => {
     const [d] = await db.insert(schema.adminUsers).values({ name: "Driver", phone: "+18455551301", role: "delivery" }).returning();

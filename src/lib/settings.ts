@@ -64,6 +64,18 @@ export const SETTING_DEFAULTS = {
   problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
+  runningLateButton: "", // delivery idea #5 (Dec 4, 2026): one-tap Running Late text on a stop; "" = Off (today), "delay" = the approved Delivery delay words, custom.cN = the Owner's own driver text
+  runningLateMinutes: "15, 30, 45, 60", // delivery idea #5: the minute choices when the words have {minutes}
+  runningLateChannel: "text", // delivery idea #5: text (email only without text consent, as today), email, or both
+  runningLateMaxPerStop: "2", // delivery idea #5: Running Late sends per stop per day (1 to 5)
+  runningLateWho: "all", // delivery idea #5: all (the stop's driver, Owner, Secretary) or office (Owner and Secretary)
+  driverMileageMode: "off", // delivery idea #7 (Dec 4, 2026): miles from the Delivery screen into the Books mileage log; off (today), miles, or odometer
+  driverMileageVehicles: "", // delivery idea #7: the vehicles to choose from, one per line (empty = none asked)
+  driverMileageDays: "1", // delivery idea #7: how many days back a trip may be dated (0 = today only, up to 7)
+  problemAlertPhotos: "off", // delivery idea #4 (Dec 4, 2026): the stop's photos with the Owner's problem email; off (today), links, attach
+  problemAlertPhotoKinds: "all", // delivery idea #4: all the stop's photos, or damage (only photos marked Damage; needs photoTypesOn)
+  problemPhotoRequired: false, // delivery idea #4: a problem report (or a unit marked Damaged at pickup) needs a photo first; Off = today
+  deliveryPhotoRequiredKind: "any", // delivery idea #2 (Dec 4, 2026): with Photo Required on, any photo (today) or typed (Setup at delivery, Condition or Damage at pickup; needs photoTypesOn)
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
   leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line
@@ -209,6 +221,18 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPnlPercent: "",
+  booksReceiptCamera: "",
+  booksItemCostCategories: "",
+  booksByItemOrder: "",
+  booksRptVendors: "",
+  booksYearEndPdf: "",
+  booksCashByStaff: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksGiftSoldFrom: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDepositLateDays: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDocNamedTerms: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -580,7 +604,8 @@ export const SETTING_DEFAULTS = {
   // Music (Abraham, Nov 17, 2026): the songs (ids, in order) for each place; empty = no music there
   musicStaffWait: "",
   /** Abraham, Nov 27, 2026, 1:20 AM: hold music while staff are rung (staff phones then show the hotline number) */
-  staffHoldMusicOn: false,
+  staffHoldMusicOn: true, // P29 (Abraham, Dec 3, 2026): on once the staff wait rules passed their tests
+  staffWaitP29: true, // P29: music at once, one staff phone at a time (Admin timers), then voicemail; off = the waits before
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
   /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */
@@ -731,6 +756,11 @@ export const SETTING_DEFAULTS = {
   securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
   securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
   securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  cardHoldOn: false, // ideas #4 (Dec 4, 2026): damage deposit held on the card (Sola authorization only); Off = none
+  cardHoldRelease: "pickup", // ideas #4: pickup | days | ownerClick
+  cardHoldReleaseDays: "3", // ideas #4: days after the event, for "days"
+  cardHoldWordsDraft: "", // ideas #4: the card page's description (draft)
+  cardHoldWords: "", // ideas #4: approved copy ("" = no description)
   poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
   invoicePoLabelDraft: "", // A74: draft invoice PO line
   invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)
@@ -766,12 +796,35 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  statementEmailSubjectWordsDraft: "Your statement from Hup Up Attractions", // Books B-27: draft statement email subject (staff only)
+  statementEmailSubjectWords: "", // Books B-27: approved subject (empty = no Email Statement button, today)
+  statementEmailMessageWordsDraft: "Hello {name},\n\nHere is your statement from Hup Up Attractions. The balance due is {balance}.\n\nYou can view and print it here:\n{link}\n\nThank you,\nHup Up Attractions\n(845) 777-7585", // Books B-27: draft statement email (staff only)
+  statementEmailMessageWords: "", // Books B-27: approved message (empty = nothing is sent, today)
+  invoiceTextMessageWordsDraft: "Hup Up Attractions: your invoice {number} is ready: {link}", // Books: draft invoice text (staff only)
+  invoiceTextMessageWords: "", // Books: approved invoice text (empty = no Send Invoice by Text button, today)
   changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
   changedTimeTextWords: "", // Books BK-02: approved message (empty = nothing is sent, today)
   changedTimeSubjectWordsDraft: "Hup Up Attractions: an update on your order {order}", // Books BK-02: draft email subject (staff only)
   changedTimeSubjectWords: "", // Books BK-02: approved email subject (empty = nothing is sent, today)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see
   tipLineName: "", // A109: approved name (empty = no tip line)
+  // Ideas #3 (Abraham, Dec 4, 2026): the customer pays with several cards on the payment link (Off = one card, as today)
+  payLinkSplitOn: false,
+  payLinkSplitMaxCards: "2", // 2 to 4 cards
+  payLinkSplitMinDollars: "10", // the smallest amount per card
+  payLinkSplitHoldMinutes: "15", // minutes the items stay held after a card's part, for the next card (1 to 60)
+  payLinkSplitWordsDraft: "", // draft words above the amount box
+  payLinkSplitWords: "", // approved words (empty = no box)
+  // Ideas #8 (Abraham, Dec 4, 2026): a tip at checkout on the payment link (Off = none, as today)
+  payTipOn: false,
+  payTipMode: "percent", // percent | dollars
+  payTipChoices: "10,15,20", // up to 5 choices (percents, or dollar amounts)
+  payTipBase: "rentals", // percent of: rentals | total
+  payTipCustomOn: false, // also a box for the customer's own amount
+  payTipMaxDollars: "200", // the largest tip taken
+  payTipGoesTo: "deliveryStaff", // deliveryStaff | bothStaff | business (the tips report)
+  payTipHeadingDraft: "", // draft heading above the tip choices
+  payTipHeading: "", // approved heading (empty = no tip box; the tip line name must be approved too)
   notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)
@@ -809,6 +862,10 @@ export const SETTING_DEFAULTS = {
   pciReminderMonth: "",
   pciSaqNote: "",
   solaHealthCheck: false,
+  stripeBackupAlertMinutes: "30", // payments audit (Dec 4, 2026): minutes between "Sola failed" Owner emails, per place and kind (5 to 240)
+  solaHealthFromHour: "8", // payments audit (Dec 4, 2026): the health check's first hour, Eastern (0 to 23)
+  solaHealthToHour: "22", // its end hour, Eastern (1 to 24; after the first hour)
+  solaHealthEveryMinutes: "15", // how often it runs (5 to 120 minutes)
   solaDownAutoLinkOnly: false,
   solaHealthDown: false,
   dailySolaReconcile: false,
@@ -1316,6 +1373,7 @@ export const SETTING_DEFAULTS = {
   orderEmailHistoryOn: false, // new plan A511 list of emails sent about the order on the order page
   shortLinksOn: false, // new plan A513 our own short links with a click count
   shortLinkHosts: "", // new plan A513 other websites a short link may send visitors to
+  mailchimpExportOn: false, // new plan A540: the Owner's download of promotion sign-ups for a Mailchimp import (Off; open question)
   trackingLinksOn: false, // new plan A539 tracking links with campaign tags and square barcodes for flyers
   campaignFiltersOn: false, // new plan A528 choose promotion recipients by filters, preview only
   upsellAfterBookingOn: false, // new plan A530 add-on offer after booking, staff preview with draft words
@@ -1386,6 +1444,7 @@ export const SETTING_DEFAULTS = {
   slowQueryWatchOn: false, // CR-B144: slow database queries on System Status
   slowQueryMs: "500", // CR-B144: average milliseconds from which a query counts as slow
   bulkOrderTextsOn: false, // A38 / CR-B90: one text to a filtered group of orders, with a logged reason (costs texts)
+  bulkOrderTextsMax: "200", // audit (Dec 4): the most phone numbers one group text may go to (1 to 1000)
   uploadScreenOn: false, // WF-75: refuse programs, scripts, PDFs that run code and macro files on Admin uploads
   emailCardCheckOn: false, // CR-B97: an email that looks like it holds a card number is not sent
   emailBlastOn: false, // A527: email newsletters (Owner only)
@@ -1546,6 +1605,9 @@ export const SETTING_DEFAULTS = {
   solaListenMaxMinutes: "10", // the longest time it listens to one call to Sola (1 to 30)
   solaListenPauseMs: "500", // the pause after Sola stops talking before the hang-up (200 to 3000 ms)
   solaListenKeyDays: "45", // P1 item 3: the helper key changes by itself every this many days (1 to 365)
+  // Q-P4b (parked for Abraham, Dec 4, 2026; Off = today): the "could not confirm your payment" ending also plays
+  // "Please try again later.", the thank-you and "Bye for now!" (the P4 pieces) when the caller presses no key
+  unconfirmedTryAgainEnding: false,
   solaListenKeyGraceHours: "2", // P1 item 4 (audit): hours the old key still works after a change (1 to 24)
   // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
   solaWordsOn: false,
@@ -1809,15 +1871,32 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  deliveryOnlyTotal: true, // Abraham, Dec 3, 2026, 11:10 PM ET: the phone says only the one delivery charge for the order; off = the per-item lines before
+  itemTakenMenuV2: true, // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): Screens 1 to 4, on once its tests passed (his Dec 3 rule); Off = the menu before v2
+  key5OrderInfo: true, // P23: main menu key 5 says the caller's nearest upcoming order first (words approved Dec 3, 10:57 PM; on once its tests passed); Off = rings line 6 as today
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
-  cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
+  cartKey4Mode: "confirm_existing", // P8 (Abraham, Dec 3, 2026, 9:02 PM ET; on once its tests passed): the recorded clear_cart_confirm, then 1 clears
+  // PH-02 choices before P8: "now", PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
   cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
-  smsConsentWrongKeys: "0", // PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
+  smsConsentWrongKeys: "3", // P9 (Abraham, Dec 3, 2026): 3 wrong keys in a row = no texts, on to Box 56 (was 0 = no limit)
+  // PH-03 before P9: PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
   smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
   resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
   laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
+  // Batch Dec 3, 2026 (Abraham, 9:02 to 9:30 PM ET; Hark sent 11:53 PM): each on once its tests passed (Dec 3 rule)
+  laserPackSizeOn: true, // P10: the key 9 offer by each laser item's pack size (Admin laserPackSizes; blank = from the name)
+  laserPackSizes: "{}", // P10: {"item number": pack size}; any whole number; 6 and 4 have key 9 lines
+  oceanTakenLineOn: true, // P13: ocean balls taken a moment before confirming: ocean_taken (press 1 = the sizes left)
+  oceanAlonePriceOn: true, // ocean balls booked with no jumping balloon on the day: the price when booked alone
+  oceanAlonePrices: "200 | 20\n500 | 30\n700 | 40", // balls | dollars, the price when booked alone
+  mazeOnlyNoPacks: true, // maze alone ("Inflatable maze only"): the extra laser packs stay only with a maze with guns
+  deliveryOceanAloneAsBalloon: true, // P14: ocean balls only: the jumping balloon delivery charge; never "0 dollars"
+  key7DeliveryFromPieces: true, // P15: key 7 delivery charges from recorded pieces and number clips, current Admin prices
   laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
-  payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  payEmailFailed: "pay_now", // P11 (Abraham, Dec 3, 2026): "pay_now" (on once its tests passed); PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  termsLinkFlowV2: true, // Terms press 1 (Abraham, Dec 3, 2026): one-text request, STOP -> email, START within 24 h -> text once
+  termsLineEmailOrText: false, // Abraham, Dec 3, 2026: the Terms line "by email or text message" stays off until the final Terms are in
+  stoppedLinkByEmail: true, // Abraham, Dec 3, 2026, 11:49 PM ET: a STOP number's link goes to the email on file with no question
   retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)
   ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
   phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"
@@ -1825,12 +1904,23 @@ export const SETTING_DEFAULTS = {
   extraBalloonsMode: "list", // PH-11: "list" (today, item 47), "off", "describe" or "free_list"
   phoneCatsMoreKey: "9", // PH-12: the categories menu key for more categories ("9" today, or "8")
   phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
+  newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
+  resumeTakenEach: true, // P12 (Abraham, Dec 3, 2026, 9:16 PM ET): welcome back plays the item-taken screen for each taken item
+  cartHoldP30: true, // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): 25-minute hold renewed only by keys, warnings at 20 and 24 minutes, released at hang-up
+  payNowNoCardGo: "today", // Dec 4 question: P11 pay now chosen but card payment on the call is not open: "today", "operator" or "text"
+  streetMoreLettersLine: false, // P20 question (Dec 4, 2026): more than nine streets: the draft street_search_more_letters line first (off; words waiting)
+  termsLinkFailGo: "menu", // Terms link could not be sent (Dec 4, 2026 question): "menu" (today, went_wrong) or "terms" (went_wrong_try, the Terms step again; once its words are approved)
+  key7NoBoatLine: false, // Dec 4 question: key 7 with no extra-boat charge plays the draft line without the boat amount, once approved
+  key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
+  oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
+  catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
   checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)
   checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
   phoneOfferTakenPerCategory: "", // PH-17: {"category id": "sizes" | "dates" | "days_only"}; blank = the order above (today)
   phoneOfferTakenDaysOnlySingle: false, // PH-17: items with no other size get the nearest-days-only menu (off = today)
+  thuSunWeekendWords: true, // P21 (Abraham, Dec 3, 2026, 10:59 PM ET): Box 18 key 4 says the weekend special line; on once its tests passed. Off = the line before
   phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
   unpaidExitGoodbye: "thanks_bye", // PH-19: "thanks_bye" (today), "silent", "disconnect" or "offer_link"
   catalogGotKeys: "today", // PH-20: "today" (pound, 1, 2), "confirm_ending" (1, 2, 3 once approved) or "custom" (the words' keys)
@@ -1841,6 +1931,10 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicLines: "all", // PH-25 (d): with hold music on, the lines that use it: "all" (today) or ring line keys, e.g. "4, 0"
   staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
+  streetSearchP20: true, // P20 (Dec 3, 2026): the approved street keypad lines (on once their tests passed)
+  hallSearchWays: "", // P28: the hall search ways after key 4, in order, e.g. "name, letters, list, phone"; empty = today
+  hallLetterMethod: "one_press", // P28: "one_press" (key 2 = A, B or C) or "multi_tap" (2 once = A, twice = B)
+  callerIdCheck: "none", // P36: "none" (today) or "house" (the house number check before an existing order is heard)
   lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
   hallsListOn: false, // decided item A21: halls stay in the Directory (the decision); On = a Halls list on the Directory page
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
@@ -2026,6 +2120,7 @@ export const SETTING_DEFAULTS = {
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
   onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  yomTovCutoffLine: "closing", // P18 (Abraham Dec 3, 2026): "closing" = the Yom Tov closing line (Dec 1, today); "saved" = the Yom Tov cut-off line with the real weekday and time
   speechRecognition: "twilio", // Abraham Dec 3, 2026, 8:34 PM: who types up a speaking step: "twilio" (today, default until he picks), "google", "google_then_twilio"
   googleSpeechFreeMinutes: "60", // Google free minutes a month (mode google_then_twilio); our own count, starts again on the 1st
   googleSpeechTimeoutSeconds: "3", // wait for Google's words before the step goes on with Twilio's
@@ -2209,6 +2304,10 @@ export const SETTING_DEFAULTS = {
   siteLeadPagesOn: false, // coverage A493: nothing kept (today)
   catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
   siteSeasonCloseWords: "", // empty = Abraham's words (Dec 3, 2026)
+  siteLeadPagesPrivacyLine: "", // Abraham's open question: no line on the live site until his words
+  siteClarityId: "", // open heat-map question: none (today)
+  siteAnalyticsPrivacyLine: "", // Abraham's open question: no line on the live site until his words
+  siteCookieChoicesLabel: "", // no link (today)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
@@ -2390,6 +2489,23 @@ type Tx = Pick<typeof db, "select" | "insert" | "update">;
  * The value really stored for a setting (or its default), with no fallbacks filled in from the server (Hark's review
  * M6: a blank forward phone must not be recorded as the server's phone number).
  */
+/**
+ * Whether a setting's current value is the one a history row saved (Admin deep audit, Dec 4, 2026): a list setting
+ * (Discounts, Offers) is kept as the list but its history as the list's text, maybe spaced differently, so text that
+ * reads as JSON is compared by what it holds. Used by both Undo buttons.
+ */
+export function sameSettingValue(a: unknown, b: unknown): boolean {
+  const asJson = (v: unknown) => {
+    if (typeof v !== "string") return JSON.stringify(v ?? null);
+    try {
+      return JSON.stringify(JSON.parse(v));
+    } catch {
+      return JSON.stringify(v);
+    }
+  };
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a != null && b != null && typeof a !== "object" && typeof b !== "object" && String(a) === String(b)) || asJson(a) === asJson(b);
+}
+
 export async function rawSetting(key: string, tx: Tx = db): Promise<unknown> {
   const [row] = await tx.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, key)).limit(1);
   // customer words (words.<id>): their original text when never changed (Nov 28, 2026)

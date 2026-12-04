@@ -1,82 +1,74 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 
-/* O-09 (deep check, Dec 2, 2026): a customer with an upcoming booking who texts CANCEL is unsubscribed (CANCEL is a
-   carrier opt-out word, unchanged) and, only when the Owner turned the "cancel_text" alert on, the Owner gets an email
-   to call them. Off by default. */
-const h = vi.hoisted(() => ({ emails: [] as { to: string; subject: string }[] }));
+/* O-09 (deep check, Dec 2, 2026), test added by the Other deep audit (Dec 4): CANCEL texted by a number with an upcoming
+   booking alerts the Owner (Owner alerts > cancel_text, Off by default) to call them; the opt-out and the booking are
+   never changed, and nothing goes to the customer. In-memory database; the alert is captured, nothing is sent. */
+const h = vi.hoisted(() => ({ alerts: [] as { id: string; subject: string; body: string }[] }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/sms", async (orig) => ({ ...(await orig<typeof import("@/lib/sms")>()), sendMessage: async () => ({ sent: true, messageId: 0 }) }));
-vi.mock("@/lib/notify", async (orig) => ({
-  ...(await orig<typeof import("@/lib/notify")>()),
-  sendEmail: async (to: string, subject: string) => (h.emails.push({ to, subject }), { sent: true }),
-  sendSms: async () => ({ sent: true }),
+vi.mock("@/lib/owner-alert-routes", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  ownerAlertEmail: async (id: string, _to: string, subject: string, body: string) => (h.alerts.push({ id, subject, body }), { sent: true }),
 }));
 
-import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { clearSettingsCache } from "@/lib/settings";
-import { publishNow } from "@/lib/setting-publish";
-import { handleInboundSms } from "@/lib/sms-inbound";
-import { ALERTS_KEY, OWNER_ALERT_LIST, loadAlerts, routeOf } from "@/lib/owner-alert-routes";
+import { CANCEL_TEXT, cancelTextAlert } from "@/lib/cancel-text-alert";
+import { OWNER_ALERT_LIST } from "@/lib/owner-alert-routes";
 
-process.env.TWILIO_PHONE_NUMBER = "+18454157585";
-process.env.ADMIN_EMAIL = "owner@example.com";
-let n = 0;
-let phone = "";
-const text = (Body: string) => handleInboundSms({ From: phone, To: "+18454157585", Body, MessageSid: `SMo09${++n}` });
-const book = async (eventDate: string, status = "CONFIRMED") => {
-  const [c] = await db.insert(schema.customers).values({ phone, name: "Sara K" }).returning();
-  const [o] = await db.insert(schema.orders).values({ status: status as never, channel: "PHONE", customerId: c.id, eventDate, pickupDate: eventDate, subtotalCents: 1000, totalCents: 1000 }).returning();
-  return o;
-};
-const turnOn = async () => {
-  await publishNow(ALERTS_KEY, JSON.stringify({ routes: { cancel_text: { on: true, via: "email", staff: [] } }, infoTextPhone: "" }), null, "test").catch(() => undefined); // already on
-  clearSettingsCache();
-};
-const optedOut = async () => (await db.select().from(schema.customers).where(eq(schema.customers.phone, phone)))[0].smsOptOut;
-
-beforeEach(() => {
-  phone = `+1845556${String(1000 + ++n).slice(-4)}`;
-  h.emails = [];
+const NOW = new Date("2027-03-03T17:00:00Z");
+const PHONE = "+18455550901";
+let cust = 0;
+const ids: Record<string, number> = {};
+beforeAll(async () => {
+  const [c] = await db.insert(schema.customers).values({ name: "Rivka Weiss", phone: PHONE }).returning();
+  cust = c.id;
+  const add = async (k: string, v: Partial<typeof schema.orders.$inferInsert>) => {
+    const [o] = await db.insert(schema.orders).values({ channel: "PHONE", status: "CONFIRMED", eventDate: "2027-03-10", pickupDate: "2027-03-11", ...v } as typeof schema.orders.$inferInsert).returning();
+    ids[k] = o.id;
+  };
+  await add("past", { customerId: c.id, textPhone: PHONE, eventDate: "2027-02-20", pickupDate: "2027-02-21" });
+  await add("cancelled", { customerId: c.id, textPhone: PHONE, status: "CANCELLED", eventDate: "2027-03-05" });
+  await add("later", { customerId: c.id, textPhone: PHONE, eventDate: "2027-03-20", pickupDate: "2027-03-21" });
+  await add("soon", { customerId: c.id, eventDate: "2027-03-08", pickupDate: "2027-03-09" }); // by the customer, no text number
 });
 
-describe("CANCEL alert", () => {
-  it("is in the Owner alerts list and off by default", async () => {
-    expect(OWNER_ALERT_LIST.find((a) => a.id === "cancel_text")?.defaultOff).toBe(true);
-    expect(routeOf(await loadAlerts(), "cancel_text").on).toBe(false);
-    expect(routeOf(await loadAlerts(), "delivery_problem").on).toBe(true); // the others stay on
+describe("O-09: CANCEL texted with an upcoming booking", () => {
+  it("the words that count: cancel, canceled, cancelled, cancelling, cancellation (whole words only)", () => {
+    for (const t of ["CANCEL", "cancel please", "I cancelled", "canceled", "cancelling the order", "Cancellation"]) expect(CANCEL_TEXT.test(t), t).toBe(true);
+    for (const t of ["STOP", "can't come", "cancels", "uncancel"]) expect(CANCEL_TEXT.test(t), t).toBe(false);
   });
-  it("off (default): CANCEL opts out as today, no alert", async () => {
-    await book("2099-06-01");
-    const r = await text("CANCEL");
-    expect(r.keyword).toBe("stop");
-    expect(await optedOut()).toBe(true);
-    expect(h.emails.filter((e) => e.subject.includes("CANCEL"))).toEqual([]);
+
+  it("alerts with the nearest live upcoming booking (not a past or cancelled one); internal words only", async () => {
+    h.alerts.length = 0;
+    expect(await cancelTextAlert(PHONE, "CANCEL", cust, NOW)).toEqual({ alerted: true, orderId: ids.soon });
+    expect(h.alerts).toHaveLength(1);
+    expect(h.alerts[0].id).toBe("cancel_text");
+    expect(h.alerts[0].subject).toBe(`Rivka Weiss texted CANCEL and has a booking on 2027-03-08 (#${ids.soon})`);
+    expect(h.alerts[0].body).toContain("was not changed. Please call them");
   });
-  it("on: CANCEL with an upcoming booking emails the Owner; the opt-out is unchanged", async () => {
-    await turnOn();
-    const o = await book("2099-06-02");
-    await text("Cancel");
-    expect(await optedOut()).toBe(true);
-    const e = h.emails.find((x) => x.subject.includes("CANCEL"));
-    expect(e?.to).toBe("owner@example.com");
-    expect(e?.subject).toContain(`#${o.id}`);
-    expect((await db.select().from(schema.orders).where(eq(schema.orders.id, o.id)))[0].status).toBe("CONFIRMED");
+
+  it("by the text number alone (no customer found) it still finds the booking", async () => {
+    h.alerts.length = 0;
+    expect(await cancelTextAlert(PHONE, "cancel", null, NOW)).toEqual({ alerted: true, orderId: ids.later });
+    expect(h.alerts[0].subject).toContain(`${PHONE} texted CANCEL`);
   });
-  it("on: no alert for a past or cancelled booking, or for STOP", async () => {
-    await turnOn();
-    await book("2020-01-01");
-    await text("CANCEL");
-    phone = `+1845557${String(1000 + ++n).slice(-4)}`;
-    await book("2099-06-03", "CANCELLED");
-    await text("CANCEL");
-    phone = `+1845558${String(1000 + ++n).slice(-4)}`;
-    await book("2099-06-04");
-    await text("STOP");
-    expect(h.emails.filter((e) => e.subject.includes("CANCEL"))).toEqual([]);
+
+  it("no cancel word, or no upcoming booking: no alert", async () => {
+    h.alerts.length = 0;
+    expect(await cancelTextAlert(PHONE, "STOP", cust, NOW)).toEqual({ alerted: false });
+    expect(await cancelTextAlert("+18455550999", "CANCEL", null, NOW)).toEqual({ alerted: false });
+    expect(await cancelTextAlert(PHONE, "CANCEL", cust, new Date("2027-04-01T17:00:00Z"))).toEqual({ alerted: false });
+    expect(h.alerts).toHaveLength(0);
+  });
+
+  it("Off by default on Owner alerts; called from the incoming-text handler after a STOP-type opt-out (with or without a customer)", () => {
+    expect(OWNER_ALERT_LIST.find((a) => a.id === "cancel_text")).toMatchObject({ defaultOff: true });
+    const src = readFileSync("src/lib/sms-inbound.ts", "utf8");
+    expect(src).toContain('if (keyword === "stop" && !resume)\n');
+    expect(src).toContain("m.cancelTextAlert(from, text, customer?.id ?? null)");
   });
 });

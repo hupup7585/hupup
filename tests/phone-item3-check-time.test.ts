@@ -39,7 +39,7 @@ describe("Phone Line item 3: the caller is never left past Twilio's 15 seconds",
     expect(CHECK_BUDGET_MS).toBeLessThanOrEqual(10_000);
   }, 20_000);
 
-  it("a Sola void with no answer gives up after about 5 seconds ('could NOT be voided', the Owner is emailed)", async () => {
+  it("a Sola void with no answer gives up after about 5 seconds ('could not be voided', the Owner is emailed)", async () => {
     const t0 = Date.now();
     const v = await solaVoid("R1", silentSola, { SOLA_API_KEY: "test" });
     expect(v.ok).toBe(false);

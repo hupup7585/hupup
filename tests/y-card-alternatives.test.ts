@@ -109,7 +109,7 @@ describe("Y37: auto-void a charge found on a released order (money, Owner only, 
     h.voidOk = false;
     const { o } = await releasedThenFound(true);
     expect((await voidLog(o))[0].after).toMatchObject({ voided: false });
-    expect(h.emails.find((e) => e.to === "owner@example.test")!.text).toContain("could NOT be voided");
+    expect(h.emails.find((e) => e.to === "owner@example.test")!.text).toContain("could not be voided");
   });
   it("On: an order booked again is never voided", async () => {
     await saveSetting("hangupAutoVoid" as never, true as never, null, "test");
