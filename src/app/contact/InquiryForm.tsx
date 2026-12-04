@@ -6,6 +6,7 @@ import type { ExtraWords } from "@/lib/inquiry-extra";
 import type { PhotoWords } from "@/lib/inquiry-photos";
 import { titleCase } from "@/lib/title-case";
 import LeadPagesField from "@/components/site/LeadPagesField";
+import InquiryPhotoField from "@/components/site/InquiryPhotoField";
 import { sendContactInquiry, sendOrgInquiry, type InquiryState } from "./actions";
 
 const box = "mt-1 w-full rounded-xl border-2 border-hu-deep/30 bg-white px-4 py-3 text-lg focus:border-hu-deep focus:outline-none";
@@ -78,7 +79,7 @@ export default function InquiryForm({ kind, words, today, extra, photos, pagesOn
         <label className="block font-semibold" data-inquiry-photos>
           {titleCase(photos.label)}
           <span className="mt-1 block font-normal">{photos.help}</span>
-          <input type="file" name="xPhotos" multiple accept="image/jpeg,image/png,image/webp" className={box} aria-invalid={state.field === "xPhotos" || undefined} />
+          <InquiryPhotoField className={box} invalid={state.field === "xPhotos"} tooBig={photos.tooBig} />
         </label>
       )}
       {kind === "organization" && (

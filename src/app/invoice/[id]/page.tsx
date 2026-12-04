@@ -67,7 +67,8 @@ async function quoteAcceptBox(id: number, q: { t?: string; v?: string; e?: strin
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   const can = await L.canAcceptOnline(id, st);
   if (can === "no") return null;
-  const W = L.QUOTE_ACCEPT_DRAFT;
+  const W = (await import("@/lib/draft-words")).approvedWords("quoteAccept", st); // only approved words (canAcceptOnline checks too)
+  if (!W) return null;
   const { acceptQuoteOnlineAction } = await import("./actions");
   return (
     <section className="mt-4 rounded-2xl bg-white p-6 print:hidden" data-quote-accept>
@@ -89,12 +90,13 @@ async function quoteAcceptBox(id: number, q: { t?: string; v?: string; e?: strin
   );
 }
 
-/** A430 (eventPlanFormOn, Off): the customer's event details form under a quote (draft words). Saved for staff only. */
+/** A430 (eventPlanFormOn, Off): the customer's event details form under a quote, in the approved words only. Saved for staff only. */
 async function eventPlanBox(id: number, q: { t?: string; v?: string; e?: string }, p?: string) {
   const X = await import("@/lib/quote-extras");
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   if (!(await X.eventPlanOpen(id, st))) return null;
-  const W = X.EVENT_PLAN_DRAFT;
+  const W = (await import("@/lib/draft-words")).approvedWords("eventPlan", st); // only approved words (eventPlanOpen checks too)
+  if (!W) return null;
   const { EVENT_LABEL } = await import("@/lib/event-details");
   const { saveEventPlanAction } = await import("./actions");
   return (

@@ -9,7 +9,7 @@ import { todayISO } from "@/lib/dates";
  *   with the approved campaign flow, unchanged.
  * - A530 upsellAfterBookingOn / A531 upsellAtCheckoutOn: the Owner's offer rules (upsellRules, "Item = Add-on") and a
  *   staff preview with DRAFT words (waits for Abraham's OK; never sent or shown on the website).
- * - A533 customerSurveyOn: DRAFT survey questions; staff write down the answers a customer gives by phone
+ * - A533 customerSurveyOn: survey questions (Abraham's approved words); staff write down the answers a customer gives by phone
  *   (staff_entries "mkt_survey").
  * - A538 referralRewardsOn: who referred whom (customer page, Referred By) and the reward marked as given
  *   (staff_entries "mkt_referral_reward"; a record only, no money moves).
@@ -100,23 +100,22 @@ export async function upsellForOrder(orderId: number, st: St) {
 
 /* ---------------- A533 survey by phone ---------------- */
 
-/** Draft, waits for Abraham's OK (the words staff read to the customer on the phone). */
-export const SURVEY_QUESTIONS_DRAFT = [
-  { key: "service", text: "From 1 to 5, how happy were you with our service (calls, delivery and pickup)?" },
-  { key: "experience", text: "From 1 to 5, how was the party or event overall?" },
-  { key: "item", text: "From 1 to 5, how was the item you rented (clean, working, as shown)?" },
-] as const;
+/** The survey answers kept (one 1 to 5 score each). The questions staff read are Abraham's approved words on Settings,
+ * New Plan Words (group "survey"); until every question is approved the form does not show and nothing is saved
+ * (Admin deep audit, Dec 4, 2026). */
+export const SURVEY_KEYS = ["service", "experience", "item"] as const;
 
 /** Staff write down the answers given by phone. record: staff_entries "mkt_survey" and auditLog "marketing.survey". */
 export async function recordSurvey(orderId: number, answers: Record<string, unknown>, comment: string, who: Who) {
   if (!isOffice(who)) throw new MarketingError("Only the Owner or the Secretary can write down survey answers.");
+  if (!(await import("@/lib/draft-words")).approvedWords("survey", (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) throw new MarketingError("The survey questions wait for Abraham's approval on Settings, New Plan Words.");
   const [o] = await db.select({ id: schema.orders.id }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o) throw new MarketingError("Order not found.");
   const data: Record<string, unknown> = {};
-  for (const q of SURVEY_QUESTIONS_DRAFT) {
-    const n = Number(answers[q.key]);
+  for (const k of SURVEY_KEYS) {
+    const n = Number(answers[k]);
     if (!Number.isInteger(n) || n < 1 || n > 5) throw new MarketingError("Choose 1 to 5 for each question.");
-    data[q.key] = n;
+    data[k] = n;
   }
   const note = String(comment ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
   if (/[<>]/.test(note)) throw new MarketingError("Plain words only (no < or >).");
@@ -129,7 +128,7 @@ export async function recordSurvey(orderId: number, answers: Record<string, unkn
 export async function surveys(limit = 100) {
   const rows = await db.select().from(schema.staffEntries).where(and(eq(schema.staffEntries.kind, "mkt_survey"), eq(schema.staffEntries.status, "open"))).orderBy(desc(schema.staffEntries.createdAt)).limit(limit);
   const avg = (k: string) => (rows.length ? Math.round((rows.reduce((t, r) => t + Number(r.data[k] ?? 0), 0) / rows.length) * 10) / 10 : null);
-  return { rows, averages: Object.fromEntries(SURVEY_QUESTIONS_DRAFT.map((q) => [q.key, avg(q.key)])) as Record<string, number | null> };
+  return { rows, averages: Object.fromEntries(SURVEY_KEYS.map((k) => [k, avg(k)])) as Record<string, number | null> };
 }
 
 /* ---------------- A538 referrals ---------------- */

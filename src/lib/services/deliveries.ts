@@ -8,7 +8,7 @@
  */
 
 // Stop steps
-export { markStopDone, setStopStage } from "@/lib/delivery-stop-steps";
+export { markStopDone, setStopStage, undoStopDone } from "@/lib/delivery-stop-steps";
 export type { DeliveryResult, DeliveryStaff } from "@/lib/delivery-stop-steps";
 export { stagesFor, recordStage } from "@/lib/delivery-stages";
 export type { Stage, Stop, StageNow } from "@/lib/delivery-stages";

@@ -95,6 +95,8 @@ export const ACTIONS: Perm[] = [
   { key: "action:manageStaff", label: "Add and change staff (email, phone, username, PIN)", group: "Staff" },
   { key: "action:manageRoles", label: "Roles and permissions", group: "Staff" },
   { key: "action:liftLock", label: "Lift Sign-In Lock", group: "Staff" },
+  // feature register A599 (Dec 3, 2026): used only while the Owner's switch "Look-Only Sign-Ins" is on
+  { key: "action:readOnly", label: "Look Only: Every Change Is Refused", group: "Staff" },
   // deep check A-06 (Dec 3, 2026): anyone with this tick is in the driver lists (Delivery logins always are, as before)
   { key: "action:driver", label: "Can Be Assigned Delivery Stops", group: "Deliveries" },
   { key: "action:renameMenus", label: "Rename phone menu names (call log)", group: "Phone System" },

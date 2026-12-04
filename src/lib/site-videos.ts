@@ -25,8 +25,10 @@ export function videoEmbed(link: string): string | null {
   } else if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0] || null;
   if (id) return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
   if (host === "vimeo.com" || host === "player.vimeo.com") {
-    const v = /\/(?:video\/)?(\d{5,12})(?:\/|$)/.exec(u.pathname)?.[1];
-    return v ? `https://player.vimeo.com/video/${v}` : null;
+    const m = /\/(?:video\/)?(\d{5,12})(?:\/([0-9a-f]{6,20}))?(?:\/|$)/.exec(u.pathname);
+    // audit Dec 3: an unlisted Vimeo link (vimeo.com/123456789/abcdef1234 or ?h=) keeps its privacy code, or it will not play
+    const h = m?.[2] ?? (/^[0-9a-f]{6,20}$/.test(u.searchParams.get("h") ?? "") ? u.searchParams.get("h") : null);
+    return m ? `https://player.vimeo.com/video/${m[1]}${h ? `?h=${h}` : ""}` : null;
   }
   return null;
 }
