@@ -158,12 +158,12 @@ describe("the packing list: accessories and package contents (packingListPartsOn
   });
 });
 
-describe("migrations 0191 and 0192 are both in the journal, in order", () => {
-  it("idx 191 then 192 with their times", () => {
+describe("migrations 0194 and 0195 (first numbered 0191 and 0192) are both in the journal, in order", () => {
+  it("idx 194 then 195, dated after the applied 0193", () => {
     const j = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { idx: number; tag: string; when: number }[] };
     const idx = j.entries.map((e) => e.idx);
     expect(idx).toEqual([...idx].sort((a, b) => a - b));
-    expect(j.entries.find((e) => e.idx === 191)).toMatchObject({ tag: "0191_record_profiles", when: 1796271491460 });
-    expect(j.entries.find((e) => e.idx === 192)).toMatchObject({ tag: "0192_photo_type_idempotency", when: 1796271492460 });
+    expect(j.entries.find((e) => e.idx === 194)).toMatchObject({ tag: "0194_record_profiles", when: 1796271494460 });
+    expect(j.entries.find((e) => e.idx === 195)).toMatchObject({ tag: "0195_photo_type_idempotency", when: 1796271495460 });
   });
 });

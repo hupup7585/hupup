@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
  * today. Backend only; nothing customer facing, nothing charged, refunded or sent.
  *  - CR-B49   staff item search (itemSearchOn, /api/v1/staff/items)
  *  - CR-B138 / ED-26  event list (eventFeedOn, /api/v1/staff/events)
- *  - ED-25    one-time keys and "changed since" for offline changes (apiOfflineSyncOn, migration 0192)
- *  - CR-B105 / ED-18  photo type and a resent upload saved once (photoTypesOn, migration 0192)
+ *  - ED-25    one-time keys and "changed since" for offline changes (apiOfflineSyncOn, migration 0195)
+ *  - CR-B105 / ED-18  photo type and a resent upload saved once (photoTypesOn, migration 0195)
  *  - ED-14    take back a stop step with a reason (stopUndoOn)
  *  - CR-B102 / CR-B140  Deliveries saved to the home screen (driverAppInstallOn, /staff-app.webmanifest)
  */
@@ -197,12 +197,12 @@ describe("CR-B105 / ED-18: photo type (Admin's CR-12-9) and a resent upload save
     await expect(db.insert(schema.deliveryPhotos).values({ orderId: ids.order, stop: "delivery", storageKey: "x", contentType: "image/jpeg", sizeBytes: 1, clientUploadId: "upload-on-00001" })).rejects.toThrow();
     await set("photoTypesOn", false);
   });
-  it("migration 0192 only adds (one nullable column, a partial unique index, one new table; the type column is 0179's), numbered and dated as assigned", () => {
-    const m = readFileSync("drizzle/0192_photo_type_idempotency.sql", "utf8").replace(/^--.*$/gm, "");
+  it("migration 0195 only adds (one nullable column, a partial unique index, one new table; the type column is 0179's), numbered and dated as assigned", () => {
+    const m = readFileSync("drizzle/0195_photo_type_idempotency.sql", "utf8").replace(/^--.*$/gm, "");
     expect(m).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|ALTER COLUMN|RENAME)\b/i);
     const j = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { idx: number; when: number; tag: string }[] };
-    const e = j.entries.find((x) => x.tag === "0192_photo_type_idempotency")!;
-    expect(e).toMatchObject({ idx: 192, when: 1796271492460 });
+    const e = j.entries.find((x) => x.tag === "0195_photo_type_idempotency")!;
+    expect(e).toMatchObject({ idx: 195, when: 1796271495460 });
   });
 });
 

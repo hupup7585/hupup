@@ -131,7 +131,7 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
   `orderLostReopenOn`, `quoteHoldMode`, `itemSearchOn`, `pullSheetItemsOn`, `optionalQuoteLinesOn`,
   `recurringOrdersOn`, `deliveryMethodsOn` (+ `deliveryMethodRules`), `couponRulesOn`, `photoTypesOn`,
   `apiOfflineSyncOn`, `eventFeedOn`, `stopUndoOn`, `driverAppInstallOn`.
-- **Migration:** one, `0192_photo_type_idempotency` (journal "when" 1796271492460), additive only.
+- **Migration:** one, `0195_photo_type_idempotency` (journal "when" 1796271492460), additive only.
 - **Costs:** none bought or turned on. Listed only: Apple Developer Program $99 a year and Google Play $25 once, only
   for store apps (the phone web app is $0); push through standard web push, Apple or Firebase $0; Google Maps distance
   pricing stays a locked placeholder (paid per use); Vercel Pro $20 a member a month (plan CR-31, Abraham's decision).
@@ -158,7 +158,7 @@ switch is in `src/lib/settings.ts`, `src/lib/config-registry.ts`, `src/lib/confi
 
 ## Photo Types and Admin's Migration 0179 (Consolidation Note, Dec 3, 2026)
 
-`photoTypesOn` and migration `0192_photo_type_idempotency` (CR-B105, ED-18, ED-25) are kept as built here, nothing
+`photoTypesOn` and migration `0195_photo_type_idempotency` (CR-B105, ED-18, ED-25) are kept as built here, nothing
 renamed. Admin's own branch has migration `0179_delivery_photo_type` for a delivery photo type, not live yet. **At the
 next merge, Admin's 0179 must be reconciled with 0192:** both add a photo type to `delivery_photos`; keep one column
 and one switch. 0192 also adds `client_upload_id` (a resent upload is saved once) and the `api_idempotency` table

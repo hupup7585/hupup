@@ -29,7 +29,7 @@ in `tests/main-proof-all-consolidation.test.ts` and `tests/sms-second-number-off
 - New tests: Part 1, 26 (2 files); Part 2, 95 (6 files); Part 3, 45 (3 files); Part 4, 36 (8 files); the consolidation,
   2 files (`tests/main-proof-all-consolidation.test.ts`, `tests/sms-second-number-off.test.ts`). The duplicate tests
   were rewritten against the kept code, none deleted.
-- Migrations: `0191_record_profiles` (Part 1, "when" 1796271491460) and `0192_photo_type_idempotency` (Part 2, "when"
+- Migrations: `0194_record_profiles` (Part 1, "when" 1796271491460) and `0195_photo_type_idempotency` (Part 2, "when"
   1796271492460), both in `drizzle/meta/_journal.json` in idx order; both additive.
 - Other guards: the services guard (`tests/wf1-services-layer.test.ts`) passes with no new direct import of
   `@/lib/orders`, `@/lib/availability` or `@/lib/order-pricing`; the O26 audit sweep stays at its baseline (68).

@@ -99,7 +99,7 @@ MISSING (not proven).
 | WF-216 | Milestones 0 to 8 with owner acceptance | `docs/milestones.md` |
 | WF-04, WF-18, WF-20, WF-21, WF-29, WF-33, CR-B29, CR-B34 | Code existed; no test proved the row | `tests/main-proof-1.test.ts` |
 
-Migration: `drizzle/0191_record_profiles.sql` (additive, one empty table; journal "when" 1796271491460).
+Migration: `drizzle/0194_record_profiles.sql` (additive, one empty table; journal "when" 1796271491460).
 
 ## Totals
 

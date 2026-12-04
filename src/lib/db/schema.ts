@@ -2064,13 +2064,13 @@ export const deliveryPhotos = pgTable(
     /** CR-12-9 (migration 0179): setup | condition | damage | other; null = not asked (photoTypesOn) */
     photoType: text("photo_type"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** Main proof ED-18 (migration 0192): the phone's own id for the upload, so a retried upload is saved once */
+    /** Main proof ED-18 (migration 0195): the phone's own id for the upload, so a retried upload is saved once */
     clientUploadId: text("client_upload_id"),
   },
   (t) => [index("delivery_photos_order_idx").on(t.orderId), uniqueIndex("delivery_photos_client_upload_idx").on(t.clientUploadId).where(sql`${t.clientUploadId} IS NOT NULL`)],
 );
 
-/** Main proof ED-25 (migration 0192): one-time keys for staff app calls that change something (apiOfflineSyncOn). */
+/** Main proof ED-25 (migration 0195): one-time keys for staff app calls that change something (apiOfflineSyncOn). */
 export const apiIdempotency = pgTable("api_idempotency", {
   key: text("key").primaryKey(),
   userId: integer("user_id"),
@@ -2673,7 +2673,7 @@ export const staffApiKeys = pgTable(
 );
 
 /**
- * Main proof part 1 (migration 0191): one profile per customer ("customer") or venue ("venue", a saved address in
+ * Main proof part 1 (migration 0194): one profile per customer ("customer") or venue ("venue", a saved address in
  * customer_contacts) or order ("order", CR-B31 line tax snapshot, src/lib/line-tax-snapshot.ts): billing address
  * (tags, referred by and block are Admin's customer_profiles), purchase order details, consolidated
  * billing, and the venue's access, map pin, permit and surface or power notes (src/lib/record-profiles.ts). Written
