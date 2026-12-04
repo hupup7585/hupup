@@ -618,6 +618,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/route-planner/page.tsx",
   "lib/route-planner.ts"
  ],
+ "routeMapVia": [
+  "app/admin/(app)/route-planner/page.tsx",
+  "lib/choice-info.ts",
+  "lib/route-google.ts"
+ ],
+ "routeGoogleTimesOn": [
+  "app/admin/(app)/route-planner/actions.ts",
+  "app/admin/(app)/route-planner/page.tsx",
+  "lib/feature-approvals.ts",
+  "lib/route-google.ts",
+  "lib/switch-guard.ts"
+ ],
  "routeCostPerMile": [
   "lib/route-planner.ts"
  ],
@@ -3288,7 +3300,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "excelBackupVia": [
   "app/admin/(app)/status/page.tsx",
   "app/api/admin/backup/excel/route.ts",
-  "lib/backup.ts"
+  "lib/backup.ts",
+  "lib/choice-info.ts"
  ],
  "excelBackupTables": [
   "app/api/admin/backup/excel/route.ts",
@@ -3298,6 +3311,53 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/season-rules/page.tsx",
   "lib/availability.ts",
   "lib/season-rules.ts"
+ ],
+ "bulkPriceChangeOn": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/bulk-price.ts"
+ ],
+ "bulkPriceRound": [
+  "app/admin/(app)/catalog/actions.ts",
+  "app/admin/(app)/catalog/page.tsx",
+  "lib/bulk-price.ts",
+  "lib/choice-info.ts"
+ ],
+ "campaignTemplatesOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/campaign-extras.ts"
+ ],
+ "campaignTemplates": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/campaign-extras-parse.ts",
+  "lib/campaign-extras.ts"
+ ],
+ "campaignTargetingOn": [
+  "app/admin/(app)/campaigns/actions.ts",
+  "app/admin/(app)/campaigns/page.tsx",
+  "lib/campaign-extras.ts",
+  "lib/campaigns.ts"
+ ],
+ "campaignTargets": [
+  "lib/campaign-extras-parse.ts",
+  "lib/campaign-extras.ts"
+ ],
+ "cleanOnReturnOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/unit-care.ts",
+  "lib/units.ts"
+ ],
+ "careChecklists": [
+  "lib/care-checklist-parse.ts",
+  "lib/unit-care.ts"
+ ],
+ "careChecklistRequired": [
+  "lib/unit-care.ts"
+ ],
+ "driverCleanMarkOn": [
+  "app/admin/deliveries/CleanMark.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx"
  ],
  "seasonRules": [
   "app/admin/(app)/owner-settings/season-rules/page.tsx",
@@ -4438,6 +4498,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/invoice-actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
   "app/admin/(app)/catalog/page.tsx",
+  "lib/bulk-price.ts",
   "lib/db/schema.ts",
   "lib/product-prices.ts"
  ],
@@ -4730,9 +4791,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "staffSchedules": [
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
+  "app/admin/(app)/owner-settings/staff-schedule/actions.ts",
+  "app/admin/(app)/owner-settings/staff-schedule/page.tsx",
   "app/admin/deliveries/page.tsx",
   "lib/route-planner.ts",
   "lib/shift-reminders.ts",
+  "lib/staff-schedules.ts"
+ ],
+ "staffScheduleEditorOn": [
+  "app/admin/(app)/owner-settings/staff-schedule/actions.ts",
+  "app/admin/(app)/owner-settings/staff-schedule/page.tsx",
+  "lib/staff-schedules.ts"
+ ],
+ "staffScheduleBlockOff": [
+  "app/admin/(app)/orders/[id]/driver-actions.ts",
+  "app/admin/(app)/owner-settings/staff-schedule/page.tsx",
   "lib/staff-schedules.ts"
  ],
  "officeDiscountsOn": [
@@ -7504,10 +7577,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "stockAddress": [
   "app/admin/(app)/delivery-settings/page.tsx",
+  "app/admin/(app)/route-planner/actions.ts",
+  "app/admin/(app)/route-planner/page.tsx",
   "app/admin/(app)/settings/StockAddressForm.tsx",
   "app/admin/(app)/settings/stock-actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/delivery-route.ts",
+  "lib/route-google.ts",
   "lib/route-planner.ts",
   "lib/storage-places.ts"
  ],

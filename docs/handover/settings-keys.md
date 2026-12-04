@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1960 keys.
+1974 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -259,6 +259,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | bugReportOn | Report a Problem: staff can send a problem report from Admin | System | All Settings |
 | bulkOrderTextsMax | Messages: group text, the most phone numbers at a time | Texts and emails | All Settings |
 | bulkOrderTextsOn | Messages: one text to a group of orders (for example all weekend events; costs texts) | Texts and emails | All Settings |
+| bulkPriceChangeOn | Catalog: Change Many Prices at Once on a Later Day | Catalog | All Settings |
+| bulkPriceRound | Bulk Price Change: Rounding | Catalog | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
 | calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
@@ -286,6 +288,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
 | callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
 | campaignFiltersOn | Promotions: Choose Customers by Filters | Texts and promotions | All Settings |
+| campaignTargetingOn | Campaigns: Send Only to Customers With Chosen Tags | Texts and promotions | All Settings |
+| campaignTargets | Campaign Targets | Texts and promotions | its own page |
+| campaignTemplates | Campaign Templates (One per Line: Name \| Offer Text) | Texts and promotions | All Settings |
+| campaignTemplatesOn | Campaigns: Saved Templates | Texts and promotions | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |
@@ -295,6 +301,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | cardApprovedVerifyRef | Card Approved: Only for a Sola Reference Sola Knows (Checked in Sola First) | Payments | All Settings |
 | cardRetryNoKey | No Key Twice After the Card Retry Line | Payments | All Settings |
 | careBlockOverdue | Equipment Units: block booking a unit when its inspection is overdue | Delivery | All Settings |
+| careChecklistRequired | Every Cleaning Step Must Be Ticked | Bookings | All Settings |
+| careChecklists | Cleaning Steps per Item (One per Line: Item ID, Then Steps) | Bookings | All Settings |
 | careInspectEveryDays | Equipment Units: inspection due every this many days (0 = off) | Delivery | All Settings |
 | careInspectEveryRentals | Equipment Units: inspection due after this many rentals (0 = off) | Delivery | All Settings |
 | careRemindersOn | Equipment Units: care reminders (last cleaned, inspected, inspection due) | Delivery | All Settings |
@@ -339,6 +347,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | checkoutOrderMode | Checkout Steps: Which May Change Order | Phone: checkout | All Settings |
 | checkoutStepOrder | Checkout Steps: Order After the Address | Phone: checkout | All Settings |
 | checkUploadsOn | Check each upload automatically (the file loads and has a sensible length; a warning on its slot if not) | Phone: voice | All Settings |
+| cleanOnReturnOn | Clean Every Unit After Pickup Before It Is Booked Again | Bookings | All Settings |
 | clickToCallOn | Click-to-Call (Owner Only; Costs Money per Call) | Phone: call log | All Settings |
 | clickToCallRingSeconds | Click-to-Call: Seconds the Customer's Phone Rings | Phone: call log | All Settings |
 | clickToCallWho | Click-to-Call: Who May Call | Phone: call log | All Settings |
@@ -527,6 +536,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | driverAppInstallOn | Drivers Can Save Deliveries to the Home Screen as an App | Delivery | All Settings |
+| driverCleanMarkOn | Deliveries: Mark Cleaned Button at Pickup | Delivery | All Settings |
 | driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |
@@ -1326,6 +1336,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ringTargets8 | Ring Targets8 | Phone: ringing | its own page |
 | routeAvgMph | Route Planner: Average Speed (Miles an Hour) | Deliveries | All Settings |
 | routeCostPerMile | Route Planner: Cost per Mile | Deliveries | All Settings |
+| routeGoogleTimesOn | Route Planner: Check Drive Time With Google (Costs Money) | Delivery | All Settings |
+| routeMapVia | Route Planner Map | Delivery | All Settings |
 | routePlannerOn | Route Planner | Deliveries | All Settings |
 | routeRoadFactor | Route Planner: Road Miles per Straight Mile | Deliveries | All Settings |
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
@@ -1733,6 +1745,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | staffPositionsOn | Team: Positions | Staff | All Settings |
 | staffPromoMode | Staff promo sign-up box: Preview mark | Texts and promotions | All Settings |
 | staffSafetyOn | Team: Safety Records | Staff | All Settings |
+| staffScheduleBlockOff | Staff Schedule: Refuse a Stop for Someone Off That Day | Bookings | All Settings |
+| staffScheduleEditorOn | Staff Schedule: Grid Editor and Routes per Staff | Bookings | All Settings |
 | staffSchedules | Staff: schedules, one line per person as Name: Sun, Mon, Tue \| off 2026-12-10 | Bookings | All Settings |
 | staffSchedulesOn | Staff: schedules (Calendar shows who works; a note when a stop goes to someone off) | Bookings | All Settings |
 | staffSendNowOn | Held Texts and info@ Emails: Owner Can Send Now (Logged) | Texts and emails | All Settings |

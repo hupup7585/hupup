@@ -76,6 +76,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/saved-card | yes |  |  |
 | /admin/owner-settings/season-rules | yes |  |  |
 | /admin/owner-settings/staff-app-keys | yes |  |  |
+| /admin/owner-settings/staff-schedule | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/surface-accessories | yes |  |  |

@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (503; money or costs: 19)
+## Switches That Start Off (512; money or costs: 21)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -59,6 +59,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] budgetAlertsOn: Once a month for each step, an email when the database reaches 50%, 75% or 90% of its free 1 GB, when this month's emails reach that share of Resend's free 3,000, and (when a text budget is set) when this month's estimat
 - [ ] bugReportOn: Every staff member (drivers too) can open Report a Problem (/admin/report-problem) and write what went wrong. Each report goes in System Status's problems list and the Activity log, and the Owner gets an email. Up to 10 
 - [ ] bulkOrderTextsOn (money or costs): A38 / CR-B90: the Owner sends one order text to every order in a date range (deliveries, pickups or both), such as a weather or safety notice. The Owner types the words each time and gives a reason and a kind (safety, we
+- [ ] bulkPriceChangeOn: Whether Catalog can schedule a price change for a whole category or every item at once: up or down by a percent or a dollar amount, starting on a later day. Works only while Scheduled Price Changes (priceHistoryOn) is on
 - [ ] calendarConflictsOn: Marks a Calendar box dark with Over by and the number when more units are out that day than you own.
 - [ ] calendarJobsOn: Shows coloured counts under each Calendar day: deliveries going out, returns coming back, one-day rentals and multi-day rentals.
 - [ ] calendarMonthView: The calendar in New Booking shows a whole month (from the Sunday before the 1st, six weeks), and the double arrows move a month, instead of this week on top with the next weeks below it.
@@ -70,10 +71,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] callTranscriptionOn (money or costs): Off (today). On, and only while call recording is on: each finished call recording is typed up by the same Google speech-to-text the voicemails use, and the words show on the call in the Call Log. The typed words are rem
 - [ ] callerPopup: Off (today): no live call page. On: the page Calls on the Line (address /admin/phone/live, linked from the Call Log) lists the hotline calls happening now, each with the saved customer whose phone matches the number call
 - [ ] campaignFiltersOn: On the Marketing page, choose customers who already signed up for promotions by event dates, items rented and customer tags, and see how many and who they are. A preview list only; sending stays with the approved campaig
+- [ ] campaignTargetingOn (money or costs): Whether a campaign can be sent only to customers who have chosen tags (the tags on each customer's page). Off (the starting value, today): a campaign goes to everyone signed up for promos. Twilio charges per text (about 
+- [ ] campaignTemplatesOn: Whether Write a Campaign has a Use a Template list that fills in the offer from your saved templates. Off (the starting value, today): the offer is typed each time.
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
 - [ ] cardApprovedShowPaid: Abraham's words (Dec 2, 2026): "Card Approved means Paid, but not confirmed in Sola." When on, the payment line of a Card Approved order on the staff screens says "Paid (Card Approved)" instead of "Card approved · waitin
 - [ ] cardApprovedVerifyRef: Payments deep check (Dec 2, 2026) item 3. When on, a customer coming back from Sola's card page is marked Card Approved (items held longer) only when Sola itself knows that Sola reference, approved, for this booking's in
 - [ ] careBlockOverdue: With care reminders on: a unit whose inspection is overdue is not given to new bookings (another free unit is used; if none, the usual not-enough-units email).
+- [ ] careChecklistRequired: Whether every cleaning step of an item must be ticked before Cleaned can be saved. Off (the starting value): the steps are a reminder only.
 - [ ] careRemindersOn: Shows the care log on Equipment Units: last cleaned, last inspected, rentals since, next inspection, repairs and the item's Books expenses, with a yellow Inspection Due on the unit and its Deliveries stop.
 - [ ] cashPerOrderOn: Payments item A85. Staff may leave cash off one order's payment page.
 - [ ] catBadgesOn: Adds a Badge box to each item's More Item Details, for a short badge such as New or Popular, or the Owner's own words.
@@ -91,6 +95,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] chargeCardOwnerOnly: Payments decision Y42 alternative. Who may use Charge Card Now.
 - [ ] chartShareOn: Adds Download buttons under the Dashboard charts, to save the numbers as a spreadsheet file and send it on.
 - [ ] checkUploadsOn: Right after each recording is uploaded, the app checks that the file reads as a whole MP3 or WAV recording and that its length makes sense (at least a fifth of a second, at most 10 minutes). A file that fails is kept, no
+- [ ] cleanOnReturnOn: Whether a unit that came back from a rental (order marked Picked Up) must be marked Cleaned before it is given to another booking. Mark it on the Equipment Units page (Record Care, Cleaned), or on Deliveries when the dri
 - [ ] clickToCallOn (money or costs): Off (today). On: the Owner can press Call on Calls on the Line; the phone company rings the Owner's chosen staff phone first and, once answered, calls the customer, who sees the business's callback number (Business Numbe
 - [ ] closedGreetingSaysDate: On Shabbos and Yom Tov the closed greeting says the day we open again ("Sunday at 7:45 PM"). On, it also says the date ("Sunday, December sixth, at 7:45 PM"). The words with the date are a draft: the live line uses them 
 - [ ] combinedBillingOn: Payments items A102, A103 and the Complete Rental System page 9. One statement of a customer's open balances across all their orders, with each invoice number.
@@ -159,6 +164,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] docShowSenderOn: Shows the order's sales rep on invoices and quotes (when Sales Rep on Each Order is on and one is chosen), or else the staff member who made the document.
 - [ ] driverActionIdsOn: Each button press on Deliveries (Out for Delivery, Delivered, Picked Up, a problem, a template text, a photo) carries its own number made on the phone. If the same press reaches the server twice, for example a retry on a
 - [ ] driverAppInstallOn: Whether drivers can save the Deliveries screen to their phone's home screen and open it like an app. It is the same screen and the same staff sign-in; there is no app store and no fee.
+- [ ] driverCleanMarkOn: Whether drivers see a Mark Cleaned button for each numbered unit on a pickup stop. Off (the starting value, today): only Admin marks Cleaned on the Equipment Units page.
 - [ ] driverPayOn: A pay sheet for the Owner: the pay per stop the Owner enters, times the deliveries and pickups each driver finished in the week. A record only; nobody is paid from it.
 - [ ] duplicatesSuggestOnly: Possible Duplicate Customers shows the groups and which record to keep as a suggestion only, with no Merge buttons; nothing can be merged.
 - [ ] durationPricingOn: Whether the day and season prices in the list below change item prices: a percent of the item's price on a weekday, in a Chanukah or Chol Hamoed week, or between two dates, or a dollar price for one item. Laser tag and p
@@ -385,6 +391,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ringShowHotline5: Which number staff phones show when the Rental Issues line (extension 4) rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always the ho
 - [ ] ringShowHotline6: Which number staff phones show when the Delivery and Pickup line (extension 5) rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always 
 - [ ] ringShowHotline8: Which number staff phones show when the Schools, Corporate Events and Organizations line rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it 
+- [ ] routeGoogleTimesOn (money or costs): Costs money. Whether each driver's route has a Check With Google button that asks Google Routes for the real driving time and miles. About $0.005 per check ($5 per 1,000 after Google's free monthly use). Needs GOOGLE_MAP
 - [ ] routePlannerOn: Adds a Route Planner for each day: the stops on a simple map, a card for each driver with estimated drive and arrival times, an order for every route in one click (by distance or by arrive-by time), locked stops, minutes
 - [ ] salesItemsOn: Whether a service on the Sales Items list is sold, not rented: adding it to an order takes one unit from its supply on Supplies Stock (with the order number), and removing it from the order puts the unit back. It holds n
 - [ ] salesRepsOn: Adds a Sales Rep box on each order page, where the Owner or Secretary chooses which office staff member owns the order, and a Sales Reps page with each rep's upcoming orders and the website inquiries assigned to them.
@@ -473,6 +480,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] staffLastActiveOn: Keeps the time each staff member last used Admin (to the nearest 5 minutes) and shows it on the Staff page, so you can see who is active and spot an account nobody uses.
 - [ ] staffPositionsOn: Lets the office give each team member a position from the Team Positions list (for example Driver, Helper, Lead).
 - [ ] staffSafetyOn: Keeps safety records for each worker (for example Driver License or First Aid), with the date done and the date it runs out, and lists the ones running out within 30 days.
+- [ ] staffScheduleBlockOff: Whether a delivery or pickup can be given to someone the staff schedule says is off that day. Off (the starting value, today): it is saved with a note. Works only while staff schedules are on.
+- [ ] staffScheduleEditorOn: Whether the Staff Schedule page lets the Owner tick each person's working days and type days off in a grid, and shows each person's stops for a chosen day (routes per staff). Off (the starting value, today): the schedule
 - [ ] staffSchedulesOn: Turns on staff schedules: the Calendar shows who works each day, Deliveries marks a driver who is off that day, and assigning a stop to someone off saves with a note.
 - [ ] staffSendNowOn: A staff text or info@ email typed during Shabbos or Yom Tov waits and goes out by itself after. When on, the Owner sees Send Now next to each one waiting (in the texts with that customer, and in the Inbox under Scheduled
 - [ ] staffShiftsOn: Lets workers ask to take a stop that has no driver, or offer one of their own stops for a trade that another worker takes. The Owner or the Secretary approves or declines each one.
