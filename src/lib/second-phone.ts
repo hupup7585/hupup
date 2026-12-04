@@ -5,19 +5,19 @@
  * customer (no new customer), a reply to it is saved on the same customer, and each extra phone on the customer's page
  * has a Texts link to its conversation in Messages. Nothing is sent by itself.
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
 export function secondPhoneTextsOn(s: Record<string, unknown>): boolean {
   return (s.secondPhoneTextsOn === true || s.secondPhoneTextsOn === "true") && s.customerContactsOn === true;
 }
 
-/** The customer who saved this number as an extra phone (the oldest one, if several did), or null. */
+/** The customer who saved this number as an extra phone (the oldest one, if several did; removed ones skipped), or null. */
 export async function customerBySecondPhone(phone: string): Promise<number | null> {
   const [row] = await db
     .select({ customerId: schema.customerContacts.customerId })
     .from(schema.customerContacts)
-    .where(and(eq(schema.customerContacts.kind, "phone"), eq(schema.customerContacts.value, phone)))
+    .where(and(eq(schema.customerContacts.kind, "phone"), eq(schema.customerContacts.value, phone), isNull(schema.customerContacts.removedAt))) // audit Dec 4: a removed phone no longer counts
     .orderBy(schema.customerContacts.id)
     .limit(1);
   return row?.customerId ?? null;
