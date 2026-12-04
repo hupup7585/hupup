@@ -10466,7 +10466,8 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     // New plan 3B item 1g: the facts a line's "when it plays" needs, worked out only when a live line asks (switch on)
     await loadWhenFacts(full);
     // P30: the cart hold warnings (5 minutes and 1 minute left with no key), before the step itself
-    if (!ctx.body.Digits && !(ctx.body.SpeechResult || "").trim() && (await cartWarnStep(full, vr))) return vr.toString();
+    // (never breaks a call: a failed check just skips the warning)
+    if (!ctx.body.Digits && !(ctx.body.SpeechResult || "").trim() && (await cartWarnStep(full, vr).catch((e) => (console.error("[cart warning]", e), false)))) return vr.toString();
     // A key the Owner set for this screen in Admin (Nov 26, 2026); star and pound always stay as built
     const screen = screenForChoice(ctx.action, ctx.query);
     const own = screen ? activeKey(editorOf(ctx).e, screen, ctx.body.Digits) : null;
@@ -10535,8 +10536,9 @@ async function cartWarnStep(ctx: Ctx, vr: VR): Promise<boolean> {
   const { cartHoldP30On } = await import("@/lib/orders");
   if (!(await cartHoldP30On())) return false;
   const rows = await db.select({ e: orders.holdExpiresAt }).from(orders).where(and(inArray(orders.id, ids), eq(orders.status, "HOLD"), sql`${orders.holdExpiresAt} > now()`));
-  if (!rows.length) return false;
-  const exp = Math.min(...rows.map((r) => r.e!.getTime()));
+  const ends = rows.map((r) => (r.e instanceof Date ? r.e.getTime() : NaN)).filter(Number.isFinite);
+  if (!ends.length) return false;
+  const exp = Math.min(...ends);
   const left = exp - Date.now();
   const n = left <= 60_000 ? 1 : left <= 5 * 60_000 ? 5 : 0;
   if (!n) return false;
@@ -10547,7 +10549,7 @@ async function cartWarnStep(ctx: Ctx, vr: VR): Promise<boolean> {
   await track(ctx.callSid, "step", `Cart hold warning: ${n === 5 ? "five minutes" : "one minute"} left`, { left: Math.round(left / 1000) }, "cart-warn");
   const q = new URLSearchParams(ctx.query).toString();
   const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("cart-warn-key", { to: ctx.action, q: q || undefined }), method: "POST" });
-  sp(g, ctx, n === 5 ? "cart_warn_5" : "cart_warn_1");
+  void sp(g, ctx, n === 5 ? "cart_warn_5" : "cart_warn_1");
   vr.redirect({ method: "POST" }, url(ctx.action, Object.fromEntries(new URLSearchParams(q))));
   return true;
 }
