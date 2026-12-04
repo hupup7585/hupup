@@ -82,6 +82,24 @@ export async function moreAction(tool: string, f: F): Promise<MoreResult> {
       if (!isId(f.id)) return { ok: false, message: "Security deposit not found." };
       return done(await S.decideSecurityDeposit(Number(f.id), String(f.kept ?? "").trim() === "" ? 0 : cents(f.kept), f.reason ?? "", by));
     }
+    // Ideas #4 (Dec 4, 2026, cardHoldOn, Off): damage deposit card hold. The link: Owner and Secretary. Release: the
+    // Owner. Keep part or all (Sola captures it): the Owner, with a reason.
+    case "cardHoldLink":
+    case "cardHoldRelease":
+    case "cardHoldKeep": {
+      const H = await import("@/lib/card-hold");
+      if (!H.cardHoldOn(st)) return { ok: false, message: OFF };
+      if (tool === "cardHoldLink") {
+        if (me.role !== "owner" && me.role !== "secretary") return { ok: false, message: "Only the Owner or the Secretary can make a card hold link." };
+        if (!orderId) return { ok: false, message: "Order not found." };
+        const r = await H.cardHoldLink(st, orderId, cents(f.amount));
+        return "error" in r ? { ok: false, message: r.error } : done({ ok: true, message: `Card hold link (send it to the customer yourself): ${r.url}`, code: r.url });
+      }
+      if (!owner) return { ok: false, message: OWNER };
+      if (!isId(f.id)) return { ok: false, message: "Card hold not found." };
+      if (tool === "cardHoldRelease") return done(await H.releaseCardHold(st, Number(f.id), by, "Owner clicked Release Hold"));
+      return done(await H.keepFromCardHold(st, Number(f.id), cents(f.kept), f.reason ?? "", by));
+    }
     // A74: PO number (any signed-in staff who can open the order)
     case "poNumber": {
       const P = await import("@/lib/po-number");

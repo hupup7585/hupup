@@ -127,11 +127,18 @@ export async function GiftCards({ to }: { to: string }) {
   const G = await import("@/lib/books-gift-cards");
   if (!(await G.giftAtRedemption())) return null;
   const b = await G.giftCardBalance(to);
+  const twice = await G.possibleDoubleCounts(to); // Books audit Dec 4: read only, for the accountant's question
   return (
     <Card title="Gift Cards" note={`Up to ${to}. Money in under the category ${G.GIFT_SALE_CATEGORY} is not in the sales tax report; a booking paid with a gift card (payment method gift card) has its own sales tax. Ask the accountant how to file it.`}>
       <div data-gift-cards>
         <Table head={["Sold", "Used to Pay", "Voided", "Still to Be Used"]} empty="" minWidth={420} rows={[[money(b.soldCents), money(b.usedCents), money(b.voidedCents), <b key="o">{money(b.outstandingCents)}</b>]]} />
       </div>
+      {twice.length > 0 && (
+        <div className="mt-3" data-gift-double>
+          <p className="text-sm font-semibold">Possibly counted twice ({twice.length}): a card issued in Payments and money in under {G.GIFT_SALE_CATEGORY} of the same amount on the same day. Both are in Sold above. Ask the accountant; nothing is changed here.</p>
+          <Table head={["Card", "Day", "Amount", "Books Entry"]} empty="" minWidth={420} rows={twice.map((t) => [t.code, t.day, money(t.cents), String(t.entryId)])} />
+        </div>
+      )}
     </Card>
   );
 }
@@ -353,6 +360,7 @@ export async function AccountingExtrasDownloads({ from, to }: { from: string; to
     (await booksOptionNow("booksPoExport")) === "on" && { report: "purchase-orders", label: "Purchase Orders" },
     (await booksOptionNow("booksTaxOverrideFlag")) === "on" && { report: "tax-overrides", label: "Tax Overrides" },
     (await booksOptionNow("booksRptFulfillment")) === "on" && { report: "fulfillment", label: "Fulfillment" },
+    !!(await booksOptionNow("booksRptVendors")).trim() && { report: "vendors", label: "Vendor List" },
   ].filter(Boolean) as { report: string; label: string }[];
   if (!list.length) return null;
   const q = (r: string, f: string) => `/api/admin/books/export?report=${r}&from=${from}&to=${to}&format=${f}`;

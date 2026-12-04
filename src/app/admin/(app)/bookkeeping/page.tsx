@@ -39,6 +39,7 @@ import * as G from "./gl-actions";
 import * as I from "./invoice-actions";
 import { KIND_NAME, listDocs, type DocKind } from "@/lib/invoices";
 import GeneralLedger from "./Ledger";
+import { titleCase } from "@/lib/title-case";
 import { Card, CategorySelect, Field, FileInput, Grid, MethodSelect, Save, Stat, Steps, Table, money, ownMethodOptions, recordMethodsOff } from "./ui";
 
 export const metadata = { title: "Bookkeeping | Hup Up Attractions" };
@@ -266,7 +267,7 @@ async function EntryForm({ tab, kinds, cats, children, id }: { tab: string; kind
           </Field>
         )}
         <Field label="Notes" wide hint="Anything that helps later. Never type a card number."><input name="notes" className="input" placeholder="Never type a card number" /></Field>
-        <Field label="Receipt (Photo or PDF, Optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput /></Field>
+        <Field label="Receipt (Photo or PDF, Optional)" wide hint="Take a picture of the receipt or attach the PDF."><FileInput expense /></Field>
       </Grid>
       <Save label="Save Entry" />
     </form>
@@ -1491,7 +1492,9 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
   const flow = cashFlow(entries);
   const byCat = expensesByCategory(entries);
   const byCh = await incomeByChannel(entries);
-  const byItem = await incomeByItem(entries);
+  const D4 = await import("@/lib/books-dec4"); // Books #4 and #5 (Dec 4, 2026): off to start
+  const byItem = D4.orderItems(await incomeByItem(entries), await D4.byItemOrder());
+  const itemCats = (await D4.itemCostsByCategoryOn()) ? [...new Set(byItem.flatMap((r) => Object.keys(r.costsByCategory)))].sort() : [];
   // Books deep check B-30 (Dec 3, 2026): income by category, the same spread as Income by Item
   const byCategory = await (await import("@/lib/books-reports")).incomeByCategory(entries, group, await fiscalStart());
   // Books deep check B-32 (Dec 3, 2026): money received by method, by day (or month or year), refunds minus
@@ -1558,7 +1561,7 @@ async function Reports({ from, to, group }: { from: string; to: string; group: "
           <Table head={["Category", ...byCategory.periods, "Total"]} empty="No booking income in this range." minWidth={560} rows={[...byCategory.rows.map((r) => [r.name, ...byCategory.periods.map((p) => money(r.byPeriod[p])), <b key="t">{money(r.totalCents)}</b>]), ...(byCategory.rows.length ? [[<b key="l">Total</b>, ...byCategory.periods.map((p) => money(byCategory.rows.reduce((t, r) => t + r.byPeriod[p], 0))), <b key="t">{money(byCategory.totalCents)}</b>]] : [])]} />
         </div>
       </Card>
-      <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), money(r.profitCents)])} /></Card>
+      <Card title="Income by Item" note="What customers really paid for each rental item (after offers and discounts, with the second day), minus repairs, in this period."><Table head={["Item", "Times Rented", "List Price Total", "Second Day (50% Off)", "Discounts Given", "Income", "Repairs", ...itemCats.map((c) => titleCase(c)), "Profit"]} empty="—" rows={byItem.map((r) => [r.name, r.rentals, money(r.listCents), money(r.secondDayCents), money(r.discountCents), money(r.incomeCents), money(r.repairsCents), ...itemCats.map((c) => money(r.costsByCategory[c] ?? 0)), money(r.profitCents)])} /></Card>
     </>
   );
 }
@@ -1587,6 +1590,7 @@ async function PaymentsTab({ from, to, group }: { from: string; to: string; grou
       />
       <BankDeposits />
       <CashCount />
+      <CashByStaff />
       <Card title="Payments by Method" note="Money received by how it was paid, refunds as minus. Net is what came in after refunds.">
         <div data-payments-tab>
           <Table
@@ -2749,6 +2753,22 @@ async function CashCount() {
             ];
           })}
         />
+      </div>
+    </Card>
+  );
+}
+
+/** Books #10 (Dec 4, 2026), Books Options "Cash by Staff", off to start: the cash each staff member took in (read only). */
+async function CashByStaff() {
+  const X = await import("@/lib/books-dec4");
+  const mode = await X.cashByStaffMode();
+  if (!mode) return null;
+  const today = todayISO();
+  const c = await X.cashByStaff(today, mode);
+  return (
+    <Card title="Cash by Staff" note={`${c.basis} (${today}), by the person who entered each payment. Read only: nothing in the books is changed.`}>
+      <div data-cash-by-staff>
+        <Table head={["Person", "Payments", "Cash"]} empty="No cash yet." minWidth={360} rows={[...c.rows.map((r) => [r.person, String(r.payments), money(r.cents)]), ...(c.rows.length ? [[<b key="t">Total</b>, "", <b key="c">{money(c.totalCents)}</b>]] : [])]} />
       </div>
     </Card>
   );

@@ -44,6 +44,9 @@ export default async function MorePaymentToolsPage({ searchParams }: { searchPar
   const billing = B.combinedBillingOn(st) || B.monthlyBillingOn(st);
   const statement = billing && custId ? await B.customerStatement(custId, B.monthlyBillingOn(st) ? month : null) : null;
   const points = L.loyaltyOn(st) && custId ? await L.loyaltyBalance(custId) : null;
+  // Ideas #8 (Dec 4, 2026, payTipOn, Off): checkout tips with the staff each one goes to (Owner and secretary)
+  const tipsSince = /^\d{4}-\d{2}-\d{2}$/.test(sp.tipsFrom ?? "") ? sp.tipsFrom! : new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const tips = on(st.payTipOn) && lead ? await (await import("@/lib/pay-extras")).checkoutTips(st, tipsSince) : [];
   const products = on(st.depositPerItemOn) && owner ? ((await (await import("@/lib/db")).db.execute((await import("drizzle-orm")).sql`SELECT id, name, deposit_cents FROM products ORDER BY name LIMIT 300`)).rows as { id: number; name: string; deposit_cents: number | null }[]) : [];
 
   return (
@@ -174,12 +177,44 @@ export default async function MorePaymentToolsPage({ searchParams }: { searchPar
         )}
       </section>
 
+      <section className="card space-y-3 p-5" data-section="checkout-tips">
+        <h2 className="text-lg font-bold">Tips at Checkout</h2>
+        {!on(st.payTipOn) ? (
+          <Off name="Tips at checkout" q="payTip" />
+        ) : !lead ? (
+          <p className="text-sm text-muted">Only the Owner and the secretary see the tips report.</p>
+        ) : (
+          <>
+            <form className="flex flex-wrap items-end gap-2 text-sm">
+              <label>
+                <span className="label">From</span>
+                <input type="date" name="tipsFrom" defaultValue={tipsSince} className="input" />
+              </label>
+              <button className="btn-secondary" type="submit">Show</button>
+            </form>
+            {tips.length === 0 ? (
+              <p className="text-sm text-muted">No tips at checkout since {tipsSince}.</p>
+            ) : (
+              <ul className="space-y-1 text-sm" data-tips-list>
+                {tips.map((t, i) => (
+                  <li key={i}>
+                    <Link className="text-navy underline" href={`/admin/orders/${t.orderId}`}>Order number {orderNumber(t.orderId)}</Link>: {formatMoney(t.cents)}
+                    {t.staff.length ? `, to ${t.staff.map((x) => `${x.name} ${formatMoney(x.cents)}`).join(", ")}` : st.payTipGoesTo === "business" ? ", kept by the business" : ", no delivery staff on the order yet"}
+                  </li>
+                ))}
+                <li className="font-semibold">Total: {formatMoney(tips.reduce((a, t) => a + t.cents, 0))}</li>
+              </ul>
+            )}
+          </>
+        )}
+      </section>
+
       {owner && (
         <section className="space-y-3" data-section="draft-words">
           <h2 className="text-lg font-bold">Words for Customers (Drafts)</h2>
           <DraftWordsForm id="invoicePoLabel" title={DRAFT_WORDS.invoicePoLabel.title} help={DRAFT_WORDS.invoicePoLabel.help} {...draftWordsState("invoicePoLabel", st)} />
           <DraftWordsForm id="combinedSummaryTitle" title={DRAFT_WORDS.combinedSummaryTitle.title} help={DRAFT_WORDS.combinedSummaryTitle.help} {...draftWordsState("combinedSummaryTitle", st)} />
-          {(["offlineReceiptSubject", "offlineReceipt", "giftCardPayPage", "giftCardPayPageDone", "giftCardPayPageNo", "tipLineName"] as const).map((id) => (
+          {(["offlineReceiptSubject", "offlineReceipt", "giftCardPayPage", "giftCardPayPageDone", "giftCardPayPageNo", "tipLineName", "payLinkSplit", "payTipHeading", "cardHoldWords"] as const).map((id) => (
             <DraftWordsForm key={id} id={id} title={DRAFT_WORDS[id].title} help={DRAFT_WORDS[id].help} {...draftWordsState(id, st)} />
           ))}
         </section>

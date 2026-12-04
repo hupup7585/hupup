@@ -64,6 +64,18 @@ export const SETTING_DEFAULTS = {
   problemTypesOn: false, // new plan CR-2-9 + EA-12: drivers pick the kind of problem; office list; injury words Owner only; Off = free text only
   payQrOn: false, // new plan CR-8-2: a QR code of the pay link on the Admin order page; Off = no QR
   returnChecklistOn: false, // new plan CR-12-7: pickup return checklist per unit (Returned, Damaged, Missing); Off = no checklist
+  runningLateButton: "", // delivery idea #5 (Dec 4, 2026): one-tap Running Late text on a stop; "" = Off (today), "delay" = the approved Delivery delay words, custom.cN = the Owner's own driver text
+  runningLateMinutes: "15, 30, 45, 60", // delivery idea #5: the minute choices when the words have {minutes}
+  runningLateChannel: "text", // delivery idea #5: text (email only without text consent, as today), email, or both
+  runningLateMaxPerStop: "2", // delivery idea #5: Running Late sends per stop per day (1 to 5)
+  runningLateWho: "all", // delivery idea #5: all (the stop's driver, Owner, Secretary) or office (Owner and Secretary)
+  driverMileageMode: "off", // delivery idea #7 (Dec 4, 2026): miles from the Delivery screen into the Books mileage log; off (today), miles, or odometer
+  driverMileageVehicles: "", // delivery idea #7: the vehicles to choose from, one per line (empty = none asked)
+  driverMileageDays: "1", // delivery idea #7: how many days back a trip may be dated (0 = today only, up to 7)
+  problemAlertPhotos: "off", // delivery idea #4 (Dec 4, 2026): the stop's photos with the Owner's problem email; off (today), links, attach
+  problemAlertPhotoKinds: "all", // delivery idea #4: all the stop's photos, or damage (only photos marked Damage; needs photoTypesOn)
+  problemPhotoRequired: false, // delivery idea #4: a problem report (or a unit marked Damaged at pickup) needs a photo first; Off = today
+  deliveryPhotoRequiredKind: "any", // delivery idea #2 (Dec 4, 2026): with Photo Required on, any photo (today) or typed (Setup at delivery, Condition or Damage at pickup; needs photoTypesOn)
   orderCoordinatorOn: false, // new plan A314 project coordinator across many orders
   leadFlagsOn: false, // new plan A323 colored attention flags on orders and website inquiries
   leadFlagList: "Call Back: red\nWaiting on Customer: yellow\nImportant: green", // new plan A323 the Owner's flag names and colors, one a line
@@ -209,6 +221,16 @@ export const SETTING_DEFAULTS = {
   /** "annual" only with booksTaxAccountantOk "yes"; empty = New York's quarterly periods (src/lib/books-settings.ts). */
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksPnlPercent: "",
+  booksReceiptCamera: "",
+  booksItemCostCategories: "",
+  booksByItemOrder: "",
+  booksRptVendors: "",
+  booksYearEndPdf: "",
+  booksCashByStaff: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksGiftSoldFrom: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDepositLateDays: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
@@ -734,6 +756,11 @@ export const SETTING_DEFAULTS = {
   securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
   securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
   securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  cardHoldOn: false, // ideas #4 (Dec 4, 2026): damage deposit held on the card (Sola authorization only); Off = none
+  cardHoldRelease: "pickup", // ideas #4: pickup | days | ownerClick
+  cardHoldReleaseDays: "3", // ideas #4: days after the event, for "days"
+  cardHoldWordsDraft: "", // ideas #4: the card page's description (draft)
+  cardHoldWords: "", // ideas #4: approved copy ("" = no description)
   poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
   invoicePoLabelDraft: "", // A74: draft invoice PO line
   invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)
@@ -769,6 +796,10 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  statementEmailSubjectWordsDraft: "Your statement from Hup Up Attractions", // Books B-27: draft statement email subject (staff only)
+  statementEmailSubjectWords: "", // Books B-27: approved subject (empty = no Email Statement button, today)
+  statementEmailMessageWordsDraft: "Hello {name},\n\nHere is your statement from Hup Up Attractions. The balance due is {balance}.\n\nYou can view and print it here:\n{link}\n\nThank you,\nHup Up Attractions\n(845) 777-7585", // Books B-27: draft statement email (staff only)
+  statementEmailMessageWords: "", // Books B-27: approved message (empty = nothing is sent, today)
   invoiceTextMessageWordsDraft: "Hup Up Attractions: your invoice {number} is ready: {link}", // Books: draft invoice text (staff only)
   invoiceTextMessageWords: "", // Books: approved invoice text (empty = no Send Invoice by Text button, today)
   changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
@@ -777,6 +808,23 @@ export const SETTING_DEFAULTS = {
   changedTimeSubjectWords: "", // Books BK-02: approved email subject (empty = nothing is sent, today)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see
   tipLineName: "", // A109: approved name (empty = no tip line)
+  // Ideas #3 (Abraham, Dec 4, 2026): the customer pays with several cards on the payment link (Off = one card, as today)
+  payLinkSplitOn: false,
+  payLinkSplitMaxCards: "2", // 2 to 4 cards
+  payLinkSplitMinDollars: "10", // the smallest amount per card
+  payLinkSplitHoldMinutes: "15", // minutes the items stay held after a card's part, for the next card (1 to 60)
+  payLinkSplitWordsDraft: "", // draft words above the amount box
+  payLinkSplitWords: "", // approved words (empty = no box)
+  // Ideas #8 (Abraham, Dec 4, 2026): a tip at checkout on the payment link (Off = none, as today)
+  payTipOn: false,
+  payTipMode: "percent", // percent | dollars
+  payTipChoices: "10,15,20", // up to 5 choices (percents, or dollar amounts)
+  payTipBase: "rentals", // percent of: rentals | total
+  payTipCustomOn: false, // also a box for the customer's own amount
+  payTipMaxDollars: "200", // the largest tip taken
+  payTipGoesTo: "deliveryStaff", // deliveryStaff | bothStaff | business (the tips report)
+  payTipHeadingDraft: "", // draft heading above the tip choices
+  payTipHeading: "", // approved heading (empty = no tip box; the tip line name must be approved too)
   notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)

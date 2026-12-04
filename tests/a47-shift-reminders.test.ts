@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { configDef, validateConfig } from "@/lib/config-registry";
 import { checkShiftLines, parseShiftLines, parseStart } from "@/lib/shift-lines";
-import { dueShiftReminders, nextShiftWake, shiftReminderMinutes, shiftText } from "@/lib/shift-reminders";
+import { dueShiftReminders, nextShiftWake, restWake, shiftReminderMinutes, shiftText } from "@/lib/shift-reminders";
 
 const LINES = "Yossi | 845-555-0101 | 8:00 AM\nMoshe | (845) 555-0102 | 14:30";
 const on = { shiftReminderMinutes: "60", shiftReminderLines: LINES };
@@ -62,6 +62,20 @@ describe("A47: shift reminder texts", () => {
     expect(dueShiftReminders({ ...on, shiftReminderWords: "Yossi, {time} today." }, at("2026-12-03T07:30:00"), all)[0].body).toBe("Yossi, 8:00 AM today.");
     expect(validateConfig(configDef("shiftReminderWords")!, "no time here")).toMatchObject({ ok: false });
     expect(validateConfig(configDef("shiftReminderWords")!, "Shift at {time}")).toMatchObject({ ok: true });
+  });
+
+  it("audit Dec 4 (Other): a reminder held by Shabbos wakes the job when Shabbos ends, while the shift is still ahead", () => {
+    const sat = at("2026-12-05T13:45:00"); // Moshe starts 2:30 PM; due from 1:30 PM
+    const ends = at("2026-12-05T14:00:00");
+    expect(restWake(on, sat, { ...all, rest: true, opensAt: ends })).toEqual(ends);
+    expect(restWake(on, sat, { ...all, rest: true, opensAt: null })).toEqual(new Date(sat.getTime() + 15 * 60_000));
+    expect(restWake(on, sat, { ...all, rest: false, opensAt: ends })).toBeNull(); // not Shabbos: the usual timer
+    expect(restWake(on, at("2026-12-05T11:00:00"), { ...all, rest: true, opensAt: ends })).toBeNull(); // nothing due yet
+    expect(restWake(on, sat, { ...all, rest: true, opensAt: ends, worksToday: () => false })).toBeNull();
+    // after Shabbos, inside the window: sent
+    expect(dueShiftReminders(on, ends, all).map((r) => r.to)).toEqual(["+18455550102"]);
+    const src = readFileSync("src/lib/shift-reminders.ts", "utf8");
+    expect(src).toContain('if (after) await armWake("shift-reminders", after, { earliest: true });');
   });
 
   it("the wake timer: the next reminder today, else the first one tomorrow", () => {

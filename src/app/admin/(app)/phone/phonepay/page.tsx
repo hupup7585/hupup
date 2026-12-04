@@ -174,7 +174,7 @@ export default async function PhonePayPage({ searchParams }: { searchParams: Pro
             <span className="mt-1 block text-xs text-muted">Calls with card tries from one caller number are counted over this many hours; at the limit above, card by phone is blocked for that number. 24 is one day (as before); 168 is one week.</span>
           </label>
           <label className="block max-w-sm">
-            <span className="label">Minutes with No Result from Sola, Then Hang up the Sola Line</span>
+            <span className="label">Minutes with No Result From Sola, Then Hang up the Sola Line</span>
             <input name="solaNoResultMinutes" type="number" min={1} max={14} defaultValue={String(Math.round(solaNoResultMs(s as never) / 60_000))} className="input" />
             <span className="mt-1 block text-xs text-muted">A caller on Sola&rsquo;s payment line with no approved or declined result in Sola for this long is brought back to our line, and the try counts as not gone through. Sola is checked once more first. 3 as before.</span>
           </label>

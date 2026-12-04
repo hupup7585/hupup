@@ -44,8 +44,13 @@ export async function markStopDone(staff: DeliveryStaff, orderId: number, stop: 
   }
   if ((need === true || String(need) === "true") && photoStop && photoPerson) {
     const { and: andP, eq: eqP } = await import("drizzle-orm");
-    const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop))).limit(1);
-    if (!photo) return { ok: false, message: `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
+    // delivery idea #2 (deliveryPhotoRequiredKind, "any" = today): "typed" needs a Setup photo at a delivery and a
+    // Condition or Damage photo at a pickup (only while Photo Types is on; otherwise any photo, as today)
+    const typed = dst.deliveryPhotoRequiredKind === "typed" && dst.photoTypesOn === true;
+    const kinds = stop === "delivery" ? ["setup"] : ["condition", "damage"];
+    const { inArray: inP } = await import("drizzle-orm");
+    const [photo] = await db.select({ id: schema.deliveryPhotos.id }).from(schema.deliveryPhotos).where(andP(eqP(schema.deliveryPhotos.orderId, orderId), eqP(schema.deliveryPhotos.stop, stop), typed ? inP(schema.deliveryPhotos.photoType, kinds) : undefined)).limit(1);
+    if (!photo) return { ok: false, message: typed ? `Add a ${stop === "delivery" ? "Setup" : "Condition or Damage"} photo of this ${stop} first (Add photo, choose the type). It is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` : `Add a photo of this ${stop} first (Add photo). A photo is needed before it is marked ${stop === "delivery" ? "delivered" : "picked up"}.` };
   }
   const from = full.order.status;
   const ok = stop === "delivery" ? toDeliver(full.order) : from === "DELIVERED"; // deep audit Dec 1: or partly paid, waiting for the rest
@@ -127,6 +132,11 @@ export async function setStopStage(staff: DeliveryStaff, orderId: number, stop: 
     const { todayISO, addDays } = await import("@/lib/dates");
     const day = stop === "delivery" ? full.order.eventDate : full.order.pickupDate;
     if (day > addDays(todayISO(), 1)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked from the day before.` };
+  }
+  // delivery idea #4 (problemPhotoRequired, Off): a problem report needs a photo of the stop first
+  if (stage === "problem") {
+    const block = await (await import("@/lib/problem-photos")).problemPhotoBlock(orderId, stop, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    if (block) return { ok: false, message: block };
   }
   try {
     await recordStage(orderId, stop, stage, staff.userId, note, staff.name);

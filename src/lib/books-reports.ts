@@ -207,8 +207,8 @@ export async function incomeByItem(entries: Entry[]) {
         .where(inArray(schema.orderItems.orderId, orderIds))
     : [];
   const equipment = await db.select().from(schema.bookEquipment);
-  const m = new Map<number, { productId: number; name: string; rentals: number; listCents: number; secondDayCents: number; discountCents: number; incomeCents: number; repairsCents: number; costCents: number }>();
-  const row = (id: number, name: string) => m.get(id) ?? (m.set(id, { productId: id, name, rentals: 0, listCents: 0, secondDayCents: 0, discountCents: 0, incomeCents: 0, repairsCents: 0, costCents: 0 }), m.get(id)!);
+  const m = new Map<number, { productId: number; name: string; rentals: number; listCents: number; secondDayCents: number; discountCents: number; incomeCents: number; repairsCents: number; costCents: number; costsByCategory: Record<string, number> }>();
+  const row = (id: number, name: string) => m.get(id) ?? (m.set(id, { productId: id, name, rentals: 0, listCents: 0, secondDayCents: 0, discountCents: 0, incomeCents: 0, repairsCents: 0, costCents: 0, costsByCategory: {} }), m.get(id)!);
   // Books deep check B-05 and LONG LIST item 1 (Dec 3, 2026): an item's income is what the customer really paid for
   // it, not its list price: each booking's rentals (after every offer, the hand price and the "Second day (50% off)"
   // extra) are spread over its items by their list price (with each item's second day), largest remainder to the cent,
@@ -245,7 +245,13 @@ export async function incomeByItem(entries: Entry[]) {
     });
   }
   for (const r of m.values()) r.discountCents = r.listCents - r.incomeCents;
-  for (const e of entries) if (e.kind === "expense" && e.productId) row(e.productId, e.party || `Item ${e.productId}`).repairsCents += e.amountCents;
+  for (const e of entries)
+    if (e.kind === "expense" && e.productId) {
+      const r = row(e.productId, e.party || `Item ${e.productId}`);
+      r.repairsCents += e.amountCents;
+      const c = e.category || "Uncategorized"; // Books #4 (Dec 4, 2026): the same costs by expense category (repairs, cleaning, ...)
+      r.costsByCategory[c] = (r.costsByCategory[c] ?? 0) + e.amountCents;
+    }
   for (const q of equipment) if (q.productId) row(q.productId, q.name).costCents += q.costCents * q.qty;
   return [...m.values()].map((r) => ({ ...r, profitCents: r.incomeCents - r.repairsCents - r.costCents })).sort((a, b) => b.incomeCents - a.incomeCents);
 }
@@ -994,12 +1000,13 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     case "pnl": {
       const rows = pnl(entries, group, await fiscalStart());
       const cats = [...new Set(rows.flatMap((r) => Object.keys(r.expenses)))].sort();
+      const X = await import("@/lib/books-dec4"); // Books #1 (Dec 4, 2026): percent of income, off to start
       return [
-        {
+        X.withPnlPercent({
           name: "Profit and loss",
           header: ["Period", "Rental", "Delivery", "Services", "Tips", "Other income", "Deposits", "Cancellation fees", "Refunds", "Total income", ...cats, "Processor fees", "Staff and contractors", "Total expenses", "Net profit", "Sales tax collected (not income)"],
           rows: rows.map((r) => [r.period, $(r.rental), $(r.delivery), $(r.services), $(r.tips), $(r.otherIncome), $(r.deposits), $(r.cancellationFees), $(-r.refunds), $(r.totalIncome), ...cats.map((c) => $(r.expenses[c] ?? 0)), $(r.processorFees), $(r.contractors), $(r.totalExpenses), $(r.net), $(r.taxCollected)]),
-        },
+        }, await X.pnlPercentMode()),
       ];
     }
     case "balance-sheet": {
@@ -1028,8 +1035,21 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
     }
     case "cashflow":
       return [{ name: "Cash flow", header: ["Month", "Money in", "Money out", "Net", "Running total"], rows: cashFlow(entries).map((r) => [r.month, $(r.moneyIn), $(r.moneyOut), $(r.net), $(r.running)]) }];
-    case "by-item":
-      return [{ name: "By item", header: ["Item", "Rentals", "List price total", "Second day (50% off)", "Discounts given", "Income", "Repairs", "Purchase cost", "Profit"], rows: (await incomeByItem(entries)).map((r) => [r.name, r.rentals, $(r.listCents), $(r.secondDayCents), $(r.discountCents), $(r.incomeCents), $(r.repairsCents), $(r.costCents), $(r.profitCents)]) }];
+    case "by-item": {
+      // Books #4 and #5 (Dec 4, 2026), off to start: costs split by expense category; the order by profit, margin or costs
+      const X = await import("@/lib/books-dec4");
+      const items = X.orderItems(await incomeByItem(entries), await X.byItemOrder());
+      const split = await X.itemCostsByCategoryOn();
+      const cats = split ? [...new Set(items.flatMap((r) => Object.keys(r.costsByCategory)))].sort() : [];
+      const margin = (await X.byItemOrder()) === "margin";
+      return [
+        {
+          name: "By item",
+          header: ["Item", "Rentals", "List price total", "Second day (50% off)", "Discounts given", "Income", "Repairs", ...cats.map((c) => `Costs: ${c}`), "Purchase cost", "Profit", ...(margin ? ["Profit (% of income)"] : [])],
+          rows: items.map((r) => [r.name, r.rentals, $(r.listCents), $(r.secondDayCents), $(r.discountCents), $(r.incomeCents), $(r.repairsCents), ...cats.map((c) => $(r.costsByCategory[c] ?? 0)), $(r.costCents), $(r.profitCents), ...(margin ? [X.pctOf(r.profitCents, r.incomeCents)] : [])]),
+        },
+      ];
+    }
     case "tax-exempt": {
       const x = await taxExemptSales(from, to);
       return [

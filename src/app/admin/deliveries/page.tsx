@@ -45,6 +45,7 @@ export async function generateMetadata() {
  */
 import { word } from "@/lib/customer-words";
 import { surfaceStopLine } from "@/lib/surface-rules";
+import MileageEntry from "./MileageEntry";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
@@ -56,6 +57,17 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const photoTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true; // new plan CR-12-9
   const problemTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).problemTypesOn === true; // new plan CR-2-9
+  // delivery idea #7 (driverMileageMode, off = hidden): the person's own trip miles into the Books mileage log
+  const mileage = await (async () => {
+    const dm = await import("@/lib/driver-mileage");
+    const r = dm.driverMileageRules((await getSettings()) as unknown as Record<string, unknown>);
+    if (r.mode === "off") return null;
+    const today = (await import("@/lib/dates")).todayISO();
+    const days = Array.from({ length: r.days + 1 }, (_, i) => new Date(Date.parse(`${today}T12:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10));
+    return { mode: r.mode, vehicles: r.vehicles, days, today, logged: await dm.milesLogged(staff.name ?? null, today) };
+  })();
+  // delivery idea #5 (runningLateButton, empty = Off): the one-tap Running Late button and its minute choices
+  const runningLate = (await (await import("@/lib/running-late")).runningLateButton((await getSettings()) as unknown as Record<string, unknown>, staff.role)) ?? undefined;
   const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
@@ -296,6 +308,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         {/* New plan scanning (Dec 3, 2026): a link to Scan while scanOn is on (Off = none) */}
         {((await getSettings()) as unknown as Record<string, unknown>).scanOn === true && <p className="no-print mb-3 text-sm" data-scan-link><a className="font-semibold text-navy underline" href="/admin/scan">Scan to Load or Return</a></p>}
         {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
+        {mileage && <MileageEntry {...mileage} />}
         {packingOn && packing.out.length + packing.back.length > 0 && (
           <section className="card mb-5 p-4" data-packing-list aria-label="Packing list">
             <h2 className="text-lg font-extrabold">Packing List</h2>
@@ -445,7 +458,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} runningLate={runningLate} />
                       {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
                     </>
                   )}

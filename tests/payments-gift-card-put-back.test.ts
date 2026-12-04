@@ -76,3 +76,21 @@ describe("gift card issue: a double click issues one card", () => {
     expect(n).toBe(2);
   });
 });
+
+describe("gift card issue keyed on the Sola reference (Website W3, Dec 4, 2026)", () => {
+  it("one card per Sola reference; two buyers of the same amount seconds apart each get a card", async () => {
+    const site = { userId: null, name: "Website" };
+    const a = await issueGiftCard({ cents: 5100, note: "Website sale GC-1", solaRef: "S100" }, site);
+    expect(a.ok).toBe(true);
+    const again = await issueGiftCard({ cents: 5100, note: "Website sale GC-1", solaRef: "S100" }, site);
+    expect(again).toMatchObject({ ok: true, code: a.code });
+    const b = await issueGiftCard({ cents: 5100, note: "Website sale GC-2", solaRef: "S101" }, site);
+    expect(b.ok).toBe(true);
+    expect(b.code).not.toBe(a.code);
+    const n = (await db.select().from(schema.giftCards).where(eq(schema.giftCards.initialCents, 5100))).length;
+    expect(n).toBe(2);
+    // without a reference the 15-second double-click guard still applies
+    expect((await issueGiftCard({ cents: 5200 }, site)).ok).toBe(true);
+    expect((await issueGiftCard({ cents: 5200 }, site)).ok).toBe(false);
+  });
+});

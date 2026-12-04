@@ -58,12 +58,15 @@ export async function keepNotice(noticeId: string, n: Notice) {
 
 /** The address's open problem (bounced or spam), or null when none or the Owner cleared it since. */
 export async function addressProblem(email: string): Promise<string | null> {
-  const [last] = await db
-    .select({ type: schema.emailEvents.type })
+  const rows = await db
+    .select({ type: schema.emailEvents.type, detail: schema.emailEvents.detail })
     .from(schema.emailEvents)
     .where(and(eq(schema.emailEvents.email, email.trim().toLowerCase()), inArray(schema.emailEvents.type, [...PROBLEM_TYPES, "cleared"])))
     .orderBy(desc(schema.emailEvents.at), desc(schema.emailEvents.id))
-    .limit(1);
+    .limit(50);
+  // audit Dec 4 (Other): a temporary bounce (Resend "Transient": a full mailbox, a server busy for a while) does not
+  // block the address; only a permanent (or unknown) bounce or a spam mark does
+  const last = rows.find((r) => !(r.type === "email.bounced" && /^transient\b/i.test(r.detail ?? "")));
   if (!last || last.type === "cleared") return null;
   return last.type === "email.complained" ? "marked our email as spam" : "bounced";
 }

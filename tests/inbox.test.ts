@@ -118,6 +118,22 @@ describe("Inbox", () => {
   it("attachments over 18 MB in all are refused for replies", async () => {
     await expect(startReplyFile("big.zip", "application/zip", 19 * 1024 * 1024, null)).rejects.toThrow("18 MB");
   });
+  it("audit Dec 4 (Other): attached files together over 18 MB are refused before anything is sent", async () => {
+    const [e] = await listInbox();
+    const ids: number[] = [];
+    for (const n of ["a.pdf", "b.pdf"]) {
+      const size = 10 * 1024 * 1024;
+      const f = await startReplyFile(n, "application/pdf", size, null);
+      const piece = 2 * 1024 * 1024;
+      for (let i = 0; i * piece < size; i++) await saveReplyFileChunk(f.id, i, Buffer.alloc(Math.min(piece, size - i * piece), 37), (i + 1) * piece >= size);
+      ids.push(f.id);
+    }
+    h.emails.length = 0;
+    await expect(sendReply({ emailId: e.id, body: "Two files", fileIds: ids, userId: null })).rejects.toThrow("Attachments can be up to 18 MB together");
+    expect(h.emails).toHaveLength(0);
+    const r = await sendReply({ emailId: e.id, body: "One file", fileIds: [ids[0]], userId: null });
+    expect(r.sent).toBe(true);
+  });
   it("New email (Abraham, Nov 13, 2026): from info@, signed, with an attachment; listed under Sent emails", async () => {
     const f = await startReplyFile("catalog.pdf", "application/pdf", 9, null);
     await saveReplyFileChunk(f.id, 0, Buffer.from("%PDF-1.4x"), true);
