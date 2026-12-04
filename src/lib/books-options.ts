@@ -1102,7 +1102,7 @@ export const BOOKS_OPTIONS: BooksOption[] = [
   {
     key: "booksReceiptCamera",
     label: "Receipt Camera",
-    help: "Books ideas #2 (Dec 4, 2026). Add Expense already takes a receipt photo or PDF and keeps it with the expense. File picker (today): the phone asks camera or file. Add Expense: the receipt field opens the back camera first (photos only, no PDF there). Every file field: all Books file fields do.",
+    help: "Books ideas #2 (Dec 4, 2026). Add Expense already takes a receipt photo or PDF and keeps it with the expense. File picker (today): the phone asks camera or file. Add Expense: the receipt field opens the back camera first (photos only, no PDF there). Every file field: all Books file fields do (bills, statements and proofs too; photos only, no PDF).",
     choices: [
       { value: "", label: "File picker (today)" },
       { value: "expense", label: "Add Expense" },
