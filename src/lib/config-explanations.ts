@@ -261,6 +261,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Every phone booking.",
     ifChanged: "The next call uses it.",
   },
+  streetMoreLettersLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approved (until then nothing extra is said). Off (today): the letters are asked again with the approved start line only.",
+    where: "The street step of the delivery address, keypad search (P20).",
+    ifChanged: "The next call uses it.",
+  },
+  termsLinkFailGo: {
+    what: "Open question for Abraham (Dec 4, 2026): where the caller goes when the Terms link could not be sent by text or email. Menu (today): the went wrong line and the main menu. Terms: the went wrong, please try again line (waiting for words) and the Terms step again; until that line is approved the caller goes to the main menu as today.",
+    where: "The Terms step at checkout, press 1, on the phone.",
+    ifChanged: "The next caller whose Terms link fails.",
+  },
+  key7OceanLineP14: {
+    what: "Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_live_p14 instead, once its words are approved and P14 is on. Off (today): the approved line.",
+    where: "Main menu key 7, the delivery charges.",
+    ifChanged: "The next call uses it.",
+  },
+  oceanPriceChangeLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when a jumping balloon is removed and the ocean balls left switch to their price when booked alone, the caller hears it only in the cart total. On: the draft line ocean_price_changed says the new price right after the removed line, once its words are approved. Off (today): only the cart total.",
+    where: "Removing an item from the cart on the phone.",
+    ifChanged: "The next caller who removes a balloon.",
+  },
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",
@@ -2282,6 +2302,7 @@ const OTHER: Record<string, Explanation> = {
   slowQueryWatchOn: { what: "CR-B144: System Status lists the slowest database queries (average time and how often they ran) from Postgres's own statistics. Free. Neon needs it turned on once: CREATE EXTENSION IF NOT EXISTS pg_stat_statements; in the Neon SQL editor. Only the query shape is shown, never customer data.", where: "Admin > System Status, \"Slow Database Queries\".", ifChanged: "Off (the default): not shown, as today. On: shown, or a line saying how to turn the statistics on." },
   slowQueryMs: { what: "CR-B144: a query counts as slow from this many milliseconds on average (500 to start).", where: "The slow-query list.", ifChanged: "Lower shows more queries; higher shows only the worst." },
   bulkOrderTextsOn: { what: "A38 / CR-B90: the Owner sends one order text to every order in a date range (deliveries, pickups or both), such as a weather or safety notice. The Owner types the words each time and gives a reason and a kind (safety, weather or operational), all kept in the Activity log. Order texts only (consent, STOP and Shabbos rules as usual), one per phone number, up to 200 at a time. Costs about $0.0083 to $0.0113 a segment per number.", where: "Admin > Messages > Text a Group of Orders (Owner only).", ifChanged: "Off (the default): the page says it is off, as today. On: the Owner can send." },
+  bulkOrderTextsMax: { what: "The most phone numbers one group text to orders may go to (200 to start). Each text costs about one cent a segment.", where: "Messages, the group text to orders.", ifChanged: "Lower: a group with more numbers is refused, and fewer days must be chosen. Higher: bigger groups can be texted at once." },
   uploadScreenOn: { what: "WF-75: a basic check on files uploaded in Admin (Inbox attachments, Books receipts, exemption certificates). It refuses programs, scripts, the standard virus test file, pages or pictures with a script, PDFs that run code and Office files with macros. Free; not a full virus scanner.", where: "Every Admin upload listed.", ifChanged: "Off (the default): files are checked for their real type only, as today. On: refused files are not saved; the reason shows and goes in the problems log." },
   emailCardCheckOn: { what: "CR-B97: the same card-number check texts already have, for every email: 13 to 19 digits that pass the card-number check (in the subject or the words) stop the email. Backups are not checked.", where: "Every email.", ifChanged: "Off (the default): emails are not checked, as today. On: such an email is not sent and the screen says why." },
   emailBlastOn: { what: "A527: the Owner writes an email newsletter (subject and words, each time) and sends it to customers. Every one is a promotional email with an unsubscribe link and the mailing address; unsubscribed addresses are skipped; nobody gets the same newsletter twice. Free within the Resend free plan (100 a day, 3,000 a month).", where: "Admin > Campaigns > Email Newsletter (Owner only).", ifChanged: "Off (the default): nothing can be sent, as today. On: the page works." },
@@ -3140,6 +3161,7 @@ const OTHER: Record<string, Explanation> = {
   solaListenSteps: { what: "Which payment steps the Sola listening helper listens on: the direct call to Sola, the call to Sola with hold music, and the backup Sola number.", where: "Callers paying by card, while the helper is On.", ifChanged: "All three to start. A step left out works as with the helper Off." },
   solaListenMaxMinutes: { what: "The longest time the Sola listening helper listens to one call to Sola, in minutes.", where: "Callers paying by card, while the helper is On.", ifChanged: "10 to start (1 to 30). After it, the helper stops listening; nothing is hung up (the payment call's own time limit applies)." },
   solaListenPauseMs: { what: "How long Sola must be quiet, after Sola's record shows the result, before the helper hangs up the call to Sola (milliseconds).", where: "Callers paying by card, while the helper is On.", ifChanged: "500 to start (200 to 3000). Shorter returns the caller sooner; too short may cut off the end of Sola's sentence." },
+  unconfirmedTryAgainEnding: { what: "Question Q-P4b, waiting for Abraham (Off = today): when a card payment could not be confirmed (a charge may have gone through) and the caller presses no key, the call also plays the P4 pieces after the line: \"Please try again later.\", the thank-you and \"Bye for now!\". Careful: \"try again later\" may lead a customer to pay twice.", where: "Callers whose card payment could not be confirmed.", ifChanged: "Calls from now on follow it. Nothing about the payment, the hold or the Owner's alert changes." },
   solaListenKeyGraceHours: { what: "After the Sola listening helper's key changes, the old key still works for this many hours, so calls already on the line are never cut off (Abraham, Dec 3, 2026: no downtime).", where: "The Sola PhonePay page.", ifChanged: "2 to start (1 to 24). It counts for the next key change; a change already made keeps the time it had." },
   solaListenKeyDays: { what: "The Sola listening helper's key changes by itself every this many days (Abraham, Dec 3, 2026). The Owner can also change it at once with Change Key Now.", where: "The Sola PhonePay page.", ifChanged: "45 to start (1 to 365). Calls already on the line keep working with the old key for the hours set below it (2 to start); nothing needs to be done in Cloudflare." },
   solaWordsOn: {

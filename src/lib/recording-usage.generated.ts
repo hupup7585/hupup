@@ -628,6 +628,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts"
  ],
+ "delivery_charges_live_p14": [
+  "app/admin/deliveries/actions.ts",
+  "lib/ivr/flow.ts"
+ ],
  "delivery_someone_home": [
   "app/admin/deliveries/actions.ts",
   "lib/ivr/flow.ts"
@@ -1209,6 +1213,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "ocean_offer_price": [
   "lib/ivr/flow.ts"
  ],
+ "ocean_price_changed": [
+  "lib/ivr/flow.ts"
+ ],
  "ocean_taken": [
   "lib/ivr/flow.ts"
  ],
@@ -1605,6 +1612,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "street_row_press_9": [
+  "lib/ivr/flow.ts"
+ ],
+ "street_search_more_letters": [
   "lib/ivr/flow.ts"
  ],
  "street_search_none_found": [

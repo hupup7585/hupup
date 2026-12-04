@@ -2,6 +2,8 @@ import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { bookKindName, bookMethodName } from "@/lib/bookkeeping-tab-names";
 import { todayISO } from "@/lib/dates";
+import { localISO } from "@/lib/jewish-calendar";
+import { orderNumber } from "@/lib/order-number"; // the order number staff and the accountant see (display only)
 import { KIND_LABEL, REPLACES_BUILT_IN, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
 import { getSettings } from "@/lib/settings";
@@ -858,7 +860,7 @@ export async function taxExemptSales(from: string, to: string) {
   const rows = entries.filter((e) => { const o = e.orderId ? byId.get(e.orderId) : undefined; return !(o && !o.tax_exempt && Number(o.tax_cents) === 0 && Number(o.subtotal_cents) > 0); }).map((e) => {
     const o = e.orderId ? byId.get(e.orderId) : undefined;
     const sign = e.kind === "refund" ? -1 : 1;
-    const sent = o?.exempt_form_sent_at ? new Date(o.exempt_form_sent_at as string).toISOString().slice(0, 10) : null;
+    const sent = o?.exempt_form_sent_at ? localISO(new Date(o.exempt_form_sent_at as string)) : null; // the New York day (was the UTC day: an evening send showed the next day)
     return {
       date: e.entryDate,
       entryId: e.id,
@@ -1106,7 +1108,7 @@ export async function buildBookReport(report: BookReport, from: string, to: stri
 export function quickbooksCsv(entries: Entry[]) {
   const sign = (e: Entry) => (["income", "deposit", "cancellation_fee"].includes(e.kind) ? e.amountCents : -e.amountCents);
   const fmt = (d: string) => `${d.slice(5, 7)}/${d.slice(8, 10)}/${d.slice(0, 4)}`;
-  const desc = (e: Entry) => [KIND_LABEL[e.kind as EntryKind] ?? e.kind, e.category, e.party || e.personName, e.orderId ? `booking ${e.orderId}` : null, e.checkNo ? `check ${e.checkNo}` : null].filter(Boolean).join(" - ");
+  const desc = (e: Entry) => [KIND_LABEL[e.kind as EntryKind] ?? e.kind, e.category, e.party || e.personName, e.orderId ? `booking ${orderNumber(e.orderId)}` : null, e.checkNo ? `check ${e.checkNo}` : null].filter(Boolean).join(" - ");
   return [["Date", "Description", "Amount"], ...entries.map((e) => [fmt(e.entryDate), desc(e), (sign(e) / 100).toFixed(2)])];
 }
 
@@ -1182,7 +1184,7 @@ export function quickbooksIif(entries: Entry[], names?: QbAccounts, discounts?: 
   const clean = (s: string | null | undefined) => (s ?? "").replace(/[\t\r\n]/g, " ");
   for (const e of entries) {
     const d = `${e.entryDate.slice(5, 7)}/${e.entryDate.slice(8, 10)}/${e.entryDate.slice(0, 4)}`;
-    const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
+    const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${orderNumber(e.orderId)}` : ""}`);
     const who = clean(e.party || e.personName);
     const s = qbSplits(e, names, discounts?.get(e.id) ?? 0);
     lines.push(`TRNS\tGENERAL JOURNAL\t${d}\t${s.bankAccount}\t${who}\t${(s.bankCents / 100).toFixed(2)}\t${memo}`);
@@ -1198,7 +1200,7 @@ export function quickbooksJournalRows(entries: Entry[], names?: QbAccounts, disc
   const rows: (string | number | null)[][] = [];
   for (const e of entries) {
     const s = qbSplits(e, names, discounts?.get(e.id) ?? 0);
-    const desc = (e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`).replace(/[\r\n]/g, " ");
+    const desc = (e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${orderNumber(e.orderId)}` : ""}`).replace(/[\r\n]/g, " ");
     const who = e.party || e.personName || "";
     for (const [account, cents] of [[s.bankAccount, s.bankCents] as [string, number], ...s.lines.map((l) => [l.account, l.cents] as [string, number])]) {
       if (!cents) continue;
