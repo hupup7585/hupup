@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (491; money or costs: 17)
+## Switches That Start Off (492; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -504,6 +504,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ttsDraftWording: Off (as Abraham asked, Dec 2, 2026): a line whose wording he has not approved yet stays silent, as today, and approved lines with no recording play in the live voice (Puck). On: draft wording also plays in the live voice
 - [ ] ttsHealthCheck: Off (today): no check. On: each time the background jobs run (about every 3 hours, 9 AM to 11 PM), Google's voice makes one short word, and System status shows whether it worked.
 - [ ] twilioFallbackCheck: Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.
+- [ ] unconfirmedTryAgainEnding: Question Q-P4b, waiting for Abraham (Off = today): when a card payment could not be confirmed (a charge may have gone through) and the caller presses no key, the call also plays the P4 pieces after the line: "Please try 
 - [ ] uniformTenMinutePaymentHold: Whether every hold created by a payment step lasts exactly 10 minutes: the phone payment link, the Admin payment link (New booking, Send Payment Link, Charge Card) and a website order's link, whatever the hold minutes se
 - [ ] unitConflictsOn: Shows a Conflicts list at the top of Equipment Units: every booking in the next 60 days that is short of a unit on a day (for example after a booked unit was marked Damaged and no other unit was free), or that sits on a 
 - [ ] unmatchedPhoneChargeReport: Payments deep check (Dec 2, 2026) item 1. Sola PhonePay charges of the last 24 hours (Invoice empty or a phone number) that are not recorded on any order, any phone try, the books or the activity log are emailed to the O
