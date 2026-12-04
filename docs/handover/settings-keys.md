@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1887 keys.
+1825 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -16,35 +16,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | addressRecheckEarlyMinutes | Address re-check every (minutes) at first | Delivery | its own page |
 | addressRecheckLaterMinutes | Address re-check every (minutes) after that | Delivery | its own page |
 | addressTriesBeforeMenu | Address tries before going back to the address menu | Phone: menus | All Settings |
-| adminAutosaveOn | Admin: keep what is typed in long forms if the page reloads (autosave) | System | All Settings |
 | adminCallTransferOn | Move a Call to Another Line (Calls on the Line) | Phone: call log | All Settings |
 | adminExportExcelOn | Admin downloads: Download Excel button on All Orders | Admin | All Settings |
 | adminExportSheetsOn | Admin downloads: Google Sheets buttons on Reports | Admin | All Settings |
 | adminIpAllowList | Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere) | System | All Settings |
 | adminLinkHoldMinutes | Payment Link Hold: Admin New Booking (Minutes) | Payments | All Settings |
 | afterLastTry | After the Last Card Try on the Phone | Payments | All Settings |
-| afterSaleReferralChannel | After-Sale Messages: Referral Invitation: by Email, Text or Both | Texts and emails | All Settings |
-| afterSaleReferralDaysAfter | After-Sale Messages: Referral Invitation: Days After Pickup | Texts and emails | All Settings |
-| afterSaleReferralMessageWords | After-Sale Referral Invitation: Words (Approved) | Customer words | its own page |
-| afterSaleReferralMessageWordsDraft | After-Sale Referral Invitation: Words (Draft) | Customer words | its own page |
-| afterSaleReferralOn | After-Sale Messages: Send the Referral Invitation | Texts and emails | All Settings |
-| afterSaleReferralSubjectWords | After-Sale Referral Invitation: Email Subject (Approved) | Customer words | its own page |
-| afterSaleReferralSubjectWordsDraft | After-Sale Referral Invitation: Email Subject (Draft) | Customer words | its own page |
-| afterSaleSurveyChannel | After-Sale Messages: Survey Message: by Email, Text or Both | Texts and emails | All Settings |
-| afterSaleSurveyDaysAfter | After-Sale Messages: Survey Message: Days After Pickup | Texts and emails | All Settings |
-| afterSaleSurveyLink | After-Sale Messages: Survey Link (Put {link} in the Words) | Texts and emails | All Settings |
-| afterSaleSurveyMessageWords | After-Sale Survey Message: Words (Approved) | Customer words | its own page |
-| afterSaleSurveyMessageWordsDraft | After-Sale Survey Message: Words (Draft) | Customer words | its own page |
-| afterSaleSurveyOn | After-Sale Messages: Send the Survey Message | Texts and emails | All Settings |
-| afterSaleSurveySubjectWords | After-Sale Survey Message: Email Subject (Approved) | Customer words | its own page |
-| afterSaleSurveySubjectWordsDraft | After-Sale Survey Message: Email Subject (Draft) | Customer words | its own page |
-| afterSaleUpsellChannel | After-Sale Messages: Add-On Suggestion: by Email, Text or Both | Texts and emails | All Settings |
-| afterSaleUpsellDaysAfter | After-Sale Messages: Add-On Suggestion: Days After the Booking | Texts and emails | All Settings |
-| afterSaleUpsellMessageWords | After-Sale Add-On Suggestion: Words (Approved) | Customer words | its own page |
-| afterSaleUpsellMessageWordsDraft | After-Sale Add-On Suggestion: Words (Draft) | Customer words | its own page |
-| afterSaleUpsellOn | After-Sale Messages: Send the Add-On Suggestion | Texts and emails | All Settings |
-| afterSaleUpsellSubjectWords | After-Sale Add-On Suggestion: Email Subject (Approved) | Customer words | its own page |
-| afterSaleUpsellSubjectWordsDraft | After-Sale Add-On Suggestion: Email Subject (Draft) | Customer words | its own page |
 | alertNamesFirstFirst | Names in Alerts First Name First | Texts and emails | All Settings |
 | allowLetsInPrompts | Allow "Let's" in Phone Lines | Phone: voice | All Settings |
 | amendmentPdfOn | Order page: Changes After Booking with a PDF of every Edit Order change | Payments | All Settings |
@@ -61,7 +38,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | autoCheckInMarkOn | Orders: Check-in After the Event Marks Them Picked Up | Orders | All Settings |
 | autoCheckInOn | Orders: Check-in After the Event List | Orders | All Settings |
 | autoFeesOn | Automatic added fees: add Every Order and Between Two Dates fees to new bookings | Payments | All Settings |
-| automationListOn | Automations list (every job: schedule, on or off, last run, failures) | System | All Settings |
 | autoReplyTestWindow | Text auto-replies while texts go to test numbers only: test numbers only (today) or send to everyone who asked | Texts and emails | All Settings |
 | backupCheckOn | Backups: check each backup right after it is made | System | All Settings |
 | backupFilesOn | Backups: back up the files too (receipts, certificates, catalog files, pictures, inbox attachments; kept in storage) | Backups | All Settings |
@@ -255,10 +231,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
 | browserAlertsOn | Admin: Browser Pop-Up for New Website Orders | Admin | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
-| bugReportOn | Report a Problem: staff can send a problem report from Admin | System | All Settings |
-| bulkOrderTextsOn | Messages: one text to a group of orders (for example all weekend events; costs texts) | Texts and emails | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
-| calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
 | calendarConflictsOn | Calendar: Show Over-Booked Days | Calendar | All Settings |
 | calendarDayExtras | Your own days: names and which lines | Hours and calendar | its own page |
 | calendarEnabled | Shabbos and Yom Tov closing | Hours and calendar | not changeable |
@@ -270,8 +243,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | calendarOverrides | Dates opened or closed by hand | Hours and calendar | its own page |
 | calendarRevenueOn | Calendar: Sales per Day | Calendar | All Settings |
 | calendarSpansOff | Calendar: week lengths switched off | Orders | its own page |
-| calendarStaffOn | Google Calendar sync: also each driver's own calendar | System | All Settings |
-| calendarSyncOn | Google Calendar sync: on (deliveries and pickups on the company calendar) | System | All Settings |
 | callbackCallerId | Business numbers: number shown when calling a customer back | Phone | its own page |
 | callbackVerify | Call-Back Line: Identity Check Before Using the Saved Order | Phone: welcome | All Settings |
 | callerPopup | Calls on the Line (Caller Pop-Up) | Phone: call log | All Settings |
@@ -323,6 +294,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
 | catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
 | catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
+| changedTimeSubjectWords | Changed delivery time email subject (approved) | Settings | its own page |
+| changedTimeSubjectWordsDraft | Changed delivery time email subject (draft) | Settings | its own page |
+| changedTimeTextWords | Changed delivery time message (approved) | Settings | its own page |
+| changedTimeTextWordsDraft | Changed delivery time message (draft) | Settings | its own page |
 | chargeCardAnyAmountOn | Charge Card Now: Any Amount (Owner Only) | Payments | All Settings |
 | chargeCardOwnerOnly | Charge Card Now: Owner Only | Payments | All Settings |
 | chartShareOn | Dashboard: Download Charts | Dashboard | All Settings |
@@ -359,10 +334,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | confirmUnpaidNeedsReason | Reason needed to confirm an unpaid order | Bookings | All Settings |
 | connectionsPanelOn | System Status: show which outside services are connected | System | All Settings |
 | consentEvidenceExport | Texting consent: the Owner can download one number's consent records as a file | Texts and emails | All Settings |
-| contractEmailOn | Rental agreement email: button on the order page | Texts and emails | All Settings |
-| contractEmailSubjectDraft | Rental agreement email: subject (draft) | Customer words | All Settings |
-| contractEmailWordsApproved | Rental agreement email: words approved (only then can it be sent) | Customer words | All Settings |
-| contractEmailWordsDraft | Rental agreement email: the words (draft, must include {link}) | Customer words | All Settings |
 | correctPaymentAskOwner | Secretary May Correct a Payment with the Owner's Approval | Payments | All Settings |
 | couponCodes | Coupon codes, one a line (SUMMER10 = 10%, WELCOME = $25 until 2027-08-31) | Payments | All Settings |
 | couponRulesOn | Coupon Conditions (Start Date, Minimum, Uses, Items, Weekdays, Customers, per Unit) | Payments | All Settings |
@@ -374,7 +345,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | customerContactsOn | Customers: more phones, emails, addresses and people, and a customer type | Customers | All Settings |
 | customerFieldList | Customers: Own Field Names, One a Line | Customers | All Settings |
 | customerFieldsOn | Customers: Your Own Fields on Each Customer | Customers | All Settings |
-| customerFromTextOn | Messages: Save as Customer on a conversation with no customer name | Texts and emails | All Settings |
 | customerIdNoteOn | Customers: Note That ID Was Checked (Never a Picture) | Customers | All Settings |
 | customerImportOn | Customers: Import From a Spreadsheet | Customers | All Settings |
 | customerLastContactOn | Customers: Last Contact and Last Customer Action Dates | Customers | All Settings |
@@ -397,7 +367,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dailyPaymentsExport | Daily Export of Payment Records | Payments | All Settings |
 | dailySolaReconcile | Daily Money Check Email | Payments | All Settings |
 | dailySolaReconcileTime | Daily Money Check: Send Time (Eastern, HH:MM) | Payments | All Settings |
-| damageWaiverCoverDollars | Damage waiver: damage covered up to (dollars) | Payments | All Settings |
 | damageWaiverExcludedItems | Damage Waiver: Items Left Out, One a Line | Payments | All Settings |
 | damageWaiverGiveBackOn | Give Back the Damage Waiver | Payments | All Settings |
 | damageWaiverLineName | Damage Waiver: Line Name Customers See (Draft Until Approved; Empty = No Line) | Payments | All Settings |
@@ -405,8 +374,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | damageWaiverOptional | Damage Waiver: the Customer Chooses (Staff Add It on a Yes) | Payments | All Settings |
 | damageWaiverPercent | Damage Waiver: Percent of the Item Prices (Empty = None) | Payments | All Settings |
 | damageWaiverTaxed | Damage Waiver: Taxed | Payments | All Settings |
-| damageWaiverWordsApproved | Damage waiver: words approved | Customer words | All Settings |
-| damageWaiverWordsDraft | Damage waiver: the words (draft) | Customer words | All Settings |
 | dashboardCardsByUser | Dashboard: each person's own cards shown | Orders | its own page |
 | dashboardCardsOff | Dashboard: cards switched off | Orders | its own page |
 | dashboardCardsOptIn | Dashboard: extra cards switched on (Inventory Problems, Money Problems) | Orders | its own page |
@@ -415,7 +382,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dashboardPerUser | Dashboard: Each Person Keeps Their Own Cards Shown | System | All Settings |
 | dashboardRolePresets | Dashboard: Cards for Each Role | Dashboard | All Settings |
 | dashboardRolePresetsOn | Dashboard: Ready Cards per Role | Dashboard | All Settings |
-| deadLetterListOn | System Status: list of messages and jobs that gave up (Try Again) | System | All Settings |
 | declinedLineStyle | Card Declined: Payment Line | Payments | All Settings |
 | deliveryAreas | Delivery map areas | Delivery | its own page |
 | deliveryAreasLoadedAt | Delivery map last loaded | Delivery | not changeable |
@@ -529,10 +495,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | emailAutoReplyTrustCatalog | Email auto-replies: the built-in Catalog reply follows the same who-gets-them choice (off = today) | Texts and emails | All Settings |
 | emailAutoReplyTrusted | Email auto-replies: trusted addresses and domains (one per line; used when who = list) | Texts and emails | All Settings |
 | emailAutoReplyWho | Email auto-replies: who gets them (real = today; signed, customers, list or off) | Texts and emails | All Settings |
-| emailBlastAudience | Email newsletters go to: promo_consent (said yes to promotions) or all_with_email | Texts and emails | All Settings |
-| emailBlastOn | Campaigns: email newsletters | Texts and emails | All Settings |
-| emailBlastPerDay | Email newsletters: at most this many a day | Texts and emails | All Settings |
-| emailCardCheckOn | Emails: do not send one that looks like it holds a card number | System | All Settings |
 | emailCcOn | Inbox: Copy Others on Staff Emails | Texts and emails | All Settings |
 | emailDnsCheckOn | System Status: check the email domain (SPF, DKIM and DMARC) | System | All Settings |
 | emailHoldRestKinds | Hold order emails: which emails (one per line) | Texts and emails | All Settings |
@@ -655,7 +617,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | hoursWebsiteNote | Website note under the hours | Hours and calendar | its own page |
 | identityCheckOn | Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed | Bookings | All Settings |
 | inboundQuietDays | Owner alerts: days without an info@ email before the "No email received" alert | Texts and emails | All Settings |
-| inboxHideOn | Inbox: the Owner can hide one email from other staff | Texts and emails | All Settings |
 | incidentBackupContact | Emergencies: who to call after Abraham (name and phone; blank = Abraham only) | System | All Settings |
 | incomingTextEmail | Email copy of incoming texts | Texts and emails | its own page |
 | incompleteOrdersOn | Orders: Incomplete Checkouts List | Orders | All Settings |
@@ -883,11 +844,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | pastCustomerPercent | Past Customers: Suggested Percent Off | Offers and discounts | All Settings |
 | pastCustomerPromoOn | Offers: Suggested Discount for Past Customers | Offers and discounts | All Settings |
 | pastOrderImportOn | Paper Order Import Also Records Past Orders from Before the System | Bookings | All Settings |
-| pauseCalendarSync | Pause: Google Calendar sync | System | All Settings |
-| pauseEmails | Pause: all emails (Resend); sign-in codes still go | System | All Settings |
-| pausesOn | Pauses: pause automatic messages for one order or one customer | System | All Settings |
-| pauseTexts | Pause: all texts (Twilio); sign-in codes still go | System | All Settings |
-| pauseWeather | Pause: weather and wind alerts | System | All Settings |
 | payAddButtonOn | Payment link: show the "add more time" button | Payments | All Settings |
 | payAddMaxUses | Payment link: how many times the button can be used | Payments | All Settings |
 | payAddMinutes | Payment link: minutes the "add more time" button adds | Payments | All Settings |
@@ -1620,8 +1576,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteWhyTitle | Why Choose: title | Website: home page | All Settings |
 | siteWidgetWords | Popup and corner button: your words (close, text, call), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | slotVoices | Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list | Phone: voice | All Settings |
-| slowQueryMs | Slow database queries: from how many milliseconds on average | System | All Settings |
-| slowQueryWatchOn | System Status: slow database queries | System | All Settings |
 | slowStepAlertSeconds | Keep Phone Steps Slower Than (Seconds, 0 = Off) | System | All Settings |
 | smsCatalogRepeatDays | Text auto-replies: do not send the catalog again for (days) | Texts and emails | All Settings |
 | smsConsentAsk | Order Texts Question (Box 49): Who Is Asked | Phone: checkout | All Settings |
@@ -1642,11 +1596,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaFeePercent | Sola Fee Percent | Bookkeeping | its own page |
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
-| solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
-| solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
-| solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |
-| solaListenSteps | Sola listening helper: payment steps it listens on | Payments | its own page |
 | solaPhonePayBackup | Sola Phone Pay Backup | Payments | its own page |
 | solaPhonePayCustomCapCents | Sola Phone Pay Custom Cap Cents | Payments | its own page |
 | solaPhonePayCustomDigits | Sola Phone Pay Custom Digits | Payments | its own page |
@@ -1658,12 +1608,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
-| solaWordsApproved | Sola word listener: approved words | Payments | its own page |
-| solaWordsCheckMinutes | Sola word listener: safety check minutes | Payments | its own page |
-| solaWordsDeclined | Sola word listener: declined words | Payments | its own page |
-| solaWordsOn | Sola word listener | Payments | its own page |
-| solaWordsRefPauseMs | Sola word listener: pause after the reference number (ms) | Payments | its own page |
-| solaWordsRefWaitSeconds | Sola word listener: seconds to wait for the reference number | Payments | its own page |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
 | speechRecognition | Speech Recognition | Phone: call log | All Settings |
 | splitPaymentOn | Split Payment | Payments | All Settings |
@@ -1832,9 +1776,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | tipLineNameDraft | Tip line name (draft) | Payments | its own page |
 | trackingLinksOn | Promotions: Tracking Links and Square Barcodes | Texts and promotions | All Settings |
 | transferLineSilentLines | Lines That Ring with No Connecting Line | Phone: ringing | All Settings |
-| translationLanguage | Translations: the language (for example Yiddish) | Customer words | All Settings |
-| translationsApproved | Translations: approved (only then can they be used) | Customer words | All Settings |
-| translationsOn | Translations of the customer words: page on | Customer words | All Settings |
 | ttsAlertOn | Email me when the Google voice tally passes the alert percent | Phone: voice | All Settings |
 | ttsAlertPercent | Google voice alert at this percent of 999,000 | Phone: voice | All Settings |
 | ttsCharsUsed | Google voice characters used (the tally; the limit is 999,000) | Phone: voice | All Settings |
@@ -1851,11 +1792,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | unprovenAskText | Unproven website sign-ups: the text asking to reply YES (empty = not approved, nothing sent) | Texts and promotions | All Settings |
 | unprovenSignupMode | Unproven website sign-ups: leave (today), ask them to reply YES (Owner sends), or keep them out of promotions | Texts and promotions | All Settings |
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
-| uploadScreenOn | Uploads: refuse programs, scripts, PDFs that run code and macro files | System | All Settings |
 | upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
 | upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
-| upsellCheckoutLineWords | Add-On Line Before Checkout (Approved) | Customer words | its own page |
-| upsellCheckoutLineWordsDraft | Add-On Line Before Checkout (Draft) | Customer words | its own page |
 | upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
