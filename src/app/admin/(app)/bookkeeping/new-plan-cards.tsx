@@ -10,15 +10,16 @@ const BTN = "text-xs font-bold text-navy underline";
 export async function DocumentWords() {
   const { booksOptionNow } = await import("@/lib/books-options");
   const D = await import("@/lib/books-documents");
-  const chosen = [(await booksOptionNow("booksDocEventInfo")) === "shown" && "event", (await booksOptionNow("booksDocSender")) === "shown" && "sender", (await booksOptionNow("booksDocLanguage")) || ""].filter(Boolean) as string[];
+  const chosen = [(await booksOptionNow("booksDocEventInfo")) === "shown" && "event", (await booksOptionNow("booksDocSender")) === "shown" && "sender", (await booksOptionNow("booksDocNamedTerms")) === "shown" && "terms", (await booksOptionNow("booksDocLanguage")) || ""].filter(Boolean) as string[];
   if (!chosen.length) return null;
   const approved = new Set(D.parseApproved(await booksOptionNow("booksDocWordsApproved")).groups as string[]);
   const rows: [string, string, string][] = [];
   if (chosen.includes("event")) rows.push(["event", D.DOC_DRAFT_WORDS.event.guests, D.DOC_DRAFT_WORDS.event.eventType]);
   if (chosen.includes("sender")) rows.push(["sender", D.DOC_DRAFT_WORDS.sender.preparedBy, ""]);
+  if (chosen.includes("terms")) rows.push(["terms", D.DOC_DRAFT_WORDS.terms.termsNet, D.DOC_DRAFT_WORDS.terms.termsReceipt]);
   for (const l of ["es", "fr"] as const) if (chosen.includes(l)) for (const [k, v] of Object.entries(D.DOC_TRANSLATIONS[l])) rows.push([l, k, v]);
   return (
-    <Card title="Document Words" note="The draft words for the document options you chose. They show on documents only once their group is in Books Options, Document Words Approved (event, sender, es, fr).">
+    <Card title="Document Words" note="The draft words for the document options you chose. They show on documents only once their group is in Books Options, Document Words Approved (event, sender, terms, es, fr).">
       <div data-document-words>
         <Table head={["Group", "Words or Key", "Words", "Approved"]} empty="" minWidth={520} rows={rows.map((r) => [r[0], r[1], r[2], approved.has(r[0]) ? "Yes" : "Draft"])} />
       </div>
@@ -265,9 +266,15 @@ export async function TimeClock({ from, to }: { from: string; to: string }) {
   const staff = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
   const list = await P.shifts(from, to);
   const me = await (await import("@/lib/auth")).currentStaff();
+  const stale = await P.staleOpenShifts(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   return (
     <Card title="Time Clock" note={`Staff hours, ${from} to ${to}. A record only: hours never become payroll by themselves and nobody is paid from here. Only the Owner fixes a shift, with a reason; every change is in the Activity log.`}>
       <div data-time-clock className="space-y-3">
+        {stale.length > 0 && (
+          <p className="rounded bg-coral/10 p-2 text-sm" data-stale-shifts role="alert">
+            Still clocked in from an earlier day: {stale.map((x) => `${x.name} (${x.day})`).join(", ")}. The Owner fixes the clock out time below, with a reason.
+          </p>
+        )}
         <form action={A.clockAction} className="flex flex-wrap items-center gap-2">
           <select name="staffId" className="rounded border px-2 py-1 text-sm" aria-label="Staff Member">
             {staff.map((u) => (
