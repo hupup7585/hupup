@@ -616,6 +616,7 @@ const EXACT: Record<string, Spec> = {
   docLanguageSpanishApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: Spanish Headings Approved for Customers", type: "bool" }),
   docLanguageFrenchApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: French Headings Approved for Customers", type: "bool" }),
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours, today_next = today's hours and the next open day, today_next_full = those and then the weekly hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both", "today_next", "today_next_full"] },
+  phoneSpeakKeys: { mode: "edit", label: "Say the Key Instead of Pressing It", group: "Phone: menus", type: "choice", choices: ["off", "main_menu", "every_menu"] }, // idea #1 (Twilio speech costs money)
   phoneRepeatKey: { mode: "edit", label: "Repeat Key on Every Screen", group: "Phone: menus", type: "choice", choices: ["off", "#", "0", "7", "8", "9"] }, // idea #2
   phoneRepeatMax: { mode: "edit", label: "Repeat Key: Times in a Row", group: "Phone: menus", type: "number", min: 1, max: 5 }, // idea #2
   phoneRepeatHint: { mode: "edit", label: "Repeat Key: Hint After the Main Menu", group: "Phone: menus", type: "choice", choices: ["off", "menu"] }, // idea #2

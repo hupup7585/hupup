@@ -164,6 +164,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     today_next: { label: "Today and Next Open Day", note: "Today's hours and the next open day, from the Hours page (lines waiting for Abraham's words; until approved: the recording)." },
     today_next_full: { label: "Today, Next Open Day, Then All Hours", note: "Today's hours and the next open day, then the weekly hours as Read Customer Service Hours or Read Office Hours says them." },
   },
+  phoneSpeakKeys: {
+    off: { label: "Off", note: "Keys only, as Abraham decided (today)." },
+    main_menu: { label: "Main Menu Only", note: "On the main menu the caller may also say the key (about $0.02 for each 15 seconds of listening)." },
+    every_menu: { label: "Every Menu", note: "On every one-key menu the caller may also say the key (about $0.02 for each 15 seconds of listening)." },
+  },
   phoneRepeatKey: {
     off: { label: "Off", note: "No repeat key (today)." },
     "#": { label: "Pound", note: "Pound plays the screen again, on screens that do not use pound." },

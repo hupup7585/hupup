@@ -20,6 +20,7 @@ import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
 import { holidayGreetingLine } from "@/lib/ivr/holiday-greeting";
 import { isTestCall, testAnnounce, testRingSkip } from "@/lib/ivr/test-call";
 import { vipRoute } from "@/lib/ivr/vip-callers";
+import { addSpeech, speakMode, spokenKey as saidKey } from "@/lib/ivr/speak-keys";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
 import {
@@ -11418,10 +11419,21 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
       return out.toString();
     }
   }
+  let speak: "off" | "main_menu" | "every_menu" = "off";
   {
     const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
     const k = repeatKey(st);
     if (k) rpt = { key: k, count: Number(input.query.get("rn") ?? 0) || 0 };
+    speak = speakMode(st);
+  }
+  // Idea #1 (Admin "phoneSpeakKeys", off): a key said on a one-key menu counts as that key; anything else as no key
+  if (input.query.get("sk") === "1") {
+    const query = new URLSearchParams(input.query);
+    query.delete("sk");
+    const said = !input.body.Digits && input.body.SpeechResult ? saidKey(input.body.SpeechResult) : null;
+    if (said) await track(input.callSid, "step", `Key said: ${said}`, { heard: input.body.SpeechResult ?? "" }, input.action).catch(() => undefined);
+    const { SpeechResult: _heard, ...rest } = input.body;
+    input = { ...input, query, body: said ? { ...rest, Digits: said } : rest };
   }
   const keyed = starKeys(input);
   if (typeof keyed === "string") return keyed;
@@ -11432,6 +11444,7 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   try {
     const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     let xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
+    if (speak !== "off") xml = addSpeech(xml, speak);
     if (rpt) xml = addRepeat(xml, { base: config.baseUrl(), action: raw.action, query: raw.query, key: rpt.key, count: rpt.count, noRepeat: NO_REPEAT(raw.action) });
     // Google speech: the streams this reply opened, kept on the call so the next step stops any that got no answer
     const opened = OPEN_STREAMS.get(raw);

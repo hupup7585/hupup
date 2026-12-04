@@ -1059,6 +1059,8 @@ export const SETTING_DEFAULTS = {
   docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both" | "today_next" | "today_next_full",
+  /** Idea #1 (Dec 4, 2026): say the key instead of pressing it: "off" (today, keys only), "main_menu" or "every_menu". */
+  phoneSpeakKeys: "off",
   /** Idea #2 (Dec 4, 2026): the key that plays a screen again: "off" (today), "#", "0", "7", "8" or "9" (only where the screen does not use it). */
   phoneRepeatKey: "off",
   /** Idea #2: how many times in a row one screen can be played again (1 to 5). */
