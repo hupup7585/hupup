@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1519 keys.
+1521 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -110,6 +110,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksEstimatedTax | Bookkeeping: estimated tax reminders | Bookkeeping | its own page |
 | booksExemptRemindDays | Bookkeeping: days ahead to check exempt certificates | Bookkeeping | its own page |
 | booksExemptReview | Bookkeeping: exempt certificate check | Bookkeeping | its own page |
+| booksExpectedWindow | Bookkeeping: money expected window | Bookkeeping | its own page |
 | booksExtraKinds | Bookkeeping: the Owner's own entry types | Bookkeeping | its own page |
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
@@ -155,6 +156,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksQbDiscountLines | Bookkeeping: discounts as their own line in the QuickBooks files | Bookkeeping | its own page |
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
+| booksQuoteValidDays | Bookkeeping: days a quote is good for | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
 | booksReceiptText | Bookkeeping: paste receipt text suggestion | Bookkeeping | its own page |
 | booksReconciliation | Bookkeeping: statement reconciliation | Bookkeeping | its own page |

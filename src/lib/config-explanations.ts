@@ -1691,6 +1691,16 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff: the My Time Clock page. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The page opens to every staff member at once; turning it off keeps the hours already kept.",
   },
+  booksExpectedWindow: {
+    what: "Next 92 days (today). Or this calendar quarter from today, or the whole next calendar quarter.",
+    where: "Staff only: Bookkeeping, Reports. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The report shows the new window at once; nothing in the books changes.",
+  },
+  booksQuoteValidDays: {
+    what: "Empty (today): a quote's good-until date uses the payment terms. Or 1 to 365 days: new quotes use that.",
+    where: "Staff only: Bookkeeping, Invoices. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "New quotes use it from now on; quotes already made keep their dates.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

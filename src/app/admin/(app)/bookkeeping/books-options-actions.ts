@@ -135,6 +135,8 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksContractRemindDays: true,
   booksCostScenarios: true,
   booksTimeClockSelf: true,
+  booksExpectedWindow: true,
+  booksQuoteValidDays: true,
   booksDepositRecognition: true,
   booksMoneyGuard: true,
   booksMatchSuggestions: true,
