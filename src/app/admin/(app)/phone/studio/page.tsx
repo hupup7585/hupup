@@ -5,6 +5,8 @@ import { STUDIO_OFF, filesNotInSlot, listProjects, listStudioFiles, studioOn } f
 import { LIST_STATUS_LABEL, filterList, fullRecordingList, type ListStatus } from "@/lib/studio/full-list";
 import { StudioEditor, type StudioExtras } from "./StudioEditor";
 import { FileRow } from "./FileRow";
+import { StudioSwitches } from "./StudioSwitches";
+import { HallKeysEditor, MarkListMade, ScheduleEditor } from "./StudioTabs";
 
 export const metadata = { title: "Recording Studio | Hup Up Attractions" };
 export const dynamic = "force-dynamic";
@@ -19,16 +21,33 @@ const TABS = [
   ["list", "Full Recording List"],
   ["files", "Files"],
   ["projects", "Projects"],
+  ["schedule", "Schedule"],
+  ["hangups", "Hang-Ups"],
+  ["halls", "Halls"],
+  ["phone", "Record by Phone"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 const PER_PAGE = 100;
 
-type SP = { tab?: string; q?: string; status?: string; kind?: string; group?: string; page?: string; file?: string; rec?: string; slot?: string; project?: string };
+type SP = { days?: string; tab?: string; q?: string; status?: string; kind?: string; group?: string; page?: string; file?: string; rec?: string; slot?: string; project?: string };
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requireOwner("/admin/phone/studio");
   const sp = await searchParams;
-  const on = studioOn((await getSettings()) as unknown as Record<string, unknown>);
+  const st0 = (await getSettings()) as unknown as Record<string, unknown>;
+  const on = studioOn(st0);
+  const { SENSITIVE_SWITCHES } = await import("@/lib/switch-guard");
+  const { PHONE_RECORD_PRICE } = await import("@/lib/studio/phone-record");
+  const phrase = (await import("@/lib/switch-phrase")).shownPhrase(SENSITIVE_SWITCHES.studioPhoneRecordOn.phrase, st0.guardPhraseStyle);
+  const sw = (key: string, label: string, help: string, cost?: string) => ({ key, label, help, on: st0[key] === true, ...(cost ? { cost } : {}) });
+  const switches = [
+    sw("recordingStudio", "Recording Studio", "Opens the studio tabs below. The phone line is the same either way."),
+    sw("studioScheduleOn", "Scheduled Recordings", "Lines play their scheduled recording on the days in the Schedule tab."),
+    sw("studioEmailApproveOn", "Approve Words by Email", "Send for Approval emails you the words with a Confirm link (free, through Resend)."),
+    sw("studioEmailUseButtonOn", "Use This One Button in the Email", "Adds a Use This One link for a clip already saved into a slot."),
+    sw("hallStableKeysOn", "Each Hall Keeps Its Key Number", "The phone hall list uses the saved key numbers in the Halls tab."),
+    sw("studioPhoneRecordOn", "Record by Phone", "Call in, enter the PIN and record a new file.", PHONE_RECORD_PRICE),
+  ];
   const tab: Tab = TABS.find(([k]) => k === sp.tab)?.[0] ?? "editor";
   return (
     <div className="w-full bg-white text-navy" data-recording-studio>
@@ -37,6 +56,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         Edit phone recordings: open a line&rsquo;s recording, a waiting upload or a new file, edit it, hear it as a caller hears it, and save it as a new file or into a slot. The original is never
         changed. A file saved into a slot waits there as Uploaded: callers hear it only after you press Use This One.
       </p>
+      <StudioSwitches switches={on ? switches : switches.slice(0, 1)} guard={st0.sensitiveSwitchGuard === true} phrase={phrase} phoneLabel={SENSITIVE_SWITCHES.studioPhoneRecordOn.label} />
       {!on ? (
         <section className="card p-5" data-studio-off>
           <p className="font-semibold">{STUDIO_OFF}</p>
@@ -55,6 +75,10 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           {tab === "list" && <ListTab sp={sp} />}
           {tab === "files" && <FilesTab />}
           {tab === "projects" && <ProjectsTab />}
+          {tab === "schedule" && <ScheduleTab />}
+          {tab === "hangups" && <HangupsTab sp={sp} />}
+          {tab === "halls" && <HallsTab />}
+          {tab === "phone" && <PhoneTab />}
         </>
       )}
     </div>
@@ -94,6 +118,7 @@ async function studioExtras(): Promise<StudioExtras> {
     ttsOn: st.makeRecordingOn === true && googleTtsReady(),
     music: [...tracks.map((t) => ({ key: `t${t.id}`, name: `${t.name} (Hold Song)`, url: `/api/admin/studio/music/${t.id}` })), ...musicFiles.map((f) => ({ key: `f${f.id}`, name: f.name, url: `/api/admin/studio/file/${f.id}` }))],
     screens: LIVE_PREVIEW_SCREENS.map((id) => ({ id, label: screenLabel(id) })),
+    emailApproveOn: st.studioEmailApproveOn === true,
   };
 }
 
@@ -226,6 +251,111 @@ async function ProjectsTab() {
       ) : (
         <p className="text-sm text-muted">No projects saved yet. In the Editor, press Save Project.</p>
       )}
+    </section>
+  );
+}
+
+const onOff = (v: unknown) => (v === true ? "On" : "Off");
+const settingsLink = <Link className="underline" href="/admin/settings?q=Recording%20Studio">Settings</Link>;
+
+/** Item 35: scheduled versions. Off: every line plays its Use This One recording, as now. */
+async function ScheduleTab() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { cleanSchedules, scheduleCalendar, RULE_LABEL } = await import("@/lib/studio/schedule");
+  const { recordingsByKey } = await import("@/lib/prompt-recordings");
+  const { todayISO } = await import("@/lib/dates");
+  const list = cleanSchedules(st.studioSchedules);
+  const byKey = await recordingsByKey();
+  const rows = await fullRecordingList();
+  const slots = rows.map((r) => ({ key: r.key, label: r.label, recs: (byKey.get(r.key) ?? []).filter((x) => x.complete && x.source === "upload").map((x) => ({ id: x.id, name: `#${x.id} ${x.fileName}` })) }));
+  const cal = scheduleCalendar(list, todayISO(), 42);
+  return (
+    <section className="grid gap-4" data-studio-schedule>
+      <h2 className="text-xl font-black">Scheduled Versions</h2>
+      <p className="text-sm">Schedule switch: <strong>{onOff(st.studioScheduleOn)}</strong> (turn it on in {settingsLink}). While it is off, every line plays its Use This One recording. The Shabbos and Yom Tov rules still decide which lines play; a schedule only chooses which recording a line uses. Only a finished upload made for that line can be chosen. The first rule for a line wins.</p>
+      <ScheduleEditor initial={list} slots={slots} />
+      <h3 className="text-lg font-bold">The Next Six Weeks</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7" data-studio-calendar>
+        {cal.map((d) => (
+          <div key={d.date} className={`rounded-lg border border-line p-2 text-sm ${d.plays.length ? "bg-line/30" : ""}`}>
+            <div className="font-semibold">{new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace("Sat", "Shabbos")}</div>
+            {d.plays.map((p) => <div key={p.slot}>{p.slot}: #{p.recordingId} ({p.rule})</div>)}
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted">Rule types: {Object.values(RULE_LABEL).join(", ")}.</p>
+    </section>
+  );
+}
+
+/** Item 37: hang-ups per recording, from the call log the phone line already keeps. */
+async function HangupsTab({ sp }: { sp: SP }) {
+  const { HANGUP_DAYS, hangupReport } = await import("@/lib/studio/hangups");
+  const days = HANGUP_DAYS.find((d) => String(d) === sp.days) ?? 30;
+  const rows = await hangupReport(days);
+  return (
+    <section className="grid gap-3" data-studio-hangups>
+      <h2 className="text-xl font-black">Hang-Ups by Recording</h2>
+      <p className="text-sm text-muted">How many callers hung up while a line was playing or waiting for a key. A call that ended after booking is not counted. The phone logs the screen, so every line on that screen shares its count.</p>
+      <nav className="flex flex-wrap gap-2" aria-label="Days">
+        {HANGUP_DAYS.map((d) => <Link key={d} className={`min-h-11 ${d === days ? "btn-dark" : "btn-ghost"}`} href={{ pathname: "/admin/phone/studio", query: { tab: "hangups", days: String(d) } }}>Last {d} Days</Link>)}
+      </nav>
+      {rows.length ? (
+        <div className="overflow-x-auto"><table className="w-full text-sm">
+          <thead><tr><th className="p-2 text-left">Line</th><th className="p-2 text-left">Screens</th><th className="p-2 text-right">Calls</th><th className="p-2 text-right">Hung Up</th><th className="p-2 text-right">Rate</th></tr></thead>
+          <tbody>{rows.slice(0, 300).map((r) => <tr key={r.key} className="border-t border-line"><td className="p-2">{r.key}</td><td className="p-2">{r.screens.join(", ")}</td><td className="p-2 text-right">{r.reached}</td><td className="p-2 text-right">{r.hungUp}</td><td className="p-2 text-right">{r.rate}%</td></tr>)}</tbody>
+        </table></div>
+      ) : <p className="text-sm text-muted">No calls in these days.</p>}
+    </section>
+  );
+}
+
+/** Item 17: the hall list helper (stable key numbers on the phone only with hallStableKeysOn, Off). */
+async function HallsTab() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const H = await import("@/lib/studio/hall-lists");
+  const { hallEntries } = await import("@/lib/ivr/flow");
+  const halls = await hallEntries(st);
+  const keys = H.assignHallKeys(halls, H.cleanHallKeys(st.hallKeyNumbers));
+  const stable = st.hallStableKeysOn === true;
+  const lists = H.buildHallLists(halls, stable ? keys : null);
+  const need = new Map(H.listsNeedingRebuild(lists, H.cleanBuilt(st.studioHallListsBuilt)).map((n) => [n.id, n.why]));
+  const saved = Object.keys(H.cleanHallKeys(st.hallKeyNumbers)).length;
+  return (
+    <section className="grid gap-4" data-studio-halls>
+      <h2 className="text-xl font-black">Hall Lists</h2>
+      <p className="text-sm">Stable key numbers on the phone: <strong>{onOff(st.hallStableKeysOn)}</strong> (in {settingsLink}). Off, the phone numbers the halls by alphabetical place, as now. Before turning it on, press Save Key Numbers once so every hall keeps its number.</p>
+      <p className="text-sm text-muted">{halls.length} halls; {saved} key numbers saved. The list words use the line &ldquo;For hall, press key.&rdquo;, which is still waiting for Abraham&rsquo;s OK.</p>
+      <HallKeysEditor halls={halls.map((h) => ({ id: h.id, name: h.lastName, key: keys[String(h.id)] ?? 0 }))} />
+      <ul className="grid gap-2">
+        {lists.map((l) => (
+          <li key={l.id} className="card grid gap-2 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold">{l.title}</h3>
+              <span className="text-sm font-semibold">{need.get(l.id) === "new" ? "Not Recorded Yet" : need.get(l.id) === "changed" ? "Needs Recording Again" : "Up to Date"}</span>
+            </div>
+            <p className="text-sm">{l.text}</p>
+            {need.has(l.id) && <MarkListMade id={l.id} fingerprint={l.fingerprint} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Item 36: record by phone. It costs money, so it stays Off; the price and the spoken words are listed. */
+async function PhoneTab() {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const { PHONE_RECORD_PRICE, PHONE_WORDS, MAX_SECONDS, PIN_TRIES } = await import("@/lib/studio/phone-record");
+  const { config } = await import("@/lib/config");
+  return (
+    <section className="grid gap-3" data-studio-phone>
+      <h2 className="text-xl font-black">Record by Phone</h2>
+      <p className="text-sm">Switch: <strong>{onOff(st.studioPhoneRecordOn)}</strong>. PIN: <strong>{/^\d{4,8}$/.test(String(st.studioPhonePin ?? "")) ? "Set" : "Not Set"}</strong> (both in {settingsLink}; turning it on asks for the safety phrase).</p>
+      <p className="text-sm">Cost: {PHONE_RECORD_PRICE} Nothing is bought or turned on here.</p>
+      <p className="text-sm">How it works: point a Twilio number at {config.baseUrl()}/api/studio-phone/start, call it, enter the PIN and speak for up to {MAX_SECONDS / 60} minutes. After {PIN_TRIES} wrong PINs the call ends. The recording is saved in Files, Not in a Slot Yet.</p>
+      <h3 className="font-bold">What the Owner Hears (Draft, Waiting for Abraham&rsquo;s OK)</h3>
+      <ul className="list-disc pl-5 text-sm">{Object.values(PHONE_WORDS).map((w) => <li key={w}>{w}</li>)}</ul>
     </section>
   );
 }

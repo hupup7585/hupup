@@ -3866,6 +3866,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/switch-guard.ts"
  ],
  "recordingStudio": [
+  "app/admin/(app)/phone/studio/actions.ts",
   "app/admin/(app)/phone/studio/page.tsx",
   "app/api/admin/studio/gate.ts",
   "components/Sidebar.tsx",
@@ -3877,6 +3878,58 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "studioTemplates": [
   "app/admin/(app)/phone/studio/page.tsx"
+ ],
+ "studioScheduleOn": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/ivr/prompts.ts",
+  "lib/studio/schedule.ts"
+ ],
+ "studioSchedules": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/ivr/prompts.ts",
+  "lib/studio/schedule.ts"
+ ],
+ "studioEmailApproveOn": [
+  "app/admin/(app)/phone/studio/StudioAdvanced.tsx",
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "app/api/admin/studio/approve/route.ts",
+  "lib/studio/email-approve.ts"
+ ],
+ "studioEmailUseButtonOn": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/studio/email-approve.ts"
+ ],
+ "hallStableKeysOn": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/ivr/flow.ts",
+  "lib/studio/hall-lists.ts"
+ ],
+ "hallKeyNumbers": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "studioHallListsBuilt": [
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx"
+ ],
+ "studioPhonePin": [
+  "app/admin/(app)/phone/studio/page.tsx",
+  "lib/studio/phone-record.ts"
+ ],
+ "studioPhoneRecordOn": [
+  "app/admin/(app)/phone/studio/StudioSwitches.tsx",
+  "app/admin/(app)/phone/studio/actions.ts",
+  "app/admin/(app)/phone/studio/page.tsx",
+  "app/api/studio-phone/[step]/route.ts",
+  "lib/feature-approvals.ts",
+  "lib/studio/phone-record.ts",
+  "lib/switch-guard.ts"
  ],
  "slotVoices": [
   "app/admin/(app)/phone/prompts/slots/page.tsx",
@@ -7154,6 +7207,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/studio/page.tsx",
   "lib/feature-switches.ts",
   "lib/option-layers.ts",
   "lib/setting-change-roles.ts",
@@ -8043,6 +8097,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "app/admin/(app)/phone/settings/page.tsx",
+  "app/admin/(app)/phone/studio/page.tsx",
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
   "lib/option-layers.ts",

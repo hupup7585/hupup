@@ -2412,7 +2412,7 @@ async function hallSay(ctx: Ctx, vr: VR) {
 const HALL_WAY_STEP: Record<HallWay, string> ={ name: "hall-name", letters: "hall-letter", list: "hall-list", phone: "hall-phone" };
 
 /** PH-28: the Directory entries that are halls (the listed entry numbers, or entries with no first name and no phone). */
-async function hallEntries(s: Record<string, unknown>) {
+export async function hallEntries(s: Record<string, unknown>) {
   const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
   const rows = await db.select().from(schema.directoryEntries);
   // P28: with the hall search ways set, a hall with a phone number counts too (6 halls share 845-783-5800)
@@ -7811,10 +7811,15 @@ const handlers: Record<string, Handler> = {
 
   /** P28 list: every hall, alphabetical, each with a two-digit key ("For Bais Rochel Paradise, press 0 1."). */
   async "hall-list"(ctx, vr) {
-    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+    const st = (await getSettings()) as Record<string, unknown>;
+    const halls = await hallEntries(st);
     if (!halls.length) return back(vr, "addr-lookup");
     const g = keypad(vr, url("hall-list-choice"), { numDigits: 2 });
-    halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: String(i + 1).padStart(2, "0").split("").join(" ") }));
+    // Recording Studio item 17 (Dec 4, 2026): with hallStableKeysOn (Off today) each hall keeps its own key number
+    if (st.hallStableKeysOn === true) {
+      const { cleanHallKeys, hallsWithKeys, spokenKey } = await import("@/lib/studio/hall-lists");
+      for (const { hall, key } of hallsWithKeys(halls, cleanHallKeys(st.hallKeyNumbers))) sp(g, ctx, "hall_press", { hall: hall.lastName, key: spokenKey(key) });
+    } else halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: String(i + 1).padStart(2, "0").split("").join(" ") }));
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "hall-list");
   },
@@ -7822,8 +7827,13 @@ const handlers: Record<string, Handler> = {
   async "hall-list-choice"(ctx, vr) {
     const d = ctx.body.Digits ?? "";
     if (d.startsWith("*")) return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length > 1 ? "hall-ways" : "addr-lookup");
-    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
-    const pick = /^\d{2}$/.test(d) ? halls[Number(d) - 1] : undefined;
+    const st = (await getSettings()) as Record<string, unknown>;
+    const halls = await hallEntries(st);
+    let pick = /^\d{2}$/.test(d) ? halls[Number(d) - 1] : undefined;
+    if (st.hallStableKeysOn === true) {
+      const { cleanHallKeys, hallsWithKeys } = await import("@/lib/studio/hall-lists");
+      pick = /^\d{2}$/.test(d) ? hallsWithKeys(halls, cleanHallKeys(st.hallKeyNumbers)).find((x) => x.key === Number(d))?.hall : undefined;
+    }
     if (!pick) {
       if (d) sp(vr, ctx, "not_valid");
       return back(vr, "hall-list");

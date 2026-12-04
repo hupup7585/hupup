@@ -627,6 +627,15 @@ const EXACT: Record<string, Spec> = {
   recordingAlertEmailOn: { mode: "edit", label: "Email the Owner When a Recording Needs Changing", group: "Phone: voice", type: "bool" }, // decided item A11
   recordingStudio: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio", type: "bool" }), // Abraham, Dec 4, 2026
   studioPuckSpeed: { mode: "edit", label: "Recording Studio: Puck Speed for Make from Text (Percent, 50 to 200)", group: "Phone: voice", type: "text", rule: (v) => (/^\d{2,3}$/.test(v.trim()) && Number(v) >= 50 && Number(v) <= 200 ? null : "A whole number from 50 to 200, for example 95.") },
+  studioScheduleOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Scheduled Recordings", type: "bool" }),
+  studioSchedules: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Schedule Rules" }),
+  studioEmailApproveOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Approve Words by Email", type: "bool" }),
+  studioEmailUseButtonOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Use This One Button in the Email", type: "bool" }),
+  hallStableKeysOn: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: Each Hall Keeps Its Key Number", type: "bool" }),
+  hallKeyNumbers: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: Saved Key Numbers" }),
+  studioHallListsBuilt: page("/admin/phone/studio", "Phone: voice", { label: "Hall List: When Each List Was Last Made" }),
+  studioPhonePin: { mode: "edit", label: "Recording Studio: PIN for Record by Phone (4 to 8 Digits)", group: "Phone: voice", type: "text", rule: (v) => (!v.trim() || /^\d{4,8}$/.test(v.trim()) ? null : "4 to 8 digits, or empty.") },
+  studioPhoneRecordOn: page("/admin/phone/studio", "Phone: voice", { label: "Recording Studio: Record by Phone (Costs Money)", type: "bool" }),
   studioTemplates: { mode: "edit", label: "Recording Studio: Templates (JSON List of Name, Text and Samples)", group: "Phone: voice", type: "text", rule: (v) => { if (!v.trim()) return null; try { return Array.isArray(JSON.parse(v)) ? null : "A JSON list, for example [{\"name\": \"Closed\", \"text\": \"We are closed on {{day}}.\", \"samples\": {\"day\": \"Sunday, December sixth\"}}]."; } catch { return "That is not valid JSON."; } } },
   makeRecordingOn: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Make Recording button (paid Google voice; switched only on the Recording text list with the safety check)", type: "bool" }),
   slotVoices: { mode: "edit", label: "Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list", group: "Phone: voice", type: "json", rule: (v) => checkSlotVoices(v) },

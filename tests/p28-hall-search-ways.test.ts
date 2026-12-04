@@ -15,6 +15,7 @@ vi.mock("@/lib/ivr/session", () => ({
 }));
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => (globalThis as { __ov?: object }).__ov ?? {} }));
 
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { handleVoice } from "@/lib/ivr/flow";
@@ -140,5 +141,35 @@ describe("P28: hall search ways", () => {
     const w = said(await call("hall-list"));
     expect(w).toContain("Klove Plaza Hall");
     expect(w).toContain("Sefiyer Hall");
+  });
+});
+
+describe("Recording Studio item 17: stable hall key numbers on the phone (hallStableKeysOn, Off)", () => {
+  it("Off (today): numbered by alphabetical place, as before", async () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).hallStableKeysOn).toBe(false);
+    await set("hallKeyNumbers", JSON.stringify({ [ids["Apiryon Hall"]]: 40 }));
+    expect(said(await call("hall-list"))).toContain("For Apiryon Hall, press 0 1.");
+    expect(redirect(await call("hall-list-choice", { Digits: "01" }))).toBe("hall-pick");
+    expect(h.session.data.hallMatches).toEqual([ids["Apiryon Hall"]]);
+  });
+  it("On: each hall keeps its own number; a test hall added and removed moves nobody", async () => {
+    // the Owner saves every hall's number first (Halls tab, Save Key Numbers), as saveHallKeysAction does
+    const { assignHallKeys } = await import("@/lib/studio/hall-lists");
+    const { hallEntries } = await import("@/lib/ivr/flow");
+    await set("hallKeyNumbers", JSON.stringify(assignHallKeys(await hallEntries((await import("@/lib/settings").then((m) => m.getSettings())) as never), { [ids["Apiryon Hall"]]: 40 })));
+    await set("hallStableKeysOn", true);
+    const w = said(await call("hall-list"));
+    expect(w).toContain("For Apiryon Hall, press 4 0.");
+    expect(redirect(await call("hall-list-choice", { Digits: "40" }))).toBe("hall-pick");
+    expect(h.session.data.hallMatches).toEqual([ids["Apiryon Hall"]]);
+    const before = w.match(/For Sefiyer Hall, press (\d \d)\./)![1];
+    const [t] = await db.insert(schema.directoryEntries).values({ lastName: "Aaa Test Hall", firstName: "", house: "1", street: "Forest Rd", town: "Monroe", zip: "10950" }).returning();
+    const withTest = said(await call("hall-list"));
+    expect(withTest).toContain("Aaa Test Hall");
+    expect(withTest).toContain(`For Sefiyer Hall, press ${before}.`);
+    await db.delete(schema.directoryEntries).where(eq(schema.directoryEntries.id, t.id));
+    expect(said(await call("hall-list"))).toContain(`For Sefiyer Hall, press ${before}.`);
+    await set("hallStableKeysOn", false);
+    await set("hallKeyNumbers", "");
   });
 });

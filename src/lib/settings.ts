@@ -1091,7 +1091,16 @@ export const SETTING_DEFAULTS = {
   makeRecordingOn: false,
   recordingStudio: false,
   studioPuckSpeed: "95", // Recording Studio item 9: Make from Text speed for Puck clips, percent (5 percent slower)
-  studioTemplates: "", // Recording Studio item 29: templates with fill-in parts (JSON list); blank = none // Recording Studio (Abraham, Dec 4, 2026): Owner's editor for phone recordings; Off until every test passes
+  studioTemplates: "",
+  studioScheduleOn: false, // Recording Studio item 35: scheduled recordings (date range, Chanukah, Chol Hamoed, summer, days); Off = today
+  studioSchedules: "", // Recording Studio item 35: the schedule rules (JSON list), used only while studioScheduleOn is on
+  studioEmailApproveOn: false, // Recording Studio item 38: approve a clip's words by email (signed one-time links, 7 days); Off = today
+  studioEmailUseButtonOn: false, // Recording Studio item 38: a Use This One button in that email (needs the above too); Off
+  hallStableKeysOn: false, // Recording Studio item 17: the phone's full hall list uses each hall's saved key number; Off = alphabetical place (today)
+  hallKeyNumbers: "", // Recording Studio item 17: hall id -> key number (JSON), kept when another hall is cut
+  studioHallListsBuilt: "", // Recording Studio item 17: list id -> fingerprint when that list was last made (JSON)
+  studioPhonePin: "", // Recording Studio item 36: the Owner's PIN for record by phone (4 to 8 digits); blank = never accepted
+  studioPhoneRecordOn: false, // Recording Studio item 36: record a slot by phone with the Owner's PIN (Twilio minutes cost money); Off // Recording Studio item 29: templates with fill-in parts (JSON list); blank = none // Recording Studio (Abraham, Dec 4, 2026): Owner's editor for phone recordings; Off until every test passes
   /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
    *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
   slotVoices: "",

@@ -18,6 +18,7 @@ export const SENSITIVE_SWITCHES = {
   solaPhonePayOn: { label: "card payments on the phone (PhonePay)", phrase: "TURN ON PHONEPAY" },
   stripeProvider: { label: "Stripe as the phone card provider", phrase: "USE STRIPE" },
   liveRefundsOn: { label: "live refunds (real money back to cards)", phrase: "TURN ON LIVE REFUNDS" },
+  studioPhoneRecordOn: { label: "recording slots by phone (the phone company charges for the minutes)", phrase: "TURN ON PHONE RECORDING" }, // Recording Studio item 36
   // O-20: a switch that was in the code and texts customers, records callers, costs money or changes texting consent
   codeSwitchOn: { label: "a switch that texts customers, costs money or changes texting consent", phrase: "TURN ON THIS SWITCH" },
 } as const;

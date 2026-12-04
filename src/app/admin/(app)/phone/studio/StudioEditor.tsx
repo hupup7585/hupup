@@ -7,6 +7,7 @@ import { NOT_PUCK_WARNING, STUDIO_CHUNK_BYTES, STUDIO_MAX_BYTES, isPuck } from "
 import { getProjectAction, saveProjectAction, saveToSlotAction, startStudioFileAction, studioChunkAction, useThisOneAction } from "./actions";
 import { CallFlowPlayer, CompareAB, MakeFromText, MicRecorder, MusicPanel, PronunciationTest, type MusicChoice } from "./StudioPanels";
 import type { Template } from "@/lib/studio/text";
+import { BatchTools, ExportImport, MultiTrack, SendForApproval, SoundTools, WordEditor } from "./StudioAdvanced";
 
 /**
  * Recording Studio editor (Abraham, Dec 4, 2026). All editing runs here in the browser (Web Audio to open and play,
@@ -16,7 +17,7 @@ import type { Template } from "@/lib/studio/text";
 type SlotInfo = { key: string; label: string; text: string; confirmed: boolean; liveId: number | null; waiting: number[] };
 type FileInfo = { id: number; name: string; voice: string | null; text: string | null; textStatus: string | null; seconds: number | null };
 type Piece = { id: number; name: string; clip: E.Clip };
-export type StudioExtras = { samples: Record<string, number>; puckSpeed: number; templates: Template[]; ttsOn: boolean; music: MusicChoice[]; screens: { id: string; label: string }[] };
+export type StudioExtras = { samples: Record<string, number>; puckSpeed: number; templates: Template[]; ttsOn: boolean; music: MusicChoice[]; screens: { id: string; label: string }[]; emailApproveOn?: boolean };
 type Props = { slots: SlotInfo[]; files: FileInfo[]; projects: { id: number; name: string }[]; open: { file: number | null; rec: number | null; slot: string | null; project: number | null }; extras: StudioExtras };
 
 /** Working sample rate: clear speech, and about 200 seconds fit in the 10 MB limit. */
@@ -464,7 +465,7 @@ export function StudioEditor({ slots, files, projects, open, extras }: Props) {
           role="img"
         />
         {zoom > 1 && (
-          <input type="range" aria-label="Scroll" className="w-full" min={0} max={Math.max(0, len - len / zoom)} step={0.01} value={scroll} onChange={(e) => setScroll(Number(e.target.value))} />
+          <input type="range" aria-label="Scroll" className="h-11 w-full" min={0} max={Math.max(0, len - len / zoom)} step={0.01} value={scroll} onChange={(e) => setScroll(Number(e.target.value))} />
         )}
         <div className="flex flex-wrap gap-2">
           {playingAt == null ? <B dark on={() => play()} title="Space">Play</B> : <B dark on={stop} title="Space">Pause</B>}
@@ -585,6 +586,11 @@ export function StudioEditor({ slots, files, projects, open, extras }: Props) {
           } catch (e) { setMsg((e as Error).message); }
         }}
       />
+      <SoundTools current={c} sel={sel} apply={apply} />
+      <WordEditor key={hist ? hist.steps[0] : "none"} current={c} text={meta.text} onSelect={(x) => setSel(x)} apply={apply} />
+      <MultiTrack pieces={pieces} rate={RATE} play={(x) => play(0, x, null)} onRender={(x) => { if (hist) apply(x, "Used the track mix"); else { setHist(new E.History(x, "Track mix")); bump(); } }} />
+      <BatchTools files={files} decode={decode} upload={upload} />
+      <ExportImport upload={upload} />
       <CompareAB liveUrl={(() => { const s = slots.find((x) => x.key === (meta.slotKey ?? slotKey)); return s?.liveId ? `/api/admin/studio/recording/${s.liveId}` : null; })()} current={c} play={(x) => play(0, x, null)} decode={decode} />
 
       {/* save */}
@@ -599,6 +605,7 @@ export function StudioEditor({ slots, files, projects, open, extras }: Props) {
           <B on={download}>Download</B>
           {waitingRec && <B dark on={useIt}>Use This One</B>}
         </div>
+        <SendForApproval fileId={savedFile?.id ?? meta.parentId ?? null} on={Boolean(extras.emailApproveOn)} />
       </div>
       <CallFlowPlayer screens={extras.screens} />
       {msg && <p className="font-semibold" role="status" data-studio-msg>{msg}</p>}

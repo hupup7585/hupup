@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1942 keys.
+1950 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -633,9 +633,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | greyLineTextAlerts | Grey line on the Text Updates page (short = today, long) | Website: look | All Settings |
 | guardConfirmMode | Safety Check on Sensitive Switches: What It Asks For | System | All Settings |
 | guardPhraseStyle | Safety words for sensitive switches: shown in capitals (today) or Title Case | Sign-in | All Settings |
+| hallKeyNumbers | Hall List: Saved Key Numbers | Phone: voice | its own page |
 | hallLetterMethod | Hall Search: How Letters Are Typed (P28) | Phone: address | All Settings |
 | hallSearchWays | Hall Search: Ways Offered After Key 4 (P28) | Phone: address | All Settings |
 | hallsListOn | Directory: Show the Halls as Their Own List | Customers | All Settings |
+| hallStableKeysOn | Hall List: Each Hall Keeps Its Key Number | Phone: voice | its own page |
 | handPriceOn | Price on an order by hand (Owner, with a reason) | Offers and discounts | its own page |
 | hangupAutoVoid | Hang-Up Check: Void a Charge Found on a Released Order (Money, Owner Only) | Payments | All Settings |
 | helpReplyByApp | Text rules: the app answers HELP with the words above (turn off Twilio's own HELP reply first) | Texts and emails | All Settings |
@@ -1755,7 +1757,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
+| studioEmailApproveOn | Recording Studio: Approve Words by Email | Phone: voice | its own page |
+| studioEmailUseButtonOn | Recording Studio: Use This One Button in the Email | Phone: voice | its own page |
+| studioHallListsBuilt | Hall List: When Each List Was Last Made | Phone: voice | its own page |
+| studioPhoneRecordOn | Recording Studio: Record by Phone (Costs Money) | Phone: voice | its own page |
 | studioPuckSpeed | Recording Studio: Puck Speed for Make from Text (Percent, 50 to 200) | Phone: voice | All Settings |
+| studioScheduleOn | Recording Studio: Scheduled Recordings | Phone: voice | its own page |
+| studioSchedules | Recording Studio: Schedule Rules | Phone: voice | its own page |
 | studioTemplates | Recording Studio: Templates (JSON List of Name, Text and Samples) | Phone: voice | All Settings |
 | sunsetDefaultOn | Default Time at Sunset | Orders | All Settings |
 | sunsetLeadMinutes | Minutes Before Sunset | Orders | All Settings |

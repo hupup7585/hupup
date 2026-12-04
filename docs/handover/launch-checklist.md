@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (494; money or costs: 18)
+## Switches That Start Off (499; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -193,6 +193,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] giftCardPayPageOn: Payments item A97. A box on the payment page where the customer types a gift card code to pay part or all of the balance.
 - [ ] giftCardsOn: Payments items A98, A99 and A215. Gift cards: issue one, look up its balance and uses, and use it on an order.
 - [ ] googleLiveVoice (money or costs): Uses the Google voice for changing parts of phone lines. It costs money, so it stays off.
+- [ ] hallStableKeysOn: On the phone's full hall list, each hall keeps its own key number (saved on the Recording Studio's Halls tab), so cutting or adding a hall never changes the other halls' numbers. A new hall gets the lowest free number.
 - [ ] hallsListOn: Shows the halls on their own in a Halls list on the Directory page: entry number, hall name and address. Halls are still added and changed in the Directory list itself.
 - [ ] handPriceOn: When on, the Owner can set an order's rentals amount by hand on the order page, with a reason that is kept in Activity, and take it back. Delivery and sales tax are still added. Only before any payment; nothing is charge
 - [ ] hangupAutoVoid: Payments item Y37 (Dec 3, 2026). Money setting, for the Owner only. When the one-hour hang-up check finds an approved Sola charge on an order that was released and could not be booked again, whether that charge is voided
@@ -482,6 +483,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] stopUndoOn: Whether a Delivered or Picked Up marked by mistake can be taken back one step (Delivered back to Confirmed, Picked Up back to Delivered), with a reason.
 - [ ] storeCreditOn: Store credit: the Owner gives a customer credit up to what they paid on a weather-day order; it shows on the customer's page until staff mark it used.
 - [ ] streetMoreLettersLine: Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approve
+- [ ] studioEmailApproveOn: Sends Abraham an email (free Resend account) with a clip's exact words and a link to confirm them. Each link works once, for 7 days, and only for the Owner signed in. Confirming the words never puts a recording on the ph
+- [ ] studioEmailUseButtonOn: Adds a Use This One link to the approval email for a clip already saved into a slot: the Owner can put it on the phone line from the email (signed in, one time, 7 days).
+- [ ] studioPhoneRecordOn (money or costs): Lets the Owner record a slot by calling the studio phone number, entering the Owner's PIN and the slot number, and speaking. The recording is saved in the studio as a new file (Not in a Slot Yet). It costs money: Twilio 
+- [ ] studioScheduleOn: Lets a slot play a different recording on certain days: a date range, Chanukah, Chol Hamoed, summer every year, or days of the week (Eastern time). The rules and a calendar of what plays when are on the Recording Studio'
 - [ ] sunsetDefaultOn: Shows the sunset time on the event day in the order page's Event Details, and an empty Arrive By starts filled with sunset (less the lead time below).
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
 - [ ] surfaceAccessoriesOn: Whether staff pick the setup surface (grass, concrete or asphalt, indoor, sand, other) on New Booking and Edit Order, and the accessories the surface needs (for example stakes on grass, sandbags on concrete) are added to

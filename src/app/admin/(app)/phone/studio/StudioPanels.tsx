@@ -168,7 +168,7 @@ export function MusicPanel({ music, current, apply, play, decode, onUpload }: { 
   });
   const n = (k: keyof E.MusicMix, label: string, min: number, max: number, step: number) => (
     <label className="grid gap-1 text-sm font-semibold">{label}: {String(mix[k])}
-      <input type="range" min={min} max={max} step={step} value={Number(mix[k])} onChange={(e) => setMix((m) => E.cleanMix({ ...m, [k]: Number(e.target.value) }))} />
+      <input type="range" className="h-11 w-full" min={min} max={max} step={step} value={Number(mix[k])} onChange={(e) => setMix((m) => E.cleanMix({ ...m, [k]: Number(e.target.value) }))} />
     </label>
   );
   return (

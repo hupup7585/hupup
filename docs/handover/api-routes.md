@@ -39,6 +39,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/sola/void | POST | API key header |
 | /api/admin/spoken/[id] | GET | staff sign-in |
 | /api/admin/statement | GET | staff sign-in |
+| /api/admin/studio/approve | GET | staff sign-in |
 | /api/admin/studio/file/[id] | GET | staff sign-in |
 | /api/admin/studio/list.csv | GET | staff sign-in |
 | /api/admin/studio/music/[id] | GET | staff sign-in |
@@ -68,6 +69,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/sola/webhook | POST | Sola check |
 | /api/stripe/backup-return | GET | signed link |
 | /api/stripe/webhook | POST | Stripe signature |
+| /api/studio-phone/[step] | POST | Twilio signature |
 | /api/unsubscribe | POST | signed link |
 | /api/v1/availability | GET | open (public) |
 | /api/v1/catalog | GET | open (public) |
