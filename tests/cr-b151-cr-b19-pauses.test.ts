@@ -38,6 +38,7 @@ describe("pauses", () => {
     expect(await textPaused({ event: "staff_reply", orderId: 42 })).toBeNull();
     expect(await textPaused({ event: "login_code", orderId: 42 })).toBeNull();
     expect(await emailPaused({ to: "t@example.com", kind: "auto" })).toBe(CUSTOMER_PAUSED);
+    expect(await emailPaused({ to: " T@Example.COM ", kind: "auto" })).toBe(CUSTOMER_PAUSED); // any capitals or spaces
     expect(await emailPaused({ to: "t@example.com", staffTyped: true })).toBeNull();
     expect(await emailPaused({ to: "other@example.com" })).toBeNull();
     await setPaused("order", 42, false, { userId: 1 });

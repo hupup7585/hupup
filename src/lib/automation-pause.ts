@@ -6,7 +6,7 @@
  *   Calendar) and pauseWeather (weather alerts), each Off. Sign-in codes always go, so nobody is locked out.
  * Nothing is deleted or cancelled: a paused message is simply not sent, and the stop is in the Activity log.
  */
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
 
@@ -56,6 +56,6 @@ export async function emailPaused(x: { to: string; kind?: string; staffTyped?: b
   if (st.pausesOn !== true || x.staffTyped || x.kind === "backup") return null;
   const l = await pauseList();
   if (!l.customers.length) return null;
-  const rows = await db.select({ id: schema.customers.id, email: schema.customers.email }).from(schema.customers).where(eq(schema.customers.email, x.to.trim()));
+  const rows = await db.select({ id: schema.customers.id, email: schema.customers.email }).from(schema.customers).where(sql`lower(trim(${schema.customers.email})) = ${x.to.trim().toLowerCase()}`); // audit (Dec 4): any capitals
   return rows.some((r) => l.customers.includes(r.id)) ? CUSTOMER_PAUSED : null;
 }
