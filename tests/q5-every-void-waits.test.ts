@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* Payments question 5 (built Dec 3, 2026, Off = today): "Every Void Waits for the Owner". The system's own Sola voids
-   go through autoSolaVoid; with the switch On, Sola is never asked and the caller's "could NOT be voided" path emails
+   go through autoSolaVoid; with the switch On, Sola is never asked and the caller's "could not be voided" path emails
    the Owner. A void staff start in Admin is unchanged. */
 const h = vi.hoisted(() => ({ s: {} as Record<string, unknown> }));
 vi.mock("@/lib/db", async () => {

@@ -112,6 +112,8 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   if (on(s.deliveryTwoZoneOnly, false)) {
     // open question for Abraham (Dec 3, 2026), built as a choice: an ocean balls only booking stays free (Off = zone fee)
     const oceanOnly = count.ocean + (count.free ?? 0) > 0 && count.bounce + count.laser + count.paddle + (count.other ?? 0) === 0;
+    // Phone audit (Dec 4, 2026): a booking of only items set to no delivery charge pays nothing
+    if (count.ocean + count.bounce + count.laser + count.paddle + (count.other ?? 0) === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0, itemExtrasCents: 0 };
     if (oceanOnly && on(s.deliveryTwoZoneOceanFree, false)) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0, itemExtrasCents: 0 };
     const fee = inKj ? zoneFee(s.deliveryFeeKjCents, "1000") : zoneFee(s.deliveryFeeAreaCents, "1500");
     return { cents: fee, baseCents: fee, extras: 0, extraCents: 0, itemExtrasCents: 0 };
@@ -124,8 +126,9 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   const others = count.bounce + laserItems + other; // items that are neither paddle boats nor ocean balls
   const base = count.laser > 0 ? z(p.laser) : count.bounce > 0 ? z(p.bounce) : other > 0 ? z(p.other) : count.paddle > 0 ? z(p.paddle) : 0;
   // P14 (Abraham, Dec 3, 2026, 9:27-9:29 PM; Admin "deliveryOceanAloneAsBalloon", on): ocean balls only pay the jumping
-  // balloon delivery charge, one per booking; off: free, as before
-  if (base === 0 && count.ocean > 0 && !count.free && count.laser + count.bounce + count.paddle + other === 0 && on(s.deliveryOceanAloneAsBalloon, true)) return { cents: z(p.bounce), baseCents: z(p.bounce), extras: 0, extraCents: 0, itemExtrasCents: 0 };
+  // balloon delivery charge, one per booking; off: free, as before. An Other item set to no delivery charge does not
+  // change that (phone audit, Dec 4, 2026: it used to make the ocean balls free)
+  if (base === 0 && count.ocean > 0 && count.laser + count.bounce + count.paddle + other === 0 && on(s.deliveryOceanAloneAsBalloon, true)) return { cents: z(p.bounce), baseCents: z(p.bounce), extras: 0, extraCents: 0, itemExtrasCents: 0 };
   if (base === 0 && count.laser + count.bounce + count.paddle + other === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 }; // ocean balls only
   // extra paddle boats: every boat after the first, the extra-boat amount (Abraham's examples)
   const boatExtras = Math.max(0, count.paddle - 1);

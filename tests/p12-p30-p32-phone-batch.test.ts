@@ -142,6 +142,13 @@ describe("P30: the phone cart hold", () => {
     expect(Math.round((await expiry(id) - Date.now()) / 60_000)).toBe(25);
   });
 
+  it("waiting on hold music for staff keeps the cart (the caller cannot press keys there; phone audit, Dec 4, 2026)", async () => {
+    const id = await hold(D1, [[castle, 1]], 10);
+    h.session.data = { dayOrderIds: [id] };
+    await call("staff-hold", { QueueTime: "30" }, "k=4");
+    expect(Math.round((await expiry(id) - Date.now()) / 60_000)).toBe(25);
+  });
+
   it("20 minutes with no key (5 left): the five-minute warning once, any key keeps the items", async () => {
     const id = await hold(D1, [[castle, 1]], 5);
     h.session.data = { dayOrderIds: [id] };
