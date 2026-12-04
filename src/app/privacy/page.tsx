@@ -17,10 +17,14 @@ export default async function Privacy() {
   // Website plan item 69: the Owner's published text and date (Admin > Website: legal pages); none = today's page
   const own = await (await import("@/lib/legal-pages")).legalOverride("privacy");
   const contact = await (await import("@/lib/site-content")).websiteContact(); // the website's phone and email (Admin, item 68)
+  // coverage A493 (Off): one line about the pages-seen count, only while it is on (draft on previews; live = Owner's own)
+  const { getSettings } = await import("@/lib/settings");
+  const pagesLine = (await import("@/lib/lead-pages")).leadPagesPrivacyLine((await getSettings()) as unknown as Record<string, unknown>);
   if (own.blocks) {
     return (
       <LegalPage title="Privacy Policy" updated={own.date ?? "November 2026"}>
         <LegalText blocks={own.blocks} />
+        {pagesLine && <p data-lead-pages-privacy>{pagesLine}</p>}
       </LegalPage>
     );
   }
@@ -33,6 +37,7 @@ export default async function Privacy() {
         <li>Details of your booking, such as rental items, dates, and payment status.</li>
         <li>Calls and text messages you exchange with our hotline, including voicemail recordings.</li>
       </ul>
+      {pagesLine && <p data-lead-pages-privacy>{pagesLine}</p>}
       <h2>How We Use It</h2>
       <ul>
         <li>To take and manage your reservation, arrange delivery and pickup, and contact you about your booking.</li>

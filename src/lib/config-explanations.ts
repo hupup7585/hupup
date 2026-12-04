@@ -4524,7 +4524,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Counting starts or stops at once; counts already kept stay. Every change is in the history and Undo puts back the setting before.",
   },
   siteLeadPagesOn: {
-    what: "While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before asking in the inquiry's staff notes. Off (now): nothing is counted, as today. The Privacy Policy may need a line about it first.",
+    what: "While a visitor browses, their own browser tab counts the website pages they open (no cookie; it ends when the tab closes). When they send a contact or organizations form, staff see Pages seen on the website before asking in the inquiry's staff notes. Off (now): nothing is counted, as today. Its line for the Privacy Policy is the setting below it (your words; a draft shows on previews only).",
     where: "The website, and Admin > Website Inquiries (staff notes).",
     ifChanged: "Counting starts or stops at once. Every change is in the history and Undo puts back the setting before.",
   },
@@ -4537,6 +4537,11 @@ const OTHER: Record<string, Explanation> = {
     what: "On the website's hours, a day that ends at the season's closing time (Season in the hours) shows these words, for example Friday: 10:30 AM - the season's closing time. Empty (now): your words, the season's closing time.",
     where: "The Our Hours card on the home page, the footer and every hours list on the website.",
     ifChanged: "The hours show the new words at once. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLeadPagesPrivacyLine: {
+    what: "One line for the Privacy Policy about the pages-seen count on inquiries, in your own words. It shows only while that count is on. Empty (now): preview sites show a draft line for you to read; the live site shows no line.",
+    where: "The Privacy Policy page (also under your own published Privacy text), only while the pages-seen count is on.",
+    ifChanged: "The page shows the new line at once. Every change is in the history and Undo puts back the line before.",
   },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1821 keys.
+1822 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1470,6 +1470,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteItemVideos | Item videos: one per line as item name \| YouTube or Vimeo link | Website: pages | All Settings |
 | siteItemVideosOn | Item pages: show the video listed for an item (YouTube or Vimeo; Off = photos only, today) | Website: pages | All Settings |
 | siteLeadPagesOn | Website Inquiries: note how many website pages the visitor saw before asking (Off = today) | Website: inquiry forms | All Settings |
+| siteLeadPagesPrivacyLine | Privacy Policy: your line about the pages-seen count (shown only while that count is on; empty = draft on previews, none on the live site) | Website: words | All Settings |
 | siteLeadScoreOn | Website Inquiries: show a lead score (Hot, Warm, Cool) on each inquiry | Website: inquiry forms | All Settings |
 | siteLogoSizePct | Website logo: size in percent (100 = today) | Website: look | All Settings |
 | siteLogoSkyFooter | Logo on light blue: in the website footer (instead of the written name) | Website: switches | All Settings |
