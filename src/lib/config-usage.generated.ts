@@ -4733,6 +4733,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "shortLinkHosts": [
   "lib/links.ts"
  ],
+ "mailchimpExportOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/api/admin/mailchimp-export/route.ts",
+  "lib/mailchimp-export.ts"
+ ],
  "trackingLinksOn": [
   "app/admin/(app)/campaigns/page.tsx",
   "app/admin/(app)/links/actions.ts",
