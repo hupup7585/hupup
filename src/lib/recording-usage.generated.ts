@@ -1147,6 +1147,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "msg_first_text_stop_help": [
   "lib/sms.ts"
  ],
+ "msg_item_photo": [
+  "lib/ivr/flow.ts"
+ ],
  "msg_pay_mutze_pickup": [
   "lib/pay-breakdown.ts"
  ],
@@ -1462,6 +1465,15 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/prompt-status.ts"
  ],
  "phonepay_unclear": [
+  "lib/ivr/flow.ts"
+ ],
+ "photo_offer": [
+  "lib/ivr/flow.ts"
+ ],
+ "photo_text_failed": [
+  "lib/ivr/flow.ts"
+ ],
+ "photo_texted": [
   "lib/ivr/flow.ts"
  ],
  "pound_done": [

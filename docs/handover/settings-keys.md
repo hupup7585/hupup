@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1945 keys.
+1948 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1072,6 +1072,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phonePaySilenceSeconds | Phone Pay Silence Seconds | Payments | its own page |
 | phonePaySolaNoResultMinutes | Phone Pay Sola No Result Minutes | Payments | its own page |
 | phonePayTriesPerCall | Phone Pay Tries Per Call | Payments | its own page |
+| phonePhotoKey | Photo by Text: Key | Phone: booking | All Settings |
+| phonePhotoScreens | Photo by Text: Item Screens That Offer It | Phone: booking | All Settings |
 | phonePromoJoinMode | After Payment, Line 8: How Key 1 Signs Up | Phone: after payment | All Settings |
 | phoneQtyAsk | Categories that ask the quantity | Phone: bookings | its own page |
 | phoneSayChanukahDay | Dates on Chanukah: Say the Day of Chanukah | Phone: voice | All Settings |
@@ -1092,6 +1094,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneStreetLetters | Letters compared in the keypad street search | Phone: address | its own page |
 | phoneStreetMatchesMax | Street search: most matches read | Phone: address steps | its own page |
 | phoneTermsTries | Rental terms: tries (no key or a wrong key) before the call ends | Phone: timing | All Settings |
+| phoneTextPhotoTerms | Photo of the Item by Text | Phone: booking | All Settings |
 | phoneThuSunOn | Thursday to Sunday on the Phone | Phone: offers | All Settings |
 | phoneUnitRequiredOn | Unit required when the directory lists units | Phone: checkout | its own page |
 | phoneUnknownStepAction | After an unknown step | Phone: errors | its own page |

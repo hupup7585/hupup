@@ -319,7 +319,22 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     what: "Which staff lines offer the call back (4 = customer service to start). Type line numbers separated by commas.",
     where: "The wait for staff on the hotline.",
     ifChanged: "The next caller who waits.",
+  },  phoneTextPhotoTerms: {
+    what: "P-C (Abraham approved Dec 4, 2026): on the item screens, an item with a photo in the Catalog offers \"To get a photo of this item by text, press 3.\" The caller picks the number with the usual texting steps, and the photo goes as one picture text the caller asked for (never to a number that replied STOP). Each picture text costs money at Twilio. The Terms by text is already on the Terms step (key 1). On: only once its lines are approved. Off (today): nothing changes.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
   },
+  phonePhotoScreens: {
+    what: "Which item screens offer the photo: both (to start), the jumping balloon details screen only, or the other item screens only.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
+  },
+  phonePhotoKey: {
+    what: "The key for the photo (3 to start). Keys 0, 1, 2 and star already do something on those screens, so 3 to 9 can be chosen.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
+  },
+
 
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",

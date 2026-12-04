@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (495; money or costs: 17)
+## Switches That Start Off (496; money or costs: 18)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -327,6 +327,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneScreensEditorOn: Puts the Phone screens editor's new controls on the phone line: a pause after a line, and the other new choices as they are added. Changes already made live on Phone screens play either way.
 - [ ] phoneSiteQuestions: Off (today). On: after the delivery instructions and order texts questions, the phone asks where the rental will be set up (grass, hard ground, indoors, not sure) and whether there is power nearby, and writes the answers
 - [ ] phoneStarNowHouseUnit: On the house number and unit steps, star (go back) ends the entry at once. The phone can end a typed entry on one key only, so pound then counts like a digit: after a short house number and pound, the caller waits the ty
+- [ ] phoneTextPhotoTerms (money or costs): P-C (Abraham approved Dec 4, 2026): on the item screens, an item with a photo in the Catalog offers "To get a photo of this item by text, press 3." The caller picks the number with the usual texting steps, and the photo 
 - [ ] phoneWindowFromAdmin: Lets the phone book up to the months or days set in Phone booking window, instead of the fixed three months. Off to start.
 - [ ] photoTypesOn: Before adding a photo at a stop, the driver picks what it shows: Setup, Condition, Damage or Other. The type shows under the photo on Deliveries and is kept with the photo. A photo a phone sends twice with the same uploa
 - [ ] pickupSheetOn: Adds a Print Customer Pickup Sheet link on the order page: a printable sheet for orders the customer collects, with the items, quantities, pickup and return days and times, and a line for the customer's signature.

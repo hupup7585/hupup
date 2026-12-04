@@ -419,6 +419,8 @@ export type CallData = {
   cbPhone?: string;
   /** P-B: the saved call back request (staff dashboard list; doneAt once staff called) */
   callbackReq?: { phone: string; at: number; since: number; line: string; doneAt?: number; doneBy?: number | null };
+  /** P-C (Dec 4, 2026): the item screen to go back to after the photo text */
+  photoBack?: "balloon" | "product";
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

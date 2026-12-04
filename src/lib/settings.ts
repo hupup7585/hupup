@@ -1868,6 +1868,9 @@ export const SETTING_DEFAULTS = {
   phoneCallbackOffer: false, // P-B (Abraham approved Dec 4, 2026): call back offer instead of waiting on hold (off; draft lines)
   phoneCallbackOfferSeconds: "120", // P-B: seconds of waiting before the offer (30 to 900)
   phoneCallbackLines: "4", // P-B: the staff lines that offer it (4 = customer service)
+  phoneTextPhotoTerms: false, // P-C (Abraham approved Dec 4, 2026): a photo of the item by text on the item screens (off; draft lines). The Terms by text is already built (Terms step, key 1)
+  phonePhotoScreens: "both", // P-C: which item screens offer it: both, balloon (balloon details), product (other items)
+  phonePhotoKey: "3", // P-C: the key (3 to 9; 0, 1, 2 and star are used on those screens)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)

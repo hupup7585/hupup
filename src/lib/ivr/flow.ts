@@ -4105,14 +4105,52 @@ async function promoJoin(ctx: Ctx, vr: VR, to: string) {
   return back(vr, "goodbye"); // Line 7, then the call ends
 }
 
-function txPurpose(ctx: Ctx): "cat" | "pay" | "conf" | "promo" {
+function txPurpose(ctx: Ctx): "cat" | "pay" | "conf" | "promo" | "photo" {
   const p = ctx.query.get("p");
-  return p === "pay" ? "pay" : p === "conf" ? "conf" : p === "promo" ? "promo" : "cat";
+  return p === "pay" ? "pay" : p === "conf" ? "conf" : p === "promo" ? "promo" : p === "photo" ? "photo" : "cat";
+}
+
+/*
+ * P-C (Hark for Abraham, Dec 4, 2026, 11:00 AM ET, approved): a photo of the item by text. Admin "phoneTextPhotoTerms"
+ * (off): on the item screens chosen in "phonePhotoScreens" (balloon details, other items, or both), an item with a
+ * photo in the Catalog offers "To get a photo of this item by text, press 3." (key in "phonePhotoKey"). The caller picks
+ * the number with the approved shared steps (boxes 142 to 144); the photo goes as one picture text the caller asked for
+ * (never to a number that replied STOP). The Terms by text is already built (Terms step, key 1).
+ */
+const PHOTO_LINES = ["photo_offer", "photo_texted", "photo_text_failed", "msg_item_photo"] as const;
+async function photoKeyFor(ctx: Ctx, screen: "balloon" | "product", p: { imageUrl?: string | null }): Promise<string | null> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  if (s.phoneTextPhotoTerms !== true || !String(p.imageUrl ?? "").trim()) return null;
+  if (PHOTO_LINES.some((k) => promptWaiting(ctx.prompts, k))) return null;
+  const where = String(s.phonePhotoScreens ?? "both");
+  if (where !== "both" && where !== screen) return null;
+  const key = String(s.phonePhotoKey ?? "3");
+  return /^[3-9]$/.test(key) ? key : "3";
+}
+function photoUrl(u: string) {
+  const t = u.trim();
+  return /^https?:\/\//i.test(t) ? t : `${config.siteUrl()}${t.startsWith("/") ? "" : "/"}${t}`;
+}
+/** P-C: the photo to the chosen number, then back to the item screen. */
+async function photoSend(ctx: Ctx, vr: VR, to: string) {
+  const id = Number(ctx.query.get("o"));
+  const p = id ? await getProduct(id) : null;
+  const screen = ctx.session?.data.photoBack === "balloon" ? "balloon" : "product";
+  if (!p || !String(p.imageUrl ?? "").trim()) return back(vr, "menu");
+  if (await numberStopped(to)) {
+    await spConsentStopped(vr, ctx);
+    return back(vr, screen, { p: p.id, again: 1 });
+  }
+  const r = await sendSms(to, promptText(ctx.prompts, "msg_item_photo", { item: p.name }), { kind: "system", event: "item_photo", mediaUrls: [photoUrl(String(p.imageUrl))], callSid: ctx.callSid }).catch(() => ({ sent: false }));
+  await track(ctx.callSid, "step", `Photo of ${p.name} ${r.sent ? "texted" : "could not be texted"} to ${last4(to)} (the caller asked)`, { productId: p.id });
+  sp(vr, ctx, r.sent ? "photo_texted" : "photo_text_failed");
+  return back(vr, screen, { p: p.id, again: 1 });
 }
 
 /** The number is chosen: the catalog, or the payment link (after the caller's OK for order texts). */
-async function txSend(ctx: Ctx, vr: VR, p: "cat" | "pay" | "conf" | "promo", to: string) {
+async function txSend(ctx: Ctx, vr: VR, p: "cat" | "pay" | "conf" | "promo" | "photo", to: string) {
   if (p === "cat") return catalogSendText(ctx, vr, to);
+  if (p === "photo") return photoSend(ctx, vr, to);
   if (p === "promo") return promoJoin(ctx, vr, to);
   if (p === "conf") {
     // Box 148, press 1: the payment confirmation text to the number the caller entered (they asked for it)
@@ -5017,6 +5055,7 @@ const handlers: Record<string, Handler> = {
     const p = txPurpose(ctx);
     const o = ctx.query.get("o") ?? undefined;
     const d = ctx.body.Digits;
+    if (d === "*" && p === "photo") return back(vr, ctx.session?.data.photoBack === "balloon" ? "balloon" : "product", { p: o, again: 1 });
     if (d === "*") return p === "pay" ? back(vr, "paylink", { o }) : p === "conf" ? back(vr, "pay-approved-text", { o }) : p === "promo" ? back(vr, "promo-consent") : back(vr, "catalog");
     if (d === "1") {
       const to = usPhone(ctx.from ?? ctx.session?.fromNumber); // item 14: a hidden or foreign caller ID types a number (the calling number first, as before)
@@ -6069,6 +6108,8 @@ const handlers: Record<string, Handler> = {
     // the whole item recording ("item seven two zero one") for "item {number}" when it is uploaded (Nov 24, 2026)
     const bn = balloonEntry(p.name)?.number;
     sp(g, ctx, "box154", { item: p.name, number: digitWords(bn ?? ""), price: spokenMoney(p.priceCents), ...(bn ? { "@number": `balloon_num_${bn}` } : {}) });
+    const pk = await photoKeyFor(ctx, "balloon", p); // P-C (off)
+    if (pk) sp(g, ctx, "photo_offer", { key: pk });
     menuRun(g, ctx, "cart_key", ["cart_key", "star"]);
     return bookNoInput(vr, ctx, "balloon", { p: p.id, f });
   },
@@ -6081,6 +6122,10 @@ const handlers: Record<string, Handler> = {
     if (!d) return bookNoInput(vr, ctx, "balloon", { p: p.id, f });
     if (d === "*") return back(vr, "balloons", { c: p.categoryId, f });
     if (d === "0") return back(vr, "cart");
+    if (d === (await photoKeyFor(ctx, "balloon", p))) {
+      await updateSession(ctx.callSid, { data: { photoBack: "balloon" } }, ctx.session);
+      return back(vr, "tx-which", { p: "photo", o: p.id });
+    }
     if (d === "1") {
       const day = ctx.session?.data.day;
       return day ? sameDayItem(ctx, vr, p.id, day) : back(vr, "date", { p: p.id });
@@ -6144,6 +6189,8 @@ const handlers: Record<string, Handler> = {
       sp(g, ctx, "product_intro", { item: p.name, price: spokenMoney(p.priceCents) });
       await track(ctx.callSid, "item_heard", `Listened to ${p.name}`, { item: p.name, productId: p.id });
     }
+    const pk = await photoKeyFor(ctx, "product", p); // P-C (off)
+    if (pk) sp(g, ctx, "photo_offer", { key: pk });
     menuRun(g, ctx, "product_options", ["product_options", "cart_key", "star"]);
     return noInput(vr, ctx, "product", { p: p.id, again: 1 });
   },
@@ -6155,6 +6202,10 @@ const handlers: Record<string, Handler> = {
     if (!d) return noInput(vr, ctx, "product", { p: p.id, again: 1 });
     if (d === "*") return back(vr, "category", { c: p.categoryId });
     if (d === "0") return back(vr, "cart");
+    if (d === (await photoKeyFor(ctx, "product", p))) {
+      await updateSession(ctx.callSid, { data: { photoBack: "product" } }, ctx.session);
+      return back(vr, "tx-which", { p: "photo", o: p.id });
+    }
     if (d === "1") {
       await track(ctx.callSid, "item_details", `Heard the details of ${p.name}`, { item: p.name, productId: p.id });
       if (p.spokenDescription || p.description) say(vr, p.spokenDescription || p.description);

@@ -6702,6 +6702,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneCallbackLines": [
   "lib/callback-list.ts"
  ],
+ "phoneTextPhotoTerms": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phonePhotoScreens": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "phonePhotoKey": [
+  "lib/ivr/flow.ts"
+ ],
  "catsKey0Cart": [
   "lib/ivr/flow.ts"
  ],

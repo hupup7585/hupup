@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1447 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1450 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -377,6 +377,9 @@ Thank you for choosing Hup Up Attractions! |
 | category_item#2 | Item option in a category, piece 2 | press |
 | back_to_menu | Go back option (replaced by the one shared star line, Nov 19) | To go back, press star. |
 | category_empty | Category has no items | Sorry, nothing is available in that section right now. Please check again later. |
+| photo_offer#1 | Photo by text: the offer on the item screen (draft, waiting for Abraham; Admin phoneTextPhotoTerms, P-C Dec 4, 2026), piece 1 | To get a photo of this item by text, press |
+| photo_texted | Photo by text: sent (draft, waiting for Abraham; P-C) | We just texted you the photo. |
+| photo_text_failed | Photo by text: could not be sent (draft, waiting for Abraham; P-C) | We could not text the photo right now. You can see it at hup up attractions dot com. |
 
 ## Checkout
 
