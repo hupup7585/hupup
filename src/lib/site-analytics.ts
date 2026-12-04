@@ -95,3 +95,13 @@ export function checkAnalyticsPrivacyLine(v: string): string | null {
   const t = String(v ?? "");
   return t.length > 400 || /[<>]|\n/.test(t) ? "One paragraph of plain words, up to 400 characters." : null;
 }
+
+/**
+ * Audit Dec 4: so Abraham can read the cookie notice before approving it. On a preview site, with the switch on, the
+ * notice shows (his words, or the draft for any he has not written) and loads nothing: no codes are passed, so Accept
+ * only closes it. The live site is unchanged (analyticsSetup).
+ */
+export function analyticsPreview(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): AnalyticsSetup | null {
+  if (!on(s.siteAnalyticsOn) || env.VERCEL_ENV === "production") return null;
+  return { words: { ...DRAFT_COOKIE_WORDS, ...parseCookieWords(s.siteCookieWords) }, ga4: null, ads: null, pixel: null, clarity: null, choices: null };
+}

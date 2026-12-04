@@ -52,7 +52,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // New plan (switch siteAnalyticsOn, Off): Google or Meta only after the visitor accepts the cookie notice, live site only
   const analytics = await (async () => {
     try {
-      return (await import("@/lib/site-analytics")).analyticsSetup((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+      const a = await import("@/lib/site-analytics");
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      return a.analyticsSetup(st) ?? a.analyticsPreview(st); // audit Dec 4: previews show the notice (draft words), load nothing
     } catch {
       return null;
     }

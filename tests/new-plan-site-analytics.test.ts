@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { SETTING_DEFAULTS } from "@/lib/settings";
-import { analyticsPathOk, analyticsSetup, checkAds, checkCookieWords, checkGa4, checkPixel } from "@/lib/site-analytics";
+import { DRAFT_COOKIE_WORDS, analyticsPathOk, analyticsSetup, checkAds, checkCookieWords, checkGa4, checkPixel } from "@/lib/site-analytics";
 
 /* New plan, difference 8 (GA4, Google Ads, Meta pixel) and the cookie notice as a switch (Abraham, Dec 3, 2026,
    1:39 PM). Free; Off; live site only; nothing loads before Accept; notice words must be his. */
@@ -64,6 +64,16 @@ describe("analytics and cookie notice", () => {
     expect(src).toMatch(/if \(c === "no" && loaded\) \{\n\s*window\.location\.reload\(\);/);
     expect(src).toMatch(/if \(!ok \|\| choice === "unknown"\) return null;/); // never on private links, nothing before reading the choice
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("choices={analytics.choices}");
+  });
+  it("previews show the notice for review (audit Dec 4): draft words, never a code; live site unchanged", async () => {
+    const { analyticsPreview } = await import("@/lib/site-analytics");
+    const preview = { VERCEL_ENV: "preview" };
+    expect(analyticsPreview({}, preview)).toBeNull();
+    const p = analyticsPreview({ siteAnalyticsOn: true, siteGa4Id: "G-ABC123XYZ", siteClarityId: "abcd1234ef", siteCookieWords: "accept: Sure" }, preview)!;
+    expect(p.words).toEqual({ ...DRAFT_COOKIE_WORDS, accept: "Sure" });
+    expect([p.ga4, p.ads, p.pixel, p.clarity, p.choices]).toEqual([null, null, null, null, null]);
+    expect(analyticsPreview({ siteAnalyticsOn: true }, prod)).toBeNull();
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("a.analyticsSetup(st) ?? a.analyticsPreview(st)");
   });
   it("ID and word checks", () => {
     expect(checkGa4("G-ABC123XYZ")).toBeNull();
