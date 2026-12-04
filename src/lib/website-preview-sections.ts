@@ -51,7 +51,7 @@ export function websiteSections(l: SiteWords, d: SiteWords): { section: string; 
     { section: "Yellow call band", items: [p("Heading", (w) => w.finalCtaTitle), p("Sentence", (w) => w.finalCtaText), p("Call button", (w) => w.buttons.callBand)] },
     {
       section: "Our Hours",
-      items: [p("Small label", (w) => w.sections.hoursKicker), p("Title", (w) => w.sections.hoursTitle), p("Box beside the hours", (w) => w.hoursNote), p("Label above customer service's hours", (w) => w.labels.customerService)],
+      items: [p("Small label", (w) => w.sections.hoursKicker), p("Title", (w) => w.sections.hoursTitle), p("Box beside the hours", (w) => w.hoursNote), p("Customer service label (not shown now: the card lists the customer service hours only, Dec 3, 2026)", (w) => w.labels.customerService)],
     },
     {
       section: "Contact Us",
