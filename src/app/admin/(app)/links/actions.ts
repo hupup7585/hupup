@@ -37,7 +37,7 @@ export async function makeShortLinkAction(fd: FormData) {
 /** A539: a new tracking link. record: makeTrackingLink writes staff_entries "mkt_tracking_link" and auditLog "links.tracking_made". */
 export async function makeTrackingLinkAction(fd: FormData) {
   await run(async (L, st, who) => {
-    const r = await L.makeTrackingLink({ page: String(fd.get("page") ?? ""), source: String(fd.get("source") ?? ""), medium: String(fd.get("medium") ?? ""), campaign: String(fd.get("campaign") ?? ""), short: fd.get("short") === "1" }, st, config.siteUrl(), who);
+    const r = await L.makeTrackingLink({ page: String(fd.get("page") ?? ""), source: String(fd.get("source") ?? ""), medium: String(fd.get("medium") ?? ""), campaign: String(fd.get("campaign") ?? ""), content: String(fd.get("content") ?? ""), short: fd.get("short") === "1" }, st, config.siteUrl(), who);
     return `Tracking link made${r.short ? " with a short link" : ""}.`;
   }, "trackingLinksOn");
 }

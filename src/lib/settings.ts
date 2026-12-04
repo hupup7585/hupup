@@ -1018,6 +1018,30 @@ export const SETTING_DEFAULTS = {
   surveyExperienceWords: "", // approved copy (empty = not approved: staff do not read it to customers)
   surveyItemWordsDraft: "From 1 to 5, how was the item you rented (clean, working, as shown)?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
   surveyItemWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  afterSaleSurveyOn: false, // After-sale messages (Dec 4, 2026): send the survey message automatically (Off = never, as today)
+  afterSaleSurveyDaysAfter: "3", // After-sale messages: days after pickup
+  afterSaleSurveyChannel: "email", // After-sale messages: email, text or both
+  afterSaleSurveySubjectWordsDraft: "How was your rental?", // After-sale messages: draft words (never sent until approved)
+  afterSaleSurveySubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleSurveyMessageWordsDraft: "Hup Up Attractions: Thank you for renting with us! How did your event go? Please tell us in a short survey: {link}", // After-sale messages: draft words (never sent until approved)
+  afterSaleSurveyMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleUpsellOn: false, // After-sale messages (Dec 4, 2026): send the add-on suggestion automatically (Off = never, as today)
+  afterSaleUpsellDaysAfter: "2", // After-sale messages: days after the booking
+  afterSaleUpsellChannel: "email", // After-sale messages: email, text or both
+  afterSaleUpsellSubjectWordsDraft: "Add more to your event?", // After-sale messages: draft words (never sent until approved)
+  afterSaleUpsellSubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleUpsellMessageWordsDraft: "Hup Up Attractions: Thank you for booking with us! Many customers who rent the {item} also add the {addon}. Would you like us to add it to your order? Reply or call us at (845) 777-7585.", // After-sale messages: draft words (never sent until approved)
+  afterSaleUpsellMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleReferralOn: false, // After-sale messages (Dec 4, 2026): send the referral invitation automatically (Off = never, as today)
+  afterSaleReferralDaysAfter: "3", // After-sale messages: days after pickup
+  afterSaleReferralChannel: "email", // After-sale messages: email, text or both
+  afterSaleReferralSubjectWordsDraft: "Tell your friends about us", // After-sale messages: draft words (never sent until approved)
+  afterSaleReferralSubjectWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleReferralMessageWordsDraft: "Hup Up Attractions: Thank you for renting with us! When friends book with us, ask them to give your code {code}, so we know you sent them.", // After-sale messages: draft words (never sent until approved)
+  afterSaleReferralMessageWords: "", // approved copy (empty = not approved: nothing is sent)
+  afterSaleSurveyLink: "", // After-sale messages: the survey link, put where the words say {link}
+  upsellCheckoutLineWordsDraft: "Add the {addon} to go with your {item}?", // A531 draft words: the add-on line before checkout (never shown on the website until approved)
+  upsellCheckoutLineWords: "", // approved copy (empty = not approved)
   docLanguageSpanishApproved: false, // Admin deep audit Dec 4: Abraham's OK for the Spanish quote and invoice headings on the customer's link
   docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
@@ -1513,6 +1537,18 @@ export const SETTING_DEFAULTS = {
   // helper, which hangs up about half a second after Sola stops talking once Sola's record shows the result. Off until
   // the real test call passes (then the Owner ticks it in Admin > Phone > Sola PhonePay).
   solaListenOn: false,
+  // P1 item 4 (Abraham, Dec 3, 2026): everything about the listening helper editable in Admin
+  solaListenSteps: "direct,music,backup", // the payment steps it listens on
+  solaListenMaxMinutes: "10", // the longest time it listens to one call to Sola (1 to 30)
+  solaListenPauseMs: "500", // the pause after Sola stops talking before the hang-up (200 to 3000 ms)
+  solaListenKeyDays: "45", // P1 item 3: the helper key changes by itself every this many days (1 to 365)
+  // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
+  solaWordsOn: false,
+  solaWordsApproved: "approved", // Sola's word for approved (comma-separated)
+  solaWordsDeclined: "declined,denied,not approved", // Sola's words for declined (comma-separated)
+  solaWordsRefPauseMs: "1000", // Sola's pause after the reference number before the hang-up (300 to 5000 ms)
+  solaWordsRefWaitSeconds: "15", // after approved, how long to wait for the reference number (5 to 60 s)
+  solaWordsCheckMinutes: "15", // safety check window: Sola's report must show the heard number by then (5 to 120)
   // Silence check: no Sola voice, no key tones and no result for this many seconds = check Sola once more, then box 147
   phonePaySilenceSeconds: "20",
   /** New plan 9B item 17 (Abraham, Dec 2, 2026): the "please hold" line before the payment line (on, which recording),

@@ -2446,6 +2446,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payLinkBillingBox": [
   "lib/choice-info.ts",
+  "lib/data-fixes.ts",
   "lib/pay-alternatives.ts"
  ],
  "paidPendingPage": [
@@ -2723,6 +2724,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offlineReceiptOn": [
   "app/admin/(app)/orders/actions.ts",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
  "offlineReceiptSubjectDraft": [
@@ -2979,6 +2981,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payDialTimeLimitSeconds": [
   "lib/ivr/flow.ts",
   "lib/payment-timing.ts",
+  "lib/phonepay-watch.ts",
   "lib/sola-phonepay.ts"
  ],
  "payWatchStopMinutes": [
@@ -3634,6 +3637,124 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surveyItemWords": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleSurveyDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleSurveyChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleSurveySubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveySubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleUpsellDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleUpsellChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleUpsellSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
+ ],
+ "afterSaleUpsellMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
+ ],
+ "afterSaleReferralOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleReferralDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleReferralChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleReferralSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyLink": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "upsellCheckoutLineWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellCheckoutLineWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
  ],
  "docLanguageSpanishApproved": [
   "app/admin/(app)/owner-settings/new-plan-words/actions.ts",
@@ -5365,8 +5486,73 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
   "lib/feature-switches.ts",
-  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaListenSteps": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-watch.ts"
+ ],
+ "solaListenMaxMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenKeyDays": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/cron-schedule.ts",
+  "lib/sola-listen-key.ts"
+ ],
+ "solaWordsOn": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "app/api/voice-watch/sola-listen/route.ts",
+  "lib/cron-schedule.ts",
+  "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-phonepay.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsApproved": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsDeclined": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefWaitSeconds": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsCheckMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
  ],
  "phonePaySilenceSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",

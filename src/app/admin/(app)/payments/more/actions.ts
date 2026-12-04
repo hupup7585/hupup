@@ -103,11 +103,28 @@ export async function moreAction(tool: string, f: F): Promise<MoreResult> {
       if (refusal) return { ok: false, message: refusal };
       const { recordPaymentAction } = await import("../../orders/actions");
       const lines: string[] = [];
+      // audit (Dec 4, 2026): one receipt email for the whole split (A84, offlineReceiptOn), not one per part; card
+      // (Sola) parts are left out of it, as a single card payment gets no hand-payment receipt
+      const receipt = { cents: 0, ways: [] as string[] };
+      const NAMES: Record<string, string> = { cash: "Cash", check: "Check", zelle: "Zelle", bank: "Bank transfer", other: "Other" };
+      const sendReceipt = async () => {
+        if (!receipt.cents) return;
+        const { sendOfflineReceipt } = await import("@/lib/payments-parked");
+        await sendOfflineReceipt(st, orderId, receipt.cents, [...new Set(receipt.ways)].join(", "), by.userId);
+      };
       for (const [i, p] of parts.entries()) {
-        const r = await recordPaymentAction(orderId, (p.cents / 100).toFixed(2), p.method, p.solaRef || undefined, p.reference || undefined);
+        const r = await recordPaymentAction(orderId, (p.cents / 100).toFixed(2), p.method, p.solaRef || undefined, p.reference || undefined, { receipt: false });
         lines.push(`Part ${i + 1} ($${(p.cents / 100).toFixed(2)}): ${r.ok ? "recorded" : `not recorded (${r.message})`}`);
-        if (!r.ok) return done({ ok: false, message: `${lines.join(". ")}. The parts after it were not recorded.` });
+        if (!r.ok) {
+          await sendReceipt();
+          return done({ ok: false, message: `${lines.join(". ")}. The parts after it were not recorded.` });
+        }
+        if (p.method !== "sola") {
+          receipt.cents += p.cents;
+          receipt.ways.push(NAMES[p.method] ?? p.method);
+        }
       }
+      await sendReceipt();
       return done({ ok: true, message: `${lines.join(". ")}.` });
     }
     // A98/A99/A215: gift cards (Owner)

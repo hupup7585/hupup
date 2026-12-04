@@ -290,17 +290,24 @@ export async function listLabels() {
   return db.select().from(schema.inboxLabels).orderBy(schema.inboxLabels.name);
 }
 
-export async function createLabel(name: string, color?: string) {
+export async function createLabel(name: string, color?: string, userId: number | null = null) {
   const n = name.trim().slice(0, 40);
   if (!n) throw new Error("Give the label a name.");
   const c = LABEL_COLORS.includes(color ?? "") ? color! : LABEL_COLORS[0];
-  await db.insert(schema.inboxLabels).values({ name: n, color: c }).onConflictDoNothing();
+  const [row] = await db.insert(schema.inboxLabels).values({ name: n, color: c }).onConflictDoNothing().returning({ name: schema.inboxLabels.name });
+  // Admin deep audit (Dec 4, 2026): who added a label is recorded
+  if (row) await db.insert(schema.auditLog).values({ userId, action: "inbox.label_created", entityType: "inbox_label", entityId: n, after: { name: n, color: c } });
 }
 
-/** Removing a label takes it off every email; the emails themselves stay. */
-export async function removeLabel(name: string) {
+/** Removing a label takes it off every email; the emails themselves stay. Admin deep audit (Dec 4, 2026): the record
+ *  keeps which emails had the label, so it can be put back by hand. */
+export async function removeLabel(name: string, userId: number | null = null) {
+  const [label] = await db.select().from(schema.inboxLabels).where(eq(schema.inboxLabels.name, name)).limit(1);
+  const had = await db.select({ id: e.id }).from(e).where(arrayContains(e.labels, [name]));
+  if (!label && !had.length) return;
   await db.update(e).set({ labels: sql`array_remove(${e.labels}, ${name})` }).where(arrayContains(e.labels, [name]));
   await db.delete(schema.inboxLabels).where(eq(schema.inboxLabels.name, name));
+  await db.insert(schema.auditLog).values({ userId, action: "inbox.label_removed", entityType: "inbox_label", entityId: name.slice(0, 40), before: { name, color: label?.color ?? null, emailIds: had.map((r) => r.id) } });
 }
 
 /** Drafts save by themselves while writing (Gmail-style). Returns the draft id. */

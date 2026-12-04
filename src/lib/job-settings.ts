@@ -12,7 +12,9 @@ export const JOB_LIST = [
   { name: "Phone hang-up checks", locked: "Checks card payments when a caller hung up; protects customers' money." },
   { name: "Unmatched phone charges", locked: "Tells the Owner about a phone card charge on no order (it has its own switch in Payments, Off by default); never moves money." },
   { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
-  { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
+  { name: "Sola helper key change", locked: "Changes the Sola listening helper's key every few days (Payments, 45 to start); calls on the line keep working. Never moves money." },
+  { name: "Sola word listener safety check", locked: "Checks each payment paid on Sola's spoken approval against Sola's own report and emails the Owner on a mismatch; never voids or moves money." },
+  { name: "Phone card tries never checked", locked:"Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
   // Sola auto-match (Abraham, Dec 3, 2026): its own switch is in Payments (Sola Auto-Match, On)
   { name: "Sola auto-match", locked: "Matches a Card Approved order to its Sola sale; protects money. It has its own switch in Payments; never moves money." },
@@ -27,6 +29,7 @@ export const JOB_LIST = [
   { name: "Scheduled emails", locked: "" },
   { name: "Your own triggers", locked: "" }, // deep check A-23
   { name: "Review requests", locked: "" }, // deep check A-20
+  { name: "After-sale messages", locked: "" }, // Dec 4, 2026: survey, add-on suggestion, referral invitation (each Off by default)
   { name: "Staff shift reminder texts", locked: "" }, // A47 (Off unless Minutes Before is set)
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },

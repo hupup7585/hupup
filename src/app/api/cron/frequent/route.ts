@@ -81,6 +81,8 @@ export async function GET(req: Request) {
   // Abraham, Nov 29, 2026, 7:12 PM: approved Sola card sales that never reached their order are recorded
   // Hotline deep check B item 9 (Dec 1, 2026): phone card tries nobody checked for 20 minutes are checked in Sola
   await runJob("Phone hang-up checks (every 3 hours)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
+  await runJob("Sola helper key change (every 3 hours)", async () => (await import("@/lib/sola-listen-key")).rotateListenKeyIfDue((await (await import("@/lib/settings")).getSettings()) as never));
+  await runJob("Sola word listener safety check (every 3 hours)", async () => (await import("@/lib/sola-words")).runHeardChecks());
   await runJob("Phone card tries never checked", async () => (await import("@/lib/sola-phonepay")).checkOpenPhoneTries({ olderThanMin: 20 }));
   await runJob("Sola auto-match (Card Approved orders)", async () => (await import("@/lib/sola-automatch")).autoMatchWaiting("3-hourly check"));
   await runJob("Card Approved banners on orders paid in full", async () => (await import("@/lib/sola-automatch")).clearStaleCardBanners());
@@ -102,6 +104,8 @@ export async function GET(req: Request) {
   await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
   // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
   await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
+  // After-sale messages (Dec 4, 2026): survey, add-on suggestion and referral invitation (each Off by default; nothing is sent until its words are approved)
+  await runJob("After-sale messages (every 3 hours)", async () => (await import("@/lib/after-sale")).runAfterSale());
   await runJob("Staff shift reminder texts (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders()); // A47: sets the next wake (Off = nothing)
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
