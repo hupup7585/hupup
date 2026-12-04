@@ -157,4 +157,21 @@ describe("item 56: the payment link email failed", () => {
     await call("email-failed-pay", { Digits: "1" }, `o=${staff}`);
     expect((await status(staff)).status).toBe("ON_HOLD");
   });
+
+  it("Dec 4 question (Admin payNowNoCardGo): pay now chosen but no card payment on the call: as today by default; operator or a text instead", async () => {
+    await saveSetting("solaPhonePayOn", false); // no card payment on this call
+    const LINE = PROMPTS.email_failed_pay_now.text;
+    const today = await emailStep("bad.address");
+    expect(said(today.xml)).not.toContain(LINE);
+    expect(redirect(today.xml)).toBe("promo-consent");
+    await saveSetting("payNowNoCardGo" as never, "operator" as never);
+    const op = await emailStep("bad.address");
+    expect(redirect(op.xml)).toBe("ring?k=4");
+    expect((await status(op.o!)).status).toBe("ON_HOLD");
+    await saveSetting("payNowNoCardGo" as never, "text" as never);
+    const tx = await emailStep("bad.address");
+    expect(redirect(tx.xml)).toBe(`tx-which?p=pay&o=${tx.o}`);
+    await saveSetting("payNowNoCardGo" as never, "today" as never);
+    await saveSetting("solaPhonePayOn", true);
+  });
 });
