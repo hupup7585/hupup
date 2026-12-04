@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (484; money or costs: 15)
+## Switches That Start Off (488; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -35,6 +35,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] adminCallTransferOn: Off (today): a caller moves between lines only with the keypad. On: on Calls on the Line, the people Click-to-Call: Who May Call allows can move a call that is on the line now to another ring line. The caller then hears 
 - [ ] adminExportExcelOn: Adds a Download Excel button on All Orders, beside Download CSV: the same list, with the same columns, as an Excel file. Off (now): CSV only, as today.
 - [ ] adminExportSheetsOn: Adds Google Sheets buttons to every report on Reports: a file made for Google Sheets and a link that opens a new Google Sheet (then File, Import, Upload). No Google account link or key is needed. Off (now): Excel and CSV
+- [ ] afterSaleReferralOn: Sends the referral invitation automatically, some days after pickup, with the customer's own code. Off to start: nothing is sent. Even when On, nothing is sent until every line of its words is approved on Settings, New P
+- [ ] afterSaleSurveyOn: Sends the survey message automatically, some days after pickup, with the survey link. Off to start: nothing is sent. Even when On, nothing is sent until every line of its words is approved on Settings, New Plan Words. On
+- [ ] afterSaleUpsellOn: Sends the add-on suggestion automatically, some days after a booking, while the event is at least 3 days away, suggesting the add-on from the offer rules. Off to start: nothing is sent. Even when On, nothing is sent unti
 - [ ] alertNamesFirstFirst: Shows the caller's name first name first ("Mordche Gluck") in voicemail, missed-call and staff alerts, the staff notes and the name read out when listening to voicemail.
 - [ ] amendmentPdfOn: Whether the order page shows Changes After Booking: a printable file listing every change saved with Edit Order (dates, items, quantities and amounts), with when and who.
 - [ ] apiOfflineSyncOn: Whether a staff app's change sent with a one-time key is done only once even when the phone sends it again, and whether a change made offline is refused when the office changed the order after the phone last saw it (for 
@@ -451,10 +454,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] solaDownAutoLinkOnly: Payments deep check (Dec 2, 2026) item 20. What the phone line does while the Sola health check has marked Sola down.
 - [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov).
 - [ ] solaHealthDown: Payments deep check (Dec 2, 2026) item 20. Set by the Sola health check: on after 3 failed checks in a row, off after the next good one.
-- [ ] solaListenOn: Uses the listening helper that hangs up the Sola call half a second after Sola stops talking.
+- [ ] solaListenOn (money or costs): Uses the listening helper that hangs up the Sola call a moment after Sola stops talking (the pause is set below). Twilio Media Streams cost about $0.0044 a minute, about 1 cent per payment call (accepted by Abraham, Dec 
 - [ ] solaPhonePayOwnerNumberOnly: Payments open question PA-28 (Dec 2, 2026). Who may pay by card on the phone (Sola PhonePay). The Only test calls box on the Sola PhonePay page already chooses between every caller (unticked, live today) and the test num
 - [ ] solaPhonePayOwnerOnly: Offers pay by card on the phone only to the test numbers below.
 - [ ] solaWaitBeforeDeclineOn: Abraham, December 3, 2026, 3:19 PM ET. After the caller's card call to Sola ends and the first check finds no charge yet, whether the phone waits for Sola before the not-approved line.
+- [ ] solaWordsOn (money or costs): Sola word listener (Abraham approved Dec 3, 2026). The listening helper also listens to what Sola says on Sola's side of the call only (never the caller's side) and acts on it: declined = hang up Sola at once; approved =
 - [ ] splitPaymentOn: Payments item A92. One payment recorded in two to four parts (for example cash and a check).
 - [ ] staffEventReportOn: Lets a worker write a short report after their stop (what happened, and whether there was a problem).
 - [ ] staffHoldMusicOn: On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the "Waiting for staff to answer" songs from the Music page (default: 2 Phone Holding M
@@ -557,7 +561,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (42)
+### Timed Jobs (45)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -566,6 +570,8 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Phone hang-up checks
 - [ ] Unmatched phone charges
 - [ ] Payment checks
+- [ ] Sola helper key change
+- [ ] Sola word listener safety check
 - [ ] Phone card tries never checked
 - [ ] Sola sales not on their order
 - [ ] Sola auto-match
@@ -580,6 +586,7 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Scheduled emails
 - [ ] Your own triggers
 - [ ] Review requests
+- [ ] After-sale messages
 - [ ] Staff shift reminder texts
 - [ ] Address re-checks
 - [ ] JOIN invitations
