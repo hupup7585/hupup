@@ -161,6 +161,16 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     cs_read: { label: "Read Customer Service Hours", note: "Reads the customer service hours from the Hours page." },
     office: { label: "Read Office Hours", note: "Reads the office hours from the Hours page." },
     both: { label: "Both, Customer Service First", note: "Customer service hours, then office hours." },
+    today_next: { label: "Today and Next Open Day", note: "Today's hours and the next open day, from the Hours page (lines waiting for Abraham's words; until approved: the recording)." },
+    today_next_full: { label: "Today, Next Open Day, Then All Hours", note: "Today's hours and the next open day, then the weekly hours as Read Customer Service Hours or Read Office Hours says them." },
+  },
+  phoneHoursTodayLine: {
+    cs: { label: "Customer Service", note: "The customer service hours (the hours customer service phones ring)." },
+    office: { label: "Office", note: "The office hours." },
+  },
+  phoneHoursNextWhen: {
+    always: { label: "Always", note: "The next open day is said every time." },
+    when_closed: { label: "Only When Closed", note: "Only when the line is closed for the rest of today." },
   },
   combinedUploadApproval: {
     each: { label: "One Y per File", note: "Abraham approves each combined recording upload on its own (today)." },

@@ -16,6 +16,7 @@ import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
+import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
 import {
   PAYMENT_HOLD_MINUTES,
   phoneHoldMinutes,
@@ -10503,7 +10504,18 @@ const handlers: Record<string, Handler> = {
     };
     // Deep check MN-03 (Dec 3, 2026): the Owner's choice of what key 7 says; "recording" (the starting value) is today
     const source = String((settings as Record<string, unknown>).key7HoursSource ?? "recording");
-    if (source !== "recording") {
+    // Idea #3 (Dec 4, 2026, off): today's hours and the next open day, from the Hours page; until every line is
+    // approved, the recording as today
+    if ((source === "today_next" || source === "today_next_full") && HOURS_TODAY_LINES.every((k) => !promptWaiting(ctx.prompts, k))) {
+      const h = hoursToday(sx, hoursTodayLine(sx), calendarNow());
+      for (const [key, vars] of hoursTodayParts(h, sx, spokenDate)) sp(vr, ctx, key as PromptKey, vars);
+      if (source === "today_next_full") for (const line of key7ReadLines(hoursTodayLine(sx) === "office" ? "office" : "cs_read", settings as never)) playText(vr, ctx, line, "key7_hours");
+      await track(ctx.callSid, "step", "Hours today heard", { line: hoursTodayLine(sx), open: h.stillOpenToday, next: h.next?.iso ?? null }, "hours");
+      deliveryCharges();
+      shortPause(vr);
+      return back(vr, "menu");
+    }
+    if (source !== "recording" && source !== "today_next" && source !== "today_next_full") {
       for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
       deliveryCharges();
       shortPause(vr);
