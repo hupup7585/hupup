@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1994 keys.
+2002 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1459,6 +1459,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteBlogPosts | Blog posts: one per line, the page's address from Your pages \| its date (for example summer-party-ideas \| 2026-12-03) | Website: pages | All Settings |
 | siteBlogWords | Blog page: your words (heading, intro, more), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteBookPathTarget | Booking addresses (/book, /booking, /reserve, /order): where they go | Website: switches | All Settings |
+| siteBundleBuilderOn | Party packages page: build your own package | Website: switches | All Settings |
+| siteBundleRules | Build your own package: discount rules (items \| percent or dollars) | Website: switches | All Settings |
 | siteBusinessAddress | Business details: the address the website shows (empty = none) | Website: business details | All Settings |
 | siteBusinessEmail | Business details: the email address the website shows | Website: business details | All Settings |
 | siteBusinessPhone | Business details: the phone number the website shows | Website: business details | All Settings |
@@ -1616,7 +1618,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteNavLayout | Website menu: spread evenly (today) or to the left | Website: look | All Settings |
 | siteNavLinks | Menu links: name \| address, one per line (top of every page and the footer) | Website: menu links | All Settings |
 | siteOnlineBooking | Online booking (phase 1: off, or a preview only the Owner can try) | Website: switches | All Settings |
+| siteOrderLookupOn | Check my order by number and phone (ideas #15; needs Abraham's approval) | Website: switches | All Settings |
+| siteOrderLookupWords | Check my order: your words (one 'name: words' per line) | Website: words | All Settings |
 | siteOrgCalloutOn | Home page: a short line for schools, camps and organizations with a button to their form (shows only while that form shows) | Website: inquiry forms | All Settings |
+| sitePackagesPageOn | Party packages page (ideas #2) | Website: switches | All Settings |
+| sitePackageWords | Party packages page: your words (one 'name: words' per line) | Website: words | All Settings |
 | sitePageItemPricesOn | Your pages: show prices in the Items block | Website: pages | All Settings |
 | sitePageMoves | Page moves: old page name \| new page name, one per line (a permanent move) | Website: pages | All Settings |
 | sitePages | Your own pages (name \| Title \| on or off \| menu or no menu, then the text; --- between pages) | Website: pages | All Settings |
@@ -1647,6 +1653,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sitePriceCallWords | Prices: your words for Call for pricing (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
 | sitePriceDisplay | Prices on item pages and the Items block: as the prices switch (today), none, Call for pricing, From and the price, or the exact price | Website: pages | All Settings |
 | sitePriceFromWord | Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
+| siteQuoteFormOn | Request a price form for bigger events (ideas #7) | Website: switches | All Settings |
+| siteQuoteWords | Request a price form: your words (one 'name: words' per line) | Website: words | All Settings |
 | siteRentalsKicker | Our Rentals: small label above the title | Website: home page | All Settings |
 | siteRentalsTitle | Our Rentals: title | Website: home page | All Settings |
 | siteReviews | Reviews: one per line (Name \| stars \| review \| date \| source \| on or off) | Website: reviews | All Settings |

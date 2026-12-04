@@ -3301,7 +3301,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/package-options.ts",
   "lib/packages.ts",
   "lib/rule-types/rate-rules.ts",
-  "lib/stock-lock.ts"
+  "lib/stock-lock.ts",
+  "lib/web-ideas-3.ts"
  ],
  "packageLinkOn": [
   "app/admin/(app)/catalog/stock-rules/page.tsx",
@@ -8568,6 +8569,43 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteInvoicePdfLabel": [
   "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePackagesPageOn": [
+  "app/packages/page.tsx",
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBundleBuilderOn": [
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteBundleRules": [
+  "app/packages/page.tsx",
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "sitePackageWords": [
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteQuoteFormOn": [
+  "app/quote/actions.ts",
+  "app/quote/page.tsx",
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteQuoteWords": [
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteOrderLookupOn": [
+  "app/order-status/page.tsx",
+  "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteOrderLookupWords": [
+  "lib/web-ideas-3.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

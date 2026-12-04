@@ -4990,6 +4990,46 @@ const OTHER: Record<string, Explanation> = {
     where: "The customer invoice page.",
     ifChanged: "Shown from the next page view.",
   },
+  sitePackagesPageOn: {
+    what: "When On, the page /packages shows your ready party packages (made in Catalog with Packages on: each with its contents and price). Nothing is booked there: each package has Ask for This Package (the price request form, when on) or your phone number. Free.",
+    where: "The page /packages.",
+    ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteBundleBuilderOn: {
+    what: "When On, visitors tick rentals and see a package price from your rules below (prices show only while the site shows prices). It is a price shown, not an order: staff confirm the price when booking.",
+    where: "The page /packages.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteBundleRules: {
+    what: "One rule a line: from how many items | how much off, in percent or dollars (for example: 3 | 10% or 4 | $25). The best rule for the items picked is used. Empty: the package price is the rentals total.",
+    where: "The page /packages.",
+    ifChanged: "Used from the next price shown.",
+  },
+  sitePackageWords: {
+    what: "Your words for the packages page: heading, intro, contents, builder, pick, show, total, price, save, ask, call, note. The live site shows it only when all are yours.",
+    where: "The page /packages.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteQuoteFormOn: {
+    what: "When On, the page /quote lets a visitor ask for a price: rentals, number of guests, budget, date, town and a message. It arrives in Admin > Inquiries like the contact form (same checks, limits and alerts). A lead only: nothing is booked or held. Free.",
+    where: "The page /quote, Admin > Inquiries.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteQuoteWords: {
+    what: "Your words for the price request page: heading, intro, items, guests, budget, date, town, name, phone, email, message, send, done, error. The live site shows it only when all are yours.",
+    where: "The page /quote.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteOrderLookupOn: {
+    what: "When On, the page /order-status shows an order's status and event date to someone who types the order number and the phone number on the order. No login, no prices, no address. Up to 10 tries an hour from one place. Needs Abraham's approval before it is turned on (customer access to records). Free.",
+    where: "The page /order-status.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteOrderLookupWords: {
+    what: "Your words for the order check page: heading, intro, number, phone, button, notFound, tooMany ({phone}), status, date, and the statuses booked, onWay, delivered, pickedUp, cancelled, waiting. The live site shows it only when all are yours.",
+    where: "The page /order-status.",
+    ifChanged: "Shown from the next page view.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

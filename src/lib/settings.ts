@@ -2312,6 +2312,14 @@ export const SETTING_DEFAULTS = {
   siteHolyBannerWords: "", // draft on previews only
   siteInvoicePdfOn: false, // Off (the Print button, as today)
   siteInvoicePdfLabel: "", // draft on previews only
+  sitePackagesPageOn: false, // Off
+  siteBundleBuilderOn: false, // Off
+  siteBundleRules: "", // none = no discount
+  sitePackageWords: "", // draft on previews only
+  siteQuoteFormOn: false, // Off
+  siteQuoteWords: "", // draft on previews only
+  siteOrderLookupOn: false, // Off (needs Abraham's approval: customer access to records)
+  siteOrderLookupWords: "", // draft on previews only
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

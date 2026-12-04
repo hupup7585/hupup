@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (513; money or costs: 17)
+## Switches That Start Off (517; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -409,6 +409,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteApiPartnersOn: Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is 
 - [ ] siteAvailabilityInfoOn: Adds a Check a Date box to each item page. It answers only likely free or likely booked for that date (never how many, never who), says it is only a guide, and that the team confirms every date by phone. Nothing is held 
 - [ ] siteBlogOn: A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours
+- [ ] siteBundleBuilderOn: When On, visitors tick rentals and see a package price from your rules below (prices show only while the site shows prices). It is a price shown, not an order: staff confirm the price when booking.
 - [ ] siteCatalogApiOn: A read-only list of your categories and items for the future customer and employee apps, at the address /api/v1/catalog. It has only what the website shows: names, descriptions, sizes, pictures, order, and the price word
 - [ ] siteCatalogToolsOn: Adds a search box, a sort choice (our picks, name A to Z, price low to high when prices show) and a grid or list view to each category page, with the badges and featured items below. Off (now): the plain list, as today.
 - [ ] siteCategoryPagesOn: A page for each active catalog category, at /categories/name: the category's name, icon, picture and description from the catalog, and its items with their pictures and the price as your price setting shows it (with link
@@ -448,7 +449,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteMediaLibraryOn: A media library under Website Photos at Admin > Website: each uploaded picture with its title, type, size, width and height, upload date and where it is used (home page, logo, your pages). Pictures are never deleted: Rem
 - [ ] siteMegaMenuOn: Adds one entry to the website menu that opens a list of all your category pages. It shows only while category pages are on. Off (now): today's menu. On the live site it shows only once its label is your words.
 - [ ] siteMotzeiLineOn: Adds the Mutze Shabbos line to Our Hours in Abraham's November 6 format: 2 hours after Shabbos until 11:00 PM in winter, until 12:00 AM in summer (the times from the Hours page) (W9). Off (now): no Mutze Shabbos line, cu
+- [ ] siteOrderLookupOn: When On, the page /order-status shows an order's status and event date to someone who types the order number and the phone number on the order. No login, no prices, no address. Up to 10 tries an hour from one place. Need
 - [ ] siteOrgCalloutOn: A short line on the home page for schools, camps, shuls and companies, with a button to the organizations form. It shows only while the organizations form shows (its switch on, and on the live site your approved words). 
+- [ ] sitePackagesPageOn: When On, the page /packages shows your ready party packages (made in Catalog with Packages on: each with its contents and price). Nothing is booked there: each package has Ask for This Package (the price request form, wh
 - [ ] sitePageItemPricesOn: Your own website pages can list the items of a category with [Items: Category name]. Off (now): each item with its picture and name, no price, as the website shows no prices today. On: the price under each item.
 - [ ] sitePageScheduleOn: Publish and unpublish dates for your own pages. Off (now): every page that is on shows, as today. On: a page listed below shows only between its dates and goes away by itself after the end date; a page not listed shows a
 - [ ] sitePageSeoOn: Search settings for each of your own pages, and moves from old page addresses. Off (now): every page is shown to Google on the live site with the website's usual sharing picture, and an old address shows Page Not Found. 
@@ -456,6 +459,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] sitePhotosOn: Shows the photos you upload at Admin > Website on the home page (W2). Off (now, Abraham's decision): no photos on the website.
 - [ ] sitePickupOn: Offers customer pickup with no delivery charge in website checkout (W25), now in the Owner's online booking preview. Off (now). Needs the pickup address below.
 - [ ] sitePortfolioOn: Adds a Past Events page (hupupattractions.com/past-events) with your photos of past parties and events, each with your caption. Off (now): no such page, as today. On the live site it shows only once its title and intro a
+- [ ] siteQuoteFormOn: When On, the page /quote lets a visitor ask for a price: rentals, number of guests, budget, date, town and a message. It arrives in Admin > Inquiries like the contact form (same checks, limits and alerts). A lead only: n
 - [ ] siteReviewsOn: A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google
 - [ ] siteSchemaMapPinOn: Adds the business's map pin (the same location the Shabbos times use) to the details Google reads. Off (now): left out.
 - [ ] siteShowMiddletown: Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.
