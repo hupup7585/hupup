@@ -12,7 +12,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "closed-offer",
    "date",
    "date-ask",
-   "hours",
    "instructions",
    "learn",
    "nearest-date",
@@ -1160,8 +1159,6 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
   "from": [
    "menu"
   ],
-  "next": [
-   "menu"
-  ]
+  "next": []
  }
 };

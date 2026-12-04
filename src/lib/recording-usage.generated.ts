@@ -781,6 +781,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/screen-explanations.ts",
   "lib/phonepay-watch.ts"
  ],
+ "hours_next_open": [
+  "lib/ivr/hours-today.ts"
+ ],
+ "hours_today_closed": [
+  "lib/ivr/hours-today.ts"
+ ],
+ "hours_today_done": [
+  "lib/ivr/hours-today.ts"
+ ],
+ "hours_today_open": [
+  "lib/ivr/hours-today.ts"
+ ],
  "id_house_enter": [
   "lib/ivr/flow.ts"
  ],
@@ -1577,6 +1589,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/scan.ts",
   "lib/word-diff.ts"
  ],
+ "repeat_hint": [
+  "lib/ivr/flow.ts"
+ ],
  "resume_offer": [
   "lib/ivr/flow.ts"
  ],
@@ -2317,5 +2332,31 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "yt_closing_p4": [],
  "yt_closing_p5": [
   "lib/ivr/flow.ts"
+ ],
+ "zipchk_enter": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_free": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_invalid": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_kj_shared": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_no": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_offer": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_yes": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "zipchk_yes_fee": [
+  "lib/ivr/zip-check.ts"
  ]
 };

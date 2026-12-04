@@ -1065,6 +1065,12 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #4 (Dec 4, 2026): the ZIP code check: "off" (today) or "key7" (offered after the key 7 hours). */
+  phoneZipCheck: "off",
+  /** Idea #4: "say" the delivery charge, or "none" (only whether we deliver). */
+  phoneZipCheckFee: "say",
+  /** Idea #4: ZIP codes shared by Kiryas Joel and its town; both charges are said (one per line or comma). */
+  phoneZipCheckKjZips: "10950",
   /** Idea #3 (Dec 4, 2026): whose hours "today_next" reads: "cs" (customer service) or "office". */
   phoneHoursTodayLine: "cs",
   /** Idea #3: when key 7 says the next open day: "always" or "when_closed" (only once closed for the rest of today). */

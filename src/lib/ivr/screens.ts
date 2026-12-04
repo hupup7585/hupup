@@ -941,6 +941,8 @@ export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = 
   "cb-which-choice": { screen: "menu", what: "P-B call back (off until Abraham approves the words): 1 the number calling, 2 another number." },
   "cb-heard": { screen: "menu", what: "P-B call back (off): the other number typed on the keypad." },
   "cb-confirm": { screen: "menu", what: "P-B call back (off): 1 the number is right, 2 type it again." },
+  "zip-check-key": { screen: "menu", what: "Idea #4: after the key 7 hours (off until Abraham approves the words), key 1 checks a ZIP code." },
+  "zip-check-got": { screen: "menu", what: "Idea #4 (off): the ZIP code typed; says whether we deliver there and the charge." },
   "balloon-extra-choice": { screen: "balloon", what: "PH-11: the short added balloons screen (off by default), one key for each balloon set." },
   "hall-heard": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the first letters of the hall name typed." },
   "hall-pick-choice": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the hall found: 1 correct, 2 try again, or one key for each hall." },

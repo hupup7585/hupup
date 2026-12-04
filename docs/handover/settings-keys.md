@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1954 keys.
+1962 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -721,7 +721,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | key5OrderInfo | Key 5 Order Info | Phone: menus | All Settings |
 | key7CsIntro | Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | key7DeliveryFromPieces | Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces | Phone: ringing | All Settings |
-| key7HoursSource | Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours) | Phone: booking | All Settings |
+| key7HoursSource | Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours, today_next = today's hours and the next open day, today_next_full = those and then the weekly hours) | Phone: booking | All Settings |
 | key7NoBoatLine | Key 7: Delivery Line Without the Extra Boat Charge | Phone: menus | All Settings |
 | key7OceanLineP14 | Key 7: Delivery Line With Ocean Balls Alone (P14) | Phone: menus | All Settings |
 | key7OfficeIntro | Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
@@ -1031,6 +1031,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneHangupBackupMinutes | Caller hung up during a phone card payment: last backup Sola check (minutes) | Payments | All Settings |
 | phoneHangupCheck1Minutes | Caller hung up during a phone card payment: first Sola check (minutes after the hang-up) | Payments | All Settings |
 | phoneHangupCheck2Minutes | Caller hung up during a phone card payment: second Sola check, then the hold is released if not paid (minutes) | Payments | All Settings |
+| phoneHoursNextWhen | Key 7 Hours Today: When to Say the Next Open Day | Phone: booking | All Settings |
+| phoneHoursTodayLine | Key 7 Hours Today: Whose Hours | Phone: booking | All Settings |
 | phoneKey9Mode | Main Menu Key 9: Feedback and Comments | Phone: menus | All Settings |
 | phoneKeypadOnly | Spoken questions answered on the keypad only (name, email; empty = spoken as today) | Phone: timing | All Settings |
 | phoneLinkHoldMinutes | Payment Link Hold: Phone (Minutes) | Payments | All Settings |
@@ -1082,6 +1084,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phonePhotoScreens | Photo by Text: Item Screens That Offer It | Phone: booking | All Settings |
 | phonePromoJoinMode | After Payment, Line 8: How Key 1 Signs Up | Phone: after payment | All Settings |
 | phoneQtyAsk | Categories that ask the quantity | Phone: bookings | its own page |
+| phoneRepeatHint | Repeat Key: Hint After the Main Menu | Phone: menus | All Settings |
+| phoneRepeatKey | Repeat Key on Every Screen | Phone: menus | All Settings |
+| phoneRepeatMax | Repeat Key: Times in a Row | Phone: menus | All Settings |
 | phoneSayChanukahDay | Dates on Chanukah: Say the Day of Chanukah | Phone: voice | All Settings |
 | phoneSaysDiscount | Say the discount on the phone (box 156) | Offers and discounts | its own page |
 | phoneSaysWhichDiscount | Phone Says Which Discount Was Used (Draft Lines) | Offers | All Settings |
@@ -1116,6 +1121,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneWrongKeyEndLine | Wrong key: the line played after the limit, before the ending (a slot name, or none) | Phone: timing | All Settings |
 | phoneWrongKeyLimit | Wrong key: how many in a row before the ending (0 = no limit) | Phone: timing | All Settings |
 | phoneWrongKeyLine | Wrong key: the line (a slot name, or none) | Phone: timing | All Settings |
+| phoneZipCheck | ZIP Code Check by Phone | Phone: menus | All Settings |
+| phoneZipCheckFee | ZIP Code Check: Say the Delivery Charge | Phone: menus | All Settings |
+| phoneZipCheckKjZips | ZIP Code Check: ZIP Codes Shared with Kiryas Joel | Phone: menus | All Settings |
 | phoneZipMenu | Zip menu towns on the phone | Phone: address | its own page |
 | photoTypesOn | Deliveries: Ask What Each Photo Shows (Setup, Condition, Damage, Other) | Delivery | All Settings |
 | pickupSheetAgreeWords | Customer Pickup Sheet: Agreement Line (Approved) | Customer words | its own page |

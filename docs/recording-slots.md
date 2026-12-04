@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1451 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1470 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -151,6 +151,25 @@ Thank you for choosing Hup Up Attractions! |
 | order_status_offer#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the offer in the main menu, piece 1 | For your order status, press |
 | order_status_order#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 1 | Your order for |
 | order_status_order#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 2 | includes |
+| repeat_hint#1 | Repeat key hint after the main menu (draft, waiting for Abraham; Admin phoneRepeatHint, idea #2 Dec 4, 2026), piece 1 | On any other menu, to hear it again, press |
+| zipchk_offer | ZIP check after the key 7 hours (draft, waiting for Abraham; Admin phoneZipCheck, idea #4 Dec 4, 2026): the offer | To check if we deliver to your zip code, press 1. |
+| zipchk_enter | ZIP check (draft, idea #4): type the ZIP code | Please enter the five digit zip code. |
+| zipchk_yes#1 | ZIP check (draft, idea #4): we deliver there (no charge said), piece 1 | Yes, we deliver to |
+| zipchk_yes_fee#1 | ZIP check (draft, idea #4): we deliver there, with the charge, piece 1 | Yes, we deliver to |
+| zipchk_yes_fee#2 | ZIP check (draft, idea #4): we deliver there, with the charge, piece 2 | . The delivery charge is |
+| zipchk_free#1 | ZIP check (draft, idea #4): we deliver there, free, piece 1 | Yes, we deliver to |
+| zipchk_free#2 | ZIP check (draft, idea #4): we deliver there, free, piece 2 | and delivery is free. |
+| zipchk_kj_shared#1 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 1 | Yes, we deliver to zip code |
+| zipchk_kj_shared#2 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 2 | . The delivery charge is |
+| zipchk_kj_shared#3 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 3 | in Kiryas Joel, and |
+| zipchk_kj_shared#4 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 4 | in the rest of |
+| zipchk_no#1 | ZIP check (draft, idea #4): we do not deliver there, piece 1 | We do not deliver to zip code |
+| zipchk_no#2 | ZIP check (draft, idea #4): we do not deliver there, piece 2 | . We deliver in Orange County, New York. |
+| zipchk_invalid | ZIP check (draft, idea #4): not five digits | That is not a five digit zip code. |
+| hours_today_open#1 | Key 7 hours today (draft, waiting for Abraham; Admin key7HoursSource today_next, idea #3 Dec 4, 2026): open today, piece 1 | Today, we are open |
+| hours_today_closed | Key 7 hours today (draft, idea #3): closed all day today | We are closed today. |
+| hours_today_done | Key 7 hours today (draft, idea #3): closed for the rest of today | We are closed for the rest of today. |
+| hours_next_open#1 | Key 7 hours today (draft, idea #3): the next open day, piece 1 | We are next open on |
 | order_status_window#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 1 | Delivery is between |
 | order_status_window#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 2 | and |
 | order_status_window_from#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): a delivery time with no end (Mutze Shabbos), piece 1 | Delivery is from |

@@ -915,6 +915,9 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "voicemail-offer",
   "whisper",
   "whisper-accept",
+  "zip-check",
+  "zip-check-got",
+  "zip-check-key",
 ]
 `;
 
@@ -1068,3 +1071,9 @@ exports[`baseline: every phone step as it plays today > voicemail-offer 1`] = `"
 exports[`baseline: every phone step as it plays today > whisper 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="8" action="https://hupup.example/api/voice/whisper-accept" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Call from Hup Up Attractions, extension 0, Operator. Press 1 to accept, or press 2 to reject.</Say></Gather><Gather input="dtmf" numDigits="1" timeout="6" action="https://hupup.example/api/voice/whisper-accept" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Call from Hup Up Attractions, extension 0, Operator. Press 1 to accept, or press 2 to reject.</Say></Gather><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > whisper-accept 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>"`;
+
+exports[`baseline: every phone step as it plays today > zip-check 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="5" timeout="10" finishOnKey="*" actionOnEmptyResult="true" action="https://hupup.example/api/voice/zip-check-got?ks=1" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > zip-check-got 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Play>https://hupup.example/audio/pause-750ms.wav</Play><Redirect method="POST">https://hupup.example/api/voice/zip-check?n=1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > zip-check-key 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;

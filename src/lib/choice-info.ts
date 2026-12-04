@@ -176,6 +176,14 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneZipCheck: {
+    off: { label: "Off", note: "No ZIP code check (today)." },
+    key7: { label: "After the Key 7 Hours", note: "After the hours, key 1 checks a ZIP code (lines waiting for Abraham's words)." },
+  },
+  phoneZipCheckFee: {
+    say: { label: "Say the Charge", note: "Says whether we deliver and the delivery charge from Delivery settings." },
+    none: { label: "Only Yes or No", note: "Says only whether we deliver there." },
+  },
   phoneHoursTodayLine: {
     cs: { label: "Customer Service", note: "The customer service hours (the hours customer service phones ring)." },
     office: { label: "Office", note: "The office hours." },

@@ -16,6 +16,7 @@ import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
+import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
 import {
@@ -2490,6 +2491,17 @@ async function callSpokenAnswer(ctx: Ctx, id: number) {
 
 /** Spoken letters for the catalog email: hints so Google hears single letters and the symbol words. */
 const CATALOG_LETTER_HINTS = "a b c d e f g h i j k l m n o p q r s t u v w x y z dot underscore dash".split(" ");
+
+/** Key 7's ending: with idea #4 on (Admin "phoneZipCheck" key7) and its lines approved, the ZIP check offer first. */
+async function hoursEnd(vr: VR, ctx: Ctx) {
+  shortPause(vr);
+  const sx = (await getSettings()) as Record<string, unknown>;
+  if (String(sx.phoneZipCheck ?? "off") === "key7" && ZIP_CHECK_LINES.every((k) => !promptWaiting(ctx.prompts, k))) {
+    const g = keypad(vr, url("zip-check-key"));
+    sp(g, ctx, "zipchk_offer");
+  }
+  return back(vr, "menu");
+}
 
 function back(vr: VR, action: string, params: Record<string, string | number | undefined> = {}) {
   vr.redirect({ method: "POST" }, url(action, params));
@@ -10519,14 +10531,12 @@ const handlers: Record<string, Handler> = {
       if (source === "today_next_full") for (const line of key7ReadLines(hoursTodayLine(sx) === "office" ? "office" : "cs_read", settings as never)) playText(vr, ctx, line, "key7_hours");
       await track(ctx.callSid, "step", "Hours today heard", { line: hoursTodayLine(sx), open: h.stillOpenToday, next: h.next?.iso ?? null }, "hours");
       deliveryCharges();
-      shortPause(vr);
-      return back(vr, "menu");
+      return hoursEnd(vr, ctx);
     }
     if (source !== "recording" && source !== "today_next" && source !== "today_next_full") {
       for (const line of key7ReadLines(source, settings as never)) playText(vr, ctx, line, "key7_hours");
       deliveryCharges();
-      shortPause(vr);
-      return back(vr, "menu");
+      return hoursEnd(vr, ctx);
     }
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
@@ -10538,7 +10548,31 @@ const handlers: Record<string, Handler> = {
         else if (part === "delivery_charges") deliveryCharges();
         else if (part !== "pause" && part !== "star" && part !== "hours_lines") playRef(vr, ctx, part);
       }
+    return hoursEnd(vr, ctx);
+  },
+
+  /** Idea #4 (Admin "phoneZipCheck", off): key 1 after the hours checks a ZIP code; no key: the main menu as today. */
+  async "zip-check-key"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `ZIP check offer: ${d === "1" ? "check a zip code" : d ? "other key" : "no key"}`, { key: d ?? "" }, "zip-check-key");
+    if (d === "1") return back(vr, "zip-check");
+    return back(vr, "menu");
+  },
+  async "zip-check"(ctx, vr) {
+    const g = keypad(vr, url("zip-check-got"), { numDigits: 5, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW });
+    sp(g, ctx, "zipchk_enter");
+    return back(vr, "menu");
+  },
+  async "zip-check-got"(ctx, vr) {
+    const zip = String(ctx.body.Digits ?? "").replace(/\D/g, "");
+    if (String(ctx.body.Digits ?? "").includes("*")) return back(vr, "menu");
+    const sx = (await getSettings()) as Record<string, unknown>;
+    const a = await zipCheck(zip, sx, calendarNow());
+    const [key, vars] = zipAnswerLine(a, sx);
+    await track(ctx.callSid, "step", `ZIP check: ${a.kind === "invalid" ? "not a zip code" : a.kind === "no" ? "not delivered" : "delivered"}`, { zip, answer: a.kind }, "zip-check-got");
+    sp(vr, ctx, key as PromptKey, vars);
     shortPause(vr);
+    if (a.kind === "invalid" && Number(ctx.query.get("n") ?? 0) < 1) return back(vr, "zip-check", { n: 1 });
     return back(vr, "menu");
   },
 

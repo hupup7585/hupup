@@ -2230,16 +2230,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/delivery-areas.ts",
   "lib/delivery-miles.ts",
   "lib/delivery-rules.ts",
+  "lib/ivr/zip-check.ts",
   "lib/order-pricing.ts"
  ],
  "deliveryRulesOnly": [
   "lib/delivery-areas.ts",
-  "lib/delivery-rules.ts"
+  "lib/delivery-rules.ts",
+  "lib/ivr/zip-check.ts"
  ],
  "deliveryRules": [
   "lib/delivery-areas.ts",
   "lib/delivery-miles.ts",
-  "lib/delivery-rules.ts"
+  "lib/delivery-rules.ts",
+  "lib/ivr/zip-check.ts"
  ],
  "deliveryDistanceBandsOn": [
   "lib/delivery-rules.ts"
@@ -3817,7 +3820,44 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/hours-today.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneRepeatKey": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/repeat-key.ts"
+ ],
+ "phoneRepeatMax": [
+  "lib/ivr/repeat-key.ts"
+ ],
+ "phoneRepeatHint": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts",
+  "lib/ivr/repeat-key.ts"
+ ],
+ "phoneZipCheck": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts",
+  "lib/ivr/zip-check.ts"
+ ],
+ "phoneZipCheckFee": [
+  "lib/choice-info.ts",
+  "lib/ivr/zip-check.ts"
+ ],
+ "phoneZipCheckKjZips": [
+  "lib/ivr/zip-check.ts"
+ ],
+ "phoneHoursTodayLine": [
+  "lib/choice-info.ts",
+  "lib/ivr/hours-today.ts"
+ ],
+ "phoneHoursNextWhen": [
+  "lib/choice-info.ts",
+  "lib/ivr/hours-today.ts"
  ],
  "key7CsIntro": [
   "lib/ivr/flow.ts"
