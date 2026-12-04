@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { addDays, todayISO } from "@/lib/dates";
 import { approvedWords, type NewPlanWordGroup } from "@/lib/draft-words";
@@ -64,8 +64,9 @@ export async function wordsForOrder(kind: AfterSaleKind, words: string, order: {
   return out;
 }
 
+/** Sent (or held to send later) or refused before: either way this order is not tried again. */
 async function sentBefore(kind: AfterSaleKind, orderId: number) {
-  const r = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(eq(schema.auditLog.action, `aftersale.${kind}`), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)))).limit(1);
+  const r = await db.select({ id: schema.auditLog.id }).from(schema.auditLog).where(and(inArray(schema.auditLog.action, [`aftersale.${kind}`, `aftersale.${kind}_not_sent`]), eq(schema.auditLog.entityType, "order"), eq(schema.auditLog.entityId, String(orderId)))).limit(1);
   return r.length > 0;
 }
 
@@ -130,13 +131,28 @@ export async function runAfterSale(now = new Date(), opts: { dryRun?: boolean } 
       if (opts.dryRun) { due.push(o.id); continue; }
       if (await (await import("@/lib/message-pause")).skipPaused(st, o.id, `after_sale_${kind}`)) continue;
       let ok = false;
+      let held = false;
+      const refused: string[] = [];
       // promotions: the text sender checks promotional consent, quiet hours and the yearly limit itself
-      if (rr.channel !== "email" && phone) ok = Boolean((await notify.sendSms(phone, words, { kind: PROMO[kind] ? "marketing" : "transactional", event: `aftersale_${kind}`, orderId: o.id, customerId: o.customerId })).sent);
-      if (rr.channel !== "text" && c?.email) ok = Boolean((await notify.sendEmail(c.email, rr.subject!, words, [], PROMO[kind] ? { promo: true } : {})).sent) || ok;
-      if (ok) {
+      if (rr.channel !== "email" && phone) {
+        const t = await notify.sendSms(phone, words, { kind: PROMO[kind] ? "marketing" : "transactional", event: `aftersale_${kind}`, orderId: o.id, customerId: o.customerId });
+        // Admin deep audit (Dec 4, 2026): a text held for quiet hours is sent later by the held-texts run, so it counts as
+        // sent (a second run would hold a second copy); any other refusal is recorded once and the order is not tried again
+        if (t.sent) ok = true;
+        else if (t.blocked === "quiet_hours") held = true;
+        else if (t.blocked) refused.push(t.blocked);
+      }
+      if (rr.channel !== "text" && c?.email) {
+        const e = await notify.sendEmail(c.email, rr.subject!, words, [], PROMO[kind] ? { promo: true } : {});
+        if (e.sent) ok = true;
+        else if (/unsubscribed/i.test(String(e.error ?? ""))) refused.push("unsubscribed");
+      }
+      if (ok || held) {
         sent++;
         due.push(o.id);
-        await db.insert(schema.auditLog).values({ userId: null, action: `aftersale.${kind}`, entityType: "order", entityId: String(o.id), after: { customerId: o.customerId, channel: rr.channel } });
+        await db.insert(schema.auditLog).values({ userId: null, action: `aftersale.${kind}`, entityType: "order", entityId: String(o.id), after: { customerId: o.customerId, channel: rr.channel, ...(held && !ok ? { held: true } : {}) } });
+      } else if (refused.length) {
+        await db.insert(schema.auditLog).values({ userId: null, action: `aftersale.${kind}_not_sent`, entityType: "order", entityId: String(o.id), after: { customerId: o.customerId, channel: rr.channel, refused } });
       }
     }
     out[kind] = { sent, due, ...(opts.dryRun && !r.on ? { skipped: "switch off" } : opts.dryRun && !r.words ? { skipped: r.why ?? "words not approved" } : {}) };
@@ -146,5 +162,5 @@ export async function runAfterSale(now = new Date(), opts: { dryRun?: boolean } 
 
 /** The last messages sent, for the Owner's page. */
 export async function recentAfterSale(limit = 30) {
-  return db.select().from(schema.auditLog).where(sql`${schema.auditLog.action} LIKE 'aftersale.%'`).orderBy(sql`${schema.auditLog.createdAt} DESC`).limit(limit);
+  return db.select().from(schema.auditLog).where(and(sql`${schema.auditLog.action} LIKE 'aftersale.%'`, sql`${schema.auditLog.action} NOT LIKE '%_not_sent'`)).orderBy(sql`${schema.auditLog.createdAt} DESC`).limit(limit);
 }
