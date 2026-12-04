@@ -27,6 +27,7 @@ import { getSettings } from "@/lib/settings";
 import { CALENDAR_SPANS, calendarSpansOn, pickSpan } from "@/lib/calendar-spans";
 import { saveCalendarSpansAction } from "./spans-actions";
 import { mutzeTimeLabel } from "@/lib/mutze-night";
+import { formatMoney } from "@/lib/money";
 
 export default async function CalendarPage({
   searchParams,
@@ -67,6 +68,14 @@ export default async function CalendarPage({
   const schedLib = await import("@/lib/staff-schedules");
   const staffNames = schedLib.schedulesOn(schedSt) ? (await db.select({ name: schema.adminUsers.name, active: schema.adminUsers.active }).from(schema.adminUsers)).filter((u) => u.active).map((u) => u.name) : null;
   const working = staffNames ? (d: string) => schedLib.workingOn(schedLib.parseSchedules(schedSt.staffSchedules), staffNames, d) : null;
+  // New plan A367 A369 A370 A371 A372 (Dec 3, 2026): each behind its own switch, all Off = the Calendar as today
+  const CR = await import("@/lib/calendar-reports");
+  const moneyOk = staff.role === "owner" || (await (await import("@/lib/staff-perms")).can(staff as never, "action:dashboardMoney"));
+  const dayRevenue = CR.calendarRevenueOn(schedSt) && moneyOk ? await CR.dailyRevenue(start, end) : null;
+  const dayJobs = CR.calendarJobsOn(schedSt) ? await CR.jobsByDay(start, end) : null;
+  const hover = CR.hoverParts(schedSt);
+  const conflictsOn = CR.calendarConflictsOn(schedSt);
+  const parksOn = CR.parkEventsOn(schedSt);
   return (
     <div className="w-full">
       {staff.role !== "owner" && <StaffGreeting staff={staff} as="p" className="mb-3 text-xl font-black sm:text-2xl" />}
@@ -124,6 +133,15 @@ export default async function CalendarPage({
                         <bdi dir="rtl" lang="he">{n.he}</bdi> ({n.en})
                       </span>
                     ))}
+                    {dayRevenue && <span className="block text-[10px] font-bold" data-day-revenue>{formatMoney(dayRevenue.get(d) ?? 0)}</span>}
+                    {dayJobs && ((j) => j && (
+                      <span className="mt-0.5 flex flex-wrap justify-center gap-0.5 text-[10px] font-bold" data-day-jobs>
+                        {j.deliveries > 0 && <span className={`rounded px-1 ${CR.JOB_COLORS.deliveries}`} title="Deliveries">{j.deliveries} Out</span>}
+                        {j.returns > 0 && <span className={`rounded px-1 ${CR.JOB_COLORS.returns}`} title="Returns">{j.returns} Back</span>}
+                        {j.single > 0 && <span className={`rounded px-1 ${CR.JOB_COLORS.single}`} title="One-day rentals">{j.single} One Day</span>}
+                        {j.multi > 0 && <span className={`rounded px-1 ${CR.JOB_COLORS.multi}`} title="Multi-day rentals">{j.multi} Multi-Day</span>}
+                      </span>
+                    ))(dayJobs.get(d))}
                   </Link>
                 </th>
               ))}
@@ -167,7 +185,12 @@ export default async function CalendarPage({
                         cls = "bg-[#FFE6E4] text-[#C83A2F]";
                         label = `${free} free`;
                       }
-                      const title = `${p.name} on ${dualDate(d)}: ${u.event} delivering, ${u.pickup} being picked up (free again the same day), ${u.between ?? 0} still out, ${free} free that day; ${canBook} bookable for an event this day${stockExtrasOn ? " before accessories and cleaning days (New Booking checks those)" : ""}.`;
+                      const over = conflictsOn ? CR.overBy(p.quantity, u) : 0;
+                      if (over > 0) {
+                        cls = "bg-[#1F2937] text-white";
+                        label = `Over by ${over}`;
+                      }
+                      const title = hover.length ? CR.hoverText(p.name, dualDate(d), hover, { event: u.event, pickup: u.pickup, between: u.between ?? 0, free, bookable: canBook }) : `${p.name} on ${dualDate(d)}: ${u.event} delivering, ${u.pickup} being picked up (free again the same day), ${u.between ?? 0} still out, ${free} free that day; ${canBook} bookable for an event this day${stockExtrasOn ? " before accessories and cleaning days (New Booking checks those)" : ""}.`;
                       return (
                         <td key={d} className="border-b border-l border-line p-1">
                           <Link
@@ -176,7 +199,7 @@ export default async function CalendarPage({
                             title={title}
                             className={`grid h-11 place-items-center rounded-lg text-xs font-extrabold ${d < today ? PAST_DAY_CLASS : cls}`}
                           >
-                            {span > 7 ? (label === "Booked" || label === "Pickup" ? label : free) : label}
+                            {span > 7 ? (label === "Booked" || label === "Pickup" || over > 0 ? label : free) : label}
                           </Link>
                         </td>
                       );
@@ -217,6 +240,7 @@ export default async function CalendarPage({
                   <b className="min-w-14 whitespace-nowrap" data-run-time>{kind === "delivery" ? (mutzeTimeLabel(r.event_date, r.delivery_time, cutoff) ?? "9–12") : `By ${PICKUP_BY}`}</b>
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold">{r.items}</span>
+                    {parksOn && kind === "delivery" && ((pk) => pk && <span className="ml-2 rounded bg-[#E3F8EF] px-1.5 text-xs font-bold text-[#13895C]" data-park-event>Park: {pk}</span>)(CR.parkOf(r.delivery_address, schedSt))}
                     <span className="block text-sm text-muted">
                       Order number {orderNumber(r.id)} · {r.customer_name} · {formatPhone(r.customer_phone)} · {r.delivery_address}
                     </span>

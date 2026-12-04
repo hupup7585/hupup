@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { screenLabel } from "@/lib/screen-labels";
 import { usePathname, useSearchParams } from "next/navigation";
 import { BOOK_GROUPS, bookTabHref } from "@/lib/bookkeeping-tabs";
 import { Fragment, useEffect, useState } from "react";
@@ -157,7 +158,7 @@ export const isActive = (path: string, href: string, tab: string | null = null) 
 
 /** Staff navigation: navy bar, yellow marker on the current page. Hidden when printing. */
 /** `bookNames`: the Bookkeeping tab names in the Owner's words (Settings > Wording), from the layout. */
-export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames, extra = [], menu }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string>; extra?: string[]; /** decided item A12 (empty = the decided menu) */ menu?: { order: string; hidden: string[] } }) {
+export default function Sidebar({ logout, role = "owner", sections = null, name, taskBadge, inboxUnread = 0, bookNames, extra = [], menu, renames = [] }: { logout: () => Promise<void>; role?: Role; sections?: string[] | null; name?: string; taskBadge?: { open: number; overdue: number }; inboxUnread?: number; bookNames?: Record<string, string>; extra?: string[]; /** decided item A12 (empty = the decided menu) */ menu?: { order: string; hidden: string[] }; /** new plan A837: the Owner's label renames (empty = as today) */ renames?: [string, string][] }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tab = useSearchParams()?.get("tab") ?? null;
@@ -192,7 +193,7 @@ export default function Sidebar({ logout, role = "owner", sections = null, name,
   const link = ([href, Icon, defaultLabel]: Item) => {
     const on = active(href);
     const tab = href.startsWith("/admin/bookkeeping?tab=") ? href.slice("/admin/bookkeeping?tab=".length) : null;
-    const label = (tab && bookNames?.[tab]) || defaultLabel;
+    const label = screenLabel((tab && bookNames?.[tab]) || defaultLabel, renames);
     return (
       <Link
         key={href}
@@ -280,7 +281,7 @@ export default function Sidebar({ logout, role = "owner", sections = null, name,
                             aria-expanded={folderOpen(label, items)}
                             className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-semibold text-white/75 transition hover:bg-white/5 hover:text-white"
                           >
-                            {label}
+                            {screenLabel(label, renames)}
                             <ChevronRight className={`h-4 w-4 transition ${folderOpen(label, items) ? "rotate-90" : ""}`} aria-hidden />
                           </button>
                           {folderOpen(label, items) && <div className="ml-4 space-y-0.5 border-l border-white/10 pl-1">{items.map(link)}</div>}

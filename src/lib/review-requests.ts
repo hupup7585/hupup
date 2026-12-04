@@ -66,6 +66,8 @@ export async function runReviewRequests(now = new Date()): Promise<ReviewRun> {
     const rr = reviewRules(so.applyOptionRules(st as unknown as Record<string, unknown>, await so.orderContext(o.id, "admin")) as unknown as ReviewSettings);
     if (!rr.on || !rr.words) continue;
     if (await askedWithin(o.customerId, rr.months, now)) continue;
+    // new plan CR-20-2 (messagePauseOn, Off): automatic messages paused on this order
+    if (await (await import("@/lib/message-pause")).skipPaused(st as unknown as Record<string, unknown>, o.id, "review_request")) continue;
     const [c] = await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1);
     const phone = o.textPhone ?? c?.phone ?? null;
     if (!(await hasOrderTextConsent(phone))) continue;

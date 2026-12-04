@@ -47,7 +47,8 @@ export async function onlineBookingDay(date: string): Promise<OnlineBookingDay |
     .orderBy(asc(schema.products.sortOrder), asc(schema.products.id));
   const { checkBookable } = await import("@/lib/availability");
   const items: OnlineBookingItem[] = [];
-  for (const r of rows) items.push({ id: r.id, name: r.name, category: r.category ?? "", priceCents: r.priceCents, free: Math.max(0, await checkBookable(r.id, r.quantity, date)) });
+  const staffOnly = await (await import("@/lib/catalog-more")).staffOnlyIds(s as unknown as Record<string, unknown>); // new plan A238 (Off = none)
+  for (const r of rows.filter((x) => !staffOnly.has(x.id))) items.push({ id: r.id, name: r.name, category: r.category ?? "", priceCents: r.priceCents, free: Math.max(0, await checkBookable(r.id, r.quantity, date)) });
   return { date, closed: false, reason: null, items };
 }
 
