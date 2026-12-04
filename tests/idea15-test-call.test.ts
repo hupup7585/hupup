@@ -20,6 +20,7 @@ import { getSession } from "@/lib/ivr/session";
 import { PROMPTS } from "@/lib/ivr/prompts";
 import { clearSettingsCache, saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { isTestCall, TEST_CALL_LINES } from "@/lib/ivr/test-call";
+import { callAnalytics } from "@/lib/call-analytics";
 
 const TEST = "+18455550715";
 const call = (sid: string, from: string, action: string, q: Record<string, string> = {}) => handleVoice({ action, query: new URLSearchParams(q), body: { CallSid: sid }, callSid: sid, from });
@@ -91,5 +92,12 @@ describe("idea #15: test call mode", () => {
     await set("phoneTestCallMode", "off");
     await set("phoneTestCallAnnounce", "off");
     await set("phoneTestCallRing", "ring");
+  });
+
+  it("idea #14 call stats (already built) leave test calls out", async () => {
+    const all = (await db.select({ sid: schema.callSessions.callSid, data: schema.callSessions.data }).from(schema.callSessions));
+    const real = all.filter((r) => !(r.data as { testCall?: boolean }).testCall).length;
+    expect(all.length).toBeGreaterThan(real); // there are test calls in the table
+    expect((await callAnalytics(30, new Date(Date.now() + 60_000))).total).toBe(real);
   });
 });

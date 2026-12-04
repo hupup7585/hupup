@@ -31,7 +31,8 @@ const num = (v: unknown) => Number(v ?? 0) || 0;
 
 export async function callAnalytics(days = 30, now: Date = new Date()): Promise<CallAnalytics> {
   const since = new Date(now.getTime() - days * 86_400_000);
-  const where = sql`started_at >= ${since.toISOString()}::timestamptz AND started_at <= ${now.toISOString()}::timestamptz`;
+  // Phone idea #15 (Dec 4, 2026): the Owner's test calls are never counted
+  const where = sql`started_at >= ${since.toISOString()}::timestamptz AND started_at <= ${now.toISOString()}::timestamptz AND NOT coalesce((data->>'testCall')::boolean, false)`;
   const localDay = sql`to_char(started_at AT TIME ZONE ${TZ}, 'YYYY-MM-DD')`;
   const todayLocal = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 
@@ -113,7 +114,7 @@ export type StaffCallStats = {
 
 export async function staffCallStats(days = 30, now: Date = new Date()): Promise<StaffCallStats> {
   const since = new Date(now.getTime() - days * 86_400_000);
-  const where = sql`started_at >= ${since.toISOString()}::timestamptz AND started_at <= ${now.toISOString()}::timestamptz AND data ? 'firstRingAt'`;
+  const where = sql`started_at >= ${since.toISOString()}::timestamptz AND started_at <= ${now.toISOString()}::timestamptz AND data ? 'firstRingAt' AND NOT coalesce((data->>'testCall')::boolean, false)`;
   const [t] = (
     await db.execute(sql`
       SELECT count(*)::int AS rung,
