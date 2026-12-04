@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1853 keys.
+1845 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1614,11 +1614,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaFeePercent | Sola Fee Percent | Bookkeeping | its own page |
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
-| solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
-| solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
-| solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |
-| solaListenSteps | Sola listening helper: payment steps it listens on | Payments | its own page |
 | solaPhonePayBackup | Sola Phone Pay Backup | Payments | its own page |
 | solaPhonePayCustomCapCents | Sola Phone Pay Custom Cap Cents | Payments | its own page |
 | solaPhonePayCustomDigits | Sola Phone Pay Custom Digits | Payments | its own page |
@@ -1630,12 +1626,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
-| solaWordsApproved | Sola word listener: approved words | Payments | its own page |
-| solaWordsCheckMinutes | Sola word listener: safety check minutes | Payments | its own page |
-| solaWordsDeclined | Sola word listener: declined words | Payments | its own page |
-| solaWordsOn | Sola word listener | Payments | its own page |
-| solaWordsRefPauseMs | Sola word listener: pause after the reference number (ms) | Payments | its own page |
-| solaWordsRefWaitSeconds | Sola word listener: seconds to wait for the reference number | Payments | its own page |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
 | speechRecognition | Speech Recognition | Phone: call log | All Settings |
 | splitPaymentOn | Split Payment | Payments | All Settings |
@@ -1822,6 +1812,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
 | upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
 | upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
+| upsellCheckoutLineWords | Add-On Line Before Checkout (Approved) | Customer words | its own page |
+| upsellCheckoutLineWordsDraft | Add-On Line Before Checkout (Draft) | Customer words | its own page |
 | upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |

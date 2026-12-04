@@ -1011,8 +1011,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               )}
               {upsell.length > 0 && (
                 <div className="mb-2" data-upsell-suggestion>
-                  <b>Add-on Offer (Draft, Not Sent):</b>
-                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.UPSELL_AFTER_BOOKING_DRAFT, r)}</li>)}</ul>
+                  <b>{MK.upsellPreviewWords(st, "afterBooking").approved ? "Add-on Offer (Not Sent):" : "Add-on Offer (Draft, Not Sent):"}</b>
+                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.upsellPreviewWords(st, "afterBooking").words, r)}</li>)}</ul>
                 </div>
               )}
               {history && (

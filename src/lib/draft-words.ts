@@ -39,6 +39,7 @@ export const DRAFT_WORDS = {
   afterSaleUpsellMessage: { draftKey: "afterSaleUpsellMessageWordsDraft", approvedKey: "afterSaleUpsellMessageWords", title: "After-Sale Add-On Suggestion: Words", help: "Shown on the add-on suggestion customers get some days after a booking, while the event is at least 3 days away, suggesting the add-on from the offer rules (the text message and the email's words; {item} and {addon} come from the offer rules on the Marketing page). Nothing is sent until both lines are approved and its switch is On.", page: "/admin/owner-settings/new-plan-words" },
   afterSaleReferralSubject: { draftKey: "afterSaleReferralSubjectWordsDraft", approvedKey: "afterSaleReferralSubjectWords", title: "After-Sale Referral Invitation: Email Subject", help: "Shown on the referral invitation customers get some days after pickup, with the customer's own code (the email's subject line; {code} is R and the customer number). Nothing is sent until both lines are approved and its switch is On.", page: "/admin/owner-settings/new-plan-words" },
   afterSaleReferralMessage: { draftKey: "afterSaleReferralMessageWordsDraft", approvedKey: "afterSaleReferralMessageWords", title: "After-Sale Referral Invitation: Words", help: "Shown on the referral invitation customers get some days after pickup, with the customer's own code (the text message and the email's words; {code} is R and the customer number). Nothing is sent until both lines are approved and its switch is On.", page: "/admin/owner-settings/new-plan-words" },
+  upsellCheckoutLine: { draftKey: "upsellCheckoutLineWordsDraft", approvedKey: "upsellCheckoutLineWords", title: "Add-On Line Before Checkout", help: "Shown on the Marketing page preview: the line a customer would see before checkout ({item} and {addon} come from the offer rules). Not on the website yet.", page: "/admin/owner-settings/new-plan-words" },
   // Payments A45, A74, A103 (Abraham's approved list, Dec 3, 2026): draft until Abraham approves the exact words
   paymentReminderText: { draftKey: "paymentReminderTextWordsDraft", approvedKey: "paymentReminderTextWords", title: "Payment Reminder Text: Words", help: "The payment reminder as a text message (only while Payment Reminder Texts is On). {order}, {balance}, {date} and {link} fill in by themselves. Keep it short: each 160 characters is one text segment.", page: "/admin/owner-settings/payment-reminders" },
   invoicePoLabel: { draftKey: "invoicePoLabelDraft", approvedKey: "invoicePoLabel", title: "Invoice: PO Number Line", help: "The line on the invoice with the customer's purchase order number (only while PO Number on Orders is On), for example \"PO number: {po}\". {po} fills in by itself.", page: "/admin/payments/more" },
@@ -76,6 +77,7 @@ export const NEW_PLAN_WORD_GROUPS = {
   afterSaleSurvey: ["subject", "message"],
   afterSaleUpsell: ["subject", "message"],
   afterSaleReferral: ["subject", "message"],
+  upsellCheckout: ["line"],
 } as const;
 export type NewPlanWordGroup = keyof typeof NEW_PLAN_WORD_GROUPS;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

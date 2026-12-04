@@ -72,8 +72,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
               {rules.map((r, i) => (
                 <li key={i}>
                   <b>{r.item}</b> suggests <b>{r.addon}</b>
-                  {L.upsellAfterBookingOn(st) && <span className="block text-muted">After booking (draft): {L.draftWords(L.UPSELL_AFTER_BOOKING_DRAFT, r)}</span>}
-                  {L.upsellAtCheckoutOn(st) && <span className="block text-muted">Before checkout (draft): {L.draftWords(L.UPSELL_AT_CHECKOUT_DRAFT, r)}</span>}
+                  {L.upsellAfterBookingOn(st) && <span className="block text-muted">After booking ({L.upsellPreviewWords(st, "afterBooking").approved ? "approved" : "draft"}): {L.draftWords(L.upsellPreviewWords(st, "afterBooking").words, r)}</span>}
+                  {L.upsellAtCheckoutOn(st) && <span className="block text-muted">Before checkout ({L.upsellPreviewWords(st, "atCheckout").approved ? "approved" : "draft"}): {L.draftWords(L.upsellPreviewWords(st, "atCheckout").words, r)}</span>}
                 </li>
               ))}
             </ul>
