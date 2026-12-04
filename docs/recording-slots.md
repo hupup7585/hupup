@@ -167,7 +167,7 @@ Thank you for choosing Hup Up Attractions! |
 | zipchk_yes_fee#1 | ZIP check (draft, idea #4): we deliver there, with the charge, piece 1 | Yes, we deliver to |
 | zipchk_yes_fee#2 | ZIP check (draft, idea #4): we deliver there, with the charge, piece 2 | . The delivery charge is |
 | zipchk_free#1 | ZIP check (draft, idea #4): we deliver there, free, piece 1 | Yes, we deliver to |
-| zipchk_free#2 | ZIP check (draft, idea #4): we deliver there, free, piece 2 | and delivery is free. |
+| zipchk_free#2 | ZIP check (draft, idea #4): we deliver there, free, piece 2 | with no delivery charge right now. |
 | zipchk_kj_shared#1 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 1 | Yes, we deliver to zip code |
 | zipchk_kj_shared#2 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 2 | . The delivery charge is |
 | zipchk_kj_shared#3 | ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town, piece 3 | in Kiryas Joel, and |

@@ -1056,7 +1056,7 @@ export const PROMPTS = {
   zipchk_enter: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): type the ZIP code", text: "Please enter the five digit zip code." },
   zipchk_yes: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): we deliver there (no charge said)", text: "Yes, we deliver to {town}.", vars: ["town"] },
   zipchk_yes_fee: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): we deliver there, with the charge", text: "Yes, we deliver to {town}. The delivery charge is {fee}.", vars: ["town", "fee"] },
-  zipchk_free: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): we deliver there, free", text: "Yes, we deliver to {town}, and delivery is free.", vars: ["town"] },
+  zipchk_free: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): we deliver there, free", text: "Yes, we deliver to {town}, with no delivery charge right now.", vars: ["town"] },
   zipchk_kj_shared: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): a ZIP code shared by Kiryas Joel and its town", text: "Yes, we deliver to zip code {zip}. The delivery charge is {kj} in Kiryas Joel, and {area} in the rest of {town}.", vars: ["zip", "kj", "area", "town"] },
   zipchk_no: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): we do not deliver there", text: "We do not deliver to zip code {zip}. We deliver in Orange County, New York.", vars: ["zip"] },
   zipchk_invalid: { group: "Welcome & main menu", pending: true, label: "ZIP check (draft, idea #4): not five digits", text: "That is not a five digit zip code." },
