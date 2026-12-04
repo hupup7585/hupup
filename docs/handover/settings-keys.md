@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1893 keys.
+1894 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1850,6 +1850,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ttsHealthLast | Last Google Voice Check | System | not changeable |
 | twilioFallbackCheck | Twilio Fallback Check on System Status | System | All Settings |
 | twoDayAddons | Two Full Day Bookings: Price of Add-Ons | Offers | All Settings |
+| unconfirmedTryAgainEnding | Payment not confirmed: also end with try again later and Bye for now | Payments | its own page |
 | uniformTenMinutePaymentHold | Every Payment Hold Lasts Exactly 10 Minutes | Payments | All Settings |
 | unitConflictsOn | Equipment Units: Conflicts List (Bookings Short of a Unit) | Delivery | All Settings |
 | unmatchedPhoneChargeReport | Unmatched Phone Charges: Email the Owner Sola PhonePay Charges Not on Any Order | Payments | All Settings |
