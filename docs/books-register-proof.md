@@ -48,7 +48,7 @@
 | A417 | BUILT | src/components/InvoiceDocument.tsx (quote title) | tests/books-register-proof-a.test.ts > a quote prints with its title, number and the logo; photos only when Document Item Photos is on | bdca0d664 | none |
 | A418 | BUILT-OFF-SWITCH | src/lib/books-documents.ts itemPhotos; InvoiceDocument data-invoice-line-photo (booksDocItemPhotos) | tests/books-register-proof-a.test.ts > a quote prints with its title, number and the logo; photos only when Document Item Photos is on | bdca0d664 | none |
 | A419 | BUILT-OFF-SWITCH | src/lib/invoices.ts:457 quoteExpiryOn (booksQuoteExpiry:818) | tests/books-spec-p2-11-quote-expiry.test.ts > on: an expired quote does not become an invoice; a current one does | ae465e9ab | none |
-| A420 | BUILT | src/lib/invoices.ts:186 checkTermsDays (Owner's starting terms days) | tests/books-audit-invoice-terms.test.ts > Bookkeeping > Settings edits it; the two new-invoice forms and the order page's Send invoice start from it | e4fe3947d | Partial: quotes share the invoice terms default; no separate default validity for quotes |
+| A420 | BUILT-OFF-SWITCH | src/app/admin/(app)/bookkeeping/invoice-actions.ts quoteDays (booksQuoteValidDays) | tests/books-a420-quote-days.test.ts > from a booking: the quote uses its own days, the invoice the payment terms | 26895247c | Empty = quotes use the payment terms (today) |
 | A425 | BUILT-OFF-SWITCH | src/lib/books-documents.ts quotesExpiring (booksQuoteExpiry) | tests/books-register-proof-a.test.ts > only while quotes expire on their date; soonest first, expired marked; accepted quotes left out | bdca0d664 | none |
 | A431 | BUILT | src/lib/invoices.ts:192 docFromBooking | tests/deep-check-1129-d7b-invoice-stale.test.ts > Send invoice shows the new total and the $50 still owed | d48cfaed4 | Partial: invoice refreshes when sent again, not live on every order change |
 | A432 | BUILT | src/lib/invoices.ts:91 createDoc (credit_note) | tests/invoices.test.ts > credit notes reduce the balance, can't exceed the invoice, and appear on the statement | d48cfaed4 | none |
@@ -97,7 +97,7 @@
 | A759 | BUILT | src/lib/books-reports.ts:563 salesTaxSummary | tests/bookkeeping.test.ts > NY quarterly periods and due dates; tax by county with exempt sales separate | d48cfaed4 | none |
 | A760 | BUILT | src/lib/books-reports.ts:563 salesTaxSummary (by county) | tests/bookkeeping.test.ts > NY quarterly periods and due dates; tax by county with exempt sales separate | d48cfaed4 | none |
 | A761 | BUILT-OFF-SWITCH | src/lib/books-more-reports.ts:109 moneyExpected (booksRptExpected:506) | tests/books-plan-more-reports.test.ts > money expected and overpaid | 42a77f043 | none |
-| A762 | BUILT-OFF-SWITCH | src/lib/books-more-reports.ts:109 moneyExpected (next 92 days; booksRptExpected:506) | tests/books-plan-more-reports.test.ts > money expected and overpaid | 42a77f043 | Rolling 92 days, not a chosen calendar quarter |
+| A762 | BUILT-OFF-SWITCH | src/lib/books-more-reports.ts expectedWindow (booksExpectedWindow) | tests/books-register-proof-c.test.ts > empty: next 92 days (today); this quarter; next quarter, across the year end | 26895247c | Empty = next 92 days (today) |
 | A763 | BUILT | src/lib/invoices.ts:509 statement; books-account-panel.ts:22 (booksAccountPanel:860) | tests/books-spec-p2-21-account-panel.test.ts > off to start; on: a real customer's panel matches the statement | a2033f24a | Partial: per customer only; no all-clients activity list |
 | A764 | BUILT | src/lib/books-reports.ts:76 pnl, :743 balanceSheet, :135 cashFlow | tests/books-dd.test.ts > cash from the opening balance plus the books; receivables, equipment, bills, sales tax owed; it balances | d48cfaed4 | none |
 | A766 | BUILT-OFF-SWITCH | src/lib/books-more-reports.ts:137 overpaidReport (booksRptOverpaid:515) | tests/books-plan-more-reports.test.ts > money expected and overpaid | 42a77f043 | none |
@@ -129,8 +129,8 @@
 
 | Status | Rows |
 |---|---|
-| BUILT | 35 |
-| BUILT-OFF-SWITCH | 77 |
+| BUILT | 33 |
+| BUILT-OFF-SWITCH | 79 |
 | CONFLICT-SWITCH | 6 (CR-B121, CR-B122, A621, A622, A623, A774) |
 | PLANNED | 4 (WF-131, CR-B64, CR-B170: Owner gets Sola papers; A783 TaxCloud, about $19+ a month, not bought) |
 | FUTURE PHASE | 0 |

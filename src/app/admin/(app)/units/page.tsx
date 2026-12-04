@@ -23,7 +23,10 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   // item 44 (Dec 2, 2026): the Owner's unit statuses and conditions (Settings > Statuses)
   const { shownStatuses, statusList } = await import("@/lib/status-lists");
   const stl = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
-  const unitShown = shownStatuses("unit", stl);
+  // WF-109 (Main proof part 1): Cleaning and Retired are offered only while extraUnitStatusesOn is on
+  const { extraUnitStatusesOn, EXTRA_UNIT_STATUSES, EXTRA_UNIT_STATUS_LABEL } = await import("@/lib/stock-statuses");
+  const unitShown = [...shownStatuses("unit", stl), ...(extraUnitStatusesOn(stl) ? EXTRA_UNIT_STATUSES : [])];
+  const label = (s: string) => UNIT_STATUS_LABEL[s as keyof typeof UNIT_STATUS_LABEL] ?? EXTRA_UNIT_STATUS_LABEL[s as keyof typeof EXTRA_UNIT_STATUS_LABEL] ?? s;
   const conditionList = statusList("condition", stl);
   const conditionNames = new Map(conditionList.map((c) => [c.id, c.name ?? c.id]));
   const conditionsShown = conditionList.filter((c) => c.on && !c.extra).map((c) => ({ id: c.id, name: c.name ?? c.id })); // the unit status names in the Owner's words (Settings > Wording)
@@ -90,7 +93,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <td className="td font-mono font-semibold"><a className="underline" href={`/admin/units?unit=${u.id}`}>{u.code}</a></td>
                 <td className="td">{product}</td>
                 <td className={`td font-semibold ${u.status === "available" ? "text-navy" : "text-[#C83A2F]"}`}>
-                  {UNIT_STATUS_LABEL[u.status as keyof typeof UNIT_STATUS_LABEL] ?? u.status}
+                  {label(u.status)}
                   {awaiting.has(u.id) && (
                     <div className="mt-1 text-xs" data-awaiting-inspection={u.code}>
                       <span className="inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink">Waiting for Inspection</span>
@@ -121,7 +124,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                       <input type="hidden" name="unitId" value={u.id} />
                       <select aria-label="Status" name="status" className="input" defaultValue={u.status}>
                         {/* item 44: on statuses in the Owner's order; a unit already in one turned off keeps it */}
-                        {[...new Set([...unitShown, u.status])].map((s) => <option key={s} value={s}>{UNIT_STATUS_LABEL[s as keyof typeof UNIT_STATUS_LABEL] ?? s}</option>)}
+                        {[...new Set([...unitShown, u.status])].map((s) => <option key={s} value={s}>{label(s)}</option>)}
                       </select>
                       <input name="reason" className="input" placeholder="Reason (needed to take it out of service)" />
                       <button className="btn-ghost">Save</button>
@@ -141,7 +144,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
           <p className="mt-1 text-sm">Rented {hist.rentals} times, {hist.daysOut} days out, {money(hist.revenueCents)} in rentals.</p>
           <ul className="mt-3 space-y-1 text-sm">
             {hist.status.map((h) => (
-              <li key={h.id}>{dualDateTime(h.at)}: {h.fromStatus ? `${UNIT_STATUS_LABEL[h.fromStatus as keyof typeof UNIT_STATUS_LABEL]} to ` : ""}{UNIT_STATUS_LABEL[h.toStatus as keyof typeof UNIT_STATUS_LABEL]}{h.reason ? `, ${h.reason}` : ""}</li>
+              <li key={h.id}>{dualDateTime(h.at)}: {h.fromStatus ? `${label(h.fromStatus)} to ` : ""}{label(h.toStatus)}{h.reason ? `, ${h.reason}` : ""}</li>
             ))}
           </ul>
           {rules.on && (

@@ -9,13 +9,14 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 
+import { approvedAll } from "./helpers/approved-words";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import * as A from "@/lib/quote-accept";
 import * as Q from "@/lib/quote-tools";
 
-const ON = { quoteAcceptOnlineOn: true };
+const ON = { quoteAcceptOnlineOn: true, ...approvedAll("quoteAccept") }; // Admin deep audit Dec 4: the words must be approved too
 const owner = { userId: 1, role: "owner" };
 let n = 0;
 async function quote(status = "open", dueDate = "2027-01-31", kind = "quote") {
@@ -66,6 +67,13 @@ describe("A413 A415 A426 accept a quote online", () => {
     expect(act).toContain("invoiceLinkState(");
     expect(act).not.toMatch(/charge|stripe|refund/i);
     expect(readFileSync("src/app/invoice/[id]/page.tsx", "utf8")).toContain('d.doc.kind === "quote"');
-    expect(readFileSync("src/lib/quote-accept.ts", "utf8")).toMatch(/Draft, waits for Abraham's OK/);
+    expect(readFileSync("src/app/invoice/[id]/page.tsx", "utf8")).toContain('approvedWords("quoteAccept", st)');
+  });
+  it("Admin deep audit Dec 4: switched On but the words not all approved, the customer cannot accept", async () => {
+    const id = await quote();
+    expect(await A.canAcceptOnline(id, { quoteAcceptOnlineOn: true }, "2026-12-03")).toBe("no");
+    const partly = { ...ON, quoteAcceptDoneWords: "" };
+    expect(await A.canAcceptOnline(id, partly, "2026-12-03")).toBe("no");
+    expect(await A.canAcceptOnline(id, ON, "2026-12-03")).toBe("yes");
   });
 });

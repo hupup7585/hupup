@@ -14,6 +14,8 @@ import { CHOICE_LABELS, choiceLabel } from "@/lib/choice-labels";
 import { publishDraft, saveDraft } from "@/lib/config-versions";
 import { getSettings } from "@/lib/settings";
 
+/** docs/style-guide-capitals.md rule 4: abbreviations that keep their capitals */
+const ABBREVIATIONS = new Set(["SMS", "FAQ", "NY", "AM", "PM", "ID", "PDF", "URL", "ZIP", "USA", "JPG", "PNG", "GIF", "HTTP", "PIN", "CSV"]);
 const SMALL = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "to", "at", "by", "in", "of", "on", "up", "as", "per", "via", "so", "yet", "off", "with"]);
 const choiceDefs = configDefs().filter((d) => d.type === "choice");
 
@@ -35,7 +37,7 @@ describe("every choice is labeled", () => {
         if (!bare || /^\d/.test(w)) return;
         if (i > 0 && i < words.length - 1 && SMALL.has(bare.toLowerCase())) expect(bare, `${k}.${c}: ${l.label}`).toBe(bare.toLowerCase());
         else expect(bare[0], `${k}.${c}: ${l.label}`).toBe(bare[0].toUpperCase());
-        if (bare.length > 1) expect(bare, `${k}.${c}`).not.toBe(bare.toUpperCase());
+        if (bare.length > 1 && !ABBREVIATIONS.has(bare)) expect(bare, `${k}.${c}`).not.toBe(bare.toUpperCase());
       });
       expect(l.note, `${k}.${c}`).toMatch(/^[A-Z].*[.)]$/);
     }

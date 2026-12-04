@@ -80,3 +80,16 @@ describe("A194 collections", () => {
     await saveSetting("siteCollectionsOn" as never, false as never);
   });
 });
+
+describe("A194: an empty collection has no sitemap or menu link (audit Dec 3)", () => {
+  it("only collections with a public item count", async () => {
+    const { collectionsWithItems } = await import("@/lib/site-groups");
+    const s = { siteCollectionsOn: true, siteCollections: "Water Fun | water-fun | Paddle Boat, Water Slide\nGone | gone | Old Castle" };
+    const shown = collectionsWithItems(s, [{ name: "Paddle Boat" }]).map((c) => c.name);
+    expect(shown).toEqual(["Water Fun"]);
+    expect(collectionsWithItems({ ...s, siteCollectionsOn: false }, [{ name: "Paddle Boat" }])).toEqual([]);
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain("sg.collectionsWithItems(st,");
+    expect(readFileSync("src/lib/nav-off-pages.ts", "utf8")).toContain("collectionsWithItems(s,");
+  });
+});

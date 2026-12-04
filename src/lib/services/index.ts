@@ -12,3 +12,10 @@ export * as pricing from "./pricing";
 export * as payments from "./payments";
 export * as customers from "./customers";
 export * as deliveries from "./deliveries";
+// CR-B17 (Main proof part 1): the rest of the document's modules
+export * as inventory from "./inventory";
+export * as documents from "./documents";
+export * as notifications from "./notifications";
+export * as routing from "./routing";
+export * as reports from "./reports";
+export * as audit from "./audit";

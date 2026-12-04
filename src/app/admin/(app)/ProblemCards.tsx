@@ -182,3 +182,67 @@ export async function QuotesWaitingCard({ today }: { today: string }) {
     </div>
   );
 }
+
+/**
+ * Main proof 4 (Dec 3, 2026), checklist A253, A254, A255, A335: Stock Conflicts and Late Returns on the Dashboard. Shown
+ * only while stockConflictListOn or lateReturnsOn is on (both Off to start = nothing shows or runs, as today). Read only:
+ * every line links to the order; nothing is changed from here. Admin-only words.
+ */
+export async function StockConflictsCard({ today }: { today: string }) {
+  const { getSettings } = await import("@/lib/settings");
+  const lib = await import("@/lib/stock-conflicts");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const conflictsOn = lib.stockConflictListOn(st);
+  const lateOn = lib.lateReturnsOn(st);
+  if (!conflictsOn && !lateOn) return null;
+  let c: Awaited<ReturnType<typeof lib.stockConflicts>> = { overbooked: [], close: [] };
+  let late: Awaited<ReturnType<typeof lib.lateReturns>> = [];
+  try {
+    if (conflictsOn) c = await lib.stockConflicts(today);
+    if (lateOn) late = await lib.lateReturns(today);
+  } catch {
+    return null;
+  }
+  const link = (id: number) => <Link href={orderPath(id)} className="font-semibold hover:underline" data-conflict-order={id}>{orderNumber(id)}</Link>;
+  const links = (ids: number[]) => ids.map((id, i) => <span key={id}>{i ? ", " : ""}{link(id)}</span>);
+  const count = c.overbooked.length + c.close.length + late.length;
+  return (
+    <div className={`card mb-5 p-5 ${c.overbooked.length || late.length ? "border-2 border-[#C83A2F]" : ""}`} data-stock-conflicts>
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-lg font-bold text-navy">Stock Conflicts ({count})</span>
+        <span className="text-xs text-muted">Next 60 days</span>
+      </div>
+      {!count && <p className="text-sm text-muted">No conflicts.</p>}
+      {c.overbooked.length > 0 && (
+        <div className="mb-2" data-conflict-overbooked>
+          <p className="text-sm font-bold text-[#8A1C14]">Booked More Than We Have</p>
+          <ul className="text-sm">
+            {c.overbooked.map((r) => (
+              <li key={`${r.productId}-${r.day}`}>{dualDate(r.day, "short")}: {r.name}, {r.booked} booked, {r.owned} owned. Orders: {links(r.orders.map((o) => o.orderId))}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {c.close.length > 0 && (
+        <div className="mb-2" data-conflict-close>
+          <p className="text-sm font-bold">Close Turnarounds (Picked Up and Delivered the Same Day)</p>
+          <ul className="text-sm">
+            {c.close.map((r) => (
+              <li key={`${r.productId}-${r.day}`}>{dualDate(r.day, "short")}: {r.name} ({r.owned} owned). Picked up: {links(r.pickingUp.map((o) => o.orderId))}. Going out: {links(r.goingOut.map((o) => o.orderId))}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {late.length > 0 && (
+        <div data-late-returns>
+          <p className="text-sm font-bold text-[#8A1C14]">Late Returns</p>
+          <ul className="text-sm">
+            {late.map((r) => (
+              <li key={r.orderId}>{link(r.orderId)}: pickup was {dualDate(r.pickupDate, "short")} ({r.daysLate} {r.daysLate === 1 ? "day" : "days"} late){r.items.length ? `, ${r.items.join(", ")}` : ""}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

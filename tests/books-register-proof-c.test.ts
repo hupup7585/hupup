@@ -76,3 +76,17 @@ describe("A765, A769, A771", () => {
     expect(src).toMatch(/\{dueLineOn && [^\n]*\n\s*<div data-amount-due/);
   });
 });
+
+import { expectedWindow } from "@/lib/books-more-reports";
+import { addDaysISO } from "@/lib/jewish-calendar";
+
+describe("A762: money expected window", () => {
+  it("empty: next 92 days (today); this quarter; next quarter, across the year end", async () => {
+    expect(expectedWindow("2026-12-04", "", addDaysISO)).toEqual({ from: "2026-12-04", to: addDaysISO("2026-12-04", 92) });
+    expect(expectedWindow("2026-12-04", "thisQuarter", addDaysISO)).toEqual({ from: "2026-12-04", to: "2026-12-31" });
+    expect(expectedWindow("2026-12-04", "nextQuarter", addDaysISO)).toEqual({ from: "2027-01-01", to: "2027-03-31" });
+    expect(expectedWindow("2026-05-10", "thisQuarter", addDaysISO)).toEqual({ from: "2026-05-10", to: "2026-06-30" });
+    expect(expectedWindow("2026-05-10", "nextQuarter", addDaysISO)).toEqual({ from: "2026-07-01", to: "2026-09-30" });
+    expect(expectedWindow("2026-08-01", "nextQuarter", addDaysISO)).toEqual({ from: "2026-10-01", to: "2026-12-31" });
+  });
+});

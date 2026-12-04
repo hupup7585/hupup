@@ -53,3 +53,47 @@ export async function addCustomerFileAction(form: FormData) {
   revalidatePath(`/admin/customers/${id}`);
   back(message);
 }
+
+/** Main proof part 1 (CR-B25, CR-B26, CR-B27): the customer page's Billing and Venues box. Audited in src/lib/record-profiles.ts. */
+const backToRecord = (id: number, m: string) => redirect(`/admin/customers/${id}?${msgQuery(m)}#billing-venues`);
+
+async function run(form: FormData, ok: string, fn: (lib: typeof import("@/lib/record-profiles"), id: number, userId: number | null, st: Record<string, unknown>) => Promise<unknown>) {
+  const id = Number(form.get("customerId"));
+  const me = await requireStaff(["owner", "secretary"]);
+  if (!isDbId(id)) redirect("/admin/customers");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const lib = await import("@/lib/record-profiles");
+  let message = ok;
+  try {
+    await fn(lib, id, me.userId ?? null, st);
+  } catch (e) {
+    if (!(e instanceof lib.ProfileError)) throw e;
+    message = `Not saved: ${e.message}`;
+  }
+  revalidatePath(`/admin/customers/${id}`);
+  backToRecord(id, message);
+}
+
+export async function saveCustomerExtrasAction(form: FormData) {
+  await run(form, "Billing address saved.", (lib, id, userId, st) =>
+    lib.saveCustomerExtras(id, { billingAddress: form.get("billingAddress") }, userId, st),
+  );
+}
+
+export async function saveOrgBillingAction(form: FormData) {
+  await run(form, "Billing details saved.", (lib, id, userId, st) =>
+    lib.saveOrgBilling(id, { poRequired: form.get("poRequired"), poNumber: form.get("poNumber"), poNotes: form.get("poNotes"), billToCustomerId: form.get("billToCustomerId") }, userId, st),
+  );
+}
+
+export async function saveVenueDetailsAction(form: FormData) {
+  await run(form, "Venue details saved.", (lib, id, userId, st) =>
+    lib.saveVenueDetails(
+      id,
+      Number(form.get("contactId")),
+      { accessInstructions: form.get("accessInstructions"), mapPin: form.get("mapPin"), permitRequired: form.get("permitRequired"), permitNotes: form.get("permitNotes"), surface: form.get("surface"), power: form.get("power") },
+      userId,
+      st,
+    ),
+  );
+}

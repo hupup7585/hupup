@@ -17,6 +17,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | FORWARD_PHONE | lib/config.ts |
 | GOOGLE_CALENDAR_SA_JSON | app/admin, lib/google-calendar.ts |
 | GOOGLE_MAPS_API_KEY | app/admin, lib/delivery-areas.ts |
+| GOOGLE_STT_API_KEY | lib/speech-engine.ts |
 | GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/phone-health.ts, lib/prompt-recordings.ts, lib/slot-voices.ts |
 | HUP_CALENDAR_NOW | lib/clock.ts |
 | HUP_SITE_ENV | components/site |
@@ -41,10 +42,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | STRIPE_READ_KEY | app/admin |
 | STRIPE_REFUNDS_KEY | app/admin |
 | STRIPE_WEBHOOK_SECRET | app/api |
+| STT_STREAM_URL | lib/ivr |
 | TWILIO_ACCOUNT_SID | lib/config.ts, lib/softphone.ts, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
 | TWILIO_API_KEY_SECRET | lib/softphone.ts |
 | TWILIO_API_KEY_SID | lib/softphone.ts |
-| TWILIO_AUTH_TOKEN | lib/config.ts, lib/http, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
+| TWILIO_AUTH_TOKEN | lib/config.ts, lib/http, lib/speech-engine.ts, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
 | TWILIO_MESSAGING_SERVICE_SID | app/admin, lib/catalog-send.ts, lib/sms.ts |
 | TWILIO_PAY_ACCOUNT_SID | lib/stripe-pay-voice.ts |
 | TWILIO_PAY_AUTH_TOKEN | app/api |

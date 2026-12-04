@@ -1179,6 +1179,20 @@
       "breakpoints": true
     },
     {
+      "idx": 194,
+      "version": "7",
+      "when": 1796271494460,
+      "tag": "0194_record_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1796271495460,
+      "tag": "0195_photo_type_idempotency",
+      "breakpoints": true
+    },
+    {
       "idx": 197,
       "version": "7",
       "when": 1796271497460,

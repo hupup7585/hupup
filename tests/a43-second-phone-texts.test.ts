@@ -43,6 +43,12 @@ describe("A43: a customer's extra phones", () => {
     expect(await customerBySecondPhone("+18455550199")).toBeNull();
   });
 
+  it("audit Dec 4: a removed extra phone no longer files texts under the customer", async () => {
+    const REMOVED = "+18455550123";
+    await db.insert(schema.customerContacts).values({ customerId: cust, kind: "phone", value: REMOVED, label: "Old", removedAt: new Date() } as never);
+    expect(await customerBySecondPhone(REMOVED)).toBeNull();
+  });
+
   it("Off: a text from the extra phone starts a new customer (today)", async () => {
     await handleInboundSms({ From: EXTRA_OFF, To: "+18454157585", Body: "Is the slide still free?", MessageSid: "SMa43off" });
     expect(await filedUnder("SMa43off")).not.toBe(cust);

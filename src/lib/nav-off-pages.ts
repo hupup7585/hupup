@@ -34,8 +34,9 @@ export async function pageShownFor(s: Record<string, unknown>, env: Record<strin
   const { pageFinalMove } = await import("@/lib/page-seo");
   const blog = Boolean(await (await import("@/lib/site-blog")).blogPage(s, env));
   const pastEvents = Boolean((await import("@/lib/site-portfolio")).portfolioPage(s, env)); // coverage A693
-  const { collectionsShown } = await import("@/lib/site-groups"); // coverage A194
-  const collections = new Set(collectionsShown(s).map((c) => c.slug));
+  const { collectionsShown, collectionsWithItems } = await import("@/lib/site-groups"); // coverage A194
+  // a collection with no public item has no page: its menu link hides (audit Dec 3); the catalog is read only when there are collections
+  const collections = new Set((collectionsShown(s).length ? collectionsWithItems(s, await (await import("@/lib/seo-landing")).landingItems()) : []).map((c) => c.slug));
   const own = new Set(sitePages(s.sitePages).filter((p) => p.on && pageShownNow(s, p.slug)).map((p) => p.slug));
   return (path) => {
     if (path === "/faq") return faq;

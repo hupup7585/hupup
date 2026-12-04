@@ -12,20 +12,28 @@ export const dynamic = "force-dynamic";
 /**
  * New plan A581 (Dec 3, 2026): a printable sheet for an order the customer collects themselves: items, quantities,
  * pickup and return days and times, and a signature line. Owner and Secretary; not found while pickupSheetOn is Off.
- * The words for the customer are PICKUP_SHEET_DRAFT (draft, waits for Abraham's OK). Nothing is sent or saved.
+ * The words for the customer: Abraham's approved copy (Settings, New Plan Words). Until every line is approved the sheet
+ * shows the draft on screen with a note and does not print (Admin deep audit, Dec 4, 2026). Nothing is sent or saved.
  */
 export default async function PickupSheetPage({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff(["owner", "secretary"]);
   const L = await import("@/lib/order-more");
-  if (!L.pickupSheetOn((await getSettings()) as unknown as Record<string, unknown>)) notFound();
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  if (!L.pickupSheetOn(st)) notFound();
   const id = orderIdFromParam((await params).id);
   const sheet = id ? await L.pickupSheet(id) : null;
   if (!sheet) notFound();
-  const W = L.PICKUP_SHEET_DRAFT;
+  const DW = await import("@/lib/draft-words");
+  const approved = DW.approvedWords("pickupSheet", st);
+  const W = approved ?? DW.draftGroupWords("pickupSheet", st);
   const { order: o, items, tbd } = sheet;
   return (
-    <div className="mx-auto w-full max-w-2xl bg-white p-6 text-black" data-pickup-sheet>
-      <p className="mb-2 text-xs text-muted print:hidden">Draft words, waiting for Abraham&apos;s approval. Print with the browser&apos;s Print button.</p>
+    <div className={`mx-auto w-full max-w-2xl bg-white p-6 text-black${approved ? "" : " print:hidden"}`} data-pickup-sheet data-draft={approved ? undefined : ""}>
+      {approved ? (
+        <p className="mb-2 text-xs text-muted print:hidden">Print with the browser&apos;s Print button.</p>
+      ) : (
+        <p className="mb-2 text-xs font-semibold print:hidden" role="status">Draft words, waiting for Abraham&apos;s approval on Settings, New Plan Words. The sheet prints once every line is approved.</p>
+      )}
       <h1 className="text-2xl font-black">{W.title}</h1>
       <p className="mt-1">Hup Up Attractions · Order number {orderNumber(o.id)}</p>
       <p className="mt-3">{W.intro}</p>

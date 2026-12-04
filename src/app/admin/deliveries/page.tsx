@@ -32,7 +32,12 @@ import { driverOf, isMyStop } from "@/lib/drivers";
 import { EXTRA_STAGES, STAGE_LABEL, stagesFor } from "@/lib/delivery-stages";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Deliveries · Hup Up Attractions", robots: { index: false } };
+// Main proof CR-B102 / CR-B140 (driverAppInstallOn, Off = no manifest link, as today): drivers can save Deliveries to the home screen
+export async function generateMetadata() {
+  const { driverAppInstallOn, DRIVER_MANIFEST_PATH } = await import("@/lib/driver-app");
+  const on = driverAppInstallOn((await getSettings()) as unknown as Record<string, unknown>);
+  return { title: "Deliveries · Hup Up Attractions", robots: { index: false }, ...(on ? { manifest: DRIVER_MANIFEST_PATH } : {}) };
+}
 
 /**
  * Delivery day timeline. Delivery staff see stops (customer, phone, address, items, notes) but no prices.
@@ -73,7 +78,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const ids = rows.map((r) => r.id);
   const items = ids.length
     ? await db
-        .select({ orderId: schema.orderItems.orderId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId })
+        .select({ orderId: schema.orderItems.orderId, productId: schema.orderItems.productId, qty: schema.orderItems.qty, name: schema.products.name, details: schema.products.details, categoryId: schema.products.categoryId })
         .from(schema.orderItems)
         .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId))
         .where(inArray(schema.orderItems.orderId, ids))
@@ -157,7 +162,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const shownKeys = stops.map(stopKey).join(",");
   // New plan WF-8-4: the packing list adds up the items of the stops shown (a driver sees only their own stops)
   const packingOn = ((await getSettings()) as unknown as Record<string, unknown>).packingListOn === true;
-  const packing = packingOn ? (await import("@/lib/packing-list")).packingTotals(stops, items) : { out: [], back: [] };
+  const pl = await import("@/lib/packing-list");
+  // Main proof 3 (packingListPartsOn, Off = the same list; also WF-119): each item's accessories and a package's
+  // contents, staff only. (Free extras that are never charged are Admin's pullOnlyOn, on the pull sheet.)
+  const packing = packingOn ? pl.packingTotals(stops, await pl.withHiddenParts(items)) : { out: [], back: [] };
 
   // Navigation (free Google Maps / Waze links): stops in the order shown, then back to stock
   // Deep check A-34: with two or more storage places, the route starts from the chosen one (else the stock address, as today)

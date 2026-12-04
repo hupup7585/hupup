@@ -65,6 +65,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
 | /admin/owner-settings/feature-register | yes |  |  |
+| /admin/owner-settings/new-plan-words | yes |  |  |
 | /admin/owner-settings/order-number | yes |  |  |
 | /admin/owner-settings/outage-import | yes |  |  |
 | /admin/owner-settings | yes |  |  |

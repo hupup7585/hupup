@@ -305,10 +305,15 @@ export async function startReplyFile(fileName: string, contentType: string, size
 
 export async function saveReplyFileChunk(fileId: number, idx: number, data: Buffer, last: boolean) {
   if (!data.length || data.length > INBOX_CHUNK_BYTES) throw new Error("That piece of the file didn't arrive.");
+  // Admin deep audit (Dec 4, 2026): the file id and piece number come from the browser; a crafted one (NaN, -1, 1.5,
+  // 2147483648) is refused here instead of reaching the database or naming an R2 piece
+  const { isDbId } = await import("@/lib/db-id");
+  if (!isDbId(fileId) || !Number.isInteger(idx) || idx < 0 || idx > 100000) throw new Error("That piece of the file didn't arrive.");
   // WF-75 (uploadScreenOn, Off = today): each piece is screened; a refused piece stops the upload
   const refused = await (await import("@/lib/upload-screen")).screenUpload(data, "Inbox attachment", idx === 0);
   if (refused) throw new Error(refused);
   const [big] = await db.select().from(schema.inboxFiles).where(eq(schema.inboxFiles.id, fileId)).limit(1);
+  if (!big) throw new Error("That piece of the file didn't arrive.");
   if (big?.inR2) {
     // A large file: each 3 MB piece is its own R2 object; done when every byte has arrived
     const { r2Put } = await import("@/lib/r2");

@@ -52,7 +52,8 @@ describe("A46: automatic on-the-way text", () => {
     expect(await onTheWayWords({ onTheWayAutoTemplate: "custom.c2" })).toBeNull(); // turned off
     expect(await onTheWayWords({ onTheWayAutoTemplate: "custom.c3" })).toBeNull(); // not an order text
     expect(await onTheWayWords({ onTheWayAutoTemplate: "custom.c9" })).toBeNull(); // removed
-    expect(fillWindow("On the way {window}.", null)).toBe("On the way .");
+    expect(fillWindow("On the way {window}.", null)).toBe("On the way."); // audit Dec 4: no stray space
+    expect(fillWindow("On the way, {window}!", "  ")).toBe("On the way!");
   });
 
   it("chosen: texted once with the delivery time; never on Shabbos", async () => {

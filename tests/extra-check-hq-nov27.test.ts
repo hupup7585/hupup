@@ -51,7 +51,7 @@ describe("HQ3 + HQ8: units", () => {
     const { addUnit } = await import("@/lib/units");
     const u1 = await addUnit({ productId: p, code: "HQ3-01" }, owner);
     expect(u1.missingUnits.length).toBeGreaterThan(0); // the second booking (each of its days)
-    expect(u1.missingUnits.every((m) => m.startsWith(`order #${1000 + b}`))).toBe(true);
+    expect(u1.missingUnits.every((m) => m.startsWith(`Order number ${1000 + b}`))).toBe(true);
     const u2 = await addUnit({ productId: p, code: "HQ3-02" }, owner);
     expect(u2.missingUnits).toEqual([]);
     const booked = await db.select().from(schema.unitBookings);

@@ -52,7 +52,7 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (!body && !fileIds.length) return { error: "Type a message or attach a file first." };
   if (body.length > 1000) return { error: "Keep it under 1,000 characters." };
   // A39 (Off): Send Later, a time typed in Eastern time; empty = now (today)
-  const later = await (await import("@/lib/scheduled-texts")).sendLaterTime(String(form.get("sendAt") ?? ""), (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const later = await (await import("@/lib/scheduled-texts")).sendLaterTime(String(form.get("sendAt") ?? ""), (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, new Date(), (await import("@/lib/sms")).restNow);
   if (later.error) return { error: later.error };
   if (fileIds.length > MMS_MAX_FILES) return { error: `You can attach up to ${MMS_MAX_FILES} files to one text.` };
   // Only this Owner's own unsent files for this number

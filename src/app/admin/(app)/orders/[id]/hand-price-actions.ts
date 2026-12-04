@@ -11,7 +11,9 @@ export async function setHandPriceAction(orderId: number, amount: string, reason
   const s = await requireOwner("/admin/orders/x");
   if (s.role !== "owner") return { ok: false, message: "Only the Owner can set a price by hand." };
   if (!Number.isInteger(orderId) || orderId < 1) return { ok: false, message: "Order not found." };
-  const cents = parseHandAmount(String(amount ?? ""));
+  // Main proof 3 (priceFormulaOn, Off = a plain amount only): a short sum such as 3 * 85 - 10% is worked out
+  const typed = (await import("@/lib/price-formula")).formulaToAmount((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, String(amount ?? ""));
+  const cents = parseHandAmount(typed);
   if (cents === null) return { ok: false, message: "Write the amount in dollars and cents (for example: 150.00)." };
   return run(() => setHandPrice(orderId, cents, String(reason ?? ""), { userId: s.userId, name: s.name }), orderId, "Saved. The rentals amount is set by hand; delivery and sales tax are added as usual. Nothing was charged.");
 }

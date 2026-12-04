@@ -104,6 +104,9 @@ beforeAll(() => {
     ["quotes", "GET", `quotes?date=${today}`, {}],
     ["quotes/[id]", "GET", `quotes/1`, { id: "1" }],
     ["customers/[id]", "GET", `customers/${ids.customer}`, { id: String(ids.customer) }],
+    // Main proof CR-B49 and CR-B138 / ED-26 (each also behind its own switch, itemSearchOn and eventFeedOn)
+    ["items", "GET", `items?q=castle&date=${today}`, {}],
+    ["events", "GET", `events?since=2026-01-01T00:00:00Z`, {}],
   );
 });
 
@@ -322,7 +325,7 @@ describe("WF-8 /api/v1/staff: nothing can charge, refund, void or delete (code c
   it("the key page and its buttons are the Owner's alone, and the OpenAPI file lists every route", () => {
     for (const f of ["src/app/admin/(app)/owner-settings/staff-app-keys/page.tsx", "src/app/admin/(app)/owner-settings/staff-app-keys/actions.ts"]) expect(readFileSync(f, "utf8"), f).toContain('if (me.role !== "owner") redirect("/admin");');
     const yaml = readFileSync("docs/api-v1-openapi.yaml", "utf8");
-    for (const p of ["/orders:", "/orders/{id}:", "/availability:", "/deliveries:", "/deliveries/{orderId}/{stop}:", "/quotes:", "/quotes/{id}:", "/customers/{id}:"]) expect(yaml).toContain(`  ${p}`);
+    for (const p of ["/orders:", "/orders/{id}:", "/availability:", "/deliveries:", "/deliveries/{orderId}/{stop}:", "/quotes:", "/quotes/{id}:", "/customers/{id}:", "/items:", "/events:"]) expect(yaml).toContain(`  ${p}`);
     expect(readFileSync("docs/api-surface.md", "utf8")).toContain("## 7a. Staff Contract for Future Apps (`/api/v1/staff`)");
   });
 });

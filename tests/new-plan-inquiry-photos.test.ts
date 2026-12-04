@@ -27,7 +27,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, saveSetting } from "@/lib/settings";
 import { sendContactInquiry } from "@/app/contact/actions";
-import { DRAFT_PHOTO_WORDS, PHOTO_KEY, checkPhotoWords, checkPhotos, inquiryPhotos, photoKeysIn, photoType } from "@/lib/inquiry-photos";
+import { DRAFT_PHOTO_WORDS, MAX_PHOTO_BYTES_TOTAL, PHOTO_KEY, checkPhotoWords, checkPhotos, inquiryPhotos, photoKeysIn, photoType } from "@/lib/inquiry-photos";
 import { saveInquiryPhotos } from "@/lib/inquiry-photos-save";
 
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
@@ -131,5 +131,21 @@ describe("extra questions and a long message", () => {
     f.set("message", "x".repeat(room));
     expect(await sendContactInquiry({}, f)).toEqual({ done: true });
     await saveSetting("siteInquiryExtraOn" as never, false as never);
+  });
+});
+
+describe("customer photos: shrunk in the browser before sending (audit Dec 3)", () => {
+  it("the form uses the shrinking field; too many or too big clears the box and shows the Owner's too-big words", () => {
+    const form = readFileSync("src/app/contact/InquiryForm.tsx", "utf8");
+    expect(form).toContain('<InquiryPhotoField className={box} invalid={state.field === "xPhotos"} tooBig={photos.tooBig} />');
+    const f = readFileSync("src/components/site/InquiryPhotoField.tsx", "utf8");
+    expect(f).toContain("MAX_PHOTOS, MAX_PHOTO_BYTES_TOTAL");
+    expect(f).toMatch(/1600 \/ Math\.max/);
+    expect(f).toMatch(/total > MAX_PHOTO_BYTES_TOTAL\) \{\s*input\.value = "";/);
+    expect(f).toContain("{tooBig}");
+  });
+  it("the server limit leaves room for the form (photos 4 MB, body 4.5 MB)", () => {
+    expect(readFileSync("next.config.ts", "utf8")).toMatch(/bodySizeLimit: "4\.5mb"/);
+    expect(MAX_PHOTO_BYTES_TOTAL).toBe(4 * 1024 * 1024);
   });
 });

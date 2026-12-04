@@ -102,6 +102,35 @@ describe("document options", () => {
     expect(html).toContain("Hup Up Attractions Inc.");
     expect(html).toContain("The Rental For All Your Occasions");
     expect(Object.keys(DOC_TRANSLATIONS.fr).sort()).toEqual(Object.keys(DOC_TRANSLATIONS.es).sort());
+    // French: chosen but not approved shows English; approved shows French, the business name stays
+    await set("booksDocLanguage", "fr");
+    expect((await docView(doc)).lang).toBe("");
+    await set("booksDocWordsApproved", "event, sender, es, fr");
+    const f = await docView(doc);
+    expect(f.lang).toBe("fr");
+    const fhtml = await render(f);
+    expect(fhtml).toContain("Facture");
+    expect(fhtml).toContain("Facturer à");
+    expect(fhtml).toContain("Hup Up Attractions Inc.");
+    await set("booksDocLanguage", "");
+    expect((await docView(doc)).lang).toBe("");
     expect(parseApproved("event, xx").error).toMatch(/Not known: xx/);
+  });
+});
+
+describe("A72: named payment terms (draft words, group terms)", () => {
+  it("off or not approved: nothing; shown and approved: Net N on invoices, Due on receipt at 0 days, never on a quote", async () => {
+    const base = { id: 999999, orderId: null, createdBy: null };
+    await set("booksDocLanguage", "");
+    await set("booksDocWordsApproved", "");
+    await set("booksDocNamedTerms", "shown");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual([]);
+    await set("booksDocWordsApproved", "terms");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual(["Terms: Net 30"]);
+    expect((await docView({ ...base, kind: "invoice", termsDays: 0 })).topLines).toEqual(["Terms: Due on receipt"]);
+    expect((await docView({ ...base, kind: "quote", termsDays: 30 })).topLines).toEqual([]);
+    await set("booksDocNamedTerms", "");
+    expect((await docView({ ...base, kind: "invoice", termsDays: 30 })).topLines).toEqual([]);
+    expect(parseApproved("terms, event").error).toBeNull();
   });
 });

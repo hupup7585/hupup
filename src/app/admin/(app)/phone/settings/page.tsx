@@ -73,6 +73,13 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
   const qtyNow = parseQtyAsk(settings.phoneQtyAsk);
   const endingsNow = endingKeys(settings as Record<string, unknown>, endingMenuHeard(await loadPromptOverrides().catch(() => ({}))));
   const zipNow = zipMenuKeys(settings as Record<string, unknown>, zipMenuHeard(await loadPromptOverrides().catch(() => ({}))));
+  // Google speech (Abraham, Dec 3, 2026): the choice and this month's Google minutes (our own count; starts again on the 1st)
+  const speech = await (async () => {
+    const se = await import("@/lib/speech-engine");
+    const s = settings as unknown as Record<string, unknown>;
+    const used = await se.googleSecondsThisMonth().catch(() => 0);
+    return { mode: se.speechMode(s), free: se.googleFreeMinutes(s), usedMin: Math.round((used / 60) * 10) / 10, ready: se.googleSpeechReady() };
+  })();
   return (
     <div className="w-full">
       <h1 className="mb-1 text-2xl font-black sm:text-3xl">Phone Settings</h1>
@@ -87,6 +94,16 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
           </div>
         ) : null;
       })()}
+      <section className="card mb-5 p-5 text-sm" id="speech-recognition" data-speech-recognition>
+        <h2 className="text-lg font-extrabold">Speech Recognition</h2>
+        <p className="mt-1">
+          Now: <b>{speech.mode === "google" ? "Google Only" : speech.mode === "google_then_twilio" ? "Google, Then Twilio" : "Twilio (Today)"}</b>. Google minutes used this month: <b data-google-minutes>{speech.usedMin}</b> of {speech.free} free (starts again on the 1st).
+        </p>
+        {!speech.ready && speech.mode !== "twilio" ? <p className="mt-1 text-muted">Google is not set up yet (GOOGLE_STT_API_KEY and STT_STREAM_URL), so every call uses Twilio.</p> : null}
+        <p className="mt-1 text-muted">
+          Change it in <Link className="underline" href="/admin/config?q=speech">All Settings, Speech Recognition</Link> (also the free minutes and the wait before Twilio&rsquo;s words).
+        </p>
+      </section>
       {(() => {
         const pay = phonePayStatus();
         return (

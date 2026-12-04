@@ -22,7 +22,9 @@
  * its quote from deliveryQuote and its charge from bookingDeliveryCents, so they all follow the same rules.
  */
 
-export type DeliveryRule = { type: "zip" | "town"; match: string; cents: number; label: string };
+import { isMileLine, mileLineProblem } from "@/lib/delivery-miles";
+
+export type DeliveryRule ={ type: "zip" | "town"; match: string; cents: number; label: string; /** Main proof 3: its line, for the rule order (delivery-miles.ts) */ line?: number };
 
 const yes = (v: unknown) => v === true || v === "true" || v === "on" || v === 1 || v === "1";
 export const deliveryRulesOn = (s: Record<string, unknown> | null | undefined): boolean => yes(s?.deliveryRulesOn);
@@ -42,14 +44,14 @@ const LINE = /^\s*(zip|town|distance)\s+(.+?)\s*:\s*(.+?)\s*$/i;
 /** The Owner's rules (lines that do not read as a ZIP or town rule are left out; the save check refuses them). */
 export function parseDeliveryRules(raw: unknown): DeliveryRule[] {
   const out: DeliveryRule[] = [];
-  for (const line of String(raw ?? "").replace(/\r/g, "").split("\n")) {
+  for (const [i, line] of String(raw ?? "").replace(/\r/g, "").split("\n").entries()) {
     const m = LINE.exec(line);
     if (!m) continue;
     const type = m[1].toLowerCase();
     const cents = dollars(m[3]);
     if (cents === null || type === "distance") continue;
     if (type === "zip" && !/^\d{5}$/.test(m[2])) continue;
-    out.push({ type: type as "zip" | "town", match: m[2], cents, label: type === "zip" ? `ZIP ${m[2]}` : m[2] });
+    out.push({ type: type as "zip" | "town", match: m[2], cents, label: type === "zip" ? `ZIP ${m[2]}` : m[2], line: i });
   }
   return out;
 }
@@ -60,6 +62,12 @@ export function deliveryRulesProblem(v: string): string | null {
   if (text.length > 5000) return "Up to 5000 characters.";
   if (/[<>]/.test(text)) return "Plain words only: no < or > signs.";
   for (const line of text.replace(/\r/g, "").split("\n").filter((l) => l.trim())) {
+    // Main proof 3: State, Miles, Per mile and Max miles lines (src/lib/delivery-miles.ts)
+    if (isMileLine(line)) {
+      const p = mileLineProblem(line);
+      if (p) return p;
+      continue;
+    }
     const m = LINE.exec(line);
     const show = `"${line.trim().slice(0, 40)}"`;
     if (!m) return `${show}: write each rule as ZIP or Town, the ZIP or town name, a colon, then the price (for example ZIP 10950: $12).`;
