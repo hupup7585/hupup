@@ -6488,6 +6488,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "onTheWayAutoTemplate": [
   "lib/on-the-way-text.ts"
  ],
+ "yomTovCutoffLine": [
+  "lib/choice-info.ts",
+  "lib/closing-line.ts"
+ ],
  "speechRecognition": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",

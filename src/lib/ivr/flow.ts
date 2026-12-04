@@ -1575,7 +1575,11 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     const { closingEnd } = await import("@/lib/closing-line");
     const { reopenWindowMinutes } = await import("@/lib/payments-closed");
     const reason = cut.reason === "Yom Tov" ? "Yom Tov" : "Shabbes";
-    const { end: until } = closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never));
+    // P18 (Abraham, Dec 3, 2026): with Admin "Yom Tov Cut-Off Line" on "saved", a Yom Tov cut-off saves the items until
+    // one hour after the closed days end and plays that line (the real weekday and time); today: the closing line
+    const cl = await import("@/lib/closing-line");
+    const ytSaved = reason === "Yom Tov" && cl.yomTovCutoffMode(st as never) === "saved" ? cl.yomTovSavedUntil(cut.opensAt ?? now, st as never) : null;
+    const until = ytSaved ? ytSaved.until : closingEnd(cut.opensAt ?? now, st as never, reopenWindowMinutes(st as never)).end;
     // Deep check Dec 2 item 2 (H): only days still unpaid and still in the cart or waiting payment at this moment (a
     // payment that came in a moment ago is never turned back into a cart)
     const ids = (
@@ -1593,6 +1597,11 @@ async function shabbesStop(ctx: Ctx, vr: VR, where: string): Promise<VR | null> 
     await db.insert(schema.auditLog).values(ids.map((id) => ({ action: CLOSING_HOLD, entityType: "order", entityId: String(id), after: { until: until.toISOString(), reason, callSid: ctx.callSid } })));
     await updateSession(ctx.callSid, { data: { shabbesSaved: until.toISOString(), closingLine: { reason, until: until.toISOString(), ids } } }, ctx.session);
     await track(ctx.callSid, "step", `${reason} closing at ${where}: ${ids.length} rental day(s) reserved until ${until.toLocaleString("en-US", { timeZone: "America/New_York" })}; the closing line`).catch(() => undefined);
+    if (ytSaved) {
+      sp(vr, ctx, `yomtov_cutoff_saved_${ytSaved.weekday}` as PromptKey, { time: ytSaved.time });
+      vr.hangup();
+      return vr;
+    }
     closingLine(vr, ctx, reason, until, 0, await closingNwd(ctx, reason));
     return vr;
   }
@@ -3715,14 +3724,19 @@ async function payTextTo(ctx: Ctx, vr: VR, o: number, to: string, agreedNow = fa
 
 /**
  * Hotline A item 54 (Dec 2026): a key pressed while the caller is saying the email part: star = one step back, pound =
- * read back what we have, 9 = type it, another digit = start typing with that key (item 53). Null = no key.
+ * read back what we have, 9 = type it, another digit = the wrong-key line (P22, Dec 3). Null = no key.
  */
 async function catalogKeyWhileSaying(ctx: Ctx, vr: VR, part: "local" | "domain", add: string | undefined, digits: string | undefined): Promise<VR | null> {
   const k = (digits ?? "").slice(0, 1);
   if (!/^[0-9*#]$/.test(k)) return null; // no key (or Twilio's "hangup")
   if (k === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
   if (k === "#") return back(vr, "catalog-got", { part });
-  await updateSession(ctx.callSid, { data: { catKeys: k === "9" ? "" : k } }, ctx.session);
+  if (k !== "9") {
+    // P22 (Abraham, Dec 3, 2026, 9:49 PM ET): only 9 starts typing; another key: the wrong-key line, the same question
+    sp(vr, ctx, "not_valid");
+    return back(vr, "catalog-part", { part, add });
+  }
+  await updateSession(ctx.callSid, { data: { catKeys: "" } }, ctx.session);
   return back(vr, "catalog-type", { part, add });
 }
 
@@ -4423,9 +4437,13 @@ const handlers: Record<string, Handler> = {
     if (first === "*") return part === "domain" ? back(vr, "catalog-ending") : emailHome(ctx, vr);
     if (first === "#") return back(vr, "catalog-got", { part });
     if (!first) return back(vr, "catalog-part", { part, add });
-    // Hotline A item 53 (Dec 2026): the email lines say "To type it, start pressing keys now", so any key starts typing
-    // and counts as the first typed key; 9 (the shared "press 9" line) switches to typing without being a letter
-    await updateSession(ctx.callSid, { data: { catKeys: first === "9" ? "" : first } }, ctx.session);
+    // P22 (Abraham, Dec 3, 2026, 9:49 PM ET): the "start pressing keys" words are gone, so only 9 (the shared
+    // "press 9" line) starts typing; any other key: the wrong-key line and the same question (item 53 undone)
+    if (first !== "9") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "catalog-part", { part, add });
+    }
+    await updateSession(ctx.callSid, { data: { catKeys: "" } }, ctx.session);
     return back(vr, "catalog-type", { part, add });
   },
 

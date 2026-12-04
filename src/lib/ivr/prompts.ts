@@ -64,6 +64,22 @@ export const PIECE_ALIAS: Record<string, string> = {
   "lset_maze_second_no4_full#2": "lset_maze_second_no4#2",
   "lset_maze_third_no6_full#2": "lset_maze_third_no6#2",
   "lset_maze_third_no4_full#2": "lset_maze_third_no4#2",
+  // P18 (Abraham, Dec 3, 2026, 9:52 PM ET, exact words; Hark recorded in Puck): the Yom Tov cut-off line for each weekday
+  // is piece a (that weekday, ending "... night, at"), the time spoken from the number recordings, then piece b
+  "yomtov_cutoff_saved_sunday#1": "yomtov_cutoff_saved_a_sunday",
+  "yomtov_cutoff_saved_sunday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_monday#1": "yomtov_cutoff_saved_a_monday",
+  "yomtov_cutoff_saved_monday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_tuesday#1": "yomtov_cutoff_saved_a_tuesday",
+  "yomtov_cutoff_saved_tuesday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_wednesday#1": "yomtov_cutoff_saved_a_wednesday",
+  "yomtov_cutoff_saved_wednesday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_thursday#1": "yomtov_cutoff_saved_a_thursday",
+  "yomtov_cutoff_saved_thursday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_friday#1": "yomtov_cutoff_saved_a_friday",
+  "yomtov_cutoff_saved_friday#2": "yomtov_cutoff_saved_b",
+  "yomtov_cutoff_saved_saturday#1": "yomtov_cutoff_saved_a_saturday",
+  "yomtov_cutoff_saved_saturday#2": "yomtov_cutoff_saved_b",
   // Shabbes cut-off (Abraham y, Nov 27, 2026, 10:33 AM ET): its two pieces are the slots shabbes_cutoff_part1 and part2
   "shabbes_cutoff_saved#1": "shabbes_cutoff_part1",
   "shabbes_cutoff_saved#2": "shabbes_cutoff_part2",
@@ -838,10 +854,27 @@ export const PROMPTS = {
   // Abraham y, Nov 27, 2026, 10:33 AM ET: the exact words; two recording slots (shabbes_cutoff_part1, part2) with the time
   // between them, spoken like the other times. The full line below is the computer-voice fallback.
   shabbes_cutoff_saved: { group: "Welcome & main menu", label: "Shabbes cut-off, items saved (part 1, the time, part 2; ends the call)", text: "Shabbes is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Shabbes, on Mutze Shabbes, at {time}. Please call us back right after Shabbes to finish your order. Thank you for calling Hup Up Attractions, and a good Shabbes.", vars: ["time"] },
-  // Item 34 (Hark for Abraham, Nov 30, 2026, 12:53 AM ET): the night a weekday Yom Tov ends works like Saturday night,
-  // with "Yom Tov" in place of "Shabbes". Built from that rule; "{day} night" (the weekday) goes beyond a word swap, so
-  // the line WAITS for Abraham's OK in Hotline prompts. Until he approves it, the cut-off plays today's closed message.
-  yomtov_cutoff_saved: { group: "Welcome & main menu", label: "Yom Tov cut-off (weekday Yom Tov), items saved; ends the call. WAITS for Abraham's OK", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, {day} night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["day", "time"], pending: true },
+  // P18 (Abraham, Dec 3, 2026, 9:48 PM ET; exact words approved 9:52 PM ET): the Yom Tov cut-off line with items saved.
+  // Never a fixed "Thursday night": {weekday} is the real weekday of the night the closed days end (Yom Tov into Shabbos:
+  // Saturday night) and {time} is one hour after the end (src/lib/closing-line.ts yomTovSavedUntil). It plays only with
+  // Admin "Yom Tov Cut-Off Line" on "saved"; today the Yom Tov closing line (Dec 1) plays. The line for each weekday
+  // below is what plays: piece a for that weekday, the time, piece b (Hark's 8 recordings).
+  yomtov_cutoff_saved: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved (the master words; each weekday has its own line below)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, {weekday} night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["weekday", "time"] },
+  yomtov_cutoff_saved_sunday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Sunday night (piece a Sunday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Sunday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_monday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Monday night (piece a Monday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Monday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_tuesday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Tuesday night (piece a Tuesday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Tuesday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_wednesday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Wednesday night (piece a Wednesday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Wednesday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_thursday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Thursday night (piece a Thursday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Thursday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_friday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Friday night (piece a Friday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Friday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_saturday: { group: "Welcome & main menu", label: "Yom Tov cut-off, items saved, ending Saturday night (piece a Saturday, the time, piece b; ends the call)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Saturday night, at {time}. Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.", vars: ["time"] },
+  yomtov_cutoff_saved_a_sunday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Sunday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Sunday night, at" },
+  yomtov_cutoff_saved_a_monday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Monday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Monday night, at" },
+  yomtov_cutoff_saved_a_tuesday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Tuesday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Tuesday night, at" },
+  yomtov_cutoff_saved_a_wednesday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Wednesday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Wednesday night, at" },
+  yomtov_cutoff_saved_a_thursday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Thursday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Thursday night, at" },
+  yomtov_cutoff_saved_a_friday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Friday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Friday night, at" },
+  yomtov_cutoff_saved_a_saturday: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece a, Saturday (before the time)", text: "Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Saturday night, at" },
+  yomtov_cutoff_saved_b: { group: "Welcome & main menu", label: "Yom Tov cut-off, piece b (after the time; ends the call)", text: "Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov." },
   // Shabbos / Yom Tov closing line and call-back line (Abraham, Dec 1, 2026, 11:35 PM to 11:46 PM ET, approved, exact;
   // Hark recorded every clip). src/lib/closing-line.ts has the timing.
   closing_line: { group: "Welcome & main menu", label: "Shabbes closing line (a caller in the middle of an order when the phone closes; pieces closing_p1 to p4, the date and the end time from the date and time recordings)", text: "Our orders and payments are closing soon for Shabbes, so we are not able to take an order or card payment at this time. Your order is reserved for you until two hours after the zman of Mutze Shabbes, {date} at {time}. You can call us back right after Shabbes to finish your order, or we can send you a secure payment link by text or email. The link will open right after Shabbes, and will stay open for two hours, until {end}. To receive a payment link by text or email, press 1 now. To hear this message again, press the star key.", vars: ["date", "time", "end"] },
@@ -1115,7 +1148,7 @@ export const PROMPTS = {
   // menu"). Waits for Abraham's OK; until then the live line plays went_wrong and really goes to the main menu
   catalog_email_failed: { group: "Catalog (key 8)", pending: true, label: "Email: the catalog email could not be sent (back to the catalog menu; waits for Abraham's OK)", text: "Sorry, we could not send the email. Let us head back to the catalog menu." },
   catalog_email_info: { group: "Catalog (key 8)", label: "Email: send us an empty email (plays once the info@ auto-reply is on)", text: "You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you." },
-  catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To type it, start pressing keys on your keypad now. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
+  catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
   // Box 103 (Abraham, Nov 22, 2026; recorded by Hark, 10 percent faster): every time a caller types an email on the keypad
   catalog_keypad_help: { group: "Catalog (key 8)", label: "Email: keypad directions (when the caller starts typing; every email typed on the keypad, in every flow)", text: "Press a key once for the first letter, twice for the second letter, and three times for the third letter. Example, to type letter C, press 2 three times. To type a number, press it one more time after the last letter. Example, to type number 7, press 7 five times. For 0, press 0 once. For number 1, press 1 once. For a dot, press 1 twice. For a dash, press 1 three times. For an underscore, press 1 four times. If the next letter is on the same key, wait one second first. To go back one letter, press star one time. When you are done, press pound, or you can hang up." },
   // Address typing (Abraham, Nov 22, 2026): the box 103 how-to, the space line, then the pound line
@@ -1124,7 +1157,7 @@ export const PROMPTS = {
   catalog_got_heard: { group: "Catalog (key 8)", pending: true, label: "Email: read back what we got, before the shared confirm ending (draft, waiting for Abraham)", text: "We got {letters}.", vars: ["letters"] },
   catalog_add_more_3: { group: "Catalog (key 8)", pending: true, label: "Email read-back: add more on key 3, after the shared confirm ending (draft, waiting for Abraham)", text: "To add more, press 3." },
   catalog_ending: { group: "Catalog (key 8)", label: "Email: choose the ending", text: "Now choose the ending. For at gmail dot com, press 1. For at outlook dot com, press 2. For at yahoo dot com, press 3. For at icloud dot com, press 4. For a different ending, press 5." },
-  catalog_domain: { group: "Catalog (key 8)", label: "Email: a different ending", text: "Please give us the ending, after the at symbol. To type it, start pressing keys now. To say it, wait for the tone. When you are finished, please press pound." },
+  catalog_domain: { group: "Catalog (key 8)", label: "Email: a different ending", text: "Please give us the ending, after the at symbol. To say it, wait for the tone. When you are finished, please press pound." },
   catalog_final: { group: "Catalog (key 8)", label: "Email: final check", text: "Your email address is {email}.", vars: ["email"] }, // Nov 23, 2026: ends with the shared Confirm ending (no pound to continue)
   // Box 108a (Abraham, Nov 25, 2026, Batch 2): after the final check, before the catalog is sent
   box108a_ask: { group: "Catalog (key 8)", label: "Box 108a: save the email with the phone number", text: "To save this email address with your phone number, press 1. To skip, press pound." },
@@ -1246,6 +1279,9 @@ export const RERECORD_FROM: Record<string, Date> = {
   // "on Mutze Shabbes" (Abraham, Nov 30, 2026, 3:21 PM ET, approved, exact)
   shabbes_cutoff_saved: new Date("2026-11-30T20:21:00Z"),
   shabbes_cutoff_part1: new Date("2026-11-30T20:21:00Z"),
+  // P22 (Abraham, Dec 3, 2026, 9:49 PM ET): "start pressing keys" taken out (only key 9 types there)
+  catalog_email_local: new Date("2026-12-04T02:49:00Z"),
+  catalog_domain: new Date("2026-12-04T02:49:00Z"),
 };
 /** When a line's (or a piece's: "key#1") words last changed in the code, or null (the piece follows its whole line). */
 export function rerecordFrom(key: string): Date | null {

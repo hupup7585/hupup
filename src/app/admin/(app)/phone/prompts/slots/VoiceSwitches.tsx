@@ -16,15 +16,15 @@ export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean
       <p className="font-semibold" data-missing-clips={p.missing}>Missing Clips: {p.missing}</p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <b>Achird for the whole line</b>{" "}
+          <b>Achird for the whole line: Not used (Abraham, Dec 3)</b>{" "}
           <span className="text-muted">
-            {p.achird ? "On." : "Off."} {p.allUploaded ? "Every slot is uploaded." : `${p.missing} slots still need a recording, so this stays off.`} When on, lines with changing parts (names, amounts, dates, order numbers) are put together from the recordings.
+            {p.achird ? "On (turn it off)." : "Off."} The hotline voice is Puck forever, so this can no longer be turned on. Recordings still play wherever every part is recorded.
           </span>
         </div>
         <Segmented
           on={p.achird}
-          disabled={pending || (!p.achird && !p.allUploaded)}
-          confirmOn="Turn on Achird for the whole line? Every line will play from the recordings."
+          disabled={pending || !p.achird}
+          confirmOn="Achird is not used."
           onChange={(next) => run(() => achirdSwitchAction(next))}
           ariaLabel="Achird for the whole line"
           data-switch="achirdWholeLine"
@@ -32,21 +32,21 @@ export default function VoiceSwitches(p: { achird: boolean; allUploaded: boolean
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <div>
-          <b>Google Achird for the changing parts</b>{" "}
+          <b>Google voice (Puck) for the changing parts</b>{" "}
           <span className="text-muted">
-            {p.google ? "On." : "Off."} Google speaks names, amounts and dates in Achird during the call. It needs a Google Cloud account with a card and GOOGLE_TTS_API_KEY in Vercel {p.googleKey ? "(the key is there)" : "(not there yet)"}, and it can cost money.
+            {p.google ? "On." : "Off."} Google speaks names, amounts and dates in Puck during the call. It needs a Google Cloud account with a card and GOOGLE_TTS_API_KEY in Vercel {p.googleKey ? "(the key is there)" : "(not there yet)"}, and it can cost money.
           </span>
         </div>
         <Segmented
           on={p.google}
           disabled={pending || (!p.google && !p.googleKey)}
-          confirmOn="Turn on Google Achird for the changing parts? Google may charge for this."
+          confirmOn="Turn on the Google voice (Puck) for the changing parts? Google may charge for this."
           onChange={(next) => {
             const box = document.querySelector("[data-voice-switches] [data-switch-confirm]");
             const val = (n: string) => (box?.querySelector(`input[name="${n}"]`) as HTMLInputElement | null)?.value ?? "";
             run(() => googleLiveSwitchAction(next, { code: val("switchCode"), typed: val("switchTyped") }));
           }}
-          ariaLabel="Google Achird for the changing parts"
+          ariaLabel="Google voice (Puck) for the changing parts"
           data-switch="googleLiveVoice"
         />
       </div>

@@ -184,7 +184,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   voiceSwitchMode: {
     puck_until_all: { label: "Puck Until All Recorded", note: "As today: Puck for anything not yet recorded." },
     achird_fixed_puck_live: { label: "Recordings, Puck for Changing Parts", note: "Recordings for fixed lines; Puck says names, prices, dates." },
-    achird_everywhere: { label: "Achird Everywhere", note: "Needs the paid Google voice already on; refused otherwise." },
+    achird_everywhere: { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; this answer is refused." },
   },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov Notice", note: "The Yom Tov closed notice (today)." },
@@ -750,6 +750,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
   },
+  yomTovCutoffLine: {
+    closing: { label: "Closing Line (Today)", note: "The Yom Tov closing line: reserved until two hours after Yom Tov, key 1 for a payment link." },
+    saved: { label: "Items Saved (Real Weekday and Time)", note: "The Yom Tov cut-off line approved Dec 3: saved until one hour after Yom Tov, with the real weekday and time; the call ends." },
+  },
   speechRecognition: {
     twilio: { label: "Twilio (Today)", note: "Twilio types up what the caller says, as today." },
     google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
@@ -848,7 +852,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   nameVoice: {
     "en-US-Chirp3-HD-Puck": { label: "Puck", note: "The hotline's voice for names and live lines." },
-    "en-US-Chirp3-HD-Achird": { label: "Achird", note: "Another Google voice for names and live lines." },
+    "en-US-Chirp3-HD-Achird": { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; a saved Achird plays as Puck." },
   },
   payLegJoinMode: {
     poll: { label: "Check Every Second", note: "The card payment call checks every second whether the hold line ended." },

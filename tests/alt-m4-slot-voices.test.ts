@@ -65,24 +65,24 @@ describe("M4: voice per slot", () => {
     expect(out).not.toContain("/api/voice-audio/live");
   });
 
-  it("Achird with the paid Google voice off: plays as today; with it on: the Google Achird link", async () => {
+  it("Achird plays as today, with the paid Google voice off or on (P24, Dec 3: Achird is never used)", async () => {
     const today = await xml(undefined, "cart_cleared");
     expect(await xml('{"cart_cleared":"achird"}', "cart_cleared")).toBe(today);
     process.env.GOOGLE_TTS_API_KEY = "test-key";
     await setGoogle(true);
     try {
-      expect(await xml('{"cart_cleared":"achird"}', "cart_cleared")).toContain("/api/voice-audio/live");
+      expect(await xml('{"cart_cleared":"achird"}', "cart_cleared")).not.toContain("/api/voice-audio/live");
     } finally {
       delete process.env.GOOGLE_TTS_API_KEY;
       await setGoogle(false);
     }
   });
 
-  it("Achird is refused at save while the paid Google voice is off (All settings and the slot selector)", async () => {
+  it("Achird is always refused at save (P24, Dec 3), in All settings and the slot selector", async () => {
     expect(slotVoicesRefusal('{"cart_cleared":"achird"}', false)).toBe(SLOT_ACHIRD_REFUSAL);
-    expect(slotVoicesRefusal('{"cart_cleared":"achird"}', true)).toBeNull();
+    expect(slotVoicesRefusal('{"cart_cleared":"achird"}', true)).toBe(SLOT_ACHIRD_REFUSAL);
     const d = await saveDraft("slotVoices", '{"cart_cleared":"achird"}', null, "test");
-    await expect(publishDraft("slotVoices", d.id, null)).rejects.toThrow(/paid Google voice/);
+    await expect(publishDraft("slotVoices", d.id, null)).rejects.toThrow(/not used \(Abraham, Dec 3\)/);
     const r = await setSlotVoiceAction("cart_cleared", "achird");
     expect(r.ok).toBe(false);
     clearSettingsCache();

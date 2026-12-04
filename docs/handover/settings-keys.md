@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1713 keys.
+1714 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1712,6 +1712,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | websiteRabbeinuTamMinutes | Website checkout and payment link: open again this many minutes after sunset on Mutze Shabbos and after Yom Tov (Rabbeinu Tam; 72 = today) | Payments | All Settings |
 | wentWrongMode | Something Went Wrong: Words and Where the Call Goes | Phone: errors | All Settings |
 | workerTipsOn | Team: Tips to Workers | Staff | All Settings |
+| yomTovCutoffLine | Yom Tov Cut-Off Line | Phone: call log | All Settings |
 | zeroDeliveryWords | Address Saved With No Delivery Charge: Words | Phone: checkout | All Settings |
 | zoneAreaPlaces | Nearby town names | Delivery | its own page |
 | zoneCountyPlaces | Rest of Orange County town names | Delivery | its own page |

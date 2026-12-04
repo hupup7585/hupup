@@ -162,12 +162,11 @@ describe("item 54: star, 9 and pound work while saying the email", () => {
   });
 });
 
-describe("item 53: 'start pressing keys now' means any key starts typing the email", () => {
-  it("2 (a letter key) starts typing and is kept as the first typed key", async () => {
+describe("P22 (Dec 3, 2026): no 'start pressing keys' words, so only 9 starts typing the email", () => {
+  it("2 (a letter key) gets the wrong-key line and the same question", async () => {
     h.session.data = { catLocal: "", catDomain: "" };
-    expect(redirect(await call("catalog-key", { Digits: "2" }, "part=local"))).toBe("catalog-type?part=local");
-    expect(redirect(await call("catalog-typed", { Digits: "#" }, "part=local"))).toBe("catalog-got?part=local");
-    expect(h.session.data.catLocal).toBe("a");
+    expect(redirect(await call("catalog-key", { Digits: "2" }, "part=local"))).toBe("catalog-part?part=local");
+    expect(h.session.data.catKeys ?? "").toBe("");
   });
   it("9 still switches to typing without being a letter; star and pound keep their jobs", async () => {
     h.session.data = { catLocal: "", catDomain: "" };
@@ -176,7 +175,8 @@ describe("item 53: 'start pressing keys now' means any key starts typing the ema
     expect(redirect(await call("catalog-key", { Digits: "*" }, "part=domain"))).toBe("catalog-ending");
     expect(redirect(await call("catalog-key", { Digits: "#" }, "part=local"))).toBe("catalog-got?part=local");
   });
-  it("the lines that promise it", () => {
-    expect(PROMPTS.catalog_email_local.text).toContain("start pressing keys on your keypad now");
+  it("the lines no longer say it", () => {
+    expect(PROMPTS.catalog_email_local.text).not.toContain("start pressing keys");
+    expect(PROMPTS.catalog_domain.text).not.toContain("start pressing keys");
   });
 });

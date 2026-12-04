@@ -6,15 +6,16 @@ import { balloonEntry } from "@/lib/ivr/balloon-menu";
 export { LETTERS, WORDS, numberWords, ordinalWords, wordSlotsFor } from "@/lib/spoken-words";
 
 /**
- * Every recording slot on the hotline (Abraham, Nov 15, 2026). Hark records each one in Achird only after Abraham
- * confirms its exact text; Claude never records or uploads audio.
+ * Every recording slot on the hotline (Abraham, Nov 15, 2026). Hark records each one in Puck (P24, Abraham, Dec 3,
+ * 2026: the hotline voice is Puck forever; Achird is never used) only after Abraham confirms its exact text; Claude
+ * never records or uploads audio.
  *  - line:   a whole fixed line (plays as soon as its recording is uploaded and approved)
  *  - piece:  the fixed words of a line that has changing parts ("Your total is" ... "for delivery,")
  *  - word:   numbers, money words, ordinals, days, months, time words
  *  - letter: A to Z
  *  - item:   a rental's spoken name (from the catalog)
- * Lines with changing parts are put together from pieces and words only when the Owner turns on "Achird for the
- * whole line"; until then they stay in the live voice (Puck).
+ * Lines with changing parts are put together from pieces and words whenever every part is recorded (Nov 22, 2026);
+ * the old "Achird for the whole line" switch can no longer be turned on (P24).
  */
 export type SlotKind = "line" | "piece" | "word" | "letter" | "item";
 export type Slot = { key: string; kind: SlotKind; group: string; label: string; text: string };
