@@ -14,8 +14,12 @@ import { isValidISO } from "@/lib/dates";
 export const BULK_KINDS = ["safety", "weather", "operational"] as const;
 export type BulkKind = (typeof BULK_KINDS)[number];
 export type BulkFilter = { from: string; to: string; stop: "delivery" | "pickup" | "both" };
-export const BULK_MAX = 200;
-export const BULK_ERRORS = { dates: "Choose a From and To date (up to 31 days).", words: "Write the text (up to 480 characters).", reason: "Write why this text is sent (at least 5 characters).", kind: "Choose safety, weather or operational.", many: `More than ${BULK_MAX} phone numbers: choose fewer days.`, none: "No orders match." } as const;
+export const BULK_MAX = 200; // default; the Owner's bulkOrderTextsMax (1 to 1000) wins
+export const bulkMaxOf = (v: unknown) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 1000 ? n : BULK_MAX;
+};
+export const BULK_ERRORS = { dates: "Choose a From and To date (up to 31 days).", words: "Write the text (up to 480 characters).", reason: "Write why this text is sent (at least 5 characters).", kind: "Choose safety, weather or operational.", many: "Too many phone numbers for one group text (Settings): choose fewer days.", none: "No orders match." } as const;
 type Target = { phone: string; orderId: number; customerId: number | null };
 
 export function checkFilter(f: BulkFilter): keyof typeof BULK_ERRORS | null {
@@ -49,7 +53,8 @@ export async function sendBulkOrderText(input: BulkFilter & { body: string; reas
   if (!(BULK_KINDS as readonly string[]).includes(input.kind)) return { ok: false, error: "kind" };
   const targets = await bulkTargets(input);
   if (!targets.length) return { ok: false, error: "none" };
-  if (targets.length > BULK_MAX) return { ok: false, error: "many" };
+  const max = bulkMaxOf(((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).bulkOrderTextsMax);
+  if (targets.length > max) return { ok: false, error: "many" };
   const { sendSms } = await import("@/lib/notify");
   let sent = 0;
   let already = 0;

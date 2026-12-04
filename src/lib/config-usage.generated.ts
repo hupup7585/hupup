@@ -4937,6 +4937,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/messages/page.tsx",
   "lib/bulk-order-texts.ts"
  ],
+ "bulkOrderTextsMax": [
+  "lib/bulk-order-texts.ts"
+ ],
  "uploadScreenOn": [
   "lib/inbox.ts",
   "lib/upload-screen.ts"
