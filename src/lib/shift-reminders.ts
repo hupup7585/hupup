@@ -58,6 +58,16 @@ export function nextShiftWake(s: Record<string, unknown>, now: Date): Date | nul
   return new Date(tomorrow.getTime() + first * 60_000);
 }
 
+/**
+ * Audit Dec 4 (Other): a reminder held back by Shabbos or Yom Tov whose shift has not started yet: the wake time for
+ * when the rest ends (the rest's end from the calendar, else 15 minutes on), so it still goes before the shift. Pure.
+ */
+export function restWake(s: Record<string, unknown>, now: Date, opts: { alreadySent: Set<string>; worksToday: (name: string, iso: string) => boolean; rest: boolean; opensAt: Date | null }): Date | null {
+  if (!opts.rest) return null;
+  if (!dueShiftReminders(s, now, { ...opts, rest: false }).length) return null;
+  return opts.opensAt && opts.opensAt.getTime() > now.getTime() ? opts.opensAt : new Date(now.getTime() + 15 * 60_000);
+}
+
 /** The job: sends what is due (once a day per worker) and sets the next wake time. */
 export async function runShiftReminders(now = new Date()): Promise<{ sent: number }> {
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
@@ -74,7 +84,8 @@ export async function runShiftReminders(now = new Date()): Promise<{ sent: numbe
   const sched = await import("@/lib/staff-schedules");
   const list = sched.schedulesOn(st) ? sched.parseSchedules(st.staffSchedules) : [];
   const { restNow } = await import("@/lib/sms");
-  const due = dueShiftReminders(st, now, { alreadySent: new Set(rows.map((r) => r.entityId ?? "")), worksToday: (n, iso) => sched.worksOn(list, n, iso), rest: restNow(now) });
+  const base = { alreadySent: new Set(rows.map((r) => r.entityId ?? "")), worksToday: (n: string, iso: string) => sched.worksOn(list, n, iso), rest: restNow(now) };
+  const due = dueShiftReminders(st, now, base);
   const { sendSms } = await import("@/lib/notify");
   let sent = 0;
   for (const r of due) {
@@ -83,5 +94,8 @@ export async function runShiftReminders(now = new Date()): Promise<{ sent: numbe
     if (res.sent) sent++;
   }
   await armWake("shift-reminders", nextShiftWake(st, new Date(now.getTime() + 60_000)));
+  const { bookingLock } = await import("@/lib/jewish-calendar");
+  const after = base.rest ? restWake(st, now, { ...base, opensAt: bookingLock(now, st as never).opensAt ?? null }) : null;
+  if (after) await armWake("shift-reminders", after, { earliest: true });
   return { sent };
 }
