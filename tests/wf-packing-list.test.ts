@@ -23,7 +23,8 @@ describe("Deliveries packing list (switch packingListOn, Off by default)", () =>
   it("is off by default and uses only the stops shown (a driver sees only their own)", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).packingListOn).toBe(false);
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("packingTotals(stops, items)");
+    // Main proof (WF-119, CR-B51): the list adds the required accessories and the free extras only while their switches are on
+    expect(page).toMatch(/packingTotals\(stops, /);
     expect(page).toMatch(/packingOn && packing\.out\.length/);
   });
 });

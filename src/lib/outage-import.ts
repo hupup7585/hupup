@@ -34,6 +34,8 @@ export type ParsedLine = {
   address: string;
   note: string;
   mutzeNote: string | null;
+  /** A333: a past order from before the system (only while pastOrderImportOn is on) */
+  past?: boolean;
 };
 export type LineResult = { n: number; raw: string; verdict: "book" | "booked" | "taken" | "bad"; why: string; orderId?: number };
 
@@ -98,7 +100,10 @@ export async function parseLine(n: number, raw: string, products: { id: number; 
   if (!phone) return bad("The phone number doesn't look right.");
   const eventDate = parseDate(dateRaw);
   if (!eventDate) return bad("The event date isn't a date (write it like 12/24/2026 or 2026-12-24).");
-  if (eventDate < todayISO()) return bad("That event date is in the past.");
+  // Main proof 4, A333 (pastOrderImportOn, Off = refused, as today): a past order from before the system is recorded
+  // as a finished order (Picked Up), for the customer's history only
+  const past = eventDate < todayISO();
+  if (past && !pastOrderImportOn(st as unknown as Record<string, unknown>)) return bad("That event date is in the past.");
   // the same day rules as New Booking: closed days refused, except a Saturday night by staff (Mutze Shabbos)
   const dateCheck = checkEventDate(eventDate, st);
   const mutze = dateCheck.ok ? null : staffMutze(eventDate, st as never);
@@ -120,8 +125,19 @@ export async function parseLine(n: number, raw: string, products: { id: number; 
     address,
     note,
     mutzeNote: mutze?.ok ? `Mutze Shabbos: ${mutze.deliveryLabel.replace("Mutze Shabbos, d", "D")}; pickup ${mutze.pickupLabel}.` : null,
+    ...(past ? { past: true } : {}),
   };
 }
+
+/**
+ * Main proof 4 (Dec 3, 2026), checklist A333 (Complete Rental Appendix A p35, "Record past orders from before the
+ * system: enter older events for history"). Switch pastOrderImportOn, Off to start = a past date is refused, as today.
+ * On: a line with a past event date is entered through the same import, then marked Picked Up (a finished order, so it
+ * never holds stock), with no units assigned, no price worked out (totals stay empty; the paper price goes in the
+ * note), no payment and nothing sent. Its note and Status History say it is a past order from before the system.
+ */
+export const pastOrderImportOn = (st: Record<string, unknown>) => st.pastOrderImportOn === true || st.pastOrderImportOn === "true";
+export const PAST_MARK = "a past order from before the system";
 
 /** An order already imported from paper for this phone and day (pressing Confirm twice never books it twice). */
 async function alreadyImported(phone: string, eventDate: string): Promise<number | null> {
@@ -209,7 +225,7 @@ export async function outageConfirm(text: string, who: Who | null): Promise<{ ok
       continue;
     }
     const at = new Date();
-    const mark = `${OUTAGE_MARK} by ${by}, ${eastern(at)}.`;
+    const mark = l.past ? `${OUTAGE_MARK}, ${PAST_MARK}, by ${by}, ${eastern(at)}.` : `${OUTAGE_MARK} by ${by}, ${eastern(at)}.`;
     const r = await O.createOrderWithItems({
       items: l.items.map((i) => ({ productId: i.productId, qty: i.qty })),
       eventDate: l.eventDate,
@@ -239,7 +255,14 @@ export async function outageConfirm(text: string, who: Who | null): Promise<{ ok
       .where(and(eq(schema.orderStatusHistory.orderId, id), isNull(schema.orderStatusHistory.reason)))
       .returning({ id: schema.orderStatusHistory.id });
     if (!named.length) await db.insert(schema.orderStatusHistory).values({ orderId: id, fromStatus: null, toStatus: "CONFIRMED", userId: who!.userId ?? null, reason: mark });
-    await db.insert(schema.auditLog).values({ userId: who!.userId ?? null, action: "order.outage_import", entityType: "order", entityId: String(id), after: { line: l.raw, by, at: at.toISOString(), eventDate: l.eventDate, items: l.items } });
+    await db.insert(schema.auditLog).values({ userId: who!.userId ?? null, action: "order.outage_import", entityType: "order", entityId: String(id), after: { line: l.raw, by, at: at.toISOString(), eventDate: l.eventDate, items: l.items, ...(l.past ? { past: true } : {}) } });
+    if (l.past) {
+      // A333: a finished order for history only (never holds stock); no units, no price, no payment, nothing sent
+      await db.update(schema.orders).set({ status: "PICKED_UP" }).where(eq(schema.orders.id, id));
+      await db.update(schema.orderStatusHistory).set({ reason: mark, userId: who!.userId ?? null }).where(and(eq(schema.orderStatusHistory.orderId, id), eq(schema.orderStatusHistory.toStatus, "PICKED_UP"), isNull(schema.orderStatusHistory.reason)));
+      lines.push({ n: l.n, raw: l.raw, verdict: "booked", why: `Recorded as past order #${orderNumber(id)} for ${dualDate(l.eventDate)} (Picked Up).`, orderId: id });
+      continue;
+    }
     // as New Booking's pay-later booking: totals, units for the confirmed days, the price (items, delivery, tax)
     await O.refreshOrderTotals(id);
     await (await import("@/lib/units")).assignUnits(id);

@@ -127,7 +127,7 @@ export async function setUnitStatus(unitId: number, status: UnitStatus, reason: 
     }
     conflicts = [...new Set(conflicts)];
     if (conflicts.length) await loadWords();
-    if (conflicts.length) await alertConflict(`Unit ${u.code} was taken out of service (${UNIT_STATUS_LABEL[status]}).`, conflicts);
+    if (conflicts.length) await alertConflict(`Unit ${u.code} was taken out of service (${UNIT_STATUS_LABEL[status] ?? (await import("@/lib/stock-statuses")).EXTRA_UNIT_STATUS_LABEL[status as "cleaning"] ?? status}).`, conflicts);
   } else {
     // back in service: upcoming confirmed bookings of this item that were left without a unit get one again
     const open = await db

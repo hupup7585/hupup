@@ -53,6 +53,7 @@ import { accessoryNeedsRule } from "@/lib/accessory-needs";
 import { surfaceRulesRule } from "@/lib/surface-rules";
 import { loadTargetsRule } from "@/lib/load-test";
 import { rentalBufferDaysRule } from "@/lib/rental-buffer-days";
+import { overbookItemsRule } from "@/lib/overbooking";
 import { packageContentsRule } from "@/lib/package-contents";
 import { stopOrderRule } from "@/lib/stop-order";
 import { detailFieldsRule } from "@/lib/equipment-details";
@@ -94,8 +95,18 @@ import { checkScopes } from "@/lib/setting-scope";
 import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
+import { methodRulesRule } from "@/lib/delivery-method-rules";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
+import { checkRateRules } from "@/lib/rule-types/rate-rules";
+import { checkFeeRules } from "@/lib/rule-types/fee-rules";
+import { checkExtraCategories } from "@/lib/extra-categories";
+import { checkMinOrderAreas } from "@/lib/order-thresholds";
+import { checkExemptReasons } from "@/lib/tax-exempt-reasons";
+import { nestedPackageContentsRule } from "@/lib/package-contents";
+import { checkPackageChoices, checkPackageExtras } from "@/lib/package-options";
+import { checkVariations } from "@/lib/item-variations";
+import { warehouseSpot } from "@/lib/delivery-miles";
 import { checkApprovals } from "@/lib/feature-approvals";
 
 /** PH-09: slot names from the retirable list, separated by commas or spaces. */
@@ -283,6 +294,40 @@ const EXACT: Record<string, Spec> = {
   damageWaiverPercent: { mode: "edit", label: "Damage Waiver: Percent of the Item Prices (Empty = None)", group: "Payments", type: "text", rule: (v) => checkWaiverPercent(v) },
   damageWaiverLineName: { mode: "edit", label: "Damage Waiver: Line Name Customers See (Draft Until Approved; Empty = No Line)", group: "Payments", type: "text", wording: true, rule: (v) => (v.length <= 80 && !/[<>]/.test(v) ? null : "Up to 80 characters, without < or >.") },
   damageWaiverTaxed: { mode: "edit", label: "Damage Waiver: Taxed", group: "Payments", type: "bool" },
+  // Main proof 3 (Dec 3, 2026): checklist rows built behind switches, each Off (or at today's choice)
+  rateRulesOn: { mode: "edit", label: "More Item Price Rules (Hourly, Weekly, Fixed, Area, Customer Type, Package)", group: "Payments", type: "bool" },
+  rateRules: { mode: "edit", label: "More Item Price Rules, One a Line (Castle Bounce House: hour = $40)", group: "Payments", type: "list", rule: (v) => checkRateRules(v) },
+  extraCategoriesOn: { mode: "edit", label: "Items in More Than One Category", group: "Bookings", type: "bool" },
+  extraCategories: { mode: "edit", label: "Other Categories of an Item, One Item a Line (Castle Bounce House: Water Rides)", group: "Bookings", type: "list", rule: (v) => checkExtraCategories(v) },
+  feeRulesOn: { mode: "edit", label: "Automatic Surface, Sandbag, Guest, Item and Category Fees (Charges the Customer)", group: "Payments", type: "bool" },
+  feeRules: { mode: "edit", label: "Automatic Fees, One a Line (Draft Until Approved; surface concrete: Hard Surface Fee = $25)", group: "Payments", type: "list", wording: true, rule: (v) => checkFeeRules(v) },
+  couponRulesOn: { mode: "edit", label: "Coupon Conditions (Start Date, Minimum, Uses, Items, Weekdays, Customers, per Unit)", group: "Payments", type: "bool" }, // A170-A174 / CR-B60 (Main proof 2 and 3, one module)
+  discountAfterTaxOn: { mode: "edit", label: "Discounts Come Off After the Sales Tax", group: "Payments", type: "bool" },
+  damageWaiverOptional: { mode: "edit", label: "Damage Waiver: the Customer Chooses (Staff Add It on a Yes)", group: "Payments", type: "bool" },
+  damageWaiverExcludedItems: { mode: "edit", label: "Damage Waiver: Items Left Out, One a Line", group: "Payments", type: "list", rule: (v) => (v.length <= 2000 && !/[<>]/.test(v) ? null : "Item names or # and the item number, one a line, without < or >.") },
+  minOrderByArea: { mode: "edit", label: "Minimum Order by ZIP or Town, One a Line (ZIP 10950: $300)", group: "Payments", type: "list", rule: (v) => checkMinOrderAreas(v) },
+  minOrderMeasure: { mode: "edit", label: "Minimum Order Is Measured on the rentals or total", group: "Payments", type: "choice", choices: ["rentals", "total"] },
+  deliveryMilesOn: { mode: "edit", label: "Delivery Rules by Miles From the Warehouse (Straight Line, Free Map Services)", group: "Delivery", type: "bool" },
+  warehouseLatLng: { mode: "edit", label: "Warehouse Spot for Distance Rules (41.34, -74.17)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || warehouseSpot(v) ? null : "Two numbers with a comma, for example 41.34, -74.17, or empty.") },
+  deliveryRuleOrder: { mode: "edit", label: "Delivery Rule Order: written or zip-distance-state-mile", group: "Delivery", type: "choice", choices: ["written", "zip-distance-state-mile"] },
+  taxBasis: { mode: "edit", label: "Sales Tax Rate by the destination or origin", group: "Payments", type: "choice", choices: ["destination", "origin"] },
+  taxPerLineOn: { mode: "edit", label: "Why This Price Shows the Sales Tax on Each Line", group: "Payments", type: "bool" },
+  priceTaxDisplay: { mode: "edit", label: "Staff Price Checks Show Prices with Tax added or included", group: "Payments", type: "choice", choices: ["added", "included"] },
+  taxExemptReasonsOn: { mode: "edit", label: "Tax Exempt Reasons (Resale, Exempt Organization)", group: "Payments", type: "bool" },
+  taxExemptReasons: { mode: "edit", label: "Tax Exempt Reasons, One a Line", group: "Payments", type: "list", rule: (v) => checkExemptReasons(v) },
+  nestedAccessoriesOn: { mode: "edit", label: "Accessories Can Have Their Own Accessories", group: "Bookings", type: "bool" },
+  nestedPackagesOn: { mode: "edit", label: "Packages Can Contain Other Packages", group: "Bookings", type: "bool" },
+  nestedPackageContents: { mode: "edit", label: "Packages That Contain Other Packages (Package Item Number: Item Numbers and How Many)", group: "Bookings", type: "text", rule: (v) => nestedPackageContentsRule(v) },
+  packageExtrasOn: { mode: "edit", label: "New Booking Reminds Staff of a Package's Add-Ons and Service", group: "Bookings", type: "bool" },
+  packageExtras: { mode: "edit", label: "Package Add-Ons and Services, One a Line (Party Pack: offer Ball Pit; remind Setup)", group: "Bookings", type: "list", rule: (v) => checkPackageExtras(v) },
+  packageUnpackOn: { mode: "edit", label: "Change a Package on One Order Only", group: "Bookings", type: "bool" },
+  packageChoices: { mode: "edit", label: "Package Choices, One a Line (Party Pack: Castle Bounce House | Princess Bounce House)", group: "Bookings", type: "list", rule: (v) => checkPackageChoices(v) },
+  packingListPartsOn: { mode: "edit", label: "Packing List Shows Accessories and Package Contents", group: "Delivery", type: "bool" },
+  packageContentsOrder: { mode: "edit", label: "Order of Each Package's Items on the Packing List, One a Line (Party Pack: Maze, Slide)", group: "Delivery", type: "list", rule: (v) => (v.length <= 4000 && !/[<>]/.test(v) && v.split("\n").every((l) => !l.trim() || /^.+?:\s*.+$/.test(l.trim())) ? null : "One package a line: its name, a colon and its items with commas, without < or >.") },
+  variationsOn: { mode: "edit", label: "Versions of One Product (Sizes and Models)", group: "Bookings", type: "bool" },
+  itemVariations: { mode: "edit", label: "Product Versions, One Product a Line (Castle Bounce House: Small = #12, Large = #13)", group: "Bookings", type: "list", rule: (v) => checkVariations(v) },
+  priceFormulaOn: { mode: "edit", label: "Price by Hand Box Works Out a Short Sum (3 * 85 - 10%)", group: "Payments", type: "bool" },
+  textSecondNumberOn: { mode: "edit", label: "Order and Payment Texts Also Go to a Customer's Other Phones", group: "Texts and emails", type: "bool" },
   identityCheckOn: { mode: "edit", label: "Calls: an order opened from a call shows nothing private until staff tick Identity Confirmed", group: "Bookings", type: "bool" }, // new plan WF-4.2-8
   moreDriverStagesOn: { mode: "edit", label: "Deliveries: more driver steps (accepted, loaded, arrived, back at the warehouse, checked)", group: "Delivery", type: "bool" }, // new plan WF-8-7
   posAlternativesOn: { mode: "edit", label: "New Booking: show the nearest other sizes and days when an item has none free", group: "Bookings", type: "bool" }, // new plan WF-4.4-5
@@ -299,6 +344,12 @@ const EXACT: Record<string, Spec> = {
   inspectOnReturnOn: { mode: "edit", label: "Inspect every unit after pickup before it is booked again (waiting for Abraham's choice; keep Off)", group: "Bookings", type: "bool" }, // new plan WF-5-12
   stockBufferOn: { mode: "edit", label: "Keep spare units back (Equipment Units, Spare Units Kept Back)", group: "Bookings", type: "bool" }, // new plan WF-5-4
   orderEditConflictCheckOn: { mode: "edit", label: "Edit Order: refuse a save when someone else changed the order meanwhile", group: "Bookings", type: "bool" }, // new plan WF-4.4
+  // Main proof part 1 (Dec 3, 2026)
+  extraUnitStatusesOn: { mode: "edit", label: "Equipment Units: Cleaning and Retired Statuses", group: "Bookings", type: "bool" }, // WF-109
+  customerProfileExtrasOn: { mode: "edit", label: "Customers: Billing Address", group: "Customers", type: "bool" }, // CR-B25
+  orgBillingDetailsOn: { mode: "edit", label: "Customers: Purchase Order Details and Consolidated Billing", group: "Customers", type: "bool" }, // CR-B26
+  venueDetailsOn: { mode: "edit", label: "Customers: Venue Access, Map Pin, Permit, Surface and Power", group: "Customers", type: "bool" }, // CR-B27
+  lineTaxSnapshotOn: { mode: "edit", label: "Each Order Line Keeps Its Tax Category, Rate and Taxable Amount", group: "Payments", type: "bool" }, // CR-B31
   askBeforeMoveCustomer: { mode: "edit", label: "Edit Order: ask before moving a booking to another customer", group: "Bookings", type: "bool" }, // deep check A-10
   editAddKeepDeliveryOn: { mode: "edit", label: "Edit Order: Items Added to a Paid Order Keep Its Delivery Charge", group: "Payments", type: "bool" }, // open question Q3 (Dec 3, 2026)
   autoFeesOn: { mode: "edit", label: "Automatic added fees: add Every Order and Between Two Dates fees to new bookings", group: "Payments", type: "bool" }, // deep check A-22
@@ -431,9 +482,32 @@ const EXACT: Record<string, Spec> = {
   equipmentDetailsPublicOn: { mode: "edit", label: "Catalog: Equipment Details Marked Public Show on the Website", group: "Catalog", type: "bool" }, // WF-26, migration 0176
   featureRegisterPageOn: { mode: "edit", label: "Feature Register Page (Owner Only, Read Only)", group: "System", type: "bool" }, // WF-215 / CR-B112 / CR-B157
   surfaceAccessoriesOn: { mode: "edit", label: "Setup Surface Adds Free Stakes, Sandbags and Other Accessories (Staff Pick the Surface)", group: "Bookings", type: "bool" }, // A458
+  salesItemsOn: { mode: "edit", label: "Sales Items Take From Supplies Stock", group: "Bookings", type: "bool" }, // A212
+  salesItemSupplies: { mode: "edit", label: "Sales Items and Their Supply (One per Line)", group: "Bookings", type: "text", rule: (v) => (v.split(/\r?\n/).every((l) => !l.trim() || /^[^:]{1,80}:\s*[^:]{1,120}$/.test(l.trim())) ? null : "One per line: the service name, a colon, then the supply name, like Popcorn Kit: Popcorn Packs.") }, // A212
+  readOnlyUsersOn: { mode: "edit", label: "Look-Only Sign-Ins (Read-Only Staff)", group: "System", type: "bool" }, // A599
   surfaceAccessoryRules: { mode: "edit", label: "Accessories for Each Setup Surface (One Rule per Line)", group: "Bookings", type: "text", rule: (v) => surfaceRulesRule(v) }, // A458
   surfaceQuestionWordsDraft: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Draft)" }), // A458
   surfaceQuestionWords: page("/admin/owner-settings/surface-accessories", "Bookings", { label: "Setup Surface Question for Customers (Approved)" }), // A458
+  rentalLifecycleOn: { mode: "edit", label: "Show Each Order's Step on the Rental Lifecycle", group: "Orders", type: "bool" }, // Main proof CR-B46
+  orderLostReopenOn: { mode: "edit", label: "Staff Can Mark an Order Lost or Declined, and Reopen It, with a Reason", group: "Orders", type: "bool" }, // Main proof CR-B53
+  quoteHoldMode: { mode: "edit", label: "Quote Holds: Who May Put a Quote's Items on Hold", group: "Bookings", type: "choice", choices: ["never", "staff_explicit", "owner_only"] }, // Main proof CR-B47 / D-1
+  itemSearchOn: { mode: "edit", label: "Staff Item Search with Free, Price, Accessories, Alternatives and Conflicts", group: "Bookings", type: "bool" }, // Main proof CR-B49
+  optionalQuoteLinesOn: { mode: "edit", label: "Optional Lines on Saved Quotes (Not in the Total)", group: "Bookings", type: "bool" }, // Main proof CR-B51
+  deliveryMethodsOn: { mode: "edit", label: "Delivery Methods: Customer Pickup and Staffed Service with Their Own Fees", group: "Delivery", type: "bool" }, // Main proof CR-B59
+  deliveryMethodRules: { mode: "edit", label: "Delivery Methods, One a Line (pickup: $0, staffed: $75 Items 12, 13)", group: "Delivery", type: "list", rule: (v) => methodRulesRule(v) }, // Main proof CR-B59
+  apiOfflineSyncOn: { mode: "edit", label: "Staff App: a Resent Change Counts Once and Never Overwrites a Later Office Change", group: "System", type: "bool" }, // Main proof ED-25, migration 0192
+  eventFeedOn: { mode: "edit", label: "Staff App: Event List of Order, Delivery, Lead and Consent Changes (Read Only)", group: "System", type: "bool" }, // Main proof CR-B138 / ED-26
+  stopUndoOn: { mode: "edit", label: "Take Back a Delivered or Picked Up Marked by Mistake, with a Reason", group: "Delivery", type: "bool" }, // Main proof ED-14
+  driverAppInstallOn: { mode: "edit", label: "Drivers Can Save Deliveries to the Home Screen as an App", group: "Delivery", type: "bool" }, // Main proof CR-B102 / CR-B140
+  recurringOrdersOn: { mode: "edit", label: "Repeat an Order Every Week or Month (Each Repeat Held, Not Charged)", group: "Orders", type: "bool" }, // Main proof CR-B51
+  stockConflictListOn: { mode: "edit", label: "Dashboard: Stock Conflicts with the Orders That Cause Them, and Close Turnarounds", group: "Bookings", type: "bool" }, // Main proof 4, A253-A255
+  lateReturnsOn: { mode: "edit", label: "Dashboard: Late Returns (Still Delivered After the Pickup Day)", group: "Bookings", type: "bool" }, // Main proof 4, A335
+  orderBufferDaysOn: { mode: "edit", label: "Buffer Days on One Order (Days Held Before Delivery and After Pickup)", group: "Bookings", type: "bool" }, // Main proof 4, A257
+  editLockOn: { mode: "edit", label: "Edit Order Locks the Order for the First Person Who Opens It (15 Minutes or Until They Save)", group: "Bookings", type: "bool" }, // Main proof 4, A325 (D-6 lock)
+  recalcTotalsOn: { mode: "edit", label: "Recalculate Totals Button on Unpaid Orders (Owner Only)", group: "Payments", type: "bool" }, // Main proof 4, A328
+  pastOrderImportOn: { mode: "edit", label: "Paper Order Import Also Records Past Orders from Before the System", group: "Bookings", type: "bool" }, // Main proof 4, A333
+  overbookingMode: { mode: "edit", label: "Booking Beyond Stock to Sub-Rent", group: "Bookings", type: "choice", choices: ["never", "owner", "staff"] }, // Main proof 4, A259 (Q-3)
+  overbookItems: { mode: "edit", label: "Items That May Be Booked Beyond Stock (Item Number: Extra Units, One per Line)", group: "Bookings", type: "text", rule: (v) => overbookItemsRule(v) }, // Main proof 4, A259
   quoteAcceptHeadingWordsDraft: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quote: Accept Online: Heading (Draft)" }),
   quoteAcceptHeadingWords: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quote: Accept Online: Heading (Approved)" }),
   quoteAcceptBodyWordsDraft: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quote: Accept Online: Words Above the Name Box (Draft)" }),
@@ -791,7 +865,11 @@ const EXACT: Record<string, Spec> = {
   phoneCouponKey: { mode: "edit", label: "Coupon by Phone Keypad: Cart Key", group: "Phone: booking", type: "choice", choices: ["5", "6", "7", "8", "0"] }, // A175
   callTranscriptionOn: { mode: "edit", label: "Call Transcription (Costs Money per Minute)", group: "Phone: call log", type: "bool" }, // A24
   onTheWayAutoTemplate: { mode: "edit", label: "Out for Delivery: Automatic Text Template", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty, or type the template's code from Messages and Triggers > Templates (like custom.c1).") }, // A46
+  speechRecognition: { mode: "edit", label: "Speech Recognition", group: "Phone: call log", type: "choice", choices: ["twilio", "google", "google_then_twilio"] }, // Abraham Dec 3, 8:34 PM
+  googleSpeechFreeMinutes: { mode: "edit", label: "Google Free Minutes per Month", group: "Phone: call log", type: "int", min: 0, max: 100000 },
+  googleSpeechTimeoutSeconds: { mode: "edit", label: "Google Speech: Seconds to Wait Before Twilio's Words", group: "Phone: call log", type: "int", min: 1, max: 10 },
   shiftReminderLines: { mode: "edit", label: "Shift Reminder Texts: Workers and Start Times", group: "Phone: call log", type: "text", rule: (v) => (v.trim() ? checkShiftLines(v) : null) }, // A47
+  shiftReminderWords: { mode: "edit", label: "Shift Reminder Texts: Words", group: "Phone: call log", type: "text", rule: (v) => (!v.trim() || (v.includes("{time}") && v.trim().length <= 300) ? null : "Include {time} (the start time), up to 300 characters, or leave it empty for the built-in words.") }, // A47
   shiftReminderMinutes: { mode: "edit", label: "Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text)", group: "Phone: call log", type: "int", min: 0, max: 240 }, // A47
   scheduledTextsOn: { mode: "edit", label: "Messages: Send Later", group: "Phone: call log", type: "bool" }, // A39
   secondPhoneTextsOn: { mode: "edit", label: "Texts: a Customer's Extra Phones", group: "Phone: call log", type: "bool" }, // A43
@@ -1064,6 +1142,9 @@ const EXACT: Record<string, Spec> = {
   customBookReports: page("/admin/bookkeeping?tab=reports", "Bookkeeping", { label: "Bookkeeping reports made by the Owner: columns and their order" }),
   booksAgingDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: aging days (where each days-late group ends)" }),
   booksCountyTowns: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: towns added to the sales tax county list" }),
+  booksDocNamedTerms: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: named payment terms on invoices" }),
+  booksQuoteValidDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days a quote is good for" }),
+  booksExpectedWindow: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: money expected window" }),
   booksTimeClockSelf: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: staff clock themselves" }),
   booksContractRemindDays: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: days before a vendor contract ends to show it" }),
   booksCostScenarios: page("/admin/bookkeeping?tab=settings", "Bookkeeping", { label: "Bookkeeping: cost packet order counts" }),

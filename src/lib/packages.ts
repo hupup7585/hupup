@@ -3,7 +3,7 @@ import { ACTIVE_ORDER_SQL, sharedUsage, freeOnDay, lastCountedDay, pickupDayCoun
 import { addDays } from "@/lib/dates";
 import { accessoryNeedsInEffect, shortDay } from "@/lib/accessory-stock";
 import type { AccessoryNeeds } from "@/lib/accessory-needs";
-import { parsePackageContents, type PackageContents } from "@/lib/package-contents";
+import { parseNestedPackageContents, parsePackageContents, type PackageContents } from "@/lib/package-contents";
 
 export { parsePackageContents, packageContentsRule, type PackageContents } from "@/lib/package-contents";
 
@@ -40,12 +40,27 @@ type Exec = { execute: (q: ReturnType<typeof sql>) => Promise<{ rows: unknown[] 
 
 const isOn = (v: unknown) => v === true || v === "true";
 
+/** The two contents settings as one object (the nested list wins for a package listed in both). */
+function mergeContents(a: unknown, b: unknown): Record<string, unknown> {
+  const obj = (x: unknown) => {
+    try {
+      const o = typeof x === "string" ? (x.trim() ? JSON.parse(x) : {}) : x;
+      return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  return { ...obj(a), ...obj(b) };
+}
+
 /** The packages in effect, read through the caller's connection: null while packagesOn is Off or none is set. */
 export async function packagesInEffect(exec: Exec): Promise<PackageContents | null> {
-  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('packagesOn', 'packageContents')`);
+  const r = await exec.execute(sql`SELECT key, value FROM app_settings WHERE key IN ('packagesOn', 'packageContents', 'nestedPackagesOn', 'nestedPackageContents')`);
   const v = new Map((r.rows as { key: string; value: unknown }[]).map((x) => [x.key, x.value]));
   if (!isOn(v.get("packagesOn"))) return null;
-  const p = parsePackageContents(v.get("packageContents"));
+  // Main proof 3 (nestedPackagesOn, Off = one level, as today): the packages listed in nestedPackageContents may contain
+  // other packages; each counts by the contents of the packages inside it (packageContents keeps its one-level check)
+  const p = isOn(v.get("nestedPackagesOn")) ? parseNestedPackageContents(mergeContents(v.get("packageContents"), v.get("nestedPackageContents"))) : parsePackageContents(v.get("packageContents"));
   return p.size ? p : null;
 }
 

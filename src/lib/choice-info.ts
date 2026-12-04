@@ -38,6 +38,12 @@ const STAR: Record<string, ChoiceInfo> = {
 };
 
 export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
+  // Main proof CR-B47 / D-1 (Dec 3, 2026): who may put a quote's items on hold
+  quoteHoldMode: {
+    never: { label: "Never", note: "A quote never holds stock (today)." },
+    staff_explicit: { label: "Staff, One Quote at a Time", note: "Website-First: staff press Hold on one quote, with an end time." },
+    owner_only: { label: "Owner Only", note: "Complete Rental: only the Owner can put a quote's items on hold." },
+  },
   // new plan A455 (Dec 3, 2026): picture size on the pull sheet
   pullSheetImageSize: {
     none: { label: "No Pictures", note: "The pull sheet shows names and counts only (today)." },
@@ -278,6 +284,23 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     paylink: { label: "Payment Link Menu", note: "Goes to the text or email link menu." },
     operator: { label: "Ring the Operator", note: "Rings key 0's ring list." },
   },
+  // Main proof 3 (Dec 3, 2026)
+  minOrderMeasure: {
+    rentals: { label: "The Rentals", note: "The item prices are measured (today)." },
+    total: { label: "The Whole Total", note: "With delivery and sales tax." },
+  },
+  deliveryRuleOrder: {
+    written: { label: "As Written", note: "The first rule that fits wins (today)." },
+    "zip-distance-state-mile": { label: "ZIP, Distance, State, Mile Rate", note: "The checklist's order." },
+  },
+  taxBasis: {
+    destination: { label: "Event Address", note: "The zone or county rate of the event (today)." },
+    origin: { label: "Business Address", note: "The main sales tax rate on every booking." },
+  },
+  priceTaxDisplay: {
+    added: { label: "Tax Added", note: "Prices before tax, the tax on its own line (today)." },
+    included: { label: "Tax Included", note: "Staff price checks show the price with the tax in it." },
+  },
   taxRounding: {
     perDay: { label: "Each Day Rounded", note: "Tax is rounded for each day (today)." },
     perBooking: { label: "Rounded Once per Booking", note: "Rounded once; the last day takes the cent." },
@@ -509,6 +532,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     full: { label: "Full Page", note: "The full Staff page." },
     simple: { label: "Simple Page", note: "The simpler page with Lift Sign-In Lock and Can Refund." },
     per_person: { label: "Per Person", note: "Each staff member's own page." },
+  },
+  overbookingMode: {
+    never: { label: "Never", note: "A booking can never take more units than the item has (today)." },
+    owner: { label: "Owner Only", note: "The Owner may book the listed items beyond stock on New Booking, up to their extra units, to sub-rent." },
+    staff: { label: "Owner or Secretary", note: "The Owner or the Secretary may book the listed items beyond stock on New Booking, with a warning." },
   },
   signatureAtDelivery: {
     off: { label: "Off", note: "No customer signature on the driver's phone." },
@@ -764,6 +792,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   cutoffRules: {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
+  },
+  speechRecognition: {
+    twilio: { label: "Twilio (Today)", note: "Twilio types up what the caller says, as today." },
+    google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
+    google_then_twilio: { label: "Google, Then Twilio", note: "Google until this month's free minutes are used, then Twilio for the rest of the month." },
   },
   lookupHallKey: {
     off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },

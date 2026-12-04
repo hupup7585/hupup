@@ -120,7 +120,12 @@ export async function priceTrace(orderId: number): Promise<PriceStep[] | null> {
     const rounding = booksOption(st, "taxRoundPerBooking") === "on" ? "rounded once per booking (the first day takes the cent)" : taxRoundingOf(st) === "perBooking" ? "rounded once per booking (the last day takes the difference)" : "rounded per day";
     let rule: string;
     if (o.totalCents === null || pct === null) rule = "Not priced yet: sales tax is added when the order is priced.";
-    else if (o.taxExempt) rule = `Tax exempt${o.exemptNumber ? ` (${o.exemptNumber})` : ""}: no sales tax (${pct}%).`;
+    else if (o.taxExempt) {
+      // Main proof 3 (taxExemptReasonsOn, Off = no reason shown): resale, exempt organization, ...
+      const ER = await import("@/lib/tax-exempt-reasons");
+      const why = ER.taxExemptReasonsOn(st) ? await ER.exemptReasonOf(o.id) : null;
+      rule = `Tax exempt${o.exemptNumber ? ` (${o.exemptNumber})` : ""}${why ? `, ${why}` : ""}: no sales tax (${pct}%).`;
+    }
     else {
       const untaxed = await orderUntaxedCents(db, o.id, o.subtotalCents);
       const fee = taxedDelivery(o.deliveryFeeCents, st);
@@ -132,6 +137,21 @@ export async function priceTrace(orderId: number): Promise<PriceStep[] | null> {
       if (expected !== o.taxCents) rule += ` The stored tax is ${m(o.taxCents - expected)} away from ${m(expected)} (the rate on that amount today): rounded with the booking's other days, or priced under an earlier setting.`;
     }
     add("Sales Tax", rule, o.taxCents);
+    // Main proof 3 (taxPerLineOn, Off = not shown): which lines are taxed and each one's part of the sales tax
+    const TL = await import("@/lib/tax-lines");
+    if (TL.taxPerLineOn(st) && o.totalCents !== null && !o.taxExempt) {
+      const { untaxedCents } = await import("@/lib/y-options");
+      const lines: import("@/lib/tax-lines").TaxLine[] = [];
+      for (const i of items) {
+        const [p] = await db.select({ name: schema.products.name, d: schema.products.details }).from(schema.products).where(eq(schema.products.id, i.productId)).limit(1);
+        const cents = i.qty * i.unitPriceCents;
+        const un = untaxedCents([{ productId: i.productId, name: p?.name ?? "", qty: i.qty, unitPriceCents: i.unitPriceCents, taxCategory: ((p?.d ?? {}) as Record<string, unknown>)._taxCategory as string | null ?? null }], st as never, cents);
+        lines.push({ label: p?.name ?? `Item ${i.productId}`, cents, taxed: un < cents });
+      }
+      if (o.deliveryFeeCents) lines.push({ label: "Delivery", cents: o.deliveryFeeCents, taxed: taxedDelivery(o.deliveryFeeCents, st) > 0 });
+      for (const sv of services) lines.push({ label: sv.name, cents: sv.amountCents, taxed: sv.taxable });
+      for (const l of TL.taxPerLine(lines, o.taxCents)) steps.push({ step: `Tax on ${l.label}`, rule: l.taxed ? "Taxed: its part of the sales tax above." : "Not taxed.", amountCents: l.taxCents, runningCents: running, kind: "summary" });
+    }
   }
 
   // 6. Total, paid and balance (as stored), then any difference

@@ -220,6 +220,63 @@ export function staffRoute<P = Record<string, string>>(scope: Scope, handler: Ha
   };
 }
 
+/* ---------- offline sync safety (Main proof ED-25, Driver App p5 §14; switch apiOfflineSyncOn, Off = today) ---------- */
+
+/** Whether the staff app's offline safety is on: one-time keys and the "changed since" check. Off = both ignored. */
+export async function offlineSyncOn(): Promise<boolean> {
+  try {
+    const { getSettings } = await import("@/lib/settings");
+    const v = ((await getSettings()) as unknown as Record<string, unknown>).apiOfflineSyncOn;
+    return v === true || v === "true";
+  } catch {
+    return false;
+  }
+}
+
+const IDEM_KEY = /^[A-Za-z0-9_.:-]{8,100}$/;
+
+/**
+ * A change sent with an Idempotency-Key header is done once: the same key again (a phone resending after bad signal)
+ * gets the first answer back, marked Idempotent-Replayed, and nothing is recorded twice. The key is kept per staff
+ * member. The same key with a different request is refused (422). Without the header, or while the switch is Off, the
+ * call runs as today.
+ */
+export async function idempotent(c: ApiCaller, req: Request, route: string, bodyText: string, run: () => Promise<Response>): Promise<Response> {
+  const raw = req.headers.get("idempotency-key")?.trim();
+  if (!raw || !(await offlineSyncOn())) return run();
+  if (!IDEM_KEY.test(raw)) return json({ error: "Idempotency-Key: 8 to 100 letters, numbers, dots, colons, - or _" }, 400);
+  const key = `${c.staff.userId}:${raw}`;
+  const requestHash = crypto.createHash("sha256").update(`${route}\n${bodyText}`, "utf8").digest("hex");
+  const claimed = await db.insert(schema.apiIdempotency).values({ key, userId: c.staff.userId, route, requestHash, status: 0, response: {} }).onConflictDoNothing().returning({ key: schema.apiIdempotency.key });
+  if (!claimed.length) {
+    const [prev] = await db.select().from(schema.apiIdempotency).where(eq(schema.apiIdempotency.key, key)).limit(1);
+    if (!prev || prev.requestHash !== requestHash) return json({ error: "this Idempotency-Key was already used for a different request" }, 422);
+    if (prev.status === 0) return json({ error: "the first copy of this request is still being worked on; try again shortly" }, 409, { "Retry-After": "2" });
+    return json(prev.response, prev.status, { "Idempotent-Replayed": "true" });
+  }
+  const res = await run();
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await res.clone().json()) as Record<string, unknown>;
+  } catch {}
+  await db.update(schema.apiIdempotency).set({ status: res.status, response: body }).where(eq(schema.apiIdempotency.key, key));
+  return res;
+}
+
+/**
+ * A change made offline names the order's last change time the phone saw (baseUpdatedAt). When the office changed the
+ * order after that (for example a cancellation), the phone's change is refused (409) with when it changed, so a later
+ * office change is never overwritten. Null = fine (no base given, or the switch is Off).
+ */
+export async function staleChange(orderId: number, base: unknown): Promise<Response | null> {
+  if (base === undefined || base === null || base === "" || !(await offlineSyncOn())) return null;
+  const t = typeof base === "string" ? Date.parse(base) : NaN;
+  if (Number.isNaN(t)) return json({ error: "baseUpdatedAt must be a date and time" }, 400);
+  const [o] = await db.select({ updatedAt: schema.orders.updatedAt, status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o?.updatedAt || o.updatedAt.getTime() <= t) return null;
+  return json({ error: "the order was changed after this phone last saw it; review it first", changedAt: o.updatedAt.toISOString(), status: o.status }, 409);
+}
+
 export const ok = (body: unknown) => json({ version: 1, ...(body as object) }, 200);
 export const bad = (error: string, status = 400) => json({ error }, status);
 export const isISODate = (s: string | null): s is string => Boolean(s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`)) && new Date(`${s}T12:00:00Z`).toISOString().startsWith(s));

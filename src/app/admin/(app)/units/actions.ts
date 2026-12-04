@@ -50,7 +50,10 @@ export async function unitStatusAction(fd: FormData) {
   const status = String(fd.get("status")) as UnitStatus;
   let m: string;
   try {
-    if (!UNIT_STATUSES.includes(status)) throw new Error("Choose a status.");
+    // WF-109 (Main proof part 1): Cleaning and Retired too, only while extraUnitStatusesOn is on
+    const { allowedUnitStatuses } = await import("@/lib/stock-statuses");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (!UNIT_STATUSES.includes(status) && !allowedUnitStatuses(st).includes(status)) throw new Error("Choose a status.");
     const r = await setUnitStatus(Number(fd.get("unitId")), status, String(fd.get("reason") ?? ""), { userId: staff.userId, role: staff.role });
     m = r.conflicts.length ? `Saved. No other unit is free for: ${r.conflicts.join(", ")}. You were emailed.` : "Saved.";
   } catch (e) {

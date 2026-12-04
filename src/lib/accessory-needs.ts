@@ -58,3 +58,29 @@ export function accessoryNeedsRule(v: string): string | null {
   }
 }
 
+
+/**
+ * Main proof 3 (Dec 3, 2026; checklist A209, switch nestedAccessoriesOn, Off by default = one level, as today): an
+ * accessory's own accessories are followed too. Item X needs 1 blower and the blower needs 1 extension cord: each X
+ * then also takes 1 cord on the days it is out. Worked out once, here, so the counting and locking in
+ * accessory-stock.ts stay exactly as they are. A loop (A needs B, B needs A) is stopped at the first repeat; at most 5
+ * levels.
+ */
+export function flattenAccessoryNeeds(needs: AccessoryNeeds): AccessoryNeeds {
+  const out: AccessoryNeeds = new Map();
+  for (const item of needs.keys()) {
+    const total = new Map<number, number>();
+    const walk = (id: number, times: number, path: number[]) => {
+      if (path.length > 5) return;
+      for (const n of needs.get(id) ?? []) {
+        if (n.accessoryProductId === item || path.includes(n.accessoryProductId)) continue;
+        const q = times * n.qtyPerUnit;
+        total.set(n.accessoryProductId, (total.get(n.accessoryProductId) ?? 0) + q);
+        walk(n.accessoryProductId, q, [...path, n.accessoryProductId]);
+      }
+    };
+    walk(item, 1, [item]);
+    if (total.size) out.set(item, [...total].map(([accessoryProductId, qtyPerUnit]) => ({ accessoryProductId, qtyPerUnit })));
+  }
+  return out;
+}
