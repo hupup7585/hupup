@@ -20,7 +20,8 @@ export async function sendAlertsEmail(
     return { sent: 0, off: true };
   const today = localISO(now);
   const k = kinds(today).kinds;
-  if (k.has("shabbos") || k.has("yomtov")) return { sent: 0, held: true };
+  // Books audit (Dec 4, 2026): also held from candle lighting (a run on a Friday evening or a Yom Tov eve)
+  if (k.has("shabbos") || k.has("yomtov") || (await import("@/lib/jewish-calendar")).bookingLock(now).locked) return { sent: 0, held: true };
   const [done] = await db
     .select({ id: schema.auditLog.id })
     .from(schema.auditLog)

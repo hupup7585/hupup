@@ -10,7 +10,7 @@ import { titleCase } from "@/lib/title-case";
  * The notice's words are new customer words: DRAFT until Abraham approves them ("siteCookieWords"); without his words
  * nothing shows or loads on the live site. Never on Admin pages or a customer's private links.
  * Question for Abraham (D1 decision 33, plan question 6): none (today), Google Analytics, or ads pixels too; the
- * Privacy Policy would need a line about them before this is switched on (his words).
+ * Privacy Policy line about them: built around it as "siteAnalyticsPrivacyLine" (below; draft on previews only).
  */
 export type CookieWords = { text: string; accept: string; decline: string };
 export const DRAFT_COOKIE_WORDS: CookieWords = {

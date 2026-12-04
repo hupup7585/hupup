@@ -2674,11 +2674,27 @@ async function clearCartNow(ctx: Ctx, vr: VR) {
   return back(vr, "book");
 }
 
+/** Ocean balls lines on an order and their price each (Dec 4 question: the new price after a balloon is removed). */
+async function oceanPrices(orderId: number): Promise<Map<number, { name: string; cents: number }>> {
+  const rows = await db.select({ id: schema.orderItems.id, cents: schema.orderItems.unitPriceCents, name: schema.products.name }).from(schema.orderItems)
+    .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.orderId, orderId));
+  return new Map(rows.filter((r) => /ocean/i.test(r.name)).map((r) => [r.id, { name: r.name, cents: r.cents }]));
+}
+/** Admin "oceanPriceChangeLine" (off): the draft ocean_price_changed line for each ocean balls line whose price changed. */
+async function sayOceanPriceChange(ctx: Ctx, vr: VR, orderId: number, before: Map<number, { name: string; cents: number }>) {
+  if ((await getSettings() as Record<string, unknown>).oceanPriceChangeLine !== true || promptWaiting(ctx.prompts, "ocean_price_changed")) return;
+  for (const [id, now] of await oceanPrices(orderId)) {
+    const was = before.get(id);
+    if (was && was.cents !== now.cents) sp(vr, ctx, "ocean_price_changed", { item: now.name, price: spokenMoney(now.cents) });
+  }
+}
+
 async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   if (n >= l.qty) await db.delete(schema.orderItems).where(eq(schema.orderItems.id, l.itemId));
   else await db.update(schema.orderItems).set({ qty: l.qty - n }).where(eq(schema.orderItems.id, l.itemId));
   // A removed maze takes its additional gun packs with it (Abraham, Nov 24, 2026); the usual "removed" line plays for
   // the maze only (no new wording without his OK)
+  const before = await oceanPrices(l.orderId);
   const packs = await dropOrphanPacks(db, l.orderId);
   if (packs) await track(ctx.callSid, "step", `Removed the additional gun packs with the maze (${packs} line${packs > 1 ? "s" : ""})`);
   const [left] = await db.select({ id: schema.orderItems.id }).from(schema.orderItems).where(eq(schema.orderItems.orderId, l.orderId)).limit(1);
@@ -2686,6 +2702,7 @@ async function removeFromCart(ctx: Ctx, vr: VR, l: CartLine, n: number) {
   else await cancelHold(l.orderId, "Removed from the cart by the caller");
   await track(ctx.callSid, "step", `Removed ${itemPhrase(n, l.name)} for ${spokenDate(l.date)}`, { item: l.name, qty: n, date: l.date });
   sp(vr, ctx, "removed", { qty: n, item: countedName(n, l.name), date: spokenDate(l.date) }); // decision 36
+  if (left) await sayOceanPriceChange(ctx, vr, l.orderId, before);
   if (!(await callOrders(ctx)).length) {
     await updateSession(ctx.callSid, { orderId: null, outcome: "browsing", data: { dayOrderIds: [], day: undefined } }, ctx.session);
     sp(vr, ctx, "cart_empty");
@@ -2955,7 +2972,7 @@ async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
   if (phone && !stopped) {
     const r = await sendSms(phone, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }), { kind: "system", event: "terms_link", orderId, callSid: ctx.callSid }).catch(() => ({ sent: false }));
     await track(ctx.callSid, "step", `Terms link ${r.sent ? "texted" : "could not be texted"} to ${phone}`);
-    if (!r.sent) return termsLinkFailed(ctx, vr);
+    if (!r.sent) return termsLinkFailed(ctx, vr, n);
     await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
     return back(vr, "terms-link-sent", { n });
   }
@@ -2967,7 +2984,7 @@ async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
   if (onFile) {
     const sent = await sendTermsLinkEmail(onFile, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
     await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to the email on file`);
-    if (!sent) return termsLinkFailed(ctx, vr);
+    if (!sent) return termsLinkFailed(ctx, vr, n);
     await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
     return back(vr, "terms-link-sent", { n });
   }
@@ -2976,8 +2993,15 @@ async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
   return back(vr, "catalog-email", { p: "terms" });
 }
 
-/** The Terms link could not be sent: the existing went_wrong handling (its words say: back to the main menu). */
-function termsLinkFailed(ctx: Ctx, vr: VR): VR {
+/**
+ * The Terms link could not be sent: the existing went_wrong handling (its words say: back to the main menu). Dec 4
+ * question (Admin "termsLinkFailGo"): "terms" plays went_wrong_try and the Terms step again, once its words are approved.
+ */
+async function termsLinkFailed(ctx: Ctx, vr: VR, n?: string): Promise<VR> {
+  if ((await getSettings() as Record<string, unknown>).termsLinkFailGo === "terms" && !promptWaiting(ctx.prompts, "went_wrong_try")) {
+    sp(vr, ctx, "went_wrong_try");
+    return back(vr, "terms", { n });
+  }
   sp(vr, ctx, "went_wrong");
   return back(vr, "menu");
 }
@@ -5135,7 +5159,7 @@ const handlers: Record<string, Handler> = {
       const { sendTermsLinkEmail, termsLinkUrl } = await import("@/lib/terms-link");
       const sent = await sendTermsLinkEmail(email, promptText(ctx.prompts, "msg_terms_link", { link: termsLinkUrl() }));
       await track(ctx.callSid, "step", `Terms link ${sent ? "emailed" : "could not be emailed"} to ${email}`);
-      if (!sent) return termsLinkFailed(ctx, vr);
+      if (!sent) return termsLinkFailed(ctx, vr, n);
       await updateSession(ctx.callSid, { data: { termsTexted: 1 } }, ctx.session);
       return back(vr, "terms-link-sent", { n });
     }
@@ -8058,7 +8082,11 @@ const handlers: Record<string, Handler> = {
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     // P20: more than nine streets: the letters again (the approved start line, no new words)
-    if (p20 && matches.length > 9) return back(vr, "addr-street-keys");
+    if (p20 && matches.length > 9) {
+      // Dec 4 question (Admin "streetMoreLettersLine", off): the draft more-letters line first, once approved
+      if ((await getSettings() as Record<string, unknown>).streetMoreLettersLine === true && !promptWaiting(ctx.prompts, "street_search_more_letters")) sp(vr, ctx, "street_search_more_letters");
+      return back(vr, "addr-street-keys");
+    }
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);
     if (matches.length === 1) {
       await pick(matches[0]);
@@ -9604,6 +9632,12 @@ const handlers: Record<string, Handler> = {
     if (taken.length) return back(vr, "goodbye");
     const g = keypad(vr, url("pay-unconfirmed-key", { o }), { numDigits: 1, timeout: T(vr, "timerCardNotConfirmedKey") });
     sp(g, ctx, "card_not_confirmed");
+    // Q-P4b (parked for Abraham; Off = today): no key, then the P4 pieces before the call ends
+    if ((await getSettings() as Record<string, unknown>).unconfirmedTryAgainEnding === true) {
+      sp(vr, ctx, "pay_try_again_later");
+      sp(vr, ctx, "goodbye_thanks_calling");
+      sp(vr, ctx, BYE_FOR_NOW_KEY);
+    }
     vr.hangup(); // no key in 5 seconds: the line already ends with the goodbye
     return vr;
   },
@@ -10131,7 +10165,9 @@ const handlers: Record<string, Handler> = {
     const deliveryCharges = () => {
       if (fromPieces) {
         const fp = flatPricesOf(sx);
-        return sp(vr, ctx, "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
+        // Dec 4 question (Admin "key7OceanLineP14", off): the draft line with ocean balls alone, once approved and P14 is on
+        const p14 = sx.key7OceanLineP14 === true && sx.deliveryOceanAloneAsBalloon !== false && !promptWaiting(ctx.prompts, "delivery_charges_live_p14");
+        return sp(vr, ctx, p14 ? "delivery_charges_live_p14" : "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
       }
       if (!twoZone) return playRef(vr, ctx, "delivery_charges");
       const dollars = (v: unknown, d: number) => {

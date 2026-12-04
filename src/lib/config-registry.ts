@@ -1468,6 +1468,10 @@ const EXACT: Record<string, Spec> = {
   newExtReach: { mode: "edit", label: "How Callers Reach New Extensions", group: "Phone: ringing", type: "choice", choices: ["operator", "menu_key", "typed"] }, // P33
   resumeTakenEach: { mode: "edit", label: "Welcome Back: Item Taken Screen for Each Taken Item", group: "Phone: menus", type: "bool" }, // P12
   cartHoldP30: { mode: "edit", label: "Phone Cart Hold: Renewed Only by Keys, Warnings Before Release", group: "Phone: menus", type: "bool" }, // P30
+  streetMoreLettersLine: { mode: "edit", label: "Street Keypad Search: Line When More Than Nine Streets Match", group: "Phone: address", type: "bool" }, // Dec 4 question
+  termsLinkFailGo: { mode: "edit", label: "Terms Link Could Not Be Sent: Where the Caller Goes", group: "Phone: checkout", type: "choice", choices: ["menu", "terms"] }, // Dec 4 question
+  key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question
+  oceanPriceChangeLine: { mode: "edit", label: "Ocean Balls: Say the New Price When the Balloon Is Removed", group: "Phone: menus", type: "bool" }, // Dec 4 question
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15
@@ -1556,6 +1560,7 @@ const EXACT: Record<string, Spec> = {
   solaListenSteps: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: payment steps it listens on" }),
   solaListenMaxMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: longest time it listens (minutes)", type: "int" }),
   solaListenPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: pause after Sola stops talking (ms)", type: "int" }),
+  unconfirmedTryAgainEnding: page("/admin/phone/phonepay", "Payments", { label: "Payment not confirmed: also end with try again later and Bye for now", type: "bool" }),
   solaListenKeyGraceHours: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: hours the old key still works", type: "int" }),
   solaListenKeyDays: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: change the key every (days)", type: "int" }),
   solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),

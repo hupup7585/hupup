@@ -261,6 +261,26 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Every phone booking.",
     ifChanged: "The next call uses it.",
   },
+  streetMoreLettersLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approved (until then nothing extra is said). Off (today): the letters are asked again with the approved start line only.",
+    where: "The street step of the delivery address, keypad search (P20).",
+    ifChanged: "The next call uses it.",
+  },
+  termsLinkFailGo: {
+    what: "Open question for Abraham (Dec 4, 2026): where the caller goes when the Terms link could not be sent by text or email. Menu (today): the went wrong line and the main menu. Terms: the went wrong, please try again line (waiting for words) and the Terms step again; until that line is approved the caller goes to the main menu as today.",
+    where: "The Terms step at checkout, press 1, on the phone.",
+    ifChanged: "The next caller whose Terms link fails.",
+  },
+  key7OceanLineP14: {
+    what: "Open question for Abraham (Dec 4, 2026): the approved key 7 line says ocean balls have free delivery, but with P14 ocean balls alone pay the bounce house delivery charge. On: key 7 plays the draft line delivery_charges_live_p14 instead, once its words are approved and P14 is on. Off (today): the approved line.",
+    where: "Main menu key 7, the delivery charges.",
+    ifChanged: "The next call uses it.",
+  },
+  oceanPriceChangeLine: {
+    what: "Open question for Abraham (Dec 4, 2026): when a jumping balloon is removed and the ocean balls left switch to their price when booked alone, the caller hears it only in the cart total. On: the draft line ocean_price_changed says the new price right after the removed line, once its words are approved. Off (today): only the cart total.",
+    where: "Removing an item from the cart on the phone.",
+    ifChanged: "The next caller who removes a balloon.",
+  },
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",
@@ -3141,6 +3161,7 @@ const OTHER: Record<string, Explanation> = {
   solaListenSteps: { what: "Which payment steps the Sola listening helper listens on: the direct call to Sola, the call to Sola with hold music, and the backup Sola number.", where: "Callers paying by card, while the helper is On.", ifChanged: "All three to start. A step left out works as with the helper Off." },
   solaListenMaxMinutes: { what: "The longest time the Sola listening helper listens to one call to Sola, in minutes.", where: "Callers paying by card, while the helper is On.", ifChanged: "10 to start (1 to 30). After it, the helper stops listening; nothing is hung up (the payment call's own time limit applies)." },
   solaListenPauseMs: { what: "How long Sola must be quiet, after Sola's record shows the result, before the helper hangs up the call to Sola (milliseconds).", where: "Callers paying by card, while the helper is On.", ifChanged: "500 to start (200 to 3000). Shorter returns the caller sooner; too short may cut off the end of Sola's sentence." },
+  unconfirmedTryAgainEnding: { what: "Question Q-P4b, waiting for Abraham (Off = today): when a card payment could not be confirmed (a charge may have gone through) and the caller presses no key, the call also plays the P4 pieces after the line: \"Please try again later.\", the thank-you and \"Bye for now!\". Careful: \"try again later\" may lead a customer to pay twice.", where: "Callers whose card payment could not be confirmed.", ifChanged: "Calls from now on follow it. Nothing about the payment, the hold or the Owner's alert changes." },
   solaListenKeyGraceHours: { what: "After the Sola listening helper's key changes, the old key still works for this many hours, so calls already on the line are never cut off (Abraham, Dec 3, 2026: no downtime).", where: "The Sola PhonePay page.", ifChanged: "2 to start (1 to 24). It counts for the next key change; a change already made keeps the time it had." },
   solaListenKeyDays: { what: "The Sola listening helper's key changes by itself every this many days (Abraham, Dec 3, 2026). The Owner can also change it at once with Change Key Now.", where: "The Sola PhonePay page.", ifChanged: "45 to start (1 to 365). Calls already on the line keep working with the old key for the hours set below it (2 to start); nothing needs to be done in Cloudflare." },
   solaWordsOn: {

@@ -53,6 +53,7 @@ describe("orders missing from the books", () => {
   it("weekly email: once a week, held on Shabbos, writes no entries", async () => {
     await saveSetting("booksMissingOrders", "weekly");
     const before = await bookCount();
+    expect(await M.weeklyMissingOrdersEmail(new Date("2027-03-05T23:30:00Z"))).toEqual({ sent: false, held: true }); // Friday 6:30 PM, after candle lighting
     expect(await M.weeklyMissingOrdersEmail(new Date("2027-03-06T16:00:00Z"))).toEqual({ sent: false, held: true });
     expect((await M.weeklyMissingOrdersEmail(new Date("2027-03-07T14:00:00Z"))).sent).toBe(true);
     expect(mail.sent.at(-1)).toContain("paid $60");

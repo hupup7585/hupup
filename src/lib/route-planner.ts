@@ -1,5 +1,6 @@
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * New plan, Abraham's list of Dec 3, 2026, 2:52 PM ET (Admin, routing): WF-146 CR-B98 CR-B100 CR-B101 CR-B127 A543
@@ -103,7 +104,7 @@ export async function dayStops(day: string, st: St): Promise<PlanStop[]> {
         key,
         orderId: o.id,
         stop,
-        label: `${stop === "delivery" ? "Delivery" : "Pickup"}, Order number ${o.id}`,
+        label: `${stop === "delivery" ? "Delivery" : "Pickup"}, Order number ${orderNumber(o.id)}`,
         address: o.deliveryAddress ?? "",
         pt: o.deliveryAddress ? pts.get(normAddr(o.deliveryAddress)) ?? null : null,
         driverId: stop === "delivery" ? o.deliveryDriverId : o.pickupDriverId,
