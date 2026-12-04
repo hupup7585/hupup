@@ -6726,6 +6726,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "phonePhotoKey": [
+  "lib/choice-info.ts",
   "lib/ivr/flow.ts"
  ],
  "phoneMissedCallText": [

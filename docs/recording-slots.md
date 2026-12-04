@@ -899,13 +899,18 @@ To delete and re-record, press 3. |
 | promo_final | Final line | Thanks! We just sent a text. Reply YES within 24 hours to finish signing up. |
 | promo_disclosure | Disclosure line (right after the Final line) | Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text. |
 
-## Staff wait and call back
+## Ringing staff
 
 | Slot | Line | Exact text |
 |---|---|---|
 | cb_offer | Call back offer while waiting for staff (draft, waiting for Abraham; Admin phoneCallbackOffer, P-B Dec 4, 2026) | To get a call back instead of waiting, press 1. |
 | cb_which | Call back: which number (draft, waiting for Abraham; P-B) | To get the call back at the number you are calling from, press 1. To enter a different number, press 2. |
 | cb_saved | Call back: saved, goodbye (draft, waiting for Abraham; P-B) | Thank you. You keep your place in line, and a customer service representative will call you back as soon as possible. Goodbye. |
+| staff_whisper#1 | Staff hear when they answer (extensions with a number), piece 1 | Call from Hup Up Attractions, extension |
+| staff_whisper#2 | Staff hear when they answer (extensions with a number), piece 2 | . Press 1 to accept, or press 2 to reject. |
+| staff_whisper_caller#1 | Staff hear who is calling, before the extension (draft, waiting for Abraham), piece 1 | Caller |
+| staff_whisper_no_number#1 | Staff hear when they answer (Schools and Corporate, no extension number), piece 1 | Call from Hup Up Attractions, |
+| staff_whisper_no_number#2 | Staff hear when they answer (Schools and Corporate, no extension number), piece 2 | extension. Press 1 to accept, or press 2 to reject. |
 
 ## Pay by keypad
 
@@ -966,16 +971,6 @@ To delete and re-record, press 3. |
 | text_enter | Box 143: enter a different number | Please enter the 10-digit phone number. When you are finished, please press pound. |
 | text_heard#1 | Box 144: read the number back, piece 1 | I have |
 | text_heard#2 | Box 144: read the number back, piece 2 | . If that is correct, press 1. To enter a different number, press 2. |
-
-## Ringing staff
-
-| Slot | Line | Exact text |
-|---|---|---|
-| staff_whisper#1 | Staff hear when they answer (extensions with a number), piece 1 | Call from Hup Up Attractions, extension |
-| staff_whisper#2 | Staff hear when they answer (extensions with a number), piece 2 | . Press 1 to accept, or press 2 to reject. |
-| staff_whisper_caller#1 | Staff hear who is calling, before the extension (draft, waiting for Abraham), piece 1 | Caller |
-| staff_whisper_no_number#1 | Staff hear when they answer (Schools and Corporate, no extension number), piece 1 | Call from Hup Up Attractions, |
-| staff_whisper_no_number#2 | Staff hear when they answer (Schools and Corporate, no extension number), piece 2 | extension. Press 1 to accept, or press 2 to reject. |
 
 ## Texts and emails
 

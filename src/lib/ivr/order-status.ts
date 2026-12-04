@@ -9,7 +9,7 @@ import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { calendarNow } from "@/lib/clock";
 import { localISO } from "@/lib/jewish-calendar";
-import { getOrderWithItems } from "@/lib/orders";
+import { getOrderWithItems } from "@/lib/services/orders";
 import { paidSummary } from "@/lib/paid-summary";
 
 /** Booked orders whose day is today or later (never a cart, a staff hold or a cancelled order). */

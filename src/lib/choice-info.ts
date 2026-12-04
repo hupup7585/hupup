@@ -741,9 +741,18 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balloon: { label: "Jumping Balloons Only", note: "Only the jumping balloon details screen." },
     product: { label: "Other Items Only", note: "Only the other item screens." },
   },
+  phonePhotoKey: {
+    "3": { label: "Key 3", note: "Key 3 on the item screen offers the photo by text, only while the screen does not use key 3." },
+    "4": { label: "Key 4", note: "Key 4 on the item screen offers the photo by text, only while the screen does not use key 4." },
+    "5": { label: "Key 5", note: "Key 5 on the item screen offers the photo by text, only while the screen does not use key 5." },
+    "6": { label: "Key 6", note: "Key 6 on the item screen offers the photo by text, only while the screen does not use key 6." },
+    "7": { label: "Key 7", note: "Key 7 on the item screen offers the photo by text, only while the screen does not use key 7." },
+    "8": { label: "Key 8", note: "Key 8 on the item screen offers the photo by text, only while the screen does not use key 8." },
+    "9": { label: "Key 9", note: "Key 9 on the item screen offers the photo by text, only while the screen does not use key 9." },
+  },
   phoneMissedCallTextWhen: {
     both: { label: "Both", note: "A caller who hung up before choosing, and a call while the office was closed." },
-    hangup: { label: "Hung Up Before Choosing", note: "Only a caller who hung up before choosing anything in the main menu." },
+    hangup: { label: "Hung up Before Choosing", note: "Only a caller who hung up before choosing anything in the main menu." },
     after_hours: { label: "Office Closed", note: "Only a call that came in while the office was closed." },
   },
   phoneMissedCallTextLink: {

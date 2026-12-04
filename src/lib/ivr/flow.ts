@@ -10276,7 +10276,7 @@ const handlers: Record<string, Handler> = {
     if (sx.phoneCallbackOffer === true && CALLBACK_LINES.every((key) => !promptWaiting(ctx.prompts, key)) && callbackLines(sx).includes(k) && waited >= callbackOfferSeconds(sx) && Date.now() - Number(ctx.session?.data.cbOfferedAt ?? 0) >= 60_000) {
       await updateSession(ctx.callSid, { data: { cbOfferedAt: Date.now() } }, ctx.session);
       await track(ctx.callSid, "step", "Waiting for staff: call back offer", { waited }, "staff-hold");
-      const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: 4, action: url("cb-key", { k }), method: "POST" });
+      const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("cb-key", { k }), method: "POST" });
       sp(g, ctx, "cb_offer");
       return vr; // no key: Twilio asks for the wait music again
     }
