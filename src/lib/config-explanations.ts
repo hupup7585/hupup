@@ -4925,6 +4925,71 @@ const OTHER: Record<string, Explanation> = {
     where: "Each item page (hidden data for search engines).",
     ifChanged: "Used from the next page view.",
   },
+  siteZoneMapOn: {
+    what: "When On, the page /delivery-area shows your Google delivery map (the same map as Delivery settings, embedded; free, no key). Middletown is never shown.",
+    where: "The page /delivery-area.",
+    ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteZoneFeesOn: {
+    what: "When On, the delivery area page also lists your towns and delivery fees (below).",
+    where: "The page /delivery-area.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteZoneTownFees: {
+    what: "One town a line: Town | fee, as you want it shown (for example: Monroe | $15). Middletown is refused.",
+    where: "The page /delivery-area.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteZoneWords: {
+    what: "Your words for the delivery area page, one 'name: words' per line. The live site shows it only when all are yours.",
+    where: "The page /delivery-area.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGoogleMapOn: {
+    what: "When On, the home page shows the business on a Google map (no key, free) and a link to your Google Business profile, where visitors see your hours and reviews.",
+    where: "The home page, above the footer.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGooglePlace: {
+    what: "The business as Google lists it, for example: Hup Up Attractions, Kiryas Joel, NY. Empty: no map (the link alone, if set).",
+    where: "The home page map.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGoogleProfileUrl: {
+    what: "The link to your Google Business profile (Share on Google Maps). Empty: no link.",
+    where: "The home page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteGoogleWords: {
+    what: "Your words: heading (over the map) and profile (the link). The live site shows it only when both are yours.",
+    where: "The home page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteHolyBannerOn: {
+    what: "When On, the home page shows a banner before and during each Shabbos and Yom Tov with the closing and reopening times, from the same times the phone and bookings use. Your own closed days stay in Closures. Free.",
+    where: "The top of the home page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteHolyBannerDays: {
+    what: "How many days before the closing the banner starts (0 = Erev Shabbos or Erev Yom Tov only).",
+    where: "The top of the home page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteHolyBannerWords: {
+    what: "Your banner words. {name} = Shabbos or the Yom Tov, {closes} = the day and time we close, {opens} = the day and time we open again. Empty: the draft on previews; nothing on the live site.",
+    where: "The top of the home page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteInvoicePdfOn: {
+    what: "When On, the customer's invoice page (opened from the signed link) has a button that downloads the invoice as a PDF, made from the same words as the printed page. Free.",
+    where: "The customer invoice page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  siteInvoicePdfLabel: {
+    what: "Your words for the button. Empty: the draft (Download as PDF) on previews; no button on the live site.",
+    where: "The customer invoice page.",
+    ifChanged: "Shown from the next page view.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1981 keys.
+1994 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1537,11 +1537,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteGiftCardsOn | Gift cards bought on the website (W3; needs Gift Cards on) | Website: switches | All Settings |
 | siteGiftCardWords | Website gift cards page: your words (one 'name: words' per line) | Website: words | All Settings |
 | siteGoogleFriday | Google business hours: Friday (out = today, earliest chatzos of the year, weekly = this week's chatzos) | Website: Google business details | All Settings |
+| siteGoogleMapOn | Home page: Google map and profile link (ideas #18) | Website: switches | All Settings |
+| siteGooglePlace | Google map: the place to show (as Google lists it) | Website: switches | All Settings |
+| siteGoogleProfileUrl | Google map: your Google Business profile link | Website: switches | All Settings |
+| siteGoogleWords | Google map: your words (heading, profile) | Website: words | All Settings |
 | siteHeroCallButton | Home page: the Call button at the top | Website: home page | All Settings |
 | siteHeroDelivery | Home page: delivery line in the Call to book card | Website: home page | All Settings |
 | siteHeroExploreButton | Home page: the button to Our Rentals at the top | Website: home page | All Settings |
 | siteHeroSticker | Hero: yellow sticker above the slogan | Website: home page | All Settings |
 | siteHiddenItems | Items kept off the website (one item name per line; still in the catalog and on the phone; empty = every active item shows, today) | Website: pages | All Settings |
+| siteHolyBannerDays | Shabbos and Yom Tov banner: days before to start showing | Website: switches | All Settings |
+| siteHolyBannerOn | Home page: automatic Shabbos and Yom Tov banner (ideas #19) | Website: switches | All Settings |
+| siteHolyBannerWords | Shabbos and Yom Tov banner: your words ({name}, {closes}, {opens}) | Website: words | All Settings |
 | siteHomeSections | Home page: the sections, in order (add off to hide one) | Website: switches | All Settings |
 | siteHoursHidden | Our Hours: lines to hide (names before the colon, one per line; empty = none) | Website: look | All Settings |
 | siteHoursKicker | Our Hours: small label above the title | Website: home page | All Settings |
@@ -1565,6 +1572,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteInquiryWords | Inquiry forms: your words, one per line as name: words (empty = the draft, shown on the preview site only) | Website: inquiry forms | All Settings |
 | siteIntro | Home page: line under the slogan | Website: home page | All Settings |
 | siteInvoiceDescription | Invoice page: the description for Google (empty = none) | Website: search listing | All Settings |
+| siteInvoicePdfLabel | Customer invoice page: your words for the PDF button | Website: words | All Settings |
+| siteInvoicePdfOn | Customer invoice page: Download as PDF button (ideas #20) | Website: switches | All Settings |
 | siteInvoiceTitleStyle | Invoice page: the title (dot = today, bar, number) | Website: search listing | All Settings |
 | siteItemBadges | Category pages: badges and featured items, one per line: item name \| badge words \| featured (both optional) | Website: pages | All Settings |
 | siteItemCalendarMonths | Item pages calendar: how many months | Website: switches | All Settings |
@@ -1694,6 +1703,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteWhyList | Home page: Why Choose list (one item per line) | Website: home page | All Settings |
 | siteWhyTitle | Why Choose: title | Website: home page | All Settings |
 | siteWidgetWords | Popup and corner button: your words (close, text, call), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
+| siteZoneFeesOn | Delivery area page: show the fee by town | Website: switches | All Settings |
+| siteZoneMapOn | Delivery area page with the map (ideas #14) | Website: switches | All Settings |
+| siteZoneTownFees | Delivery area page: towns and fees (Town \| fee) | Website: switches | All Settings |
+| siteZoneWords | Delivery area page: your words (heading, intro, town, fee, map) | Website: words | All Settings |
 | slotVoices | Voice per slot for a line with no recording (default = as today, puck, achird = needs the paid Google voice already on); also on the Recording text list | Phone: voice | All Settings |
 | slowQueryMs | Slow database queries: from how many milliseconds on average | System | All Settings |
 | slowQueryWatchOn | System Status: slow database queries | System | All Settings |

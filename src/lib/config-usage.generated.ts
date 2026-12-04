@@ -1970,6 +1970,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "deliveryMapUrl": [
   "app/admin/(app)/delivery-settings/area-actions.ts",
   "app/admin/(app)/delivery-settings/page.tsx",
+  "app/delivery-area/page.tsx",
   "lib/config-versions.ts",
   "lib/delivery-areas.ts"
  ],
@@ -8113,7 +8114,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "paidReceiptPdfOn": [
   "lib/choice-notes.ts",
   "lib/option-layers.ts",
-  "lib/paid-extras.ts"
+  "lib/paid-extras.ts",
+  "lib/web-ideas-2.ts"
  ],
  "paidCalendarLabel": [
   "lib/option-layers.ts",
@@ -8508,6 +8510,64 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteItemSchemaOn": [
   "lib/web-ideas.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteZoneMapOn": [
+  "app/delivery-area/page.tsx",
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteZoneFeesOn": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteZoneTownFees": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteZoneWords": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGoogleMapOn": [
+  "app/page.tsx",
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGooglePlace": [
+  "app/page.tsx",
+  "lib/website-preview.ts"
+ ],
+ "siteGoogleProfileUrl": [
+  "app/page.tsx",
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteGoogleWords": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHolyBannerOn": [
+  "app/page.tsx",
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHolyBannerDays": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteHolyBannerWords": [
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInvoicePdfOn": [
+  "app/invoice/[id]/page.tsx",
+  "app/invoice/[id]/pdf/route.ts",
+  "lib/web-ideas-2.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteInvoicePdfLabel": [
+  "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

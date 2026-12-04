@@ -58,6 +58,16 @@ const STEP_ICONS = [Search, PhoneCall, CalendarCheck];
 export default async function Home() {
   const c = await getSiteContent();
   const settings = await getSettings();
+  // Ideas list Website #18 and #19 (each Off)
+  const W2 = await import("@/lib/web-ideas-2");
+  const holyNote = await W2.holyBanner(settings as unknown as Record<string, unknown>).catch(() => null);
+  const googleMap = (() => {
+    const st = settings as unknown as Record<string, unknown>;
+    const w = W2.googleWords(st);
+    if (!w) return null;
+    const embed = W2.googleEmbedUrl(st.siteGooglePlace), profile = W2.profileUrl(st.siteGoogleProfileUrl);
+    return embed || profile ? { w, embed, profile } : null;
+  })();
   // The home page's words from Admin (website Phase W2): the published values, starting as Abraham's approved text
   const w = c.words;
   // New plan CF-1: the slogan in capitals only when Admin's switch is on (Off = Title Case, today)
@@ -491,6 +501,8 @@ export default async function Home() {
           if (note && sw && siteWidgets.announcementStyle(settings as Record<string, unknown>) === "popup") return <AnnouncementPopup text={note} close={titleCase(sw.close)} />;
           return note ? <p role="note" data-announcement className="bg-hu-yellow px-4 py-3 text-center text-lg font-bold text-hu-deep">{note}</p> : null;
         })()}
+        {/* Ideas list Website #19 (siteHolyBannerOn, Off): the automatic Shabbos and Yom Tov banner */}
+        {holyNote && <p role="note" data-holy-banner className="bg-hu-tint px-4 py-3 text-center text-lg font-bold text-hu-deep">{holyNote}</p>}
         {(() => {
           // New plan P1-6 (Website-First p3 A): the schools, corporate and organizations line (off by default)
           const st = settings as Record<string, unknown>;
@@ -510,6 +522,14 @@ export default async function Home() {
             {breakAfter(breakSpots, i, shown.length) && <SectionBreak logoUrl={c.logoUrl} />}
           </Fragment>
         ))}
+        {/* Ideas list Website #18 (siteGoogleMapOn, Off): the business on a Google map and the Google profile link */}
+        {googleMap && (
+          <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6" data-google-map aria-label={titleCase(googleMap.w.heading)}>
+            <h2 className="text-3xl font-extrabold">{titleCase(googleMap.w.heading)}</h2>
+            {googleMap.embed && <iframe src={googleMap.embed} title={titleCase(googleMap.w.heading)} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="mt-4 aspect-video w-full rounded-2xl border-0" />}
+            {googleMap.profile && <p className="mt-4"><a className="font-bold underline" href={googleMap.profile} target="_blank" rel="noopener noreferrer">{titleCase(googleMap.w.profile)}</a></p>}
+          </section>
+        )}
       </main>
 
       {/* Decided item W2: the Owner's photos, only while Website photos is on (off = no photos, as decided) */}

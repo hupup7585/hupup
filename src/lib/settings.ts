@@ -2299,6 +2299,19 @@ export const SETTING_DEFAULTS = {
   siteItemGalleryOn: false, // Off
   siteItemGallery: "", // none
   siteItemSchemaOn: false, // Off
+  siteZoneMapOn: false, // Off
+  siteZoneFeesOn: false, // Off
+  siteZoneTownFees: "", // none
+  siteZoneWords: "", // draft on previews only
+  siteGoogleMapOn: false, // Off
+  siteGooglePlace: "", // none = no map
+  siteGoogleProfileUrl: "", // none
+  siteGoogleWords: "", // draft on previews only
+  siteHolyBannerOn: false, // Off (earlier decision: the phone handles holidays)
+  siteHolyBannerDays: "1", // 1 day before
+  siteHolyBannerWords: "", // draft on previews only
+  siteInvoicePdfOn: false, // Off (the Print button, as today)
+  siteInvoicePdfLabel: "", // draft on previews only
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

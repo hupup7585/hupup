@@ -47,11 +47,14 @@ export default async function CustomerInvoicePage({ params, searchParams }: { pa
   if (!d || d.doc.status === "draft" || d.doc.status === "void") notFound();
   Object.assign(d, { view: await (await import("@/lib/money-alternatives")).invoiceViewOptions({ d, customer: true }) }); // Y49, Y50 (today unless changed)
   await (await import("@/lib/invoice-tracking")).recordView(id); // Books Spec P2-14: Off until switched on; never throws
+  // Ideas list Website #20 (siteInvoicePdfOn, Off): a Download as PDF button
+  const pdfLabel = (await import("@/lib/web-ideas-2")).invoicePdfLabel((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   return (
     <main className="min-h-screen bg-bg px-4 py-8 print:bg-white print:p-0">
       <div className="mx-auto max-w-4xl">
         <div className="mb-4 flex justify-end print:hidden">
           <PrintButton />
+          {pdfLabel && <a className="btn-ghost ml-2" href={`/invoice/${id}/pdf?${new URLSearchParams(Object.entries({ t, v, e }).filter((x): x is [string, string] => Boolean(x[1]))).toString()}`} data-invoice-pdf>{pdfLabel}</a>}
         </div>
         <InvoiceDocument d={d} h1 />
         {d.doc.kind === "quote" && (await quoteAcceptBox(id, { t, v, e }, a))}

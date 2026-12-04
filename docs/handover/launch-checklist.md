@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (508; money or costs: 17)
+## Switches That Start Off (513; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -423,11 +423,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteGiftCardCustomOn: When On, the buyer may type another whole-dollar amount between your minimum and maximum.
 - [ ] siteGiftCardRecipientOn: When On, the buyer may write who the gift is for and a short message ({message} in your words).
 - [ ] siteGiftCardsOn: When On (with Gift Cards on), the page /gift-cards sells gift cards in your amounts. The buyer pays on the Sola card page like any order (invoice GC-number); the card is issued only after Sola approves exactly that amoun
+- [ ] siteGoogleMapOn: When On, the home page shows the business on a Google map (no key, free) and a link to your Google Business profile, where visitors see your hours and reviews.
+- [ ] siteHolyBannerOn: When On, the home page shows a banner before and during each Shabbos and Yom Tov with the closing and reopening times, from the same times the phone and bookings use. Your own closed days stay in Closures. Free.
 - [ ] siteHoverPreviewOn: On a category page, an item's catalog description shows over its card while the mouse is on it, or while it is selected with the keyboard. It uses the description already in the catalog, so there are no new words. Off (n
 - [ ] siteInquiryExtraOn: Makes the contact form longer, as the customer app document suggests (a party planner): it also asks for the on-site contact, how many of the rental, delivery, the surface, power, access, the guest count, and a box to ti
 - [ ] siteInquiryFormOn: A contact inquiry form on its own page (/contact): name, phone, email, event date, town, the rental they are asking about, a message and the best time to call back, with two text boxes that are never ticked in advance. E
 - [ ] siteInquiryOrgFormOn: A form for schools, camps, shuls, companies and organizations (/contact/organizations): organization name, contact person, phone, email, event date, location, about how many people, the rentals they are asking about, whe
 - [ ] siteInquiryPhotosOn: Lets customers add up to 3 photos to the contact form (for example of the yard), 4 MB together. Only staff who may open Website Inquiries can see them. They are kept in the photo storage already in use, under the same st
+- [ ] siteInvoicePdfOn: When On, the customer's invoice page (opened from the signed link) has a button that downloads the invoice as a PDF, made from the same words as the printed page. Free.
 - [ ] siteItemCalendarOn: When On, each item page shows a month calendar of free and booked days, from the same check New Booking uses (never how many are left). Free.
 - [ ] siteItemDetailsOn: Public details on each item page, from the list below: capacity, ages, space needed, power, surface and anchoring, wet or dry, safety, what is included, add-ons, getting ready and rental conditions. A detail left empty s
 - [ ] siteItemFiltersOn: Shows filter pills at the top of each category page, one for each tag you give your items below, and one to show them all. Off (now): no filters, as today. On the live site the pills show only once the show-all label is 
@@ -466,6 +469,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteVisitDetailOn: While Count website visits is on, the same counter also keeps how many views each website page had and which links and buttons were tapped, by where they go (for example phone, /faq). Nothing about who visited is sent or
 - [ ] siteVisitorCityOn: Shows a line above the Service Area for the town the visitor is in, as their internet provider reports it (nothing is saved and there is no cookie). A visitor in a town we serve sees the inArea line with the town's name;
 - [ ] siteVisitsOn: Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted.
+- [ ] siteZoneFeesOn: When On, the delivery area page also lists your towns and delivery fees (below).
+- [ ] siteZoneMapOn: When On, the page /delivery-area shows your Google delivery map (the same map as Delivery settings, embedded; free, no key). Middletown is never shown.
 - [ ] slowQueryWatchOn: CR-B144: System Status lists the slowest database queries (average time and how often they ran) from Postgres's own statistics. Free. Neon needs it turned on once: CREATE EXTENSION IF NOT EXISTS pg_stat_statements; in th
 - [ ] smsTestOnly: Sends customer texts only to the test numbers below.
 - [ ] softphoneOn (money or costs): Off (today). On: a phone bar on Calls on the Line lets the people Click-to-Call: Who May Call allows call any US or Canada number from the browser, with a headset or the computer's microphone; the customer sees the busin
