@@ -49,6 +49,8 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
   const rules = careLib.careRules(stl);
   const care = rules.on ? await careLib.careStates(rows.map((r) => ({ id: r.unit.id, createdAt: r.unit.createdAt })), rules) : new Map();
   const awaiting = await careLib.awaitingInspection().catch(() => new Map<number, Date>()); // new plan WF-5-12 (empty while the switch is off)
+  const unclean = await careLib.awaitingCleaning().catch(() => new Map<number, Date>()); // Admin idea #4 (empty while cleanOnReturnOn is off)
+  const { checklistFor } = await import("@/lib/care-checklist-parse");
   const expenses = rules.on && open ? await careLib.itemExpenses(open.unit.productId).catch(() => []) : [];
 
   return (
@@ -99,6 +101,16 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                     <div className="mt-1 text-xs" data-awaiting-inspection={u.code}>
                       <span className="inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink">Waiting for Inspection</span>
                       <form action={recordCareAction} className="mt-1"><input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="kind" value="inspected" /><button className="btn-ghost text-xs">Mark Inspected</button></form>
+                    </div>
+                  )}
+                  {unclean.has(u.id) && (
+                    <div className="mt-1 text-xs" data-awaiting-cleaning={u.code}>
+                      <span className="inline-block rounded bg-yellow-200 px-2 py-0.5 font-bold text-ink">Waiting for Cleaning</span>
+                      <form action={recordCareAction} className="mt-1 grid gap-1">
+                        <input type="hidden" name="unitId" value={u.id} /><input type="hidden" name="kind" value="cleaned" />
+                        {checklistFor(stl, u.productId).map((s) => <label key={s} className="flex items-center gap-1 font-normal text-ink"><input type="checkbox" name="step" value={s} /> {s}</label>)}
+                        <button className="btn-ghost text-xs">Mark Cleaned</button>
+                      </form>
                     </div>
                   )}
                 </td>
@@ -158,6 +170,12 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <input name="day" type="date" className="input" aria-label="Day" />
                 <input name="note" className="input" placeholder="Note (needed for a repair)" />
                 <button className="btn-ghost">Save Care Entry</button>
+                {checklistFor(stl, open.unit.productId).length > 0 && (
+                  <fieldset className="sm:col-span-4" data-care-steps>
+                    <legend className="font-semibold">Cleaning Steps When Marked Cleaned</legend>
+                    {checklistFor(stl, open.unit.productId).map((s) => <label key={s} className="mr-3 inline-flex items-center gap-1"><input type="checkbox" name="step" value={s} /> {s}</label>)}
+                  </fieldset>
+                )}
               </form>
               {(care.get(open.unit.id)?.repairs.length ?? 0) > 0 && (
                 <ul className="list-disc pl-5">{care.get(open.unit.id)?.repairs.map((r: { day: string; note: string }, i: number) => <li key={i}>Repair {r.day}: {r.note}</li>)}</ul>

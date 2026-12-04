@@ -91,3 +91,27 @@ export async function routeVehicleAction(fd: FormData) {
   // record: assignCrew writes auditLog order.{stop}_crew
   await run((r) => `${r} stops moved to the vehicle.`, () => lib.routeToVehicle(day, n(fd, "driverId"), n(fd, "vehicleId"), st, who));
 }
+
+/** Admin idea #6 (routeGoogleTimesOn, PAID, Off): one Google Routes request for one driver's route, on a press only. */
+export async function googleCheckAction(fd: FormData) {
+  const { lib, st, day, who, run } = await start(fd);
+  const G = await import("@/lib/route-google");
+  const driverId = n(fd, "driverId");
+  await run((r) => String(r), async () => {
+    if (!G.googleTimesOn(st)) return "The Google drive-time check is turned off in Settings.";
+    const p = await lib.plan(day, st);
+    const r = p.routes.get(driverId);
+    if (!r) return "That driver has no route this day.";
+    const stock = String(st.stockAddress ?? "").trim();
+    const addrs = [...(stock ? [stock] : []), ...r.rows.map((s) => s.address ?? "").filter(Boolean), ...(stock ? [stock] : [])];
+    try {
+      const g = await G.googleRouteCheck(addrs, process.env.GOOGLE_MAPS_API_KEY);
+      const { db, schema } = await import("@/lib/db");
+      await db.insert(schema.auditLog).values({ userId: who.userId, action: "route.google_check", entityType: "route", entityId: `${day}-${driverId}`, after: { minutes: g.minutes, miles: g.miles, stops: addrs.length } });
+      return `Google: about ${g.minutes} minutes of driving and ${g.miles} miles for this route (estimate here: ${r.miles} miles).`;
+    } catch (e) {
+      if (e instanceof G.GoogleRouteError) return `Not checked: ${e.message}`;
+      throw e;
+    }
+  });
+}

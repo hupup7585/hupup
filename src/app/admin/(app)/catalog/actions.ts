@@ -452,3 +452,19 @@ export async function discardDraftAction(fd: FormData) {
   }
   done("Draft discarded. The live item is as it was.");
 }
+
+/** Admin idea #9 (bulkPriceChangeOn, Off): schedule new prices for a category or every item at once (Owner). */
+export async function scheduleBulkPriceAction(fd: FormData) {
+  const me = await requireOwner("/admin/catalog");
+  const B = await import("@/lib/bulk-price");
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const rawCat = Number(fd.get("categoryId")) || 0;
+  const catId = rawCat === 0 || (await import("@/lib/db-id")).isDbId(rawCat) ? rawCat : -1; // a crafted id matches no item
+  const r = await B.scheduleBulk(
+    st,
+    { categoryId: catId, mode: fd.get("mode") === "amount" ? "amount" : "percent", value: Number(String(fd.get("value") ?? "").replace(/[$,%\s]/g, "")), round: B.bulkRoundOf(st.bulkPriceRound), effectiveFrom: String(fd.get("effectiveFrom") ?? ""), reason: String(fd.get("reason") ?? "") },
+    me.userId ?? null,
+  );
+  done(r.ok ? `${r.count} new prices scheduled` : r.message, !r.ok);
+}

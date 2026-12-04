@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 132 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 136 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -1852,6 +1852,61 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | arrival_date | timestamp with time zone |  |  |  |
 | created_at | timestamp with time zone | yes |  |  |
 | synced_at | timestamp with time zone | yes | now() |  |
+
+## studio_file_chunks
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| file_id (key) | integer | yes |  | studio_files.id |
+| idx (key) | integer | yes |  |  |
+| data | bytea | yes |  |  |
+
+## studio_files
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('studio_files_id_seq') |  |
+| name | text | yes |  |  |
+| source | text | yes |  |  |
+| parent_id | integer |  |  |  |
+| recording_id | integer |  |  |  |
+| slot_key | text |  |  |  |
+| content_type | text | yes |  |  |
+| size_bytes | integer | yes |  |  |
+| seconds | real |  |  |  |
+| voice | text |  |  |  |
+| speed_percent | integer |  |  |  |
+| text | text |  |  |  |
+| text_status | text |  |  |  |
+| note | text |  |  |  |
+| complete | boolean | yes | false |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| deleted_at | timestamp with time zone |  |  |  |
+| deleted_by | integer |  |  |  |
+
+## studio_projects
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('studio_projects_id_seq') |  |
+| name | text | yes |  |  |
+| data | jsonb | yes |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_by | integer |  |  |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
+## studio_slot_saves
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('studio_slot_saves_id_seq') |  |
+| file_id | integer | yes |  | studio_files.id |
+| recording_id | integer | yes |  |  |
+| slot_key | text | yes |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## task_projects
 

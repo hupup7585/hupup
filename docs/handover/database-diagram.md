@@ -50,6 +50,8 @@ erDiagram
   sms_consents ||--o{ sms_reenroll_requests : "confirm_consent_id"
   customers ||--o{ sms_reenroll_requests : "customer_id"
   products ||--o{ stock_blocks : "product_id"
+  studio_files ||--o{ studio_file_chunks : "file_id"
+  studio_files ||--o{ studio_slot_saves : "file_id"
   customers ||--o{ terms_acceptances : "customer_id"
   orders ||--o{ terms_acceptances : "order_id"
   orders ||--o{ unit_bookings : "order_id"

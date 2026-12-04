@@ -13,7 +13,7 @@ const CHUNK = 3 * 1024 * 1024;
 const OK_TYPES = ["image/jpeg", "image/jpg", "image/png"];
 
 /** Owner: write a promo text with up to two pictures and an optional Rentals page link (Abraham, section 7). */
-export default function CampaignComposer({ products, eligibleCount, baseUrl, fromNumber }: { products: Product[]; eligibleCount: number; baseUrl: string; fromNumber: string }) {
+export default function CampaignComposer({ templates = [], products, eligibleCount, baseUrl, fromNumber }: { templates?: { name: string; body: string }[]; products: Product[]; eligibleCount: number; baseUrl: string; fromNumber: string }) {
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
   const [link, setLink] = useState(false);
@@ -94,6 +94,15 @@ export default function CampaignComposer({ products, eligibleCount, baseUrl, fro
         <span className="label">Name (Only Staff See This)</span>
         <input id="campaign-name" value={name} onChange={(e) => setName(e.target.value)} className="input" placeholder="Summer 2027" />
       </label>
+      {templates.length > 0 && (
+        <label className="block" htmlFor="campaign-template" data-campaign-templates>
+          <span className="label">Use a Template</span>
+          <select id="campaign-template" className="input" defaultValue="" onChange={(e) => { const t = templates[Number(e.target.value)]; if (t) { setBody(t.body); if (!name) setName(t.name); } }}>
+            <option value="">Choose a Template…</option>
+            {templates.map((t, i) => <option key={t.name + i} value={i}>{t.name}</option>)}
+          </select>
+        </label>
+      )}
       <label className="block" htmlFor="campaign-body">
         <span className="label">Offer</span>
         <textarea id="campaign-body" value={body} onChange={(e) => setBody(e.target.value)} rows={4} className="input" placeholder="Summer special! 15% off paddle boat rentals booked by June 30. Call (845) 415-7585." />

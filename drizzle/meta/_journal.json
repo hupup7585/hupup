@@ -1198,6 +1198,13 @@
       "when": 1796271497460,
       "tag": "0197_inbox_hidden",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1796271498460,
+      "tag": "0198_recording_studio",
+      "breakpoints": true
     }
   ]
 }

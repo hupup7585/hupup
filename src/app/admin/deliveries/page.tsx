@@ -22,6 +22,7 @@ import { moveStopAction } from "./actions";
 import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
 import ReturnChecklist from "./ReturnChecklist";
+import CleanMark from "./CleanMark";
 import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
@@ -104,6 +105,20 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
       const units = await RC.unitsOnOrder(o.id);
       if (units.length) returnChecklist.set(o.id, { units, saved: await RC.lastReturnCheck(o.id) });
     }
+  // Admin idea #4 (driverCleanMarkOn, Off): each pickup's units for the driver's Mark Cleaned, with the item's steps
+  const cleanMarks = new Map<number, { unitId: number; code: string; productName: string; steps: string[] }[]>();
+  {
+    const stc = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (stc.driverCleanMarkOn === true) {
+      const { checklistFor } = await import("@/lib/care-checklist-parse");
+      for (const o of rows.filter((x) => x.pickupDate === day)) {
+        const units = await RC.unitsOnOrder(o.id);
+        if (!units.length) continue;
+        const pids = new Map((await db.select({ id: schema.equipmentUnits.id, productId: schema.equipmentUnits.productId }).from(schema.equipmentUnits).where(inArray(schema.equipmentUnits.id, units.map((u) => u.unitId)))).map((r) => [r.id, r.productId]));
+        cleanMarks.set(o.id, units.map((u) => ({ unitId: u.unitId, code: u.code, productName: u.productName, steps: checklistFor(stc, pids.get(u.unitId) ?? 0) })));
+      }
+    }
+  }
   const driverList = await (await import("@/lib/message-templates")).driverChoices(); // new plan item 33 (Dec 2, 2026)
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
@@ -460,6 +475,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                       <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} runningLate={runningLate} />
                       {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
+                      {stop === "pickup" && cleanMarks.has(o.id) && <CleanMark orderId={o.id} units={cleanMarks.get(o.id)!} />}
                     </>
                   )}
                   {(() => {

@@ -161,6 +161,8 @@ export const SETTING_DEFAULTS = {
   routeSkipVehicles: "", // new plan A549 vehicles left out of the one-click order
   vehicleWeightLimits: "", // new plan A553 vehicle weight limits
   vehicleFuel: "", // new plan A554 fuel per vehicle
+  routeMapVia: "grid" as "grid" | "link" | "embed", // Admin idea #6 (Dec 4, 2026): grid (today), link (free Google Maps link), embed (Google map, needs a key)
+  routeGoogleTimesOn: false, // Admin idea #6: PAID Google Routes drive-time check, about $0.005 a check; Off = estimates only
   routeCostPerMile: "", // new plan CR-B127 cost per mile estimate
   dailyDeliveryLimit: "0", // new plan A588 daily delivery limit warning
   orderLostOn: false, // new plan A331 mark an order lost with a reason
@@ -952,6 +954,23 @@ export const SETTING_DEFAULTS = {
   /** WF-16: JSON, item product id -> [{ accessoryProductId, qtyPerUnit }] (e.g. {"12": [{"accessoryProductId": 30, "qtyPerUnit": 1}]}). Empty = no needs. */
   accessoryNeeds: "",
   /** New plan CR-7 (Complete Rental p7, plan item 10): cleaning or turnaround days after pickup hold the unit. Off = today. */
+  ownerSummarySections: "orders, money, calls, problems", // Admin idea #2: the parts of the Owner daily summary (the alert is Off)
+  ownerSummarySkipQuiet: false, // Admin idea #2: Off = the summary is sent even on a quiet day
+  excelBackupOn: false, // Admin idea #12: all data as one Excel workbook (Owner only; Off)
+  excelBackupVia: "download" as "download" | "email", // Admin idea #12: download, or email to the Owner
+  excelBackupTables: "", // Admin idea #12: empty = every table, or table names separated by commas
+  seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
+  bulkPriceChangeOn: false, // Admin idea #9 (Dec 4, 2026): change many prices at once on a later day (needs priceHistoryOn); Off = one item at a time
+  bulkPriceRound: "none" as "none" | "dollar" | "five", // Admin idea #9: rounding of the new prices
+  campaignTemplatesOn: false, // Admin idea #8 (Dec 4, 2026): Use a Template on Write a Campaign; Off = as today
+  campaignTemplates: "", // Admin idea #8: one per line, "Name | offer text" (each campaign still needs Approve Wording)
+  campaignTargetingOn: false, // Admin idea #8: send a campaign only to customers with chosen tags; Off = everyone signed up
+  campaignTargets: "", // Admin idea #8: JSON {"campaign id": ["tag"]}, saved on the Campaigns page
+  cleanOnReturnOn: false, // Admin idea #4 (Dec 4, 2026): a picked-up unit waits for Cleaned before its next booking; Off = as today
+  careChecklists: "", // Admin idea #4: cleaning steps per item, one line each: "item ID: step, step"
+  careChecklistRequired: false, // Admin idea #4: every cleaning step must be ticked before Cleaned is saved; Off = steps optional
+  driverCleanMarkOn: false, // Admin idea #4: drivers see a Mark Cleaned button on each pickup unit; Off = as today
+  seasonRules: "", // one rule per line: "item ID: MM-DD to MM-DD", "c:category ID: ...", or one time YYYY-MM-DD
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */
   rentalBufferDays: "",
@@ -1139,6 +1158,18 @@ export const SETTING_DEFAULTS = {
    *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
    *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
   makeRecordingOn: false,
+  recordingStudio: false,
+  studioPuckSpeed: "95", // Recording Studio item 9: Make from Text speed for Puck clips, percent (5 percent slower)
+  studioTemplates: "",
+  studioScheduleOn: false, // Recording Studio item 35: scheduled recordings (date range, Chanukah, Chol Hamoed, summer, days); Off = today
+  studioSchedules: "", // Recording Studio item 35: the schedule rules (JSON list), used only while studioScheduleOn is on
+  studioEmailApproveOn: false, // Recording Studio item 38: approve a clip's words by email (signed one-time links, 7 days); Off = today
+  studioEmailUseButtonOn: false, // Recording Studio item 38: a Use This One button in that email (needs the above too); Off
+  hallStableKeysOn: false, // Recording Studio item 17: the phone's full hall list uses each hall's saved key number; Off = alphabetical place (today)
+  hallKeyNumbers: "", // Recording Studio item 17: hall id -> key number (JSON), kept when another hall is cut
+  studioHallListsBuilt: "", // Recording Studio item 17: list id -> fingerprint when that list was last made (JSON)
+  studioPhonePin: "", // Recording Studio item 36: the Owner's PIN for record by phone (4 to 8 digits); blank = never accepted
+  studioPhoneRecordOn: false, // Recording Studio item 36: record a slot by phone with the Owner's PIN (Twilio minutes cost money); Off // Recording Studio item 29: templates with fill-in parts (JSON list); blank = none // Recording Studio (Abraham, Dec 4, 2026): Owner's editor for phone recordings; Off until every test passes
   /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
    *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
   slotVoices: "",
@@ -1337,6 +1368,8 @@ export const SETTING_DEFAULTS = {
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
+  staffScheduleEditorOn: false, // Admin idea #5 (Dec 4, 2026): grid editor and routes per staff page; Off = text in All Settings, as today
+  staffScheduleBlockOff: false, // Admin idea #5: refuse a stop for someone off that day; Off = saved with a note, as today
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today

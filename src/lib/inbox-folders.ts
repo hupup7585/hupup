@@ -1,4 +1,5 @@
 import { and, arrayContains, asc, desc, eq, gt, gte, ilike, isNotNull, isNull, lte, not, or, sql, type SQL } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
 import { db, schema } from "@/lib/db";
 import { likeEscape } from "@/lib/filter-params";
 import { word } from "@/lib/customer-words";
@@ -323,6 +324,7 @@ export async function saveDraft(input: { id?: number | null; to: string; subject
 }
 
 export async function getDraft(id: number) {
+  if (!isDbId(id)) return null; // Admin deep audit (Dec 4, 2026): a bad number in the address is "not found", not a database error
   const [row] = await db.select().from(schema.inboxDrafts).where(eq(schema.inboxDrafts.id, id)).limit(1);
   return row ?? null;
 }

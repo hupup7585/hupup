@@ -1514,6 +1514,70 @@ export const promptRecordingChunks = pgTable(
   (t) => [primaryKey({ columns: [t.recordingId, t.idx] })],
 );
 
+/**
+ * Recording Studio (Abraham, Dec 4, 2026; switch recordingStudio, Off): every file the studio saves. A file is never
+ * changed after it is saved; an edit is a new row whose parent is the file it came from (the version history: who,
+ * when and what changed). Deleting only hides a file (deleted_at) and is refused while a live line plays it.
+ */
+export const studioFiles = pgTable("studio_files", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  /** "upload" | "studio" | "slot" (copied from a line's recording) | "tts" | "mic" | "music" */
+  source: text("source").notNull(),
+  /** the file this one was made from (version history) */
+  parentId: integer("parent_id"),
+  /** the phone line recording this file was saved into (Save to Slot), or copied from */
+  recordingId: integer("recording_id"),
+  slotKey: text("slot_key"),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  seconds: real("seconds"),
+  voice: text("voice"),
+  speedPercent: integer("speed_percent"),
+  /** Make from Text: the exact words spoken, kept with the clip */
+  text: text("text"),
+  /** "draft" until Abraham confirms the words (Make from Text) */
+  textStatus: text("text_status"),
+  /** what changed, from the editor's steps ("Cut 1.2 s, Speed 95%") */
+  note: text("note"),
+  complete: boolean("complete").notNull().default(false),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  deletedBy: integer("deleted_by"),
+}, (t) => [index("studio_files_parent_idx").on(t.parentId), index("studio_files_slot_idx").on(t.slotKey)]);
+
+export const studioFileChunks = pgTable(
+  "studio_file_chunks",
+  {
+    fileId: integer("file_id").notNull().references(() => studioFiles.id),
+    idx: integer("idx").notNull(),
+    data: bytea("data").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.fileId, t.idx] })],
+);
+
+/** Recording Studio: each time a studio file was saved into a slot (the line recording it became). */
+export const studioSlotSaves = pgTable("studio_slot_saves", {
+  id: serial("id").primaryKey(),
+  fileId: integer("file_id").notNull().references(() => studioFiles.id),
+  recordingId: integer("recording_id").notNull(),
+  slotKey: text("slot_key").notNull(),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("studio_slot_saves_file_idx").on(t.fileId), index("studio_slot_saves_rec_idx").on(t.recordingId)]);
+
+/** Recording Studio projects: a saved studio session (timeline, clips, gaps, markers) to reopen later. */
+export const studioProjects = pgTable("studio_projects", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  data: jsonb("data").notNull(),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: integer("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /* info@ Inbox (Abraham, Nov 12, 2026). Nothing here is ever deleted. */
 export const inboxRaw = pgTable("inbox_raw", {
   uploadId: text("upload_id").primaryKey(),

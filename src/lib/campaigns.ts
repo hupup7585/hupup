@@ -138,7 +138,10 @@ export async function sendCampaign(id: number, userId: number | null, now = new 
   const msg = await campaignMessage(c);
   const list = await promoSignups(now);
   // Extra check F2 (Nov 27, 2026): one text per phone number, even when two customer records share it
-  const eligible = [...new Map(eligibleOf(list).map((x) => [x.phone, x])).values()];
+  // Admin idea #8 (campaignTargetingOn, Off): only customers with the campaign's tags; it can only narrow the list
+  const ext = await import("@/lib/campaign-extras");
+  const stx = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const eligible = [...new Map((await ext.narrowToTarget(stx, id, eligibleOf(list))).map((x) => [x.phone, x])).values()];
   const rowsBefore = await db.select().from(schema.smsCampaignSends).where(eq(schema.smsCampaignSends.campaignId, id));
   // Deep check 06:00 M69 (F6 leftover): a run cut off between claiming a customer ("pending") and sending left them out
   // for good. On a resume, a pending customer with no text for this campaign is sent it now; one whose text was saved

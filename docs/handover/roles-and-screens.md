@@ -74,10 +74,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/payment-reminders | yes |  |  |
 | /admin/owner-settings/receipt-line | yes |  |  |
 | /admin/owner-settings/saved-card | yes |  |  |
+| /admin/owner-settings/season-rules | yes |  |  |
 | /admin/owner-settings/staff-app-keys | yes |  |  |
+| /admin/owner-settings/staff-schedule | yes |  |  |
 | /admin/owner-settings/statuses | yes |  |  |
 | /admin/owner-settings/stripe-backup | yes |  |  |
 | /admin/owner-settings/surface-accessories | yes |  |  |
+| /admin/owner-settings/switch-board | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin/owner-settings/words/translations | yes |  |  |
 | /admin | yes |  |  |
@@ -105,6 +108,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/screens/recordings | yes |  |  |
 | /admin/phone/settings | yes |  |  |
 | /admin/phone/settings/voicemail-boxes | yes |  |  |
+| /admin/phone/studio | yes |  |  |
 | /admin/phone/timing | yes |  |  |
 | /admin/pos | yes | yes |  |
 | /admin/privacy-requests | yes |  |  |
