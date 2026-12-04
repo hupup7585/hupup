@@ -2892,12 +2892,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-extras.ts"
  ],
  "payTipMode": [
+  "lib/choice-info.ts",
   "lib/pay-extras.ts"
  ],
  "payTipChoices": [
   "lib/pay-extras.ts"
  ],
  "payTipBase": [
+  "lib/choice-info.ts",
   "lib/pay-extras.ts"
  ],
  "payTipCustomOn": [
@@ -2908,6 +2910,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payTipGoesTo": [
   "app/admin/(app)/payments/more/page.tsx",
+  "lib/choice-info.ts",
   "lib/pay-extras.ts"
  ],
  "payTipHeadingDraft": [
