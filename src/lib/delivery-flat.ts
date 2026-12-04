@@ -122,6 +122,9 @@ export function flatDelivery(count: KindCounts, inKj: boolean, s: FlatPrices): F
   const laserItems = String(s.deliveryLaserPackExtra ?? "each") === "laserAsOne" ? Math.min(1, count.laser) : count.laser;
   const others = count.bounce + laserItems + other; // items that are neither paddle boats nor ocean balls
   const base = count.laser > 0 ? z(p.laser) : count.bounce > 0 ? z(p.bounce) : other > 0 ? z(p.other) : count.paddle > 0 ? z(p.paddle) : 0;
+  // P14 (Abraham, Dec 3, 2026, 9:27-9:29 PM; Admin "deliveryOceanAloneAsBalloon", on): ocean balls only pay the jumping
+  // balloon delivery charge, one per booking; off: free, as before
+  if (base === 0 && count.ocean > 0 && count.laser + count.bounce + count.paddle + other === 0 && on(s.deliveryOceanAloneAsBalloon, true)) return { cents: z(p.bounce), baseCents: z(p.bounce), extras: 0, extraCents: 0, itemExtrasCents: 0 };
   if (base === 0 && count.laser + count.bounce + count.paddle + other === 0) return { cents: 0, baseCents: 0, extras: 0, extraCents: 0 }; // ocean balls only
   // extra paddle boats: every boat after the first, the extra-boat amount (Abraham's examples)
   const boatExtras = Math.max(0, count.paddle - 1);

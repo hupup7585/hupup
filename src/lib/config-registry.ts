@@ -1434,6 +1434,14 @@ const EXACT: Record<string, Spec> = {
   smsConsentWrongThen: { mode: "edit", label: "Order Texts Question: After Too Many Wrong Keys", group: "Phone: menus", type: "choice", choices: ["no_texts", "operator", "no_choice_once"] }, // PH-03
   resumeTakenMeanwhile: { mode: "edit", label: "Welcome Back: Old Items Taken Meanwhile", group: "Phone: menus", type: "choice", choices: ["skip", "name", "one_line", "offer"] }, // PH-04
   laserOfferMode: { mode: "edit", label: "Laser Sets With No Gun Count in the Name: Add-On Offer", group: "Phone: offers", type: "choice", choices: ["name", "item_type", "per_item", "warn"] }, // PH-05
+  laserPackSizeOn: { mode: "edit", label: "Laser Tag: Key 9 Offer by Pack Size", group: "Phone: offers", type: "bool" }, // P10
+  laserPackSizes: { mode: "edit", label: "Laser Pack Size per Item (Item Number and Pack Size)", group: "Phone: offers", type: "json", rule: (v) => checkLaserPackSizes(v) }, // P10
+  oceanTakenLineOn: { mode: "edit", label: "Ocean Balls Taken a Moment Ago: Say the Closest Packs Line", group: "Phone: offers", type: "bool" }, // P13
+  oceanAlonePriceOn: { mode: "edit", label: "Ocean Balls: Price When Booked Alone", group: "Bookings", type: "bool" }, // Dec 3, 9:25 PM
+  oceanAlonePrices: { mode: "edit", label: "Ocean Balls: Price When Booked Alone (Balls and Dollars, One per Line)", group: "Bookings", type: "text", rule: (v) => checkOceanAlonePrices(v) }, // Dec 3, 9:25 PM
+  mazeOnlyNoPacks: { mode: "edit", label: "Maze Alone: No Extra Laser Packs", group: "Bookings", type: "bool" }, // Dec 3, 9:25 PM
+  deliveryOceanAloneAsBalloon: { mode: "edit", label: "Ocean Balls Only: Delivery Like a Jumping Balloon", group: "Delivery", type: "bool" }, // P14
+  key7DeliveryFromPieces: { mode: "edit", label: "Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces", group: "Phone: ringing", type: "bool" }, // P15
   laserOfferPerItem: { mode: "edit", label: "Laser Add-On Offer per Item (Item Number and key9, another or none)", group: "Phone: offers", type: "json", rule: (v) => checkLaserOfferPerItem(v) }, // PH-05
   payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07
   retiredSlots: { mode: "edit", label: "Lines Retired by the Owner", group: "Phone: voice", type: "text", rule: (v) => checkRetiredSlots(v) }, // PH-09
@@ -1967,6 +1975,27 @@ export function configDef(key: string): ConfigDef | null {
 }
 
 /** Check a typed value against its setting; returns the value to store, or a plain-English reason. */
+/** P10: {"item number": pack size}, a whole number from 1 to 99 for each item. */
+export function checkLaserPackSizes(v: string): string | null {
+  if (!v.trim()) return null;
+  try {
+    const m = JSON.parse(v) as unknown;
+    if (!m || typeof m !== "object" || Array.isArray(m)) return 'Write it as {"item number": pack size}.';
+    for (const [k, n] of Object.entries(m as Record<string, unknown>)) if (!/^\d+$/.test(k) || !Number.isInteger(Number(n)) || Number(n) < 1 || Number(n) > 99) return `Item ${k}: the pack size is a whole number from 1 to 99.`;
+    return null;
+  } catch {
+    return 'Write it as {"item number": pack size}.';
+  }
+}
+/** Ocean balls price when booked alone: one "balls | dollars" per line. */
+export function checkOceanAlonePrices(v: string): string | null {
+  for (const line of v.split("\n").map((l) => l.trim()).filter(Boolean)) {
+    const m = /^(\d+)\s*\|\s*(\d+(?:\.\d{1,2})?)$/.exec(line);
+    if (!m) return `"${line}": write the number of balls, a bar, then the price in dollars (for example 200 | 20).`;
+  }
+  return null;
+}
+
 export function validateConfig(def: ConfigDef, raw: string): { ok: true; value: unknown } | { ok: false; error: string } {
   if (def.mode === "locked") return { ok: false, error: def.locked ?? "This setting is locked." };
   if (def.mode === "page") return { ok: false, error: `This is edited and checked on its own page: ${def.page}` };

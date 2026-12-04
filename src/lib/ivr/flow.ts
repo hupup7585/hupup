@@ -135,6 +135,7 @@ import { DEFAULT_PRONUNCIATIONS, applyPronunciations, pronunciationList, type Pr
 import { CALLBACK_CALLER_ID, callOutActive, callOutNumber, vmAccessActive, vmAccessCode } from "@/lib/vm-access";
 import { STT_HOLD_FILE, googleReadback, runLater, sttActive, transcribeAnswer } from "@/lib/speech-to-text";
 import { linkHoldMinutes } from "@/lib/settings";
+import { flatPrices as flatPricesOf } from "@/lib/delivery-flat";
 import { PHONE_TIMERS, timerValues, type TimerKey } from "@/lib/ivr/timers";
 
 const { categories, products, orders, orderItems } = schema;
@@ -2922,6 +2923,41 @@ async function extraSetProduct(maze: boolean, size: 6 | 4) {
  * line, else nothing. Every laser set on that day's booking counts (the maze's own guns are the first); at most 3.
  * Offered only when the price in the line is the price the booking will charge.
  */
+/** P10 (Abraham, Dec 3, 2026): Admin laserPackSizes, {"item number": pack size}. */
+function laserPackMap(st: Record<string, unknown>): Record<string, number> {
+  try {
+    const m = (typeof st.laserPackSizes === "string" ? JSON.parse(st.laserPackSizes || "{}") : st.laserPackSizes ?? {}) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(m).filter(([, n]) => Number.isInteger(Number(n)) && Number(n) > 0).map(([k, n]) => [k, Number(n)]));
+  } catch {
+    return {};
+  }
+}
+/**
+ * P10: a laser set with its pack size. Switch on: the Admin pack size when set (any number), else from the role or
+ * the name, as before (so today's items are filled in from their names). Off: the name rule only.
+ */
+async function laserSetSized(productId: number): Promise<{ maze: boolean; size: number | null } | null> {
+  const base = await laserSetOf(productId);
+  const st = (await getSettings()) as Record<string, unknown>;
+  if (st.laserPackSizeOn === false) return base;
+  const n = laserPackMap(st)[String(productId)];
+  if (!n) return base;
+  if (base) return { maze: base.maze, size: n };
+  const p = await getProduct(productId);
+  if (p && (await isLaserBase(p.categoryId))) return { maze: /maze/i.test(p.name), size: n };
+  return null;
+}
+/** Maze alone (Abraham, Dec 3, 2026, 9:25 PM): a maze with no guns is not a laser set for the extra packs. */
+export function isMazeOnlyName(name: string) {
+  return /maze/i.test(name) && /\bonly\b/i.test(name) && !/gun/i.test(name);
+}
+async function mazeAlone(st: Record<string, unknown>, productId: number) {
+  if (st.mazeOnlyNoPacks === false) return false;
+  if (laserPackMap(st)[String(productId)]) return false; // a pack size set in Admin: a laser set
+  const p = await getProduct(productId);
+  return !!p && isMazeOnlyName(p.name);
+}
+
 async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key: PromptKey; productId: number; priceCents: number; unitCents: number | null } | null> {
   const day = await dayOrder(ctx, date);
   if (!day) return null;
@@ -2930,8 +2966,9 @@ async function laserSetOffer(ctx: Ctx, date: string, size: 6 | 4): Promise<{ key
   const st = (await getSettings()) as Record<string, unknown>;
   for (const i of day.items) {
     // PH-05: a laser tag item with no known set size counts as a set when it gets the key 9 offer (Admin)
-    let x = await laserSetOf(i.productId);
-    if (!x && laserOfferChoice(st, i.productId) === "key9") {
+    if (await mazeAlone(st, i.productId)) continue; // maze alone (no guns): no extra packs
+    let x: { maze: boolean; size: number | null } | null = await laserSetSized(i.productId);
+    if (!x && (laserOfferChoice(st, i.productId) === "key9" || st.laserPackSizeOn !== false)) { // P10: every laser item
       const p = await getProduct(i.productId);
       if (p && (await isLaserBase(p.categoryId))) x = { maze: /maze/i.test(p.name), size: null };
     }
@@ -6418,8 +6455,9 @@ const handlers: Record<string, Handler> = {
     }
     // Key 9 "add another laser set" (Abraham, Nov 26, 2026): after every laser set (maze with 6 or 4 guns, guns only,
     // or an extra set added with 9), box 25 with the offer before the keep-shopping lines
-    const set = await laserSetOf(p.id);
-    if (set?.size) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    // P10 (Abraham, Dec 3, 2026): by the item's pack size; 6 and 4 get the key 9 offer, another size "To add another"
+    const set = await laserSetSized(p.id);
+    if (set?.size === 6 || set?.size === 4) return back(vr, "added-menu", { z: `${date}:${set.size}` });
     // Box 25 for laser tag and paddle boats (Nov 22, 2026): the added line, then a second one while another is free
     if (await secondOneKind(p.categoryId)) return back(vr, "added-second", { p: p.id, d: date });
     return back(vr, "added-menu");
@@ -6436,8 +6474,10 @@ const handlers: Record<string, Handler> = {
     if (!p) return back(vr, "added-menu");
     const kind = await secondOneKind(p.categoryId);
     // Laser tag: the key 9 offer (Nov 26, 2026) replaced "To add another" and the second and third set lines
-    const set = kind === "laser" ? await laserSetOf(p.id) : null;
-    if (set?.size) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    const set = kind === "laser" ? await laserSetSized(p.id) : null;
+    if (set?.size === 6 || set?.size === 4) return back(vr, "added-menu", { z: `${date}:${set.size}` });
+    // P10: a pack size with no approved key 9 lines yet (for example 8): "To add another, press 1." until they are recorded
+    const otherSize = kind === "laser" && set?.size != null;
     const inCart = (await cartLines(ctx)).filter((l) => l.date === date && l.name === p.name).reduce((t, l) => t + l.qty, 0);
     const free = await checkBookable(p.id, p.quantity, date, db, keptPickup(ctx, date));
     // PH-12 (c): a category on the Owner's add-another list (none, today): "To add another, press 1." while one is free
@@ -6462,9 +6502,11 @@ const handlers: Record<string, Handler> = {
     // PH-05 (Dec 2, 2026): a laser set whose name gives no gun count. Admin "laserOfferMode": "name" (today, as
     // below), "item_type" (every laser item gets the key 9 offer), "per_item" (Admin "laserOfferPerItem": key9,
     // another or none for each item; an item not listed as today), "warn" (as today, listed on System status)
-    const lm = kind === "laser" ? laserOfferChoice((await getSettings()) as Record<string, unknown>, p.id) : "today";
+    const stP = (await getSettings()) as Record<string, unknown>;
+    const lm = kind === "laser" ? laserOfferChoice(stP, p.id) : "today";
     if (lm === "none") return back(vr, "added-menu");
-    if (kind === "laser" && (lm === "key9" || (lm === "today" && (await isGunsOnly(p))))) {
+    // P10: every laser item with no pack size known gets the key 9 offer (the free size that day, six first)
+    if (kind === "laser" && !otherSize && (lm === "key9" || (lm === "today" && (stP.laserPackSizeOn !== false || (await isGunsOnly(p)))))) {
       for (const size of [6, 4] as const) {
         const offer = await laserSetOffer(ctx, date, size);
         if (offer && !/_no[64]$/.test(offer.key)) return back(vr, "added-menu", { z: `${date}:${size}` });
@@ -6647,12 +6689,42 @@ const handlers: Record<string, Handler> = {
       await updateSession(ctx.callSid, { data: { dayOrderIds: ids, lastAdded } }, ctx.session);
       sp(vr, ctx, "box25_added", addedVars(lastAdded)); // Batch 3 item 4: the added line for the add-on
     } else {
+      // P13 (Abraham, Dec 3, 2026, 9:23 PM ET; Admin "oceanTakenLineOn"): never "something went wrong" here: the ocean
+      // balls line, press 1 for the sizes still free that day; none left: the booking goes on without ocean balls
+      if (((await getSettings()) as Record<string, unknown>).oceanTakenLineOn !== false) {
+        await track(ctx.callSid, "step", `Ocean balls taken a moment ago: ${pick.name}`, { productId: pick.id, date }).catch(() => undefined);
+        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) return next();
+        return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
+      }
       sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
       // PH-24 (Admin "oceanTakenThen"): "next" (default, today) goes on; "offer" plays the ocean balls menu again with
       // the sizes still free that day (the existing menu, no new words), when one is left
       if (r.reason === "unavailable" && String(((await getSettings()) as Record<string, unknown>).oceanTakenThen ?? "next") === "offer" && (await oceanSetsFree(ctx, date)).length) return back(vr, "ocean", { d: date, n, o: oq, ...L });
     }
     return next(); // row 11 follows (Nov 19, 2026)
+  },
+
+  /** P13: the ocean balls set was taken a moment ago. 1 = the ocean balls menu with the sizes left (no key 2). */
+  async "ocean-taken"(ctx, vr) {
+    const q = { d: ctx.query.get("d") ?? undefined, n: ctx.query.get("n") ?? undefined, o: ctx.query.get("o") ?? undefined, ...listOf(ctx) };
+    const g = keypad(vr, url("ocean-taken-choice", q));
+    sp(g, ctx, "ocean_taken");
+    return back(vr, "ocean-taken-choice", q); // no key: on with the booking (as the ocean balls menu's skip)
+  },
+
+  async "ocean-taken-choice"(ctx, vr) {
+    const date = ctx.query.get("d") ?? "";
+    const n = ctx.query.get("n") ?? undefined;
+    const oq = ctx.query.get("o") ?? undefined;
+    const L = n === "cart" ? listOf(ctx) : {};
+    const k = ctx.body.Digits ?? "";
+    await track(ctx.callSid, "step", `Ocean balls taken: ${k === "1" ? "hear the closest packs" : k ? "not a choice" : "no key, on without ocean balls"}`, { key: k }, "ocean-taken-choice");
+    if (k === "1" && date && (await oceanSetsFree(ctx, date)).some(Boolean)) return back(vr, "ocean", { d: date, n, o: oq, ...L });
+    if (k && k !== "1") {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
+    }
+    return n === "resume" ? back(vr, "resume-added", { d: date, n: 1 }) : n === "cart" ? back(vr, "cart", L) : back(vr, "added-menu", { n: 1 });
   },
 
   /** The whole cart: every day on this call, then one total. */
@@ -7846,8 +7918,11 @@ const handlers: Record<string, Handler> = {
       const key = onlyTotal || real !== fee.cents || fee.extras <= 0 || fee.cents <= 0 ? "addr_saved_price" : fee.extras === 1 ? "addr_saved_price_two" : "addr_saved_price_more";
       // PH-22 (Admin "zeroDeliveryWords"): no delivery charge (ocean balls only): "today" says "0 dollars"; "free" the
       // draft "... is free." (today's until approved); "skip" the approved "Thank you. Your delivery address has been saved."
-      const zero = key === "addr_saved_price" && real <= 0 ? String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") : "today";
-      if (zero === "skip") sp(vr, ctx, "addr_saved");
+      // P14 (Abraham, Dec 3, 2026, 9:29 PM), the safety net for any booking: never "0 dollars": with no charge the price
+      // part is left out (the approved address saved line); only the Owner's "free" words choice still plays its line
+      const neverZero = true;
+      const zero = key === "addr_saved_price" && real <= 0 ? (neverZero && String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today") !== "free" ? "skip" : String((settings as Record<string, unknown>).zeroDeliveryWords ?? "today")) : "today";
+      if (zero === "skip" || (zero === "free" && neverZero && promptWaiting(ctx.prompts, "addr_saved_free"))) sp(vr, ctx, "addr_saved");
       else if (zero === "free" && !promptWaiting(ctx.prompts, "addr_saved_free")) sp(vr, ctx, "addr_saved_free", { town: townPhrase(d.town) });
       else sp(vr, ctx, key, { town: townPhrase(d.town), price: spokenMoney(key === "addr_saved_price" ? real : fee.baseCents), extra: spokenMoney(fee.extraCents) });
       // Same-day delivery notice (Abraham, Nov 27, 2026, 12:47 AM): right after the address is saved, when a day in the
@@ -9636,7 +9711,13 @@ const handlers: Record<string, Handler> = {
     // Owner's own words are read instead ({kj} {area} in dollars), or nothing while they are empty
     const sx = settings as unknown as Record<string, unknown>;
     const twoZone = sx.deliveryTwoZoneOnly === true || sx.deliveryTwoZoneOnly === "true";
+    // P15 (Abraham, Dec 3, 2026; Admin "key7DeliveryFromPieces"): the current Admin prices, pieces and number clips
+    const fromPieces = !twoZone && sx.key7DeliveryFromPieces !== false;
     const deliveryCharges = () => {
+      if (fromPieces) {
+        const fp = flatPricesOf(sx);
+        return sp(vr, ctx, "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
+      }
       if (!twoZone) return playRef(vr, ctx, "delivery_charges");
       const dollars = (v: unknown, d: number) => {
         const c = Number(v);
@@ -9657,7 +9738,7 @@ const handlers: Record<string, Handler> = {
     // New plan 3I (Dec 2, 2026): the key 7 combined recording, only once one is chosen and only while it still matches
     // exactly these lines (none off, moved or added); else the separate lines, as before
     // (WF-31: never the combined recording while the two-zone fee is on: it has the per-item delivery charges in it)
-    if (!twoZone && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
+    if (!twoZone && !fromPieces && wholeFits("hours", parts, editorOf(ctx).e.layouts.hours, ctx.prompts) && wholeByeReady(ctx, "whole_hours")) sp(vr, ctx, "whole_hours");
     else
       for (const part of applyLayout(editorOf(ctx).e.layouts.hours, parts, whenOf(ctx), "hours")) {
         if (part.startsWith("pause:")) linePause(vr, part);

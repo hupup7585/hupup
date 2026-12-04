@@ -32,6 +32,7 @@ import { saveSetting } from "@/lib/settings";
 let ocean = 0;
 beforeAll(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
+  await saveSetting("deliveryOceanAloneAsBalloon" as never, false as never); // P14 off: an order with no delivery charge
   const [c] = await db.insert(schema.categories).values({ name: "Ocean Balls", sortOrder: 4, active: true }).returning();
   ocean = (await db.insert(schema.products).values({ categoryId: c.id, name: "500 Ocean Balls", priceCents: 1500, quantity: 5, active: true }).returning())[0].id;
   const [o] = await db.insert(schema.orders).values({ status: "HOLD", channel: "PHONE", eventDate: "2027-04-11", pickupDate: "2027-04-11", subtotalCents: 1500, holdExpiresAt: new Date(Date.now() + 600_000) }).returning();
@@ -41,14 +42,14 @@ beforeAll(async () => {
 const set = (v: string) => saveSetting("zeroDeliveryWords" as never, v as never);
 
 describe("PH-22: no delivery charge", () => {
-  it("today (default): 0 dollars", async () => {
+  it("today (default): since P14 (Dec 3, 2026) never 0 dollars: the price part is left out", async () => {
     (globalThis as { __ov?: object }).__ov = {};
     await set("today");
-    expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is 0 dollars.");
+    expect(said(await call("addr-price"))).toBe("Thank you. Your delivery address has been saved.");
   });
-  it("free: today's until approved, then the free line", async () => {
+  it("free: the address saved line until approved (never 0 dollars), then the free line", async () => {
     await set("free");
-    expect(said(await call("addr-price"))).toContain("is 0 dollars.");
+    expect(said(await call("addr-price"))).toBe("Thank you. Your delivery address has been saved.");
     (globalThis as { __ov?: object }).__ov = { addr_saved_free: { text: "Your delivery address has been saved, delivery to {town} is free.", approvedAt: new Date() } };
     expect(said(await call("addr-price"))).toBe("Your delivery address has been saved, delivery to Monroe New York is free.");
     (globalThis as { __ov?: object }).__ov = {};

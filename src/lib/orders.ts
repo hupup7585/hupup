@@ -85,13 +85,73 @@ export async function orderHasMaze(exec: { execute: typeof db.execute }, orderId
 }
 
 type MazeRow = { id: number; name: string; cat_id: number; cat: string };
+/** A saved setting's value read inside the transaction (settings rows may be wrapped as {value}); undefined = not saved. */
+export async function settingIn(exec: { execute: typeof db.execute }, key: string): Promise<unknown> {
+  const row = (await exec.execute(sql`SELECT value FROM app_settings WHERE key = ${key} LIMIT 1`)).rows[0] as { value?: unknown } | undefined;
+  const v = row?.value;
+  return v && typeof v === "object" && !Array.isArray(v) && "value" in (v as object) ? (v as { value: unknown }).value : v;
+}
+const settingOn = (v: unknown, fallback: boolean) => (v === undefined || v === null || v === "" ? fallback : v === true || v === "true" || v === "on");
 async function anyMaze(exec: { execute: typeof db.execute }, rows: MazeRow[]): Promise<boolean> {
   const { categoryKind, laserRole, isMazeRole } = await import("@/lib/item-types");
   const types = await savedItemTypes(exec);
+  // Maze alone (Abraham, Dec 3, 2026, 9:25 PM; Admin "mazeOnlyNoPacks", on): a maze with no guns (named "... maze
+  // only", no pack size in Admin) is not a maze with guns, so the extra packs at $75 / $50 stay only with a maze and guns
+  const aloneOff = settingOn(await settingIn(exec, "mazeOnlyNoPacks"), true);
+  const packs = aloneOff ? await laserPackSizesIn(exec) : {};
   return rows.some((x) => {
     const kind = categoryKind({ id: Number(x.cat_id), name: String(x.cat) }, types);
-    return kind === "laser_tag" && isMazeRole(laserRole({ id: Number(x.id), name: String(x.name) }, kind, types));
+    const role = laserRole({ id: Number(x.id), name: String(x.name) }, kind, types);
+    if (aloneOff && !packs[String(x.id)] && /maze/i.test(String(x.name)) && /\bonly\b/i.test(String(x.name)) && !/gun/i.test(String(x.name))) return false;
+    return kind === "laser_tag" && isMazeRole(role);
   });
+}
+async function laserPackSizesIn(exec: { execute: typeof db.execute }): Promise<Record<string, number>> {
+  if (!settingOn(await settingIn(exec, "laserPackSizeOn"), true)) return {};
+  try {
+    const raw = await settingIn(exec, "laserPackSizes");
+    return (typeof raw === "string" ? JSON.parse(raw || "{}") : raw ?? {}) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+/** Ocean balls price when booked alone (Abraham, Dec 3, 2026, 9:25 PM): "balls | dollars" lines, in cents by balls. */
+export function oceanAloneMap(text: unknown): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const line of String(text ?? "").split("\n")) {
+    const m = /^\s*(\d+)\s*\|\s*(\d+(?:\.\d{1,2})?)\s*$/.exec(line);
+    if (m) out.set(Number(m[1]), Math.round(Number(m[2]) * 100));
+  }
+  return out;
+}
+
+/**
+ * Ocean balls with no jumping balloon on the booking (Admin "oceanAlonePriceOn", on): each size at its price when booked
+ * alone; with a jumping balloon, the add-on price on the item (Catalog). Every channel prices through here.
+ */
+async function repriceOceanBalls(tx: Tx | typeof db, orderId: number) {
+  const onV = await settingIn(tx, "oceanAlonePriceOn");
+  if (!settingOn(onV, true)) return;
+  const r = await tx.execute(sql`
+    SELECT oi.id, oi.unit_price_cents, p.id AS product_id, p.name, p.price_cents, c.id AS cat_id, c.name AS cat
+    FROM order_items oi JOIN products p ON p.id = oi.product_id JOIN categories c ON c.id = p.category_id
+    WHERE oi.order_id = ${orderId}`);
+  const rows = r.rows as { id: number; unit_price_cents: number; product_id: number; name: string; price_cents: number; cat_id: number; cat: string }[];
+  if (!rows.length) return;
+  const { categoryKind } = await import("@/lib/item-types");
+  const types = await savedItemTypes(tx);
+  const kindOf = (x: (typeof rows)[number]) => categoryKind({ id: Number(x.cat_id), name: String(x.cat) }, types);
+  const balls = rows.filter((x) => kindOf(x) === "ocean_balls");
+  if (!balls.length) return;
+  const withBalloon = rows.some((x) => kindOf(x) === "jumping_balloon");
+  const textV = await settingIn(tx, "oceanAlonePrices");
+  const alone = oceanAloneMap(textV === undefined ? "200 | 20\n500 | 30\n700 | 40" : textV);
+  for (const b of balls) {
+    const count = [...alone.keys()].find((n) => new RegExp(`\\b${n}\\b`).test(b.name));
+    const target = !withBalloon && count !== undefined ? alone.get(count)! : Number(b.price_cents);
+    if (target !== Number(b.unit_price_cents)) await tx.execute(sql`UPDATE order_items SET unit_price_cents = ${target} WHERE id = ${b.id}`);
+  }
 }
 
 /**
@@ -461,6 +521,7 @@ async function setPaddleLines(tx: Tx | typeof db, orderId: number, productId: nu
 
 async function repriceLaserAddOns(tx: Tx | typeof db, orderId: number) {
   await repricePaddleBoats(tx, orderId);
+  await repriceOceanBalls(tx, orderId);
   const day = (await tx.execute(sql`SELECT event_date::text AS d FROM orders WHERE id = ${orderId}`)).rows[0] as { d?: string } | undefined;
   const r = await tx.execute(sql`
     SELECT oi.id, oi.unit_price_cents, p.id AS product_id, p.name, p.price_cents, c.name AS cat
