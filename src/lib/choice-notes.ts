@@ -7,6 +7,13 @@ export type ChoiceNote = { label: string; note: string };
 type Notes = Record<string, ChoiceNote>;
 const onOff = (on: string, off: string, offLabel = "Off"): Notes => ({ on: { label: "On", note: on }, off: { label: offLabel, note: off } });
 
+const CH3 = { text: { label: "Text", note: "Sent by text message (about 1 cent a text on Twilio)." }, email: { label: "Email", note: "Sent by email (free)." }, both: { label: "Text and Email", note: "Sent both ways." } };
+const XDRAW = { required: { label: "Signature Required", note: "The customer must draw a signature." }, optional: { label: "Signature Optional", note: "Ticking the box is enough; drawing is optional." }, off: { label: "Tick Box Only", note: "No signature pad; the tick box, time and place are kept as proof." } };
+const XSEND = { buyer: { label: "Buyer Chooses", note: "The buyer picks email, text or both on the form (default)." }, email: { label: "By Email", note: "The code goes by email." }, text: { label: "By Text", note: "The code goes by text (about 1 cent on Twilio)." }, both: { label: "Text and Email", note: "The code goes both ways." } };
+const XMONTHS = { "1": { label: "1 Month", note: "This month only." }, "2": { label: "2 Months", note: "This month and next." }, "3": { label: "3 Months", note: "Three months ahead." } };
+const XCOMPARE = { "2": { label: "2 Rentals", note: "Up to two side by side." }, "3": { label: "3 Rentals", note: "Up to three side by side." }, "4": { label: "4 Rentals", note: "Up to four side by side." } };
+const XDAYS = { "0": { label: "Same Day", note: "The banner shows on the day before closing only." }, "1": { label: "1 Day Before", note: "From one day before." }, "2": { label: "2 Days Before", note: "From two days before." }, "3": { label: "3 Days Before", note: "From three days before." } };
+
 export const CHOICE_NOTES: Record<string, Notes> = {
   // choices
   siteOnlineBooking: { off: { label: "Off", note: "No online booking anywhere (today)." }, preview: { label: "Owner Preview", note: "Only the Owner can try booking in Admin; nothing is saved and customers see nothing." } },
@@ -298,6 +305,37 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   catalogOldLinkMode: { "current": { label: "Current Catalog", note: "Old links open the current catalog (Abraham's decision)." }, "notice": { label: "Notice and New Link", note: "Old links show a short notice with a button to the new catalog." } },
   sitePickupOn: { "on": { label: "On", note: "Pickup offered, no delivery charge." }, "off": { label: "Off", note: "Delivery only (today)." } },
   siteCatalogLineMode: { "mailto": { label: "Email Us", note: "The line to email us with subject Catalog (Abraham's decision)." }, "form": { label: "Form Only", note: "Only the catalog card's form, while the card is on." } },
+  // Website W1-W5 and the ideas list (Dec 4, 2026): every switch Off by default
+  deliveryOnTheWayText: onOff("The on-the-way text gets a link to the tracking page.", "The on-the-way text as today, no link (today)."),
+  deliveryTrackLocationOn: onOff("The driver can share their location; the tracking page shows a map link for 15 minutes.", "No driver location is saved or shown (today)."),
+  rainAlert: onOff("Rain of the set chance or more on a booked day alerts staff the day before.", "No rain alerts (today)."),
+  rainAlertCustomer: onOff("The customer also gets the Owner's rain words (consent; never on Shabbos).", "Only staff are alerted (today)."),
+  rainAlertChannel: CH3,
+  safetyRulesOnline: onOff("Customers get a link to read and sign the safety rules online.", "Safety rules are signed on paper at delivery (today)."),
+  safetyRulesChannel: CH3,
+  safetyRulesDraw: XDRAW,
+  safetyRulesRemindOn: onOff("One reminder the day before if the rules are not signed yet.", "No reminder (today)."),
+  siteGiftCardsOn: onOff("The Gift Cards page sells gift cards online (needs online payment ready).", "No gift card page (today)."),
+  siteGiftCardCustomOn: onOff("The buyer can type their own amount between the minimum and maximum.", "Only the set amounts (today)."),
+  siteGiftCardSendBy: XSEND,
+  siteGiftCardRecipientOn: onOff("The buyer can add the recipient's name, phone and email.", "The code goes to the buyer only (today)."),
+  siteItemCalendarOn: onOff("Each rental page shows a calendar of free and booked days.", "No calendar on rental pages (today)."),
+  siteItemCalendarMonths: XMONTHS,
+  siteCompareOn: onOff("Visitors can compare rentals side by side.", "No compare page (today)."),
+  siteCompareMax: XCOMPARE,
+  siteSpaceFitOn: onOff("Visitors can check if a rental fits their yard.", "No space check (today)."),
+  siteItemGalleryOn: onOff("Each rental page shows its extra photos and videos.", "One photo per rental (today)."),
+  siteItemSchemaOn: onOff("Rental pages tell search engines the item's name, photo and price.", "No item details for search engines (today)."),
+  siteZoneMapOn: onOff("The Delivery Area page shows the map.", "No delivery area page (today)."),
+  siteZoneFeesOn: onOff("The Delivery Area page lists each town's delivery fee.", "No fees listed (today)."),
+  siteGoogleMapOn: onOff("The homepage shows the Google map and a link to the Google profile.", "No Google map (today)."),
+  siteHolyBannerOn: onOff("A banner shows the closed hours before Shabbos and Yom Tov.", "No closed-hours banner (today)."),
+  siteHolyBannerDays: XDAYS,
+  siteInvoicePdfOn: onOff("Invoices and receipts get a Download PDF button.", "Print from the browser only (today)."),
+  sitePackagesPageOn: onOff("The Party Packages page shows the packages made in Admin.", "No packages page (today)."),
+  siteBundleBuilderOn: onOff("Visitors build their own package and see its price from your rules.", "Ready packages only (today)."),
+  siteQuoteFormOn: onOff("The Request a Price form sends requests to Inquiries.", "No price request form (today)."),
+  siteOrderLookupOn: onOff("Customers see their order's status and date with the order number and phone (needs Abraham's approval).", "No order lookup (today)."),
 };
 
 const RING_KEYS = ["0", "2", "4", "5", "6", "8"];

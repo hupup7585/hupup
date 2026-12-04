@@ -17,6 +17,7 @@ vi.mock("@/lib/held-emails", () => ({ sendHeldEmails: async () => ({ sent: 0 }) 
 vi.mock("@/lib/sola-automatch", () => ({ autoMatchWaiting: async () => ({ tried: 0 }), clearStaleCardBanners: async () => [] })); // Sola auto-match (Dec 3, 2026)
 vi.mock("@/lib/sola-listen-key", () => ({ rotateListenKeyIfDue: async () => false })); // P1 item 3 (Dec 3, 2026): the helper key change
 vi.mock("@/lib/sola-words", () => ({ runHeardChecks: async () => ({ checked: 0 }) })); // Sola word listener safety check (Dec 3, 2026)
+vi.mock("@/lib/gift-card-sale", () => ({ issuePaidSales: async () => ({ issued: 0, sent: 0 }) })); // Website W3: a paid sale is issued even after the switch is turned off
 vi.mock("@/lib/info-digest", () => ({ sendInfoDigest: async () => ({ sent: false, count: 0, mode: "each" }), infoTextMode: () => "each" }));
 
 describe("the short jobs", () => {
