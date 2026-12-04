@@ -1,0 +1,7 @@
+# Hup Up Attractions Google speech relay (Cloudflare Workers free plan; no storage, no Durable Object). Deploy:
+#   npx wrangler deploy --config cloudflare/wrangler.stt.toml
+# Then set STT_STREAM_URL in Vercel to wss://hupup-stt.<account>.workers.dev/stt (until then every mode runs as Twilio).
+name = "hupup-stt"
+main = "stt-stream-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

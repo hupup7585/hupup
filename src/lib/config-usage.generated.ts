@@ -846,6 +846,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksTimeClockSelf": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-staff-pay.ts"
+ ],
+ "booksContractRemindDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-vendors.ts"
+ ],
+ "booksCostScenarios": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/books-service-costs.ts"
+ ],
  "booksOrderListDue": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/admin/(app)/orders/page.tsx",
@@ -1738,6 +1753,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "depositKind": [
   "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "lib/db/schema.ts",
   "lib/deposit-rules.ts",
   "lib/price-pipeline.ts",
   "lib/total-breakdown.ts"
@@ -2374,6 +2390,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-status.ts"
  ],
  "solaAutoMatchOn": [
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/sola-automatch.ts"
  ],
  "websiteLinkHoldMinutes": [
@@ -2423,9 +2440,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-label.ts"
  ],
  "solaPhonePayOwnerNumberOnly": [
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/sola-phonepay.ts"
  ],
  "solaSweepLookbackDays": [
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/sola-sweep.ts"
  ],
  "previewNoMoney": [
@@ -2546,6 +2565,226 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/pay-link-qr.ts"
  ],
+ "solaWaitBeforeDeclineOn": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/ivr/flow.ts",
+  "lib/sola-phonepay.ts",
+  "lib/sola-wait.ts"
+ ],
+ "solaWaitBeforeDeclineSeconds": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/sola-wait.ts"
+ ],
+ "paymentPoliciesOn": [
+  "lib/payment-policies.ts"
+ ],
+ "paymentPolicies": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/db/schema.ts",
+  "lib/payment-policies.ts"
+ ],
+ "depositPerItemOn": [
+  "app/admin/(app)/owner-settings/deposit/actions.ts",
+  "app/admin/(app)/owner-settings/deposit/page.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/payments/more/page.tsx"
+ ],
+ "securityDepositOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/security-deposits.ts"
+ ],
+ "securityDepositMethod": [
+  "lib/choice-info.ts",
+  "lib/security-deposits.ts"
+ ],
+ "securityDepositValue": [
+  "lib/security-deposits.ts"
+ ],
+ "poNumberOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/db/schema.ts",
+  "lib/po-number.ts"
+ ],
+ "invoicePoLabelDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "invoicePoLabel": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/po-number.ts"
+ ],
+ "hideCashInstructions": [
+  "lib/payment-methods.ts"
+ ],
+ "paymentReminderTextsOn": [
+  "app/admin/(app)/owner-settings/payment-reminders/page.tsx",
+  "lib/payment-reminders.ts"
+ ],
+ "paymentReminderTextWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "paymentReminderTextWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payment-reminders.ts"
+ ],
+ "splitPaymentOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/combined-billing.ts"
+ ],
+ "combinedBillingOn": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/api/admin/statement/route.ts",
+  "lib/combined-billing.ts"
+ ],
+ "monthlyBillingOn": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/api/admin/statement/route.ts",
+  "lib/combined-billing.ts"
+ ],
+ "combinedSummaryTitleDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "combinedSummaryTitle": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/combined-billing.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardsOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/gift-cards.ts",
+  "lib/payments-parked.ts"
+ ],
+ "loyaltyOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/loyalty.ts"
+ ],
+ "loyaltyPointsPerDollar": [
+  "lib/loyalty.ts"
+ ],
+ "loyaltyPointValueCents": [
+  "lib/loyalty.ts"
+ ],
+ "postEventChargesOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/post-event-charges.ts"
+ ],
+ "depositPerOrderOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/db/schema.ts",
+  "lib/deposit-rules.ts",
+  "lib/orders.ts",
+  "lib/payments-parked.ts"
+ ],
+ "paymentPolicyPerOrderOn": [
+  "lib/db/schema.ts",
+  "lib/payment-policies.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptOn": [
+  "app/admin/(app)/orders/actions.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptSubjectDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "offlineReceiptSubject": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "offlineReceiptWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "offlineReceiptWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "cashPerOrderOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/db/schema.ts",
+  "lib/payment-methods.ts",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageOn": [
+  "app/pay/[orderId]/actions.ts",
+  "app/pay/[orderId]/page.tsx",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageDoneDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageDone": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "giftCardPayPageNoDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "giftCardPayPageNo": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "damageWaiverGiveBackOn": [
+  "lib/payments-parked.ts"
+ ],
+ "orderTipsOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-parked.ts"
+ ],
+ "tipLineNameDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "tipLineName": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/payments-parked.ts"
+ ],
+ "notReadyFeeDollars": [
+  "lib/post-event-charges.ts"
+ ],
  "refundOwnerAboveDollars": [
   "lib/refunds.ts"
  ],
@@ -2664,15 +2903,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-daily.ts"
  ],
  "solaHealthCheck": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/status/page.tsx",
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
  ],
  "solaDownAutoLinkOnly": [
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
  ],
  "solaHealthDown": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/status/page.tsx",
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
@@ -3088,174 +3330,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/surface-accessories/page.tsx",
   "lib/draft-words.ts"
  ],
- "quoteAcceptHeadingWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptHeadingWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptBodyWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptBodyWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptButtonWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptButtonWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptDoneWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "quoteAcceptDoneWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanHeadingWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanHeadingWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanBodyWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanBodyWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanButtonWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanButtonWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanDoneWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanDoneWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanErrorWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "eventPlanErrorWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetTitleWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetTitleWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetIntroWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetIntroWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetAgreeWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetAgreeWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetSignatureWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetSignatureWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetPrintedNameWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetPrintedNameWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetDateWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "pickupSheetDateWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewGuestsWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewGuestsWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewEventTypeWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewEventTypeWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewSenderWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "docViewSenderWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyServiceWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyServiceWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyExperienceWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyExperienceWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyItemWordsDraft": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
- "surveyItemWords": [
-  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
-  "lib/draft-words.ts"
- ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",
@@ -3438,7 +3512,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "customerContactsOn": [
   "lib/customer-contacts.ts",
-  "lib/saved-venues.ts"
+  "lib/saved-venues.ts",
+  "lib/second-phone.ts"
  ],
  "customerTagsOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
@@ -3568,6 +3643,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverLineName": [
+  "lib/payments-parked.ts",
   "lib/rule-types/damage-waiver.ts"
  ],
  "damageWaiverTaxed": [
@@ -3907,6 +3983,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/route-planner.ts",
+  "lib/shift-reminders.ts",
   "lib/staff-schedules.ts"
  ],
  "officeDiscountsOn": [
@@ -4384,6 +4461,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/auth.ts"
  ],
  "solaPhonePayOn": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
@@ -4662,6 +4740,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/phonepay-watch.ts"
  ],
  "solaListenOn": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
@@ -4753,6 +4832,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/menu-order.ts"
  ],
  "solaPhonePayOwnerOnly": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
@@ -4760,6 +4840,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/sola-phonepay.ts"
  ],
  "solaPhonePayNumber": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
@@ -4768,6 +4849,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayBackup": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
@@ -4776,6 +4858,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayDigits": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
@@ -4784,6 +4867,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayCustomDigits": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/ivr/flow.ts",
@@ -4791,6 +4875,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "solaPhonePayCustomCapCents": [
+  "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/phonepay-safety.ts"
@@ -6262,12 +6347,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "solaFeePercent": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/books-reports.ts",
   "lib/books.ts"
  ],
  "solaFeeCents": [
   "app/admin/(app)/bookkeeping/actions.ts",
   "app/admin/(app)/bookkeeping/page.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/books-reports.ts",
   "lib/books.ts"
  ],
@@ -6397,6 +6484,49 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/ivr/flow.ts"
  ],
+ "onTheWayAutoTemplate": [
+  "lib/on-the-way-text.ts"
+ ],
+ "speechRecognition": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts",
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechFreeMinutes": [
+  "lib/speech-engine.ts"
+ ],
+ "googleSpeechTimeoutSeconds": [
+  "lib/speech-engine.ts"
+ ],
+ "shiftReminderLines": [
+  "lib/shift-reminders.ts"
+ ],
+ "shiftReminderWords": [
+  "lib/shift-reminders.ts"
+ ],
+ "shiftReminderMinutes": [
+  "lib/shift-reminders.ts"
+ ],
+ "scheduledTextsOn": [
+  "app/admin/(app)/messages/page.tsx",
+  "lib/scheduled-texts.ts"
+ ],
+ "secondPhoneTextsOn": [
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "app/admin/(app)/messages/actions.ts",
+  "lib/second-phone.ts",
+  "lib/sms-inbound.ts"
+ ],
+ "textingRegistryCheckOn": [
+  "app/admin/(app)/campaigns/TextingRegistryCard.tsx",
+  "lib/texting-registry.ts"
+ ],
+ "bookingAlertPhones": [
+  "lib/booking-alerts.ts"
+ ],
+ "shortNoticeAlertHours": [
+  "lib/booking-alerts.ts"
+ ],
  "adminCallTransferOn": [
   "lib/call-transfer.ts"
  ],
@@ -6404,6 +6534,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/live/page.tsx",
   "app/api/admin/softphone-token/route.ts",
   "app/api/voice-softphone/route.ts",
+  "lib/softphone-bar.ts",
   "lib/softphone.ts"
  ],
  "callRecordingKeepDays": [
@@ -7181,6 +7312,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/photo-crop.ts",
   "lib/setting-choices.ts"
  ],
+ "siteSeasonCloseWords": [
+  "lib/business-hours.ts",
+  "lib/hours-schedule.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",
@@ -7196,7 +7332,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/admin/inquiry-photo/route.ts",
   "app/contact/InquiryForm.tsx",
   "app/contact/actions.ts",
-  "components/site/InquiryPhotoField.tsx",
   "lib/choice-notes.ts",
   "lib/inquiry-photos-save.ts",
   "lib/inquiry-photos.ts",
