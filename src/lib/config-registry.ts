@@ -1402,6 +1402,10 @@ const EXACT: Record<string, Spec> = {
   staffHoldMusicLines: { mode: "edit", label: "Hold Music: Which Lines Use It", group: "Phone: ringing", type: "text", rule: (v) => checkRingLines(v) }, // PH-25
   staffWhisperCaller: { mode: "edit", label: "Staff Hear Who Is Calling", group: "Phone: ringing", type: "choice", choices: ["off", "number", "name_number"] }, // PH-25
   cutoffRules: { mode: "edit", label: "Shabbos Cut-Off: One Rule or Two", group: "Phone: timing", type: "choice", choices: ["one", "both"] }, // PH-27
+  streetSearchP20: { mode: "edit", label: "Street Keypad Search: Approved Lines (P20)", group: "Phone: address", type: "bool" }, // P20
+  hallSearchWays: { mode: "edit", label: "Hall Search: Ways Offered After Key 4 (P28)", group: "Phone: address", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => ["name", "letters", "list", "phone"].includes(x.toLowerCase())) ? null : "Use any of: name, letters, list, phone (comma separated), or leave empty for today.") }, // P28
+  hallLetterMethod: { mode: "edit", label: "Hall Search: How Letters Are Typed (P28)", group: "Phone: address", type: "choice", choices: ["one_press", "multi_tap"] }, // P28
+  callerIdCheck: { mode: "edit", label: "Caller Check Before an Existing Order (P36)", group: "Phone: main menu", type: "choice", choices: ["none", "house"] }, // P36
   lookupHallKey: { mode: "edit", label: "Address Lookup: Key 4 for a Hall", group: "Phone: address", type: "choice", choices: ["off", "speech", "list", "letters", "cs"] }, // PH-28
   hallsListOn: { mode: "edit", label: "Directory: Show the Halls as Their Own List", group: "Customers", type: "bool" }, // decided item A21
   lookupHallIds: { mode: "edit", label: "Address Lookup: Which Directory Entries Are Halls (Entry Numbers)", group: "Phone: address", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^\d+$/.test(x)) ? null : "Type Directory entry numbers separated by commas, or leave it empty.") }, // PH-28

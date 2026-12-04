@@ -2244,6 +2244,11 @@ function addrStepsActive(ctx: Ctx, env: Record<string, string | undefined> = pro
  * Enter the address manually (or nobody found): the name first, with its tone and retry (box 31), then the house
  * number; when the name is already given, straight to the house number (Nov 23, 2026).
  */
+/** P20 (Dec 3, 2026): the approved street keypad search lines (Admin "streetSearchP20", on). */
+async function streetP20On() {
+  return ((await getSettings()) as Record<string, unknown>).streetSearchP20 !== false;
+}
+
 /** PH-28: the words each key 4 way needs (customer service needs none). */
 const HALL_WORDS: Record<string, PromptKey[]> = {
   speech: ["hall_say", "hall_got", "hall_none"],
@@ -2257,11 +2262,73 @@ function hallKeyMode(ctx: Ctx, s: Record<string, unknown>): "speech" | "list" | 
   if (!(m in HALL_WORDS) || promptWaiting(ctx.prompts, "lookup_hall")) return null;
   return HALL_WORDS[m].some((k) => promptWaiting(ctx.prompts, k)) ? null : (m as "speech" | "list" | "letters" | "cs");
 }
+/*
+ * P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4 (Admin "hallSearchWays", in
+ * the order given; empty = today). name: say the hall name. letters: the first letter (Admin "hallLetterMethod": one
+ * press per letter or multi-tap), then a short list with one-digit keys (over nine: the next letter). list: every hall,
+ * alphabetical, two-digit keys. phone: the hall's phone number (a shared number lists its halls). Every new line is a
+ * draft: a way is offered only once its words are approved.
+ */
+type HallWay = "name" | "letters" | "list" | "phone";
+const HALL_WAY_WORDS: Record<HallWay, PromptKey[]> = {
+  name: ["hall_say", "hall_got", "hall_none"],
+  letters: ["hall_letter_next", "hall_press", "hall_got", "hall_none"],
+  list: ["hall_press", "hall_got"],
+  phone: ["hall_phone_enter", "hall_press", "hall_got", "hall_none"],
+};
+const HALL_WAY_LINE: Record<HallWay, PromptKey> = { name: "hall_way_name", letters: "hall_way_letters", list: "hall_way_list", phone: "hall_way_phone" };
+export function hallWaysOf(s: Record<string, unknown>): HallWay[] {
+  const out: HallWay[] = [];
+  for (const w of String(s.hallSearchWays ?? "").toLowerCase().split(/[\s,]+/)) if (w in HALL_WAY_WORDS && !out.includes(w as HallWay)) out.push(w as HallWay);
+  return out;
+}
+/** P28: the ways offered on this call (empty: today's key 4). Only ways whose words (and the choice lines) are approved. */
+function hallWaysLive(ctx: Ctx, s: Record<string, unknown>): HallWay[] {
+  if (promptWaiting(ctx.prompts, "lookup_hall")) return [];
+  const ways = hallWaysOf(s);
+  const letterLine: PromptKey = s.hallLetterMethod === "multi_tap" ? "hall_letter_tap" : "hall_letter_one";
+  const ok = ways.filter((w) => [...HALL_WAY_WORDS[w], ...(w === "letters" ? [letterLine] : [])].every((k) => !promptWaiting(ctx.prompts, k)));
+  if (ok.length > 1 && ok.some((w) => promptWaiting(ctx.prompts, HALL_WAY_LINE[w]))) return ok.filter((w) => !promptWaiting(ctx.prompts, HALL_WAY_LINE[w])).slice(0, 1);
+  return ok;
+}
+const MULTI_TAP: Record<string, string> = { "2": "abc", "3": "def", "4": "ghi", "5": "jkl", "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz" };
+/** P28 multi-tap: one letter from a run of the same key ("22" = b); anything else is not a letter. */
+export function multiTapLetter(digits: string): string | null {
+  const d = digits.replace(/#$/, "");
+  if (!d || !/^([2-9])\1*$/.test(d)) return null;
+  const set = MULTI_TAP[d[0]];
+  return set[(d.length - 1) % set.length];
+}
+/** P28: halls whose name starts with these letters (letters only, any case). */
+export function hallsByLetters<T extends { lastName: string }>(letters: string, halls: T[]): T[] {
+  const want = letters.toLowerCase();
+  return halls.filter((h) => h.lastName.toLowerCase().replace(/[^a-z]/g, "").startsWith(want));
+}
+/** P28: halls with this phone number (digits compared; the Directory hall entries, with or without a phone). */
+async function hallsByPhone(s: Record<string, unknown>, typed: string) {
+  const ten = typed.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+  if (ten.length !== 10) return [];
+  const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
+  const rows = await db.select().from(schema.directoryEntries);
+  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim());
+  return halls.filter((r) => String(r.phone ?? "").replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "") === ten).sort((a, b) => a.lastName.localeCompare(b.lastName));
+}
+/** PH-28 / P28: say the hall name (the Directory halls are the speech hints). */
+async function hallSay(ctx: Ctx, vr: VR) {
+  const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+  const g = speech(vr, url("hall-heard"), halls.map((h) => h.lastName).join(", "));
+  sp(g, ctx, "hall_say");
+  return vr;
+}
+const HALL_WAY_STEP: Record<HallWay, string> ={ name: "hall-name", letters: "hall-letter", list: "hall-list", phone: "hall-phone" };
+
 /** PH-28: the Directory entries that are halls (the listed entry numbers, or entries with no first name and no phone). */
 async function hallEntries(s: Record<string, unknown>) {
   const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
   const rows = await db.select().from(schema.directoryEntries);
-  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && !r.phone);
+  // P28: with the hall search ways set, a hall with a phone number counts too (6 halls share 845-783-5800)
+  const ways = hallWaysOf(s).length > 0;
+  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && (ways || !r.phone));
   return halls.sort((a, b) => a.lastName.localeCompare(b.lastName));
 }
 /** PH-28: the closest hall name to what was said, or null. */
@@ -2397,8 +2464,8 @@ async function currentOrder(ctx: Ctx) {
  * order line, or null: a hidden number, no such order, or its order line still a draft (never plays unapproved).
  */
 const KEY5_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "DELIVERED"] as const;
-async function key5Order(ctx: Ctx): Promise<{ line: "key5_order_paid" | "key5_order_balance"; vars: Record<string, string>; balanceCents: number } | null> {
-  const phone = usPhone(ctx.session?.fromNumber ?? ctx.from);
+/** P23: the nearest upcoming order of the customer with this phone number (Confirmed, Payment pending or Delivered). */
+async function nearestOrderId(phone: string | null): Promise<number | null> {
   if (!phone) return null;
   const c = await customerByPhone(phone);
   if (!c) return null;
@@ -2406,7 +2473,14 @@ async function key5Order(ctx: Ctx): Promise<{ line: "key5_order_paid" | "key5_or
   const [o] = await db.select({ id: schema.orders.id }).from(schema.orders)
     .where(and(eq(schema.orders.customerId, c.id), gte(schema.orders.eventDate, today), inArray(schema.orders.status, [...KEY5_STATUSES])))
     .orderBy(asc(schema.orders.eventDate), asc(schema.orders.id)).limit(1);
-  const full = o ? await getOrderWithItems(o.id) : null;
+  return o?.id ?? null;
+}
+
+async function key5Order(ctx: Ctx, opts: { callerOnly?: boolean } = {}): Promise<{ line: "key5_order_paid" | "key5_order_balance"; vars: Record<string, string>; balanceCents: number; orderId: number } | null> {
+  // P36: an order the caller check found from another phone or a house number comes first
+  const forced = opts.callerOnly ? undefined : ctx.session?.data.key5OrderId;
+  const id = forced ?? (await nearestOrderId(usPhone(ctx.session?.fromNumber ?? ctx.from)));
+  const full = id ? await getOrderWithItems(id) : null;
   if (!full || !full.items.length) return null;
   const { balanceDueCents } = await import("@/lib/balance-due");
   const balanceCents = Math.max(0, balanceDueCents(full.order));
@@ -2417,7 +2491,40 @@ async function key5Order(ctx: Ctx): Promise<{ line: "key5_order_paid" | "key5_or
   for (const i of full.items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
   const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
   const items = names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
-  return { line, balanceCents, vars: { items, balance: spokenMoney(balanceCents), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+  return { line, balanceCents, orderId: full.order.id, vars: { items, balance: spokenMoney(balanceCents), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+}
+
+/*
+ * P36 (Abraham, Dec 3, 2026, 11:16 PM to 11:23 PM ET, final): the caller check before an existing order is heard (Admin
+ * "callerIdCheck": none = today; house). From the order's own phone: the house number first. From another phone: the
+ * order's phone number or the delivery house number (home addresses only, never a hall); a house number with more than
+ * one upcoming order asks for the phone number. Every line is a draft: the check runs only once its words are approved.
+ */
+const ID_WORDS: PromptKey[] = ["id_house_enter", "id_other_enter", "id_phone_needed", "id_not_found"];
+async function callerCheckOn(ctx: Ctx): Promise<boolean> {
+  if (((await getSettings()) as Record<string, unknown>).callerIdCheck !== "house") return false;
+  return ID_WORDS.every((k) => !promptWaiting(ctx.prompts, k));
+}
+/** The house number at the start of an order's delivery address ("55 Forest Rd, Monroe" = "55"). */
+export function houseOf(address: string | null | undefined): string | null {
+  const m = String(address ?? "").trim().match(/^(\d+[A-Za-z]?)\b/);
+  return m ? m[1].toLowerCase() : null;
+}
+/** A delivery address that is a hall in the Directory (same house number and street). */
+async function isHallAddress(address: string | null | undefined): Promise<boolean> {
+  const a = String(address ?? "").toLowerCase();
+  const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+  return halls.some((h) => houseOf(a) === String(h.house).toLowerCase() && a.includes(String(h.street).toLowerCase().split(" ")[0]));
+}
+/** Upcoming orders (Confirmed, Payment pending or Delivered) delivered to a home with this house number. */
+async function ordersByHouse(house: string): Promise<{ id: number; customerId: number | null }[]> {
+  const today = localISO(calendarNow());
+  const rows = await db.select({ id: schema.orders.id, customerId: schema.orders.customerId, deliveryAddress: schema.orders.deliveryAddress }).from(schema.orders)
+    .where(and(gte(schema.orders.eventDate, today), inArray(schema.orders.status, [...KEY5_STATUSES])))
+    .orderBy(asc(schema.orders.eventDate), asc(schema.orders.id));
+  const out: { id: number; customerId: number | null }[] = [];
+  for (const r of rows) if (houseOf(r.deliveryAddress) === house.toLowerCase() && !(await isHallAddress(r.deliveryAddress))) out.push({ id: r.id, customerId: r.customerId });
+  return out;
 }
 
 async function callOrders(ctx: Ctx) {
@@ -4236,6 +4343,8 @@ const handlers: Record<string, Handler> = {
 
   /** P23: the order line at once (no menu before it), then the approved options. */
   async "key5-info"(ctx, vr) {
+    // P36: the caller check first (once per call), when it is on and its words are approved
+    if (!ctx.session?.data.idOk && (await callerCheckOn(ctx))) return back(vr, (await key5Order(ctx, { callerOnly: true })) ? "id-house" : "id-other");
     const found = await key5Order(ctx);
     if (!found) return back(vr, "ring", { k: "6" }); // the order changed during the call: the line rings as today
     const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { t0: Date.now() }), method: "POST" });
@@ -4243,6 +4352,67 @@ const handlers: Record<string, Handler> = {
     halfPause(g);
     sp(g, ctx, "key5_options");
     return repeatMenu(vr, ctx, "key5-options", {}, true);
+  },
+
+  /** P36: from the order's own phone: the delivery house number first, then pound. */
+  "id-house"(ctx, vr) {
+    const g = keypad(vr, url("id-house-got", { t: ctx.query.get("t") || undefined }), { numDigits: 8, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    sp(g, ctx, "id_house_enter");
+    return repeatMenu(vr, ctx, "id-house", ctx.query.get("t") ? { t: ctx.query.get("t")! } : {});
+  },
+
+  async "id-house-got"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (d.startsWith("*")) return back(vr, "menu");
+    const found = await key5Order(ctx, { callerOnly: true });
+    const [o] = found ? await db.select({ deliveryAddress: schema.orders.deliveryAddress }).from(schema.orders).where(eq(schema.orders.id, found.orderId)) : [];
+    const ok = Boolean(d) && houseOf(o?.deliveryAddress) === d.toLowerCase();
+    await track(ctx.callSid, "step", ok ? "Caller check: house number matched" : "Caller check: house number did not match", {}, "id-house-got");
+    if (ok && found) {
+      await updateSession(ctx.callSid, { data: { idOk: true, key5OrderId: found.orderId } }, ctx.session);
+      return back(vr, "key5-info");
+    }
+    if (!ctx.query.get("t")) {
+      sp(vr, ctx, "not_valid");
+      return back(vr, "id-house", { t: 1 });
+    }
+    sp(vr, ctx, "id_not_found");
+    return back(vr, "ring", { k: "6" }); // a second miss: line 6 rings, as for a caller with no order today
+  },
+
+  /** P36: from another phone: the order's phone number or the delivery house number, then pound. */
+  "id-other"(ctx, vr) {
+    const ph = ctx.query.get("ph") === "1";
+    const g = keypad(vr, url("id-other-got", { ph: ph ? 1 : undefined, h: ctx.query.get("h") || undefined }), { numDigits: 11, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
+    sp(g, ctx, ph ? "id_phone_needed" : "id_other_enter");
+    return repeatMenu(vr, ctx, "id-other", ph ? { ph: "1", h: ctx.query.get("h") ?? "" } : {});
+  },
+
+  async "id-other-got"(ctx, vr) {
+    const d = (ctx.body.Digits ?? "").replace(/#$/, "");
+    if (d.startsWith("*")) return back(vr, "menu");
+    const house = ctx.query.get("h") ?? "";
+    const digits = d.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
+    let orderId: number | null = null;
+    if (digits.length === 10) {
+      const viaPhone = await nearestOrderId(`+1${digits}`);
+      if (viaPhone && house) {
+        // after a shared house number: the order at that house for this phone number
+        const c = await customerByPhone(`+1${digits}`);
+        orderId = (await ordersByHouse(house)).find((o) => c && o.customerId === c.id)?.id ?? null;
+      } else orderId = viaPhone;
+    } else if (d && ctx.query.get("ph") !== "1") {
+      const list = await ordersByHouse(d);
+      if (list.length > 1) return back(vr, "id-other", { ph: 1, h: d }); // more than one order: the phone number instead
+      orderId = list[0]?.id ?? null;
+    }
+    await track(ctx.callSid, "step", orderId ? "Caller check: order found" : "Caller check: no order found", {}, "id-other-got");
+    if (orderId) {
+      await updateSession(ctx.callSid, { data: { idOk: true, key5OrderId: orderId } }, ctx.session);
+      return back(vr, "key5-info");
+    }
+    sp(vr, ctx, "id_not_found");
+    return back(vr, "ring", { k: "6" }); // no order: line 6 rings, as today
   },
 
   /** P23: the options again (after a wrong key or no key). */
@@ -4286,7 +4456,7 @@ const handlers: Record<string, Handler> = {
         return back(vr, "ring", { k: "5" });
       // P23 (Admin "key5OrderInfo", on by Abraham's Dec 3 rule once its tests passed): the caller's nearest upcoming
       // order first; no order, a hidden number or the switch off: line 6 rings as today
-      case "5": if ((await getSettings()).key5OrderInfo === true && (await key5Order(ctx))) return back(vr, "key5-info");
+      case "5": if ((await getSettings()).key5OrderInfo === true && ((await key5Order(ctx, { callerOnly: true })) || (await callerCheckOn(ctx)))) return back(vr, "key5-info");
         return back(vr, "ring", { k: "6" });
       case "6":
         return back(vr, "learn");
@@ -7074,7 +7244,8 @@ const handlers: Record<string, Handler> = {
   async "addr-lookup"(ctx, vr) {
     const g = keypad(vr, url("addr-lookup-choice"));
     // PH-28: "To find an address for a hall, press 4." after the three choices, only with key 4 on (off today)
-    const hall = hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>);
+    const st = (await getSettings()) as Record<string, unknown>;
+    const hall = hallWaysLive(ctx, st).length > 0 || Boolean(hallKeyMode(ctx, st)); // P28 ways, else PH-28 (today)
     menuRun(g, ctx, "lookup_intro", hall ? ["lookup_intro", "lookup_options", "lookup_hall", "star"] : ["lookup_intro", "lookup_options", "star"]);
     return repeatMenu(vr, ctx, "addr-lookup");
   },
@@ -7091,6 +7262,7 @@ const handlers: Record<string, Handler> = {
     }
     if (d === "2") return back(vr, "addr-phone");
     if (d === "3") return manualAddress(ctx, vr);
+    if (d === "4" && hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length) return back(vr, "hall-ways"); // P28
     const hall = d === "4" ? hallKeyMode(ctx, (await getSettings()) as Record<string, unknown>) : null; // PH-28
     if (hall === "cs") return toCustomerService(vr);
     if (hall) return back(vr, "hall-find");
@@ -7103,12 +7275,7 @@ const handlers: Record<string, Handler> = {
     const s = (await getSettings()) as Record<string, unknown>;
     const mode = hallKeyMode(ctx, s);
     if (!mode || mode === "cs") return back(vr, "addr-lookup");
-    if (mode === "speech") {
-      const halls = await hallEntries(s);
-      const g = speech(vr, url("hall-heard"), halls.map((h) => h.lastName).join(", "));
-      sp(g, ctx, "hall_say");
-      return vr;
-    }
+    if (mode === "speech") return hallSay(ctx, vr);
     if (mode === "letters") {
       const g = keypad(vr, url("hall-heard"), { numDigits: 20, timeout: T(vr, "timerAddressDigits"), finishOnKey: "#" });
       sp(g, ctx, "hall_letters");
@@ -7163,7 +7330,7 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return back(vr, "addr-lookup");
     if (!k && n > 9 && waitSecondDigit(vr, d, n, (x) => url("hall-pick-choice", { n, k: x }))) return vr;
     const ids = ctx.session?.data.hallMatches ?? [];
-    if (n === 1 && d === "2") return back(vr, "hall-find"); // the shared confirm ending: 2 = try again
+    if (n === 1 && d === "2") return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length ? "hall-ways" : "hall-find"); // the shared confirm ending: 2 = try again
     const id = n === 1 ? (d === "1" ? ids[0] : undefined) : /^\d{1,2}$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
     const [pick] = id ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.id, id)) : [];
     if (!pick) {
@@ -7175,6 +7342,114 @@ const handlers: Record<string, Handler> = {
     const r = await useDirectoryEntry(ctx, vr, own ? { ...pick, lastName: "", firstName: "" } : pick, `Address lookup: the caller picked a hall (${pick.lastName})`);
     await updateSession(ctx.callSid, { data: { hallName: pick.lastName } }).catch(() => undefined);
     return r;
+  },
+
+  /** P28: the hall search ways (one way: straight to it; several: one key each, in the Admin order). */
+  async "hall-ways"(ctx, vr) {
+    const ways = hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>);
+    if (!ways.length) return back(vr, "addr-lookup");
+    if (ways.length === 1) return back(vr, HALL_WAY_STEP[ways[0]]);
+    const g = keypad(vr, url("hall-ways-choice"));
+    ways.forEach((w, i) => sp(g, ctx, HALL_WAY_LINE[w], { key: i + 1 }));
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "hall-ways");
+  },
+
+  async "hall-ways-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (d === "*") return back(vr, "addr-lookup");
+    const ways = hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>);
+    const w = /^[1-9]$/.test(d) ? ways[Number(d) - 1] : undefined;
+    if (w) return back(vr, HALL_WAY_STEP[w]);
+    if (d) sp(vr, ctx, "not_valid");
+    return back(vr, "hall-ways");
+  },
+
+  /** P28 name: say the hall name (matched to the Directory halls), then the read-back. */
+  async "hall-name"(ctx, vr) {
+    return hallSay(ctx, vr); // the same listening step as PH-28 (say the name)
+  },
+
+  /** P28 letters: one letter (l = the letters or keys so far). */
+  async "hall-letter"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const tap = s.hallLetterMethod === "multi_tap";
+    const l = ctx.query.get("l") ?? "";
+    // multi-tap: a short pause ends the letter (the wait between keys); one press: a single key
+    const g = tap
+      ? vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: 2, action: url("hall-letter-got", { l: l || undefined }), method: "POST" })
+      : keypad(vr, url("hall-letter-got", { l: l || undefined }));
+    if (l) sp(g, ctx, "hall_letter_next");
+    else sp(g, ctx, tap ? "hall_letter_tap" : "hall_letter_one");
+    return repeatMenu(vr, ctx, "hall-letter", l ? { l } : {});
+  },
+
+  async "hall-letter-got"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const d = ctx.body.Digits ?? "";
+    const l = ctx.query.get("l") ?? "";
+    if (d === "*" || d.startsWith("*")) return back(vr, hallWaysLive(ctx, s).length > 1 ? "hall-ways" : "addr-lookup");
+    const tap = s.hallLetterMethod === "multi_tap";
+    const letter = tap ? multiTapLetter(d) : /^[2-9]$/.test(d) ? d : null;
+    if (!letter) {
+      if (d) sp(vr, ctx, "not_valid");
+      return back(vr, "hall-letter", l ? { l } : {});
+    }
+    const halls = await hallEntries(s);
+    const so = l + letter;
+    const found = tap ? hallsByLetters(so, halls) : hallsByKeys(so, halls);
+    await track(ctx.callSid, "step", `Hall search by letters: ${found.length} hall${found.length === 1 ? "" : "s"}`, { key: d }, "hall-letter-got");
+    if (!found.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "hall-letter");
+    }
+    if (found.length > 9) return back(vr, "hall-letter", { l: so }); // over nine: the next letter
+    await updateSession(ctx.callSid, { data: { hallMatches: found.map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** P28 list: every hall, alphabetical, each with a two-digit key ("For Bais Rochel Paradise, press 0 1."). */
+  async "hall-list"(ctx, vr) {
+    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+    if (!halls.length) return back(vr, "addr-lookup");
+    const g = keypad(vr, url("hall-list-choice"), { numDigits: 2 });
+    halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: String(i + 1).padStart(2, "0").split("").join(" ") }));
+    backLine(g, ctx);
+    return repeatMenu(vr, ctx, "hall-list");
+  },
+
+  async "hall-list-choice"(ctx, vr) {
+    const d = ctx.body.Digits ?? "";
+    if (d.startsWith("*")) return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length > 1 ? "hall-ways" : "addr-lookup");
+    const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
+    const pick = /^\d{2}$/.test(d) ? halls[Number(d) - 1] : undefined;
+    if (!pick) {
+      if (d) sp(vr, ctx, "not_valid");
+      return back(vr, "hall-list");
+    }
+    await updateSession(ctx.callSid, { data: { hallMatches: [pick.id] } }, ctx.session);
+    return back(vr, "hall-pick");
+  },
+
+  /** P28 phone: the hall's phone number; one hall: read back; a shared number: each of its halls with a key. */
+  "hall-phone"(ctx, vr) {
+    const g = keypad(vr, url("hall-phone-got"), { numDigits: 11, timeout: T(vr, "timerNoKey"), ...STAR_NOW });
+    sp(g, ctx, "hall_phone_enter");
+    return repeatMenu(vr, ctx, "hall-phone");
+  },
+
+  async "hall-phone-got"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const raw = ctx.body.Digits ?? "";
+    if (raw.includes("*")) return back(vr, hallWaysLive(ctx, s).length > 1 ? "hall-ways" : "addr-lookup");
+    const found = await hallsByPhone(s, raw);
+    await track(ctx.callSid, "step", `Hall search by phone number: ${found.length} hall${found.length === 1 ? "" : "s"}`, {}, "hall-phone-got");
+    if (!found.length) {
+      sp(vr, ctx, "hall_none");
+      return back(vr, "hall-phone");
+    }
+    await updateSession(ctx.callSid, { data: { hallMatches: found.slice(0, 9).map((h) => h.id) } }, ctx.session);
+    return back(vr, "hall-pick");
   },
 
   /** A different phone number: 10 digits, starting with the area code; pound when done. */
@@ -7413,10 +7688,12 @@ const handlers: Record<string, Handler> = {
   },
 
   /** Keypad search: the first four letters (multi-tap), then pound. Star alone = back to the street menu. */
-  "addr-street-keys"(ctx, vr) {
+  async "addr-street-keys"(ctx, vr) {
     const g = vr.gather({ input: ["dtmf"], finishOnKey: "#", timeout: T(vr, "timerSpelling"), action: url("addr-street-typed"), method: "POST" });
     if (!ctx.query.get("again")) {
-      spPreviewDraft(g, ctx, "street_keys_intro"); // draft: preview only until Abraham approves the wording
+      // P20 (Dec 3, 2026): the approved start line; off: the draft, preview only
+      if (await streetP20On()) sp(g, ctx, "street_search_start");
+      else spPreviewDraft(g, ctx, "street_keys_intro"); // draft: preview only until Abraham approves the wording
       sp(g, ctx, "type_instructions");
     }
     g.play(`${config.baseUrl()}/audio/tone.wav`);
@@ -7435,11 +7712,14 @@ const handlers: Record<string, Handler> = {
     }
     const list = await streetsForZip(ctx.session?.data.zip);
     // 9C item 26: the letters compared (Phone settings), or the number the intro line said when it plays
-    const introPlays = !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
-    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, "street_keys_intro") : null);
+    const p20 = await streetP20On();
+    const introPlays = p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
+    const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, p20 ? "street_search_start" : "street_keys_intro") : null);
     const matches = streetsByPrefix(typed, list, count);
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
-    const live = (key: PromptKey) => !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
+    const live = (key: PromptKey) => p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
+    // P20: more than nine streets: the letters again (the approved start line, no new words)
+    if (p20 && matches.length > 9) return back(vr, "addr-street-keys");
     const pick = (street: string) => updateSession(ctx.callSid, { data: { heard: street, streetMatches: undefined } }, ctx.session);
     if (matches.length === 1) {
       await pick(matches[0]);
@@ -7462,13 +7742,19 @@ const handlers: Record<string, Handler> = {
   },
 
   /** Several streets start with those letters: each with its own key ("For {street}, press {key}."). */
-  "addr-street-pick"(ctx, vr) {
+  async "addr-street-pick"(ctx, vr) {
     const list = ctx.session?.data.streetMatches ?? [];
     if (!list.length) return back(vr, "addr-street");
     const g = keypad(vr, url("addr-street-pick-choice"));
+    const p20 = await streetP20On();
     list.forEach((street, i) => {
       if (i) halfPause(g);
-      spPreviewDraft(g, ctx, "street_pick_item", { street, key: i + 1 });
+      if (p20 && i < 9) {
+        // P20: "For", the street name in the Puck voice, "press {key}." (Hark's pieces)
+        sp(g, ctx, "street_row_for");
+        say(g, street);
+        sp(g, ctx, `street_row_press_${i + 1}` as PromptKey);
+      } else spPreviewDraft(g, ctx, "street_pick_item", { street, key: i + 1 });
     });
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "addr-street-pick");
@@ -7488,9 +7774,10 @@ const handlers: Record<string, Handler> = {
   },
 
   /** No street starts with those letters: 1 = try the letters again, 2 = search by voice. */
-  "addr-street-none"(ctx, vr) {
+  async "addr-street-none"(ctx, vr) {
     const g = keypad(vr, url("addr-street-none-choice"));
-    spPreviewDraft(g, ctx, "street_none");
+    if (await streetP20On()) sp(g, ctx, "street_search_none_found"); // P20: the approved line
+    else spPreviewDraft(g, ctx, "street_none");
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "addr-street-none");
   },

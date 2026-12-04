@@ -1767,6 +1767,10 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicLines: "all", // PH-25 (d): with hold music on, the lines that use it: "all" (today) or ring line keys, e.g. "4, 0"
   staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
+  streetSearchP20: true, // P20 (Dec 3, 2026): the approved street keypad lines (on once their tests passed)
+  hallSearchWays: "", // P28: the hall search ways after key 4, in order, e.g. "name, letters, list, phone"; empty = today
+  hallLetterMethod: "one_press", // P28: "one_press" (key 2 = A, B or C) or "multi_tap" (2 once = A, twice = B)
+  callerIdCheck: "none", // P36: "none" (today) or "house" (the house number check before an existing order is heard)
   lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
   hallsListOn: false, // decided item A21: halls stay in the Directory (the decision); On = a Halls list on the Directory page
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)

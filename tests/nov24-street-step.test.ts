@@ -32,6 +32,7 @@ const said = (xml: string) => [...xml.matchAll(/<Say [^>]*>([^<]+)<\/Say>/g)].ma
 const redirect = (xml: string) => xml.match(/<Redirect method="POST">([^<]+)<\/Redirect>/)?.[1].replace(/^.*\/api\/voice\//, "").replace(/&amp;/g, "&");
 
 beforeAll(async () => {
+  await (await import("@/lib/settings")).saveSetting("streetSearchP20" as never, false as never); // P20 (Dec 3, 2026): these tests cover the lines before it
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   const { db, schema } = await import("@/lib/db");
   const { reserveItem } = await import("@/lib/orders");
