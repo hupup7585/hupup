@@ -415,6 +415,7 @@ const EXACT: Record<string, Spec> = {
   damageWaiverWordsApproved: { mode: "edit", label: "Damage waiver: words approved", group: "Customer words", type: "bool" }, // A848
   calendarSyncOn: { mode: "edit", label: "Google Calendar sync: on (deliveries and pickups on the company calendar)", group: "System", type: "bool" }, // A786
   calendarCompanyId: { mode: "edit", label: "Google Calendar sync: the company calendar id", group: "System", type: "text", rule: (v) => (!v.trim() || /^[\w.+-]+@[\w.-]+$/.test(v.trim()) ? null : "Paste the calendar id from Google Calendar settings (it looks like an email address), or leave it blank.") }, // A786
+  calendarDaysAhead: { mode: "edit", label: "Google Calendar sync: days ahead", group: "System", type: "int", min: 7, max: 365 },
   calendarStaffOn: { mode: "edit", label: "Google Calendar sync: also each driver's own calendar", group: "System", type: "bool" }, // A787
   pausesOn: { mode: "edit", label: "Pauses: pause automatic messages for one order or one customer", group: "System", type: "bool" }, // CR-B151
   pauseTexts: { mode: "edit", label: "Pause: all texts (Twilio); sign-in codes still go", group: "System", type: "bool" }, // CR-B19
@@ -1525,6 +1526,7 @@ const EXACT: Record<string, Spec> = {
   solaListenSteps: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: payment steps it listens on" }),
   solaListenMaxMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: longest time it listens (minutes)", type: "int" }),
   solaListenPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: pause after Sola stops talking (ms)", type: "int" }),
+  solaListenKeyGraceHours: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: hours the old key still works", type: "int" }),
   solaListenKeyDays: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: change the key every (days)", type: "int" }),
   solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),
   solaWordsApproved: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener: approved words" }),

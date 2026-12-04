@@ -69,6 +69,7 @@ export async function savePhonePayAction(form: FormData) {
     await saveSetting("solaListenMaxMinutes", n("listenMaxMinutes", 1, 30, "10"), owner.userId, tag);
     await saveSetting("solaListenPauseMs", n("listenPauseMs", 200, 3000, "500"), owner.userId, tag);
     await saveSetting("solaListenKeyDays", n("listenKeyDays", 1, 365, "45"), owner.userId, tag);
+    await saveSetting("solaListenKeyGraceHours", n("listenKeyGraceHours", 1, 24, "2"), owner.userId, tag);
   }
   // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET; Off by default): only when its fields were on the form
   if (form.get("wordsShown") === "1") {
@@ -207,7 +208,7 @@ export async function undoPhonePayAction() {
 /** P1 item 3 (Abraham, Dec 3, 2026): the Owner's "Change Key Now" for the Sola listening helper (old key kept 2 hours). */
 export async function changeListenKeyAction() {
   const owner = await requireOwner("/admin/phone/phonepay");
-  const r = await (await import("@/lib/sola-listen-key")).changeListenKey({ userId: owner.userId ?? null, name: owner.name }, "button");
+  const r = await (await import("@/lib/sola-listen-key")).changeListenKey({ userId: owner.userId ?? null, name: owner.name }, "button", Date.now(), (await import("@/lib/sola-listen-key")).graceMs((await getSettings()) as never));
   revalidatePath("/admin/phone/phonepay");
   redirect(`/admin/phone/phonepay?${msgQuery(r.message)}`);
 }

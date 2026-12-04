@@ -16,11 +16,11 @@ const GROUPS: [NewPlanWordGroup, string, string][] = [
   ["pickupSheet", "Customer Pickup Sheet", "The printed sheet a customer signs when collecting the items (switch: Customer Pickup Sheet)."],
   ["docView", "Quotes and Invoices: Extra Lines", "The guest count, event type and sender lines on quotes and invoices (switches: Show the Event and Show the Sender)."],
   ["survey", "Satisfaction Survey by Phone", "The questions staff read to the customer after the event (Marketing page, switch: Satisfaction Survey by Phone)."],
-  ["changedTime", "Changed Delivery Time", "The text or email staff can choose to send from the order page, Notify the Customer of a Changed Time. Until both lines are approved, staff see the draft only and nothing is sent."],
   ["afterSaleSurvey", "After-Sale Survey Message", "Sent some days after pickup with the survey link (Settings, After-Sale Messages)."],
   ["afterSaleUpsell", "After-Sale Add-On Suggestion", "Sent some days after a booking, suggesting the add-on from the offer rules (Settings, After-Sale Messages)."],
   ["afterSaleReferral", "After-Sale Referral Invitation", "Sent some days after pickup with the customer's own code (Settings, After-Sale Messages)."],
   ["upsellCheckout", "Add-On Line Before Checkout", "The add-on suggestion a customer would see before checkout (Marketing page preview; switch: Offer at Checkout). Not on the website yet."],
+  ["changedTime", "Changed Delivery Time", "The text or email staff can choose to send from the order page, Notify the Customer of a Changed Time. Until both lines are approved, staff see the draft only and nothing is sent."],
 ];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 

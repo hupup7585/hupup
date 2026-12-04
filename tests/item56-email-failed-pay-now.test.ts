@@ -114,6 +114,14 @@ describe("item 56: the payment link email failed", () => {
     expect(t[0].body).toContain("5550156");
   });
 
+  it("audit: the Owner can turn that text off in Messages and triggers > Owner alerts (on by default)", async () => {
+    await saveSetting("ownerAlertRoutes" as never, JSON.stringify({ routes: { pay_link_email_failed_text: { on: false, via: "text", staff: [] } }, infoTextPhone: "" }) as never);
+    await emailStep("bad.address");
+    expect(h.texts.filter((x) => x.to === "+18455550100")).toHaveLength(0);
+    expect(ownerAlerted()).toBe(true); // the email to the Owner still goes
+    await saveSetting("ownerAlertRoutes" as never, "" as never);
+  });
+
   it("once approved (Admin wording): the offer plays; 1 = back to Payment pending and the existing PhonePay steps; no key = on", async () => {
     h.overrides = { email_failed_pay_now: { text: "Approved words. To pay now with your card on this call, press 1.", approvedAt: new Date() } };
     const { o, xml } = await emailStep("bad.address");

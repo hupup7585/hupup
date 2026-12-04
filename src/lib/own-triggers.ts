@@ -91,7 +91,8 @@ async function sendOne(t: CustomTrigger, orderId: number, words: string): Promis
   const subject = t.name;
   if (t.who === "owner") {
     const { config } = await import("@/lib/config");
-    const body = `${words}\n\nOrder #${orderId}`;
+    const { orderNumber } = await import("@/lib/order-number");
+    const body = `${words}\n\nOrder number ${orderNumber(orderId)}`; // Admin deep audit (Dec 4, 2026): the real order number, staff wording
     let any = false;
     if (t.channel !== "email" && config.adminPhone()) any = Boolean((await notify.sendSms(config.adminPhone(), body, { kind: "transactional", event: "own_trigger", orderId })).sent) || any;
     if (t.channel !== "text" && config.adminEmail()) any = Boolean((await notify.sendEmail(config.adminEmail(), subject, body)).sent) || any;

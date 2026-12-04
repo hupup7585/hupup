@@ -77,11 +77,11 @@ export const NEW_PLAN_WORD_GROUPS = {
   pickupSheet: ["title", "intro", "agree", "signature", "printedName", "date"],
   docView: ["guests", "eventType", "sender"],
   survey: ["service", "experience", "item"],
-  changedTime: ["text", "subject"],
   afterSaleSurvey: ["subject", "message"],
   afterSaleUpsell: ["subject", "message"],
   afterSaleReferral: ["subject", "message"],
   upsellCheckout: ["line"],
+  changedTime: ["text", "subject"],
 } as const;
 export type NewPlanWordGroup = keyof typeof NEW_PLAN_WORD_GROUPS;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

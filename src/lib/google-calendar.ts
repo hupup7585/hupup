@@ -23,7 +23,11 @@ export const EXCLUDED_KEY = "calendar_excluded_orders";
 export const STATE_KEY = "calendar_sync_state";
 const LIVE = ["CONFIRMED", "DELIVERED", "PICKED_UP", "HOLD", "PENDING_PAYMENT"];
 const DAYS_BACK = 2;
-const DAYS_AHEAD = 90;
+const DAYS_AHEAD = 90; // default; the Owner's calendarDaysAhead (7 to 365) wins
+export const daysAheadOf = (v: unknown) => {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 7 && n <= 365 ? n : DAYS_AHEAD;
+};
 
 type Fetch = typeof fetch;
 export type CalEvent = { calendarId: string; eventId: string; body: Record<string, unknown> };
@@ -121,7 +125,7 @@ export async function runCalendarSync(opts: { now?: Date; fetcher?: Fetch; saJso
   const now = opts.now ?? new Date();
   const today = todayISO(now);
   const O = schema.orders;
-  const orders = (await db.select({ id: O.id, status: O.status, eventDate: O.eventDate, pickupDate: O.pickupDate, deliveryAddress: O.deliveryAddress, deliveryTime: O.deliveryTime, deliveryDriverId: O.deliveryDriverId, pickupDriverId: O.pickupDriverId }).from(O).where(and(gte(O.eventDate, addDays(today, -DAYS_BACK)), lte(O.eventDate, addDays(today, DAYS_AHEAD))))) as OrderRow[];
+  const orders = (await db.select({ id: O.id, status: O.status, eventDate: O.eventDate, pickupDate: O.pickupDate, deliveryAddress: O.deliveryAddress, deliveryTime: O.deliveryTime, deliveryDriverId: O.deliveryDriverId, pickupDriverId: O.pickupDriverId }).from(O).where(and(gte(O.eventDate, addDays(today, -DAYS_BACK)), lte(O.eventDate, addDays(today, daysAheadOf(st.calendarDaysAhead)))))) as OrderRow[];
   const excluded = new Set(await excludedOrders());
   // A787: each driver's own calendar = the Google email on the staff record
   const staffCal = new Map<number, string>();
@@ -159,7 +163,7 @@ export async function runCalendarSync(opts: { now?: Date; fetcher?: Fetch; saJso
       run.failed++;
     }
   }
-  // audit (Dec 4, 2026): an order moved more than DAYS_AHEAD days out (or cancelled while out of the window) loses its
+  // audit (Dec 4, 2026): an order moved more than calendarDaysAhead days out (or cancelled while out of the window) loses its
   // old event; only an order that is simply past keeps its event
   const outIds = [...new Set(Object.keys(state).map((id) => Number(/^hu(\d+)[dp]/.exec(id)?.[1])).filter((n) => Number.isInteger(n) && !inWindow.has(n)))];
   const pastKept = new Set<number>();
