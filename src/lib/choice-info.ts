@@ -741,6 +741,15 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balloon: { label: "Jumping Balloons Only", note: "Only the jumping balloon details screen." },
     product: { label: "Other Items Only", note: "Only the other item screens." },
   },
+  phoneMissedCallTextWhen: {
+    both: { label: "Both", note: "A caller who hung up before choosing, and a call while the office was closed." },
+    hangup: { label: "Hung Up Before Choosing", note: "Only a caller who hung up before choosing anything in the main menu." },
+    after_hours: { label: "Office Closed", note: "Only a call that came in while the office was closed." },
+  },
+  phoneMissedCallTextLink: {
+    book: { label: "Booking Page", note: "The link opens the booking page." },
+    home: { label: "Home Page", note: "The link opens the home page." },
+  },
   termsLinkFailGo: {
     menu: { label: "Main Menu, as Today", note: "The went wrong line, then the main menu." },
     terms: { label: "Back to the Terms Step", note: "The went wrong, please try again line (waiting for words), then the Terms step again. Until the line is approved: the main menu." },

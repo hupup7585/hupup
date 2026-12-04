@@ -333,7 +333,22 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     what: "The key for the photo (3 to start). Keys 0, 1, 2 and star already do something on those screens, so 3 to 9 can be chosen.",
     where: "The item screens when booking on the hotline.",
     ifChanged: "The next caller who hears an item.",
+  },  phoneMissedCallText: {
+    what: "P-D (Abraham approved Dec 4, 2026): one text after a missed call, with the website booking link and the customer service hours. By our texting rules (consent before texting), it goes only to a number that already agreed to order texts; a caller who never agreed is never texted. At most one per number per day; never on Shabbos or Yom Tov (it waits until it is out); never to a number that replied STOP. Each text costs money at Twilio. On: only once its words are approved. Off (today): no text.",
+    where: "After a hotline call ends.",
+    ifChanged: "The next missed call.",
   },
+  phoneMissedCallTextWhen: {
+    what: "Which calls count as missed for the text: both (to start), a caller who hung up before choosing anything in the main menu, or a call that came in while the office was closed.",
+    where: "After a hotline call ends.",
+    ifChanged: "The next missed call.",
+  },
+  phoneMissedCallTextLink: {
+    what: "Which page the missed-call text links to: the booking page (to start) or the home page.",
+    where: "The missed-call text.",
+    ifChanged: "The next missed-call text.",
+  },
+
 
 
   catsKey0Cart: {

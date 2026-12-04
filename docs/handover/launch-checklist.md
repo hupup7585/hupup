@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (496; money or costs: 18)
+## Switches That Start Off (497; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -317,6 +317,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneCouponOn: Off (today). On: in the phone cart the caller hears 'To enter a coupon code, press 7', types the code on the keypad and presses pound; a code from the Owner's coupon list (Settings, Coupons) made only of numbers is added
 - [ ] phoneDepositOn: Today a card payment on the phone always charges the whole amount due, even while deposits are on. This switch lets the phone charge only the deposit still missing, the same amount the payment link asks for, so the booki
 - [ ] phoneExtraBalloonsOn: Turn this on to let phone callers add more than 12 balloons.
+- [ ] phoneMissedCallText (money or costs): P-D (Abraham approved Dec 4, 2026): one text after a missed call, with the website booking link and the customer service hours. By our texting rules (consent before texting), it goes only to a number that already agreed 
 - [ ] phoneMutzeRegularWeeks: When on, the phone would offer Mutze Shabbos every Mutze Shabbos (not on a Yom Tov night), at the regular-weeks Mutze Shabbos price, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah.
 - [ ] phoneOfferTakenDaysOnlySingle: Items that are the only one in their category (no other size to offer) get the menu with only the nearest days. Off (the starting value): the same menu as every item, as today.
 - [ ] phoneOrderStatus: P-A (Abraham approved Dec 4, 2026): when the caller's number matches an upcoming or recent order, the main menu offers "For your order status, press 5." It reads the order day, the items, the delivery time window, paid o

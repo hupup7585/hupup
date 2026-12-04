@@ -391,6 +391,7 @@ export const SYSTEM_EVENTS: Record<string, { afterStop: boolean }> = {
   reenroll_request: { afterStop: true }, // the START confirmation asking the customer to reply YES
   promo_confirm_request: { afterStop: false }, // SMS Terms v2: asks for a YES reply (written promotional consent)
   catalog_request: { afterStop: false }, // key 8: the caller asked for our catalog by text (one text, never a promo sign-up)
+  item_photo: { afterStop: false }, // P-C (Dec 4, 2026; Admin "phoneTextPhotoTerms", off): the caller asked for this one picture text of an item
   terms_link: { afterStop: false }, // Terms step press 1 (Abraham, Dec 3, 2026): the caller asked for this one text with the Terms link
   terms_link_after_start: { afterStop: false }, // that Terms link, once, after the number texted START within 24 hours
   confirmation_resend: { afterStop: false }, // box 148, press 1: the payment confirmation to the number the caller entered

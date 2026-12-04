@@ -4690,6 +4690,7 @@ const handlers: Record<string, Handler> = {
       const open = officeOpenNow(new Date(), await getSettings());
       // Call journey (Abraham): what the system decided about office hours for this call
       await track(ctx.callSid, "step", open ? "Office open" : "Office closed", { open });
+      if (!open) await updateSession(ctx.callSid, { data: { closedAtStart: true } }, ctx.session); // P-D
       if (!open) {
         sp(g, ctx, "office_closed");
         halfPause(g);
@@ -11689,6 +11690,11 @@ export async function handleCallStatus(callSid: string, status: string) {
   const booked = s.outcome === "checked_out";
   // New plan F7 (RS #49): one order text with the Owner's own approved template (Admin "phoneCartLeftTemplate", empty = off)
   if (left.length && !booked) await (await import("@/lib/cart-left-text")).sendCartLeftText({ callSid, from: s.fromNumber, cartLeft: left, booked }).catch((e) => console.error("[cart left text]", (e as Error).message));
+  // P-D (Admin "phoneMissedCallText", off): one text after a missed call, only to a number with order-text consent
+  if (!booked) {
+    const md = await (await import("@/lib/missed-call-text")).sendMissedCallText({ callSid, from: s.fromNumber, data: s.data, booked }).catch((e) => ({ sent: false, reason: (e as Error).message }));
+    if (md.reason !== "off" && md.reason !== "not a missed call") await track(callSid, "step", `Missed-call text: ${md.sent || ("held" in md && md.held) ? "sent" : `not sent (${md.reason})`}`).catch(() => undefined);
+  }
   // Voicemail the caller didn't confirm is kept (with a note if they pressed # and hung up). Never lost.
   const keptMessages = await finalizeCallRecordings(callSid).catch((e) => (console.error("voicemail finalize failed", e), 0));
   // Owner alert (Abraham): missed call = reached voicemail and hung up without a message, or hung up while ringing.

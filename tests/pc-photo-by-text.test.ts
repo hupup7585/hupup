@@ -120,6 +120,10 @@ describe("P-C: a photo of the item by text", () => {
     await call("tx-which-choice", { Digits: "1" }, `p=photo&o=${withPhoto}`);
     expect(h.sent).toHaveLength(0);
   });
+  it("the photo text is an allowed one-off text the caller asked for (never after STOP)", async () => {
+    const { SYSTEM_EVENTS } = await vi.importActual<typeof import("@/lib/sms")>("@/lib/sms");
+    expect((SYSTEM_EVENTS as Record<string, { afterStop: boolean }>).item_photo).toEqual({ afterStop: false });
+  });
   it("star on the number step: back to the item", async () => {
     await call("product-choice", { Digits: "3" }, `p=${withPhoto}`);
     expect(redirect(await call("tx-which-choice", { Digits: "*" }, `p=photo&o=${withPhoto}`))).toBe(`product?p=${withPhoto}&again=1`);

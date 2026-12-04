@@ -421,6 +421,8 @@ export type CallData = {
   callbackReq?: { phone: string; at: number; since: number; line: string; doneAt?: number; doneBy?: number | null };
   /** P-C (Dec 4, 2026): the item screen to go back to after the photo text */
   photoBack?: "balloon" | "product";
+  /** P-D (Dec 4, 2026): the office was closed when the call came in (the missed-call text's after hours case) */
+  closedAtStart?: boolean;
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

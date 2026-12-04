@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1948 keys.
+1951 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1034,6 +1034,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneMenuNames | Phone menu names in the call log | Phone | its own page |
 | phoneMenuNoKeyEnd | Main menu, no key: what happens at the end | Phone: timing | All Settings |
 | phoneMenuNoKeyEndLine | Main menu, no key: the line played first at the end (a slot name, or none) | Phone: timing | All Settings |
+| phoneMissedCallText | Missed-Call Text | Phone: menus | All Settings |
+| phoneMissedCallTextLink | Missed-Call Text: Link | Phone: menus | All Settings |
+| phoneMissedCallTextWhen | Missed-Call Text: When | Phone: menus | All Settings |
 | phoneMutzeRegularWeeks | Phone offers Mutze Shabbos on regular weeks | Offers and discounts | not changeable |
 | phoneNoKeyEnd | Every other screen, no key: what happens at the end | Phone: timing | All Settings |
 | phoneNoKeyEndLine | Every other screen, no key: the line played first at the end (a slot name, or none) | Phone: timing | All Settings |

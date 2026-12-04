@@ -1487,6 +1487,9 @@ const EXACT: Record<string, Spec> = {
   phoneTextPhotoTerms: { mode: "edit", label: "Photo of the Item by Text", group: "Phone: booking", type: "bool" }, // P-C
   phonePhotoScreens: { mode: "edit", label: "Photo by Text: Item Screens That Offer It", group: "Phone: booking", type: "choice", choices: ["both", "balloon", "product"] }, // P-C
   phonePhotoKey: { mode: "edit", label: "Photo by Text: Key", group: "Phone: booking", type: "choice", choices: ["3", "4", "5", "6", "7", "8", "9"] }, // P-C
+  phoneMissedCallText: { mode: "edit", label: "Missed-Call Text", group: "Phone: menus", type: "bool" }, // P-D
+  phoneMissedCallTextWhen: { mode: "edit", label: "Missed-Call Text: When", group: "Phone: menus", type: "choice", choices: ["both", "hangup", "after_hours"] }, // P-D
+  phoneMissedCallTextLink: { mode: "edit", label: "Missed-Call Text: Link", group: "Phone: menus", type: "choice", choices: ["book", "home"] }, // P-D
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15
