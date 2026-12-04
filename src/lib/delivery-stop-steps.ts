@@ -128,6 +128,11 @@ export async function setStopStage(staff: DeliveryStaff, orderId: number, stop: 
     const day = stop === "delivery" ? full.order.eventDate : full.order.pickupDate;
     if (day > addDays(todayISO(), 1)) return { ok: false, message: `This ${stop} is for ${day}. It can be marked from the day before.` };
   }
+  // delivery idea #4 (problemPhotoRequired, Off): a problem report needs a photo of the stop first
+  if (stage === "problem") {
+    const block = await (await import("@/lib/problem-photos")).problemPhotoBlock(orderId, stop, (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+    if (block) return { ok: false, message: block };
+  }
   try {
     await recordStage(orderId, stop, stage, staff.userId, note, staff.name);
   } catch (e) {

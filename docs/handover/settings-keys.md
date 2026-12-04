@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1946 keys.
+1949 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1139,6 +1139,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | privacyEraseOn | Customers: Erase Personal Details button (Owner, typed confirmation) | Customers | All Settings |
 | privacyRequestDueDays | Privacy requests: days to answer a request | System | All Settings |
 | privacyRequestLogOn | Privacy requests: keep a log of requests (Owner only) | System | All Settings |
+| problemAlertPhotoKinds | Deliveries: Which Photos Go With a Problem (All or Damage Only) | Delivery | All Settings |
+| problemAlertPhotos | Deliveries: Photos With the Problem Email to the Owner (Off, Links or Attach) | Delivery | All Settings |
+| problemPhotoRequired | Deliveries: Photo Required Before Reporting a Problem | Delivery | All Settings |
 | problemTypesOn | Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other) | Delivery | All Settings |
 | promoCodesOn | Check Coupon Codes (No Customer Box Yet) | Offers | All Settings |
 | promoEndHour | Promo texts: stop at this hour (21 = 9 PM; never later) | Texts and emails | All Settings |

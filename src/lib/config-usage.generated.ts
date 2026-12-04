@@ -190,13 +190,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/db/schema.ts",
-  "lib/delivery-photos.ts"
+  "lib/delivery-photos.ts",
+  "lib/problem-photos.ts"
  ],
  "problemTypesOn": [
   "app/admin/deliveries/StopActions.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
-  "lib/problem-kinds.ts"
+  "lib/problem-kinds.ts",
+  "lib/problem-photos.ts"
  ],
  "payQrOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
@@ -206,6 +208,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/ReturnChecklist.tsx",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/problem-photos.ts",
   "lib/return-checklist.ts"
  ],
  "runningLateButton": [
@@ -237,6 +240,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "driverMileageDays": [
   "lib/driver-mileage.ts"
+ ],
+ "problemAlertPhotos": [
+  "lib/delivery-stages.ts",
+  "lib/problem-photos.ts",
+  "lib/signed-link.ts"
+ ],
+ "problemAlertPhotoKinds": [
+  "lib/problem-photos.ts"
+ ],
+ "problemPhotoRequired": [
+  "lib/delivery-stop-steps.ts",
+  "lib/problem-photos.ts",
+  "lib/return-checklist.ts"
  ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",

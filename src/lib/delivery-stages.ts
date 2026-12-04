@@ -76,11 +76,15 @@ export async function recordStage(orderId: number, stop: Stop, stage: Stage, use
     const to = config.adminEmail();
     const { orderNumber } = await import("@/lib/orders");
     const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+    // delivery idea #4 (problemAlertPhotos, off = today): the stop's photos as links or attached
+    const st = (await (await import("@/lib/settings")).getSettings().catch(() => ({}))) as unknown as Record<string, unknown>;
+    const pics = await (await import("@/lib/problem-photos")).problemAlertPhotos(orderId, stop, st);
     if (to)
       await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("delivery_problem", 
         to,
         `Hup Up Attractions: problem on the ${stop} for order #${orderNumber(orderId)}`,
-        `${who ?? "A driver"} reported a problem on the ${stop} for order #${orderNumber(orderId)}${o?.deliveryAddress ? ` (${o.deliveryAddress})` : ""}:\n\n${clean}\n\n${config.baseUrl()}${orderPath(orderId)}`,
+        `${who ?? "A driver"} reported a problem on the ${stop} for order #${orderNumber(orderId)}${o?.deliveryAddress ? ` (${o.deliveryAddress})` : ""}:\n\n${clean}\n\n${config.baseUrl()}${orderPath(orderId)}${pics.text}`,
+        pics.attachments.length ? { attachments: pics.attachments } : {},
       ).catch(() => null);
   }
 }

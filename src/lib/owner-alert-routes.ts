@@ -114,7 +114,7 @@ export async function infoTextPhone(): Promise<string> {
  * Send one Owner alert as the Owner set it on Messages and triggers > Owner alerts. `to` is the Owner's email the
  * caller found (ADMIN_EMAIL). With nothing set: exactly today's one email to `to`. Never throws.
  */
-export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind } = {}): Promise<{ sent: boolean }> {
+export async function ownerAlertEmail(id: AlertId, to: string, subject: string, body: string, emailOpts: { hold?: import("@/lib/held-emails").HoldKind; attachments?: { filename: string; content: string }[] } = {}): Promise<{ sent: boolean }> {
   const { sendEmail, sendSms } = await import("@/lib/notify");
   let route: AlertRoute = routeOf(EMPTY_ALERTS, id); // today's route (a new alert: off)
   try {
@@ -140,7 +140,7 @@ export async function ownerAlertEmail(id: AlertId, to: string, subject: string, 
   if (route.via !== "text" || !texted) {
     for (const e of [to, ...staff.map((s) => s.email)].filter((x, i, a): x is string => Boolean(x) && a.indexOf(x) === i)) {
       // Website W-03 (Dec 3, 2026): an email of a held kind waits over Shabbos and Yom Tov when that switch is on
-      const r = await sendEmail(e, subject, body, [], emailOpts).catch(() => ({ sent: false }));
+      const r = await sendEmail(e, subject, body, emailOpts.attachments ?? [], { hold: emailOpts.hold }).catch(() => ({ sent: false }));
       sent = r.sent || sent;
     }
   }

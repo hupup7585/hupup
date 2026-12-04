@@ -82,8 +82,9 @@ export function verifyLiveVoiceLink(t: string | null, sig: string | null): strin
 
 /** A delivery photo for a picture text: Twilio fetches it once; the link works for 30 minutes only (Abraham, Nov 16, 2026). */
 const signPhoto = (id: number, exp: number) => createHmac("sha256", signingSecret()).update(`delivery-photo:${id}:${exp}`).digest("hex").slice(0, 32);
-export function deliveryPhotoLink(id: number, now = Date.now()): string {
-  const exp = Math.floor(now / 1000) + 30 * 60;
+export function deliveryPhotoLink(id: number, now = Date.now(), ttlSeconds = 30 * 60): string {
+  // delivery idea #4 (problemAlertPhotos "links", Off): the Owner's problem email gives a longer time (7 days)
+  const exp = Math.floor(now / 1000) + Math.max(60, Math.min(ttlSeconds, 30 * 86_400));
   return `${config.baseUrl()}/api/media/delivery-photo/${id}?exp=${exp}&sig=${signPhoto(id, exp)}`;
 }
 export function verifyDeliveryPhotoLink(id: number, exp: number, sig: string | null, now = Date.now()): boolean {
