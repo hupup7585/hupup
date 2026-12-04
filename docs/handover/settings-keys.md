@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1822 keys.
+1823 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1390,6 +1390,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteCatalogToolsWords | Category page tools: your words (search, searchButton, sort, sortOrder, sortName, sortPrice, view, grid, list, none, featured), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteCategoryPagesOn | Category pages: a page for each active catalog category (/categories/name) | Website: pages | All Settings |
 | siteCategorySeo | Category pages: category name \| search title \| search description, one per line | Website: pages | All Settings |
+| siteClarityId | Microsoft Clarity project code (free heat maps), empty = none | Website: switches | All Settings |
 | siteClosures | Closures: one per line, start date \| end date \| words (shown in the hours list between those dates) | Website: pages | All Settings |
 | siteClosuresOn | Hours section: holiday and temporary closure lines with dates, and an after-hours line (today: none, the phone handles holidays) | Website: pages | All Settings |
 | siteCollections | Collections: one per line as Collection name \| address-word \| item, item, item | Website: pages | All Settings |

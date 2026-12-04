@@ -83,7 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         <PhoneAutoFormat />
         {visits && <VisitBeacon detail={visitDetail} />}
-        {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} />}
+        {analytics && <CookieConsent words={analytics.words} ga4={analytics.ga4} ads={analytics.ads} pixel={analytics.pixel} clarity={analytics.clarity} />}
         {translate && <TranslateLoader code={translate} />}
         {leadPages && <LeadPagesCounter />}
         {children}

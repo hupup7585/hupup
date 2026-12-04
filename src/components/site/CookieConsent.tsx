@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
  * New plan (switch siteAnalyticsOn, Off; live site only): the cookie notice. Google or Meta load only after Accept;
  * the choice is remembered on this phone or computer. Never on Admin or a customer's private links.
  */
-type Props = { words: { text: string; accept: string; decline: string }; ga4: string | null; ads: string | null; pixel: string | null };
+type Props = { words: { text: string; accept: string; decline: string }; ga4: string | null; ads: string | null; pixel: string | null; clarity?: string | null };
 const KEY = "hu-cookies";
 
 function load(p: Omit<Props, "words">) {
@@ -34,9 +34,15 @@ function load(p: Omit<Props, "words">) {
     f("init", p.pixel);
     f("track", "PageView");
   }
+  if (p.clarity) {
+    // Microsoft Clarity (free heat maps; switch siteAnalyticsOn and the Owner's code): its standard loader, after Accept only
+    const c = function (...a: unknown[]) { ((c as unknown as { q: unknown[] }).q ||= []).push(a); };
+    w.clarity = w.clarity || c;
+    add(`https://www.clarity.ms/tag/${encodeURIComponent(p.clarity)}`);
+  }
 }
 
-export default function CookieConsent({ words, ga4, ads, pixel }: Props) {
+export default function CookieConsent({ words, ga4, ads, pixel, clarity = null }: Props) {
   const path = usePathname() ?? "";
   const ok = !/^\/(admin|pay|paid|invoice|unsubscribe)(\/|$)/.test(path);
   const [choice, setChoice] = useState<string | null>("unknown");
@@ -46,15 +52,15 @@ export default function CookieConsent({ words, ga4, ads, pixel }: Props) {
       c = localStorage.getItem(KEY);
     } catch {}
     setChoice(c);
-    if (c === "yes" && ok) load({ ga4, ads, pixel });
-  }, [ok, ga4, ads, pixel]);
+    if (c === "yes" && ok) load({ ga4, ads, pixel, clarity });
+  }, [ok, ga4, ads, pixel, clarity]);
   if (!ok || choice !== null) return null;
   const pick = (c: "yes" | "no") => {
     try {
       localStorage.setItem(KEY, c);
     } catch {}
     setChoice(c);
-    if (c === "yes") load({ ga4, ads, pixel });
+    if (c === "yes") load({ ga4, ads, pixel, clarity });
   };
   return (
     <div role="region" aria-label="Cookies" data-cookie-notice className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-hu-deep bg-white px-4 py-4 text-hu-deep shadow-2xl">

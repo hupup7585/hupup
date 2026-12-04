@@ -7799,6 +7799,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/lead-pages.ts",
   "lib/website-preview.ts"
  ],
+ "siteClarityId": [
+  "lib/site-analytics.ts",
+  "lib/site-visit-detail.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

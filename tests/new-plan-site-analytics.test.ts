@@ -16,11 +16,27 @@ describe("analytics and cookie notice", () => {
   });
   it("needs the switch, the live site, all three notice words and at least one valid ID", () => {
     const s = { siteAnalyticsOn: true, siteCookieWords: words, siteGa4Id: "G-ABC123XYZ" };
-    expect(analyticsSetup(s, prod)).toEqual({ words: { text: "We use cookies.", accept: "Accept", decline: "No thanks" }, ga4: "G-ABC123XYZ", ads: null, pixel: null });
+    expect(analyticsSetup(s, prod)).toEqual({ words: { text: "We use cookies.", accept: "Accept", decline: "No thanks" }, ga4: "G-ABC123XYZ", ads: null, pixel: null, clarity: null });
     expect(analyticsSetup(s, { VERCEL_ENV: "preview" })).toBeNull();
     expect(analyticsSetup({ ...s, siteCookieWords: "text: We use cookies." }, prod)).toBeNull();
     expect(analyticsSetup({ ...s, siteGa4Id: "" }, prod)).toBeNull();
     expect(analyticsSetup({ ...s, siteGa4Id: "", siteMetaPixelId: "1234567890123" }, prod)?.pixel).toBe("1234567890123");
+  });
+  it("Microsoft Clarity (free heat maps; open question built around, Dec 4): empty by default, after Accept only", async () => {
+    const { checkClarity } = await import("@/lib/site-analytics");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteClarityId).toBe("");
+    const s = { siteAnalyticsOn: true, siteCookieWords: words, siteClarityId: "abcd1234ef" };
+    expect(analyticsSetup(s, prod)?.clarity).toBe("abcd1234ef");
+    expect(analyticsSetup({ ...s, siteAnalyticsOn: false }, prod)).toBeNull();
+    expect(analyticsSetup(s, { VERCEL_ENV: "preview" })).toBeNull();
+    expect(analyticsSetup({ ...s, siteClarityId: "ABC<script>" }, prod)).toBeNull();
+    expect(checkClarity("")).toBeNull();
+    expect(checkClarity("abcd1234ef")).toBeNull();
+    expect(checkClarity("https://clarity.ms/x")).toMatch(/Clarity project code/);
+    const src = readFileSync("src/components/site/CookieConsent.tsx", "utf8");
+    expect(src).toContain("https://www.clarity.ms/tag/${encodeURIComponent(p.clarity)}");
+    expect(src).toMatch(/if \(c === "yes"\) load\(\{ ga4, ads, pixel, clarity \}\)/); // only after Accept
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("clarity={analytics.clarity}");
   });
   it("ID and word checks", () => {
     expect(checkGa4("G-ABC123XYZ")).toBeNull();
