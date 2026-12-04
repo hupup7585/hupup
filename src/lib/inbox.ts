@@ -219,13 +219,13 @@ export function fromDomainAuthenticated(from: string, headers: { key: string; va
   return new RegExp(`dmarc=pass[^;]*header\\.from=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.d=${d}${end}`).test(v) || new RegExp(`dkim=pass[^;]*header\\.i=@${d}${end}`).test(v);
 }
 
-export async function inboxUnreadCount(): Promise<number> {
+export async function inboxUnreadCount(hideHidden = false): Promise<number> {
   try {
     // Like Gmail: unread emails in the Inbox folder (not archived, Trash, Spam, snoozed or a catalog request)
     const [r] = await db
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.inboxEmails)
-      .where(and(isNull(schema.inboxEmails.readAt), (await import("@/lib/inbox-folders")).folderWhere("inbox")));
+      .where(and(isNull(schema.inboxEmails.readAt), (await import("@/lib/inbox-folders")).folderWhere("inbox"), hideHidden ? isNull(schema.inboxEmails.hiddenAt) : undefined));
     return r?.n ?? 0;
   } catch {
     return 0;
@@ -309,6 +309,9 @@ export async function saveReplyFileChunk(fileId: number, idx: number, data: Buff
   // 2147483648) is refused here instead of reaching the database or naming an R2 piece
   const { isDbId } = await import("@/lib/db-id");
   if (!isDbId(fileId) || !Number.isInteger(idx) || idx < 0 || idx > 100000) throw new Error("That piece of the file didn't arrive.");
+  // WF-75 (uploadScreenOn, Off = today): each piece is screened; a refused piece stops the upload
+  const refused = await (await import("@/lib/upload-screen")).screenUpload(data, "Inbox attachment", idx === 0);
+  if (refused) throw new Error(refused);
   const [big] = await db.select().from(schema.inboxFiles).where(eq(schema.inboxFiles.id, fileId)).limit(1);
   if (!big) throw new Error("That piece of the file didn't arrive.");
   if (big?.inR2) {
@@ -581,9 +584,9 @@ async function sendOneScheduled(x: typeof schema.inboxDrafts.$inferSelect): Prom
     if (r.sent) {
       await db.update(d).set({ sentReplyId: r.id, sendError: null, sendAt: x.sendAt }).where(eq(d.id, x.id));
       return true;
-    } else await db.update(d).set({ sendAt: null, sendError: r.error ?? "not sent" }).where(eq(d.id, x.id));
+    } else await scheduledFailed(x.id, x.subject, r.error ?? "not sent");
   } catch (e) {
-    await db.update(d).set({ sendAt: null, sendError: (e as Error).message }).where(eq(d.id, x.id));
+    await scheduledFailed(x.id, x.subject, (e as Error).message);
   }
   return false;
 }
@@ -598,6 +601,13 @@ export async function sendScheduledNow(id: number): Promise<boolean> {
   return x ? sendOneScheduled(x) : false;
 }
 
+/** A scheduled email that could not go: back to Drafts with the reason, and (audit Dec 3, 2026) a line in the problems
+ * log so it is seen in System Status, not only when someone opens Drafts. */
+async function scheduledFailed(id: number, subject: string | null, error: string) {
+  await db.update(schema.inboxDrafts).set({ sendAt: null, sendError: error }).where(eq(schema.inboxDrafts.id, id));
+  const { logProblem } = await import("@/lib/error-log");
+  await logProblem("Scheduled email not sent (back in Drafts)", `draft ${id} ("${String(subject ?? "").slice(0, 80)}"): ${error}`);
+}
 
 /** Formatted text from Compose, with the download-link lines for large files added under it. */
 function htmlWithLinks(html: string | null | undefined, linkText: string): string | null {

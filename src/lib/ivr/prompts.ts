@@ -834,7 +834,8 @@ export const PROMPTS = {
   // Deep check item 56 (Abraham, Dec 1, 2026, 5:00 PM ET): the payment link email failed: the order is put On Hold, the
   // Owner alerted, and the caller is offered to pay now on the call (PhonePay). The words wait for Abraham's exact text
   // and Hark's recording: hidden (never played, the offer not made) until then; the line below is a placeholder
-  email_failed_pay_now: { group: "Checkout", pending: true, label: "Payment link email failed: pay now on the call with a card (key 1) (waits for Abraham's words)", text: "We could not send the email. To pay now with your card on this call, press 1. Otherwise, someone from our team will call you back shortly to finish up." },
+  // P6 (Abraham, Dec 3, 2026, exact words, approved): Hark uploads the recording to this slot
+  email_failed_pay_now: { group: "Checkout", label: "Payment link email failed: pay now on the call with a card (key 1)", text: "We could not send you the link by email right now, but your order is saved and on hold for you. To pay now with our easy automated payment system, press 1." },
   // Pricing audit PA-10 (Dec 3, 2026): which discount was used. Drafts waiting for Abraham's words; played only when the
   // Owner picks it in Admin (phoneSaysWhichDiscount), and never on the live phone while waiting
   which_discount_used: { group: "Checkout", pending: true, label: "Which discount was used (draft, waits for Abraham's words)", text: "We used {name} on your order, the biggest saving for you.", vars: ["name"] },
@@ -1095,6 +1096,9 @@ export const PROMPTS = {
   pay_hold_secure: { group: "Pay by card (Sola PhonePay)", label: "Box 56: connecting to the secure payment line", text: "We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. Once your payment has been processed, please remain on the line to receive your booking confirmation." },
   phonepay_back: { group: "Pay by card (Sola PhonePay)", label: "Back from the payment line", text: "Thank you. Let us finish your order." }, // approved Nov 14 ("Let's", spelled out by the standing rule)
   phonepay_paid: { group: "Pay by card (Sola PhonePay)", label: "Payment found", text: "Your payment was received. You are all set!" }, // approved Nov 14 ("You're", spelled out)
+  // P4 (Abraham, Dec 3, 2026, exact words, approved): after the payment-failed line, before the shared goodbye pieces;
+  // Hark uploads the recording to this slot
+  pay_try_again_later: { group: "Pay by card (Sola PhonePay)", label: "After the payment-failed line: please try again later", text: "Please try again later." },
   phonepay_not_found: { group: "Pay by card (Sola PhonePay)", label: "Payment not found", text: "We could not confirm your payment yet. We will send you a secure payment link, and our team will call you back if needed." }, // approved Nov 14 (spelled out)
   phonepay_third_decline: { group: "Pay by card (Sola PhonePay)", label: "Third decline on a call (not active yet)", text: "Not active yet: Abraham will send this line.", pending: true }, // Nov 18, 2026: wording to come; the approved "card did not go through" line plays until then
   phonepay_blocked: { group: "Pay by card (Sola PhonePay)", label: "Card payment blocked for this number (not active yet)", text: "Not active yet: Abraham will send this line.", pending: true }, // Nov 18, 2026: wording to come; the caller gets the payment link until then

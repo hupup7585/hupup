@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1374 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1375 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -425,7 +425,7 @@ Thank you for choosing Hup Up Attractions! |
 | link_sent#1 | Payment link texted (Abraham, Nov 13, 2026), piece 1 | We just texted you a secure payment link. Your party rentals are saved for |
 | link_sent#2 | Payment link texted (Abraham, Nov 13, 2026), piece 2 | minutes while you pay. After that, they go back into stock, and you will need to book them again. |
 | link_failed | Couldn't text the link | We could not send the text, so someone from our team will call you back shortly to finish up. |
-| email_failed_pay_now | Payment link email failed: pay now on the call with a card (key 1) (waits for Abraham's words) | We could not send the email. To pay now with your card on this call, press 1. Otherwise, someone from our team will call you back shortly to finish up. |
+| email_failed_pay_now | Payment link email failed: pay now on the call with a card (key 1) | We could not send you the link by email right now, but your order is saved and on hold for you. To pay now with our easy automated payment system, press 1. |
 | which_discount_used#1 | Which discount was used (draft, waits for Abraham's words), piece 1 | We used |
 | which_discount_used#2 | Which discount was used (draft, waits for Abraham's words), piece 2 | on your order, the biggest saving for you. |
 | which_discount_left_out | Another discount could not be added (draft, waits for Abraham's words) | Only one discount can be used per order, so the other discount was not added. |
@@ -661,6 +661,7 @@ Thank you for choosing Hup Up Attractions! |
 | pay_hold_secure | Box 56: connecting to the secure payment line | We will now connect you to our secure payment line. All card information is processed securely and directly by our provider, to ensure your card details remain private and protected. This may take a few moments. Please stay on the line while we connect you. Once your payment has been processed, please remain on the line to receive your booking confirmation. |
 | phonepay_back | Back from the payment line | Thank you. Let us finish your order. |
 | phonepay_paid | Payment found | Your payment was received. You are all set! |
+| pay_try_again_later | After the payment-failed line: please try again later | Please try again later. |
 | phonepay_third_decline | Third decline on a call (not active yet) | Not active yet: Abraham will send this line. |
 | phonepay_blocked | Card payment blocked for this number (not active yet) | Not active yet: Abraham will send this line. |
 | phonepay_approved#1 | After payment, Line 1: payment approved and the order number (the order number is spoken only here, after the payment is approved), piece 1 | Thank you! Your payment was approved, and your booking is confirmed. Your order number is |

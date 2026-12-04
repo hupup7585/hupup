@@ -642,6 +642,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/actions.ts",
   "app/admin/(app)/phone/phonepay/page.tsx"
  ],
+ "ext33_enter_number": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
+  "lib/recording-slots.ts"
+ ],
+ "ext33_menu_key": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
+  "lib/recording-slots.ts"
+ ],
+ "ext33_typed": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
+  "lib/recording-slots.ts"
+ ],
  "ext_enter_number": [
   "lib/ivr/flow.ts",
   "lib/ivr/routing.ts"
@@ -701,8 +716,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "heard": [
+  "app/api/voice-watch/sola-listen/route.ts",
   "lib/ivr/flow.ts",
-  "lib/ivr/screen-explanations.ts"
+  "lib/ivr/screen-explanations.ts",
+  "lib/phonepay-watch.ts"
  ],
  "idle_warning": [],
  "instr_balloons": [
@@ -1250,6 +1267,10 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/stripe-pay-voice.ts"
  ],
  "pay_texted_receipt": [
+  "app/admin/(app)/pos/PosForm.tsx",
+  "lib/ivr/flow.ts"
+ ],
+ "pay_try_again_later": [
   "app/admin/(app)/pos/PosForm.tsx",
   "lib/ivr/flow.ts"
  ],

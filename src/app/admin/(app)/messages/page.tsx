@@ -5,6 +5,8 @@ import { requireStaff } from "@/lib/auth";
 import { formatPhone, toE164 } from "@/lib/phone";
 import { listThreads, markThreadRead, threadCounts, threadMessages, type ThreadView } from "@/lib/messages";
 import ReplyForm from "./ReplyForm";
+import { customerFromTextAction } from "./actions";
+import { FROM_TEXT_ERRORS } from "@/lib/customer-from-text";
 import { sendHeldTextNowAction } from "./actions";
 import MessageFiles from "@/components/staff/MessageFiles";
 import { filesForMessages } from "@/lib/message-files";
@@ -16,8 +18,11 @@ const TZ = BUSINESS_TZ;
 const when = (d: Date | string) => dualDateTime(d);
 
 /** Text conversations with customers (Owner and Secretary). Owner can reply free-form. */
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ p?: string; q?: string; v?: string }> }) {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ p?: string; q?: string; v?: string; cok?: string; cerr?: string }> }) {
   const staff = await requireStaff(["owner", "secretary"]);
+  // New plan A41 (Dec 3, 2026): "Save as Customer", only while its switch is on
+  const switches = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const fromTextOn = switches.customerFromTextOn === true;
   // decided item A44 (Off): Send Now on held staff texts, for the Owner
   const sendNowOn = staff.role === "owner" && (await import("@/lib/send-now")).staffSendNowOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const sp = await searchParams;
@@ -36,6 +41,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
         <div>
           <h1 className="mb-1 text-2xl font-black sm:text-3xl">Messages</h1>
           <p className="text-muted">Texts to and from customers on the hotline number. Times are Eastern time.</p>
+          {staff.role === "owner" && switches.bulkOrderTextsOn === true && <Link href="/admin/messages/bulk" className="mt-1 inline-block text-sm font-semibold underline" data-bulk-link>Text a Group of Orders</Link>}
         </div>
         <form className="flex w-full gap-2 sm:w-96" role="search" data-search>
           {view !== "conversations" && <input type="hidden" name="v" value={view} />}
@@ -120,6 +126,16 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
                   {current?.customer_id && <Link className="btn-ghost" href={`/admin/customers/${current.customer_id}`}>Customer</Link>}
                 </div>
               </div>
+              {fromTextOn && !current?.customer_name && (
+                <form action={customerFromTextAction} className="mb-3 flex flex-wrap items-end gap-2 rounded-xl bg-bg p-3 text-sm" data-customer-from-text>
+                  <input type="hidden" name="phone" value={phone} />
+                  <label className="flex flex-col">Name<input name="name" required maxLength={120} className="input" /></label>
+                  <label className="flex flex-col">Email (Optional)<input name="email" type="email" maxLength={200} className="input" /></label>
+                  <button className="btn-ghost">Save as Customer</button>
+                </form>
+              )}
+              {sp.cok && <p className="mb-3 text-sm font-semibold text-[#13895C]" role="status">Saved as a customer.</p>}
+              {sp.cerr && sp.cerr in FROM_TEXT_ERRORS && <p className="mb-3 text-sm font-semibold text-[#C83A2F]" role="alert">{FROM_TEXT_ERRORS[sp.cerr as keyof typeof FROM_TEXT_ERRORS]}</p>}
               {!msgs.length && <p className="p-3 text-muted" data-new-thread>No texts with this number yet. Type your message below.</p>}
               <ol className="max-h-[60vh] space-y-2 overflow-y-auto pr-1" data-thread>
                 {msgs.map((m) => (

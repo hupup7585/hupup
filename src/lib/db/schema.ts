@@ -1537,6 +1537,8 @@ export const inboxEmails = pgTable("inbox_emails", {
   snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
   important: boolean("important").notNull().default(false),
   spamAt: timestamp("spam_at", { withTimezone: true }),
+  /** A516 (Dec 3, 2026): hidden by the Owner from other staff (only while the switch inboxHideOn is on) */
+  hiddenAt: timestamp("hidden_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("inbox_emails_received_idx").on(t.receivedAt)]);
 

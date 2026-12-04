@@ -36,6 +36,7 @@ const COVERED: Record<string, string> = {
   NEXT_PUBLIC_HOTLINE_DISPLAY: "the public number",
   NEXT_PUBLIC_HOTLINE_E164: "the public number",
   PUBLIC_BASE_URL: "https://hupupattractions.com on the live site",
+  GOOGLE_CALENDAR_SA_JSON: "the Google Calendar sync says 'not set up' and sends nothing",
   RESEND_API_KEY: "emails report 'not configured' on the live site",
   SOLA_API_KEY: "the Sola reports say 'Not active yet'",
   SOLA_PAYMENTSITE_NAME: "card payments report 'not configured'",

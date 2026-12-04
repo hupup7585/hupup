@@ -74,6 +74,8 @@ async function saveFile(f: FormData, key: string, userId: number | null): Promis
   const data = Buffer.from(await file.arrayBuffer());
   const real = (await import("@/lib/tax-exempt")).fileKindFromBytes(data);
   if (!real) throw new BooksError("Receipts must be a PDF or a photo (JPEG, PNG, WebP or HEIC).");
+  const refused = await (await import("@/lib/upload-screen")).screenUpload(data, "Books receipt"); // WF-75
+  if (refused) throw new BooksError(refused);
   const [row] = await db
     .insert(schema.bookFiles)
     .values({ name: file.name.slice(0, 200) || "receipt", contentType: real, sizeBytes: file.size, data, createdBy: userId })

@@ -109,12 +109,26 @@ async function q69(): Promise<string> {
   return lines.length ? lines.join("\n") : "Mutze Shabbos orders: none needed a change.";
 }
 
+/**
+ * P2 = (b) (Abraham, Dec 3, 2026, 8:00 PM ET; "turn it on live"): the billing-address box shows on the card payment
+ * link, unchecked by default. Only when it was set to hidden is it put back to shown (unchecked); any other choice is
+ * left as the Owner set it. A settings change only (logged); no order, payment or customer is touched.
+ */
+async function p2BillingBox(): Promise<string> {
+  const { getSettings, saveSetting } = await import("@/lib/settings");
+  const was = String(((await getSettings()) as Record<string, unknown>).payLinkBillingBox ?? "unchecked");
+  if (was !== "hidden") return `Billing-address box on the payment link: already shown (${was}); nothing changed.`;
+  await saveSetting("payLinkBillingBox" as never, "unchecked" as never, null, "Abraham's decision P2 (b), Dec 3, 2026");
+  return "Billing-address box on the payment link: was hidden, now shown (unchecked by default).";
+}
+
 export const DATA_FIXES: Fix[] = [
   { key: "2026-12-01-q66-order-1096", run: q66 },
   { key: "2026-12-01-q67-order-1095", run: q67 },
   { key: "2026-12-01-q68-order-1082-name", run: q68name },
   { key: "2026-12-01-q68-order-1068-check", run: q68check },
   { key: "2026-12-01-q69-mutze-times", run: q69 },
+  { key: "2026-12-03-p2-billing-box", run: p2BillingBox },
 ];
 
 /** Runs each fix that has not run yet; returns what each did. A fix that fails is tried again on the next deploy. */
@@ -133,7 +147,7 @@ export async function runDataFixes(fixes: Fix[] = DATA_FIXES): Promise<string[]>
   }
   if (out.length) {
     const { alertOwner } = await import("@/lib/ops-alerts");
-    await alertOwner("approved order fixes applied", `The one-time order fixes you approved on Dec 1, 2026 ran on the live database:\n\n${out.join("\n")}\n\nNo customer was messaged, no card was charged or refunded, and no payment link was sent.`, { type: "datafix", id: "2026-12-01" }).catch(() => false);
+    await alertOwner("approved order fixes applied", `The one-time fixes you approved (Dec 1 and Dec 3, 2026) ran on the live database:\n\n${out.join("\n")}\n\nNo customer was messaged, no card was charged or refunded, and no payment link was sent.`, { type: "datafix", id: "2026-12-01" }).catch(() => false);
   }
   return out;
 }

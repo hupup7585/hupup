@@ -178,7 +178,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       )}
 
       {on("tasks") && <MyTasksCard staff={staff} />}
-      {on("inbox") && <InboxCard />}
+      {on("inbox") && <InboxCard role={staff.role} />}
       {on("failedTexts") && <FailedTextsCard />}
       <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}

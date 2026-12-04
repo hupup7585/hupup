@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { requireStaff } from "@/lib/auth";
 import TextingRegistryCard from "./TextingRegistryCard";
@@ -50,6 +51,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("campaigns.title")}</h1>
         <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
+        {owner && liveSettings.emailBlastOn === true && <Link href="/admin/campaigns/email" className="ml-4 mt-1 inline-block text-sm font-semibold underline" data-email-blast>Email Newsletter</Link>}
         {/* New plan A513 A528 A530 A531 A533 A538 A539 (each Off by default): links to the Marketing and Links pages */}
         {(await import("@/lib/marketing-extras")).anyMarketingOn(liveSettings as unknown as Record<string, unknown>) && <p className="mt-1 text-sm" data-marketing-link><a className="font-semibold text-navy underline" href="/admin/marketing">Open the Marketing Page</a></p>}
         {staff.role === "owner" && (["shortLinksOn", "trackingLinksOn"] as const).some((k) => (liveSettings as unknown as Record<string, unknown>)[k] === true) && <p className="mt-1 text-sm" data-links-link><a className="font-semibold text-navy underline" href="/admin/links">Open the Links Page</a></p>}
