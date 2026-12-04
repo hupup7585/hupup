@@ -8,10 +8,11 @@ import { seoMetadata } from "@/lib/site-seo";
 import type { Metadata } from "next";
 import { websiteCsHoursLines, websiteOpeningHoursSpec } from "@/lib/business-hours";
 import VisitorCityLine from "@/components/site/VisitorCityLine";
+import { visitorCityWords } from "@/lib/site-visitor-city";
 import { CalendarCheck, ClipboardCheck, Headset, ListChecks, Mail, MapPin, PartyPopper, Phone, PhoneCall, Search, Star, Store, Truck } from "lucide-react";
 import { getSiteContent } from "@/lib/site-content";
 import { config } from "@/lib/config";
-import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
+import { BUSINESS_NAME_NB, CATALOG_LINE, keepName, whyLabel, whyRows, keepTimesTogether, rangeOnOneLine, noLonelyWord, serviceAreaPlaces, SERVICE_AREA_MAP_URL } from "@/lib/site-copy";
 import { theme } from "@/lib/theme";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -303,7 +304,7 @@ export default async function Home() {
     area: (
       <>
         {/* SERVICE AREA: main area first and prominent, nearby towns clearly secondary */}
-        {(settings as unknown as Record<string, unknown>).siteVisitorCityOn === true && <VisitorCityLine />}
+        {visitorCityWords(settings as unknown as Record<string, unknown>) && <VisitorCityLine /> /* audit Dec 4: only when the line can show, so no wasted request */}
         <ServiceAreaC c={c} />
       </>
     ),
@@ -372,7 +373,7 @@ export default async function Home() {
                       {keepTimesTogether(line.slice(i + 2)).split(" and ").map((r, k) => (
                         <Fragment key={k}>
                           {k > 0 && " and "}
-                          <span className="whitespace-nowrap" data-hours-range>{r}</span>
+                          <span className={rangeOnOneLine(r) ? "whitespace-nowrap" : undefined} data-hours-range>{r}</span>
                         </Fragment>
                       ))}
                     </span>
