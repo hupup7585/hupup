@@ -848,6 +848,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksDepositLateDays": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-options.ts",
+  "lib/money-exceptions.ts"
+ ],
  "booksDocNamedTerms": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
@@ -8058,7 +8063,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteVisitorCityOn": [
   "app/api/visitor-city/route.ts",
-  "app/page.tsx",
   "components/site/VisitorCityLine.tsx",
   "lib/choice-notes.ts",
   "lib/site-visitor-city.ts",
@@ -8092,6 +8096,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteSoldOutOn": [
+  "app/collections/[slug]/page.tsx",
+  "app/rentals/[item]/page.tsx",
   "lib/choice-notes.ts",
   "lib/site-browse.ts",
   "lib/website-preview.ts"
@@ -8149,6 +8155,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteSeasonCloseWords": [
   "lib/business-hours.ts",
   "lib/hours-schedule.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLeadPagesPrivacyLine": [
+  "lib/lead-pages.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteClarityId": [
+  "lib/site-analytics.ts",
+  "lib/site-visit-detail.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAnalyticsPrivacyLine": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCookieChoicesLabel": [
+  "components/site/CookieConsent.tsx",
+  "lib/site-analytics.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

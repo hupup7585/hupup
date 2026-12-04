@@ -38,6 +38,6 @@ describe("A693 past events page", () => {
     expect(page).toContain("alt={p.caption}");
     expect((await pageShownFor({}, {}))("/past-events")).toBe(false);
     expect((await pageShownFor({}, {}))("/collections/summer")).toBe(false);
-    expect(readFileSync("src/app/sitemap.ts", "utf8")).toContain('landing.push("/past-events")');
+    expect(readFileSync("src/app/sitemap.ts", "utf8")).toMatch(/portfolioPage\(st\) && String\(st.sitePortfolioWords \?\? ""\)\.trim\(\) \? \["\/past-events"\]/); // audit Dec 4: each sitemap part guarded on its own
   });
 });

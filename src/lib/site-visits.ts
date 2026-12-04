@@ -32,11 +32,12 @@ export function nyDay(now = new Date()): string {
  */
 export const VISITS_PER_IP_HOUR_DEFAULT = 60;
 const seen = new Map<string, { hour: number; n: number }>();
-export function visitAllowed(ip: string | null | undefined, limit: number, now = new Date()): boolean {
+/** scope "detail" = the page map and taps, kept apart so they never use up the plain counts' hourly limit (audit Dec 4). */
+export function visitAllowed(ip: string | null | undefined, limit: number, now = new Date(), scope: "visit" | "detail" = "visit"): boolean {
   if (!ip) return true;
   const hour = Math.floor(now.getTime() / 3_600_000);
   if (seen.size > 10_000) for (const [k, v] of seen) if (v.hour !== hour) seen.delete(k);
-  const key = createHash("sha256").update(`visit:${ip}`).digest("hex").slice(0, 24);
+  const key = createHash("sha256").update(`${scope}:${ip}`).digest("hex").slice(0, 24);
   const cur = seen.get(key);
   const n = cur && cur.hour === hour ? cur.n : 0;
   if (n >= limit) return false;
@@ -92,7 +93,7 @@ export async function countVisitDetail(kind_: "page" | "click", value: unknown, 
   try {
     const { getSettings } = await import("@/lib/settings");
     const s = (await getSettings()) as Record<string, unknown>;
-    if (!d.visitDetailOn(s) || !visitAllowed(opts.ip, visitLimitFrom(s), opts.now)) return false;
+    if (!d.visitDetailOn(s) || !visitAllowed(opts.ip, visitLimitFrom(s), opts.now, "detail")) return false;
     // audit Dec 3: at most DETAIL_KINDS_PER_DAY different pages and links a day, so made-up addresses cannot fill the table
     const day = nyDay(opts.now);
     const kind = `${d.DETAIL_PREFIX[kind_]}${v}`;

@@ -210,6 +210,8 @@ export const SETTING_DEFAULTS = {
   booksSalesTaxFrequency: "",
   booksTaxAccountantOk: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
+  booksDepositLateDays: "",
+  /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksDocNamedTerms: "",
   /** Books deep check (Dec 3, 2026): Books Options (src/lib/books-options.ts); empty = today. */
   booksQuoteValidDays: "",
@@ -2210,6 +2212,10 @@ export const SETTING_DEFAULTS = {
   siteLeadPagesOn: false, // coverage A493: nothing kept (today)
   catalogPhotoCrop: "off", // coverage A220: kept as uploaded (today)
   siteSeasonCloseWords: "", // empty = Abraham's words (Dec 3, 2026)
+  siteLeadPagesPrivacyLine: "", // Abraham's open question: no line on the live site until his words
+  siteClarityId: "", // open heat-map question: none (today)
+  siteAnalyticsPrivacyLine: "", // Abraham's open question: no line on the live site until his words
+  siteCookieChoicesLabel: "", // no link (today)
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)
