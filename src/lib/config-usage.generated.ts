@@ -2204,6 +2204,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offlineReceiptOn": [
   "app/admin/(app)/orders/actions.ts",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
  "offlineReceiptSubjectDraft": [
