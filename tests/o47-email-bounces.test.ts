@@ -78,4 +78,14 @@ describe("O47 email bounces and spam complaints", () => {
     expect((await sendEmail("gone@example.com", "Hello", "Text", [], { record: false })).sent).toBe(true);
     expect(sent).toEqual(["gone@example.com", "gone@example.com"]);
   });
+
+  it("audit Dec 4 (Other): a temporary bounce does not block the address; a permanent one does, also after a later temporary one", async () => {
+    await keepNotice("msg_t1", { type: "email.bounced", data: { to: "full@example.com", bounce: { type: "Transient", subType: "MailboxFull", message: "Mailbox full" } } });
+    expect(await addressProblem("full@example.com")).toBe(null);
+    await keepNotice("msg_p1", { type: "email.bounced", data: { to: "full@example.com", bounce: { type: "Permanent", subType: "General", message: "No such user" } } });
+    await keepNotice("msg_t2", { type: "email.bounced", data: { to: "full@example.com", bounce: { type: "Transient", subType: "General", message: "Try later" } } });
+    expect(await addressProblem("full@example.com")).toBe("bounced");
+    await keepNotice("msg_u1", { type: "email.bounced", data: { to: "odd@example.com", bounce: { type: "Undetermined" } } });
+    expect(await addressProblem("odd@example.com")).toBe("bounced"); // unknown: treated as a bounce, as before
+  });
 });
