@@ -39,4 +39,17 @@ describe("delivery texts on Settings > Wording", () => {
     expect((await sendTemplateAction(id, "on_the_way")).ok).toBe(true);
     expect(h.sent.at(-1)?.body).toBe("Hello from Hup Up Attractions. Your driver is on the way!");
   });
+
+  it("each driver text sent leaves an Activity log row (who, which order, which text, whether it went), without the phone number", async () => {
+    const { eq, and } = await import("drizzle-orm");
+    const id = await order();
+    expect((await sendTemplateAction(id, "on_the_way")).ok).toBe(true);
+    const rows = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "delivery.text_sent"), eq(schema.auditLog.entityId, String(id))));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].after).toMatchObject({ template: "on_the_way", texted: true, emailed: false, photo: false });
+    expect(JSON.stringify(rows[0].after)).not.toContain("8455550411");
+    // a refused text (not an approved key) records nothing
+    expect((await sendTemplateAction(id, "constructor")).ok).toBe(false);
+    expect(await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "delivery.text_sent"), eq(schema.auditLog.entityId, String(id))))).toHaveLength(1);
+  });
 });

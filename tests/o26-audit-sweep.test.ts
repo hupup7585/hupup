@@ -6,7 +6,7 @@ import { auditSweep } from "../scripts/audit-sweep";
  * The scan is a heuristic; the gaps it found on Dec 3, 2026 are the baseline. A new action without a record fails
  * here; fixing an old one lowers the count (then lower BASELINE). Full list: npx tsx scripts/audit-sweep.ts
  */
-const BASELINE = 68; // Dec 3, 2026: 82 after Books, then Other listed taskAudit, the sign-in and password helpers, recordOldSolaSale and two non-changes (o26-other-helpers)
+const BASELINE = 67; // Dec 4, 2026: 68, then 67 after Deliveries' send template action records each text (Main); Admin's AUDIT-8 lowers it to 27, so 26 together
 
 describe("O26 audit sweep", () => {
   const all = auditSweep();
