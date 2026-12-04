@@ -32,7 +32,7 @@ import { todayISO, addDays } from "@/lib/dates";
 import { clearSettingsCache, saveSetting, SETTING_DEFAULTS } from "@/lib/settings";
 import { createStaffKey, resetRateLimits } from "@/lib/api-v1";
 import { statusKind } from "@/lib/event-feed";
-import { saveDeliveryPhoto, PHOTO_TYPES } from "@/lib/delivery-photos";
+import { saveDeliveryPhoto, PHOTO_TYPES, photoTypeOf } from "@/lib/delivery-photos";
 import { undoStopDone, markStopDone } from "@/lib/services/deliveries";
 import { driverManifest } from "@/lib/driver-app";
 
@@ -174,29 +174,30 @@ describe("ED-25: offline changes are done once and never overwrite a later offic
   });
 });
 
-describe("CR-B105 / ED-18: photo type and a resent upload saved once (photoTypesOn)", () => {
+describe("CR-B105 / ED-18: photo type (Admin's CR-12-9) and a resent upload saved once (photoTypesOn)", () => {
   const jpeg = () => new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  it("Off: the type and upload id are not saved (today)", async () => {
-    const row = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, { photoType: "damage", clientUploadId: "upload-off-0001" });
+  it("Off: the upload id is not read or saved (today)", async () => {
+    const row = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, null, { clientUploadId: "upload-off-0001" });
     expect([row.photoType, row.clientUploadId]).toEqual([null, null]);
   });
   it("On: the type is kept with order, stop, staff and time; the same upload id again returns the same photo, stored once", async () => {
     await set("photoTypesOn", true);
-    expect(PHOTO_TYPES).toEqual(["delivery", "setup", "pickup", "damage", "condition"]);
+    expect(Object.keys(PHOTO_TYPES)).toEqual(["setup", "condition", "damage", "other"]);
+    expect(photoTypeOf("selfie")).toBeNull();
     const puts = r2.puts.length;
-    const a = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, { photoType: "setup", clientUploadId: "upload-on-00001" });
-    const b = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, { photoType: "setup", clientUploadId: "upload-on-00001" });
+    const a = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, "setup", { clientUploadId: "upload-on-00001" });
+    const b = await saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: ids.driver, name: "Driver Proof" }, "setup", { clientUploadId: "upload-on-00001" });
     expect(b.id).toBe(a.id);
-    expect([a.photoType, a.orderId, a.stop, a.takenBy]).toEqual(["setup", ids.order, "delivery", ids.driver]);
+    expect([a.photoType, a.orderId, a.stop, a.takenBy, a.clientUploadId]).toEqual(["setup", ids.order, "delivery", ids.driver, "upload-on-00001"]);
     expect(a.createdAt).toBeInstanceOf(Date);
     expect(r2.puts.length).toBe(puts + 1);
-    await expect(saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: null, name: null }, { photoType: "selfie" })).rejects.toThrow(/Photo type/);
-    await expect(saveDeliveryPhoto(ids.order, "pickup", jpeg(), { userId: null, name: null }, { clientUploadId: "upload-on-00001" })).rejects.toThrow(/another stop/);
+    await expect(saveDeliveryPhoto(ids.order, "delivery", jpeg(), { userId: null, name: null }, null, { clientUploadId: "bad id!" })).rejects.toThrow(/Upload id/);
+    await expect(saveDeliveryPhoto(ids.order, "pickup", jpeg(), { userId: null, name: null }, null, { clientUploadId: "upload-on-00001" })).rejects.toThrow(/another stop/);
     // the database itself refuses a second row with one upload id
     await expect(db.insert(schema.deliveryPhotos).values({ orderId: ids.order, stop: "delivery", storageKey: "x", contentType: "image/jpeg", sizeBytes: 1, clientUploadId: "upload-on-00001" })).rejects.toThrow();
     await set("photoTypesOn", false);
   });
-  it("migration 0192 only adds (two nullable columns, a partial unique index, one new table), numbered and dated as assigned", () => {
+  it("migration 0192 only adds (one nullable column, a partial unique index, one new table; the type column is 0179's), numbered and dated as assigned", () => {
     const m = readFileSync("drizzle/0192_photo_type_idempotency.sql", "utf8").replace(/^--.*$/gm, "");
     expect(m).not.toMatch(/\b(DROP|DELETE|UPDATE|TRUNCATE|ALTER COLUMN|RENAME)\b/i);
     const j = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { idx: number; when: number; tag: string }[] };

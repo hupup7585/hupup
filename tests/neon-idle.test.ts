@@ -95,7 +95,9 @@ describe("Admin polling and the scheduler setup", () => {
   it("no other Admin page polls on a timer", () => {
     const { execSync } = require("node:child_process") as typeof import("node:child_process");
     const hits = execSync("grep -rln setInterval src || true", { encoding: "utf8" }).trim().split("\n").filter(Boolean);
-    expect(hits).toEqual(["src/app/admin/(app)/inbox/RefreshMail.tsx"]);
+    // A526 (browserAlertsOn, Off by default): the pop-up check follows the same rule (stops 20 minutes after the last use)
+    expect(hits.sort()).toEqual(["src/app/admin/(app)/inbox/RefreshMail.tsx", "src/components/staff/NewOrderAlerts.tsx"]);
+    expect(readFileSync("src/components/staff/NewOrderAlerts.tsx", "utf8")).toContain("Date.now() - lastUse < 20 * 60_000");
   });
   it("the Cloudflare scheduler file matches the live build (O-01, Dec 2: every 5 minutes; full jobs every 3 hours in the site)", () => {
     expect(readFileSync("cloudflare/wrangler.scheduler.toml", "utf8")).toContain('crons = ["*/5 * * * *"]');

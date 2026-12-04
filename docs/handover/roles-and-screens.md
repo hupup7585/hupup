@@ -15,6 +15,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/calendar/weather | yes | yes |  |
 | /admin/calls | yes | yes |  |
 | /admin/campaigns | yes | yes |  |
+| /admin/catalog/item-tools | yes |  |  |
 | /admin/catalog | yes |  |  |
 | /admin/catalog/stock-rules | yes |  |  |
 | /admin/catalog/types | yes |  |  |
@@ -27,10 +28,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/customers/directory | yes |  |  |
 | /admin/customers/duplicates | yes |  |  |
 | /admin/customers/give-discount | yes | yes |  |
+| /admin/customers/import | yes | yes |  |
 | /admin/customers | yes | yes |  |
 | /admin/delivery-settings | yes |  |  |
 | /admin/design | yes | yes |  |
 | /admin/discounts | yes |  |  |
+| /admin/documents/[id] | yes | yes |  |
+| /admin/documents | yes | yes |  |
 | /admin/guides | yes | yes |  |
 | /admin/holidays | yes |  |  |
 | /admin/holidays/times | yes |  |  |
@@ -42,14 +46,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/inbox/sent/[id] | yes |  |  |
 | /admin/inquiries | yes | yes |  |
 | /admin/keys | yes |  |  |
+| /admin/links | yes |  |  |
+| /admin/marketing | yes | yes |  |
 | /admin/message-triggers | yes |  |  |
 | /admin/messages | yes | yes |  |
 | /admin/offers | yes |  |  |
 | /admin/orders/[id] | yes | yes |  |
+| /admin/orders/[id]/pickup-sheet | yes | yes |  |
+| /admin/orders/check-in | yes |  |  |
+| /admin/orders/incomplete | yes | yes |  |
 | /admin/orders | yes | yes |  |
 | /admin/owner-settings/auto-replies | yes |  |  |
 | /admin/owner-settings/business-numbers | yes |  |  |
-| /admin/owner-settings/data-import | yes |  |  |
 | /admin/owner-settings/deposit | yes |  |  |
 | /admin/owner-settings/discount-combine | yes |  |  |
 | /admin/owner-settings/feature-register | yes |  |  |
@@ -66,6 +74,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/owner-settings/surface-accessories | yes |  |  |
 | /admin/owner-settings/words | yes |  |  |
 | /admin | yes |  |  |
+| /admin/pay-sheets | yes |  |  |
 | /admin/payments/exceptions | yes |  |  |
 | /admin/phone/card-blocks | yes | yes |  |
 | /admin/phone/dnd | yes | yes |  |
@@ -90,12 +99,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/timing | yes |  |  |
 | /admin/pos | yes | yes |  |
 | /admin/privacy-requests | yes |  |  |
+| /admin/pull-sheet | yes | yes |  |
+| /admin/quote-tools | yes | if given Books |  |
 | /admin/reports | yes | yes | yes |
+| /admin/route-planner/packet | yes | yes |  |
+| /admin/route-planner | yes | yes |  |
+| /admin/sales-reps | yes | yes |  |
+| /admin/scan/labels | yes | yes |  |
+| /admin/scan | yes | yes | yes |
 | /admin/search | yes | yes |  |
 | /admin/services | yes |  |  |
 | /admin/settings | yes |  |  |
 | /admin/staff | yes |  |  |
 | /admin/status | yes |  |  |
+| /admin/team | yes | yes |  |
+| /admin/time-clock | yes | yes |  |
 | /admin/units | yes | yes |  |
 | /admin/voicemail | yes | yes |  |
 | /admin/website/online-booking | yes |  |  |

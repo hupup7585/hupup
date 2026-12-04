@@ -28,6 +28,7 @@ export const OPT_IN_CARDS = {
   moneyProblems: "Money problems (Needs Attention, balance due before the event, paid more than the total)",
   officeQueue: "Office to-do (staff holds still on, voicemails not heard yet, open tasks for each person)", // WF-4.1-1/5/6
   quotesWaiting: "Quotes waiting (Bookkeeping quotes not yet an invoice, with the ones past or near their date)", // WF-4.1-1/4
+  todayOps: "Today (deliveries and pickups done so far, who drives, stops today or tomorrow without a driver)", // CR-16-1/16-6
 } as const;
 export type OptInCard = keyof typeof OPT_IN_CARDS;
 

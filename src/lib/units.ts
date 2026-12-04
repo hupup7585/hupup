@@ -93,7 +93,7 @@ export async function addUnit(
 export function holdsUnits(o: { status: string; paidCents?: number | null; holdExpiresAt?: Date | string | null }): boolean {
   return toDeliver(o) || o.status === "NEEDS_ATTENTION" || o.status === "DELIVERED";
 }
-const holdsUnitsSql = () =>
+export const holdsUnitsSql = () =>
   or(inArray(schema.orders.status, ["CONFIRMED", "NEEDS_ATTENTION", "DELIVERED"]), and(eq(schema.orders.status, "PENDING_PAYMENT"), gt(schema.orders.paidCents, 0), isNull(schema.orders.holdExpiresAt)));
 
 /**
@@ -102,7 +102,8 @@ const holdsUnitsSql = () =>
  */
 export async function setUnitStatus(unitId: number, status: UnitStatus, reason: string, who: Who) {
   // Abraham, Nov 15, 2026: Owner and Secretary may take a unit out of service and put it back
-  if (who.role !== "owner" && who.role !== "secretary") throw new Error("Only the Owner or the Secretary can change a unit.");
+  // New plan CR-12-7: "pickup_check" is the driver's return checklist (return-checklist.ts, Damaged or Missing only)
+  if (who.role === "pickup_check" ? status !== "damaged" && status !== "missing" : who.role !== "owner" && who.role !== "secretary") throw new Error("Only the Owner or the Secretary can change a unit.");
   if (status !== "available" && !reason.trim()) throw new Error("Please give a reason.");
   const [u] = await db.select().from(schema.equipmentUnits).where(eq(schema.equipmentUnits.id, unitId)).limit(1);
   if (!u) throw new Error("Unit not found.");

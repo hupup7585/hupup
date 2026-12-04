@@ -5,9 +5,9 @@ import { db, schema } from "@/lib/db";
  * Main proof part 1 (Dec 3, 2026), Complete Rental p5 §4: the customer, organization and venue fields the documents
  * list that were not built yet. Staff only; nothing here is shown to a customer, sent, charged or booked.
  *
- * - CR-B25, switch customerProfileExtrasOn: a customer's tags, referral source (how they heard of Hup Up Attractions),
- *   blocked status with its reason, and billing address. Blocked is a note for staff on the customer page; it does
- *   not refuse a booking (that is a question for Abraham).
+ * - CR-B25, switch customerProfileExtrasOn: a customer's billing address. (Tags, referred by and blocked with a reason
+ *   are Admin's customerTagsOn, customerReferralOn and customerBlockOn in src/lib/customer-profile.ts; Main's copies
+ *   were removed in the Main proof + Admin merge so each is built once.)
  * - CR-B26, switch orgBillingDetailsOn: an organization's purchase order details (a purchase order is required, its
  *   number and notes) and consolidated billing (this customer's bills go to another customer, for example a school
  *   to its district; the district's page lists the customers it is billed for).
@@ -25,12 +25,10 @@ export const venueDetailsOn = (s: Record<string, unknown>) => s.venueDetailsOn =
 
 export class ProfileError extends Error {}
 
-export type CustomerExtras = { tags: string[]; referralSource: string; blocked: boolean; blockedReason: string; blockedAt: string | null; blockedBy: number | null; billingAddress: string };
+export type CustomerExtras = { billingAddress: string };
 export type OrgBilling = { poRequired: boolean; poNumber: string; poNotes: string; billToCustomerId: number | null };
 export type VenueDetails = { accessInstructions: string; mapPin: string; permitRequired: boolean; permitNotes: string; surface: string; power: string };
 
-export const TAG_MAX = 10;
-const TAG_LEN = 30;
 const SHORT = 120;
 const LONG = 500;
 
@@ -40,22 +38,6 @@ const text = (v: unknown, max: number, what: string): string => {
   return t;
 };
 const yes = (v: unknown) => v === true || v === "true" || v === "on" || v === "yes";
-
-/** Tags typed with commas: trimmed, repeats (any case) left out, at most 10 of 30 characters. */
-export function parseTags(raw: unknown): string[] {
-  const out: string[] = [];
-  for (const t of String(raw ?? "").split(",").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean)) {
-    if (t.length > TAG_LEN) throw new ProfileError(`A tag can be at most ${TAG_LEN} characters ("${t.slice(0, 40)}").`);
-    if (!out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t);
-  }
-  if (out.length > TAG_MAX) throw new ProfileError(`At most ${TAG_MAX} tags.`);
-  return out;
-}
-
-/** The Owner's referral sources, one a line (blank = staff type their own). */
-export function referralSources(raw: unknown): string[] {
-  return [...new Set(String(raw ?? "").split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, 50);
-}
 
 /** A map pin: "41.3412, -74.1682" (latitude, longitude). Empty is allowed. */
 export function parseMapPin(raw: unknown): string {
@@ -92,40 +74,15 @@ async function customerExists(id: number) {
 
 export async function customerExtras(customerId: number): Promise<CustomerExtras> {
   const d = await profileData("customer", customerId);
-  return {
-    tags: Array.isArray(d.tags) ? (d.tags as string[]) : [],
-    referralSource: String(d.referralSource ?? ""),
-    blocked: d.blocked === true,
-    blockedReason: String(d.blockedReason ?? ""),
-    blockedAt: d.blockedAt ? String(d.blockedAt) : null,
-    blockedBy: typeof d.blockedBy === "number" ? d.blockedBy : null,
-    billingAddress: String(d.billingAddress ?? ""),
-  };
+  return { billingAddress: String(d.billingAddress ?? "") };
 }
 
-/** CR-B25. Refused while customerProfileExtrasOn is off. Blocking needs a reason; unblocking clears it. */
-export async function saveCustomerExtras(customerId: number, input: { tags?: unknown; referralSource?: unknown; blocked?: unknown; blockedReason?: unknown; billingAddress?: unknown }, userId: number | null, s: Record<string, unknown>): Promise<CustomerExtras> {
-  if (!customerProfileExtrasOn(s)) throw new ProfileError("Customer tags, referral source, blocked status and billing address are turned off in Settings.");
+/** CR-B25. Refused while customerProfileExtrasOn is off. */
+export async function saveCustomerExtras(customerId: number, input: { billingAddress?: unknown }, userId: number | null, s: Record<string, unknown>): Promise<CustomerExtras> {
+  if (!customerProfileExtrasOn(s)) throw new ProfileError("The billing address is turned off in Settings.");
   if (!(await customerExists(customerId))) throw new ProfileError("Customer not found.");
-  const was = await customerExtras(customerId);
-  const tags = parseTags(input.tags);
-  const referralSource = text(input.referralSource, 60, "The referral source");
-  const list = referralSources(s.referralSourceList);
-  if (referralSource && list.length && !list.some((x) => x.toLowerCase() === referralSource.toLowerCase())) throw new ProfileError("Choose a referral source from the list.");
-  const blocked = yes(input.blocked);
-  const blockedReason = blocked ? text(input.blockedReason, SHORT, "The reason") : "";
-  if (blocked && !blockedReason) throw new ProfileError("Give the reason the customer is blocked.");
   const billingAddress = text(input.billingAddress, 200, "The billing address");
-  const part = {
-    tags,
-    referralSource,
-    blocked,
-    blockedReason,
-    blockedAt: blocked ? (was.blocked ? was.blockedAt : new Date().toISOString()) : null,
-    blockedBy: blocked ? (was.blocked ? was.blockedBy : userId) : null,
-    billingAddress,
-  };
-  await savePart("customer", customerId, part, userId, "customer.profile_saved", { type: "customer", id: customerId });
+  await savePart("customer", customerId, { billingAddress }, userId, "customer.profile_saved", { type: "customer", id: customerId });
   return customerExtras(customerId);
 }
 

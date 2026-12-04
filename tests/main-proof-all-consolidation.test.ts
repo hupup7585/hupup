@@ -20,7 +20,6 @@ import { CONFIG_EXPLANATIONS } from "@/lib/config-explanations";
 import { checkCoupons, couponRuleRefusal, findCoupon, parseCoupons, perUnitValue } from "@/lib/coupons";
 import { lineRuleTargets, type RuleLine } from "@/lib/rule-types/line-prices";
 import { packingTotals, withHiddenParts } from "@/lib/packing-list";
-import { pullSheetPackLines } from "@/lib/pull-sheet-extras";
 
 const D = SETTING_DEFAULTS as Record<string, unknown>;
 const set = async (k: string, v: unknown) => {
@@ -29,8 +28,8 @@ const set = async (k: string, v: unknown) => {
 };
 
 describe("no duplicate switch: the removed keys are gone and the kept ones start Off", () => {
-  const removed = ["orderEditLockOn", "orderBuffersOn", "rentalBufferBeforeDays", "packingListAccessoriesOn"];
-  const kept = ["editLockOn", "orderBufferDaysOn", "rentalBuffersOn", "couponRulesOn", "rateRulesOn", "durationPricingOn", "customerPriceListsOn", "packingListPartsOn", "pullSheetItemsOn", "photoTypesOn", "textSecondNumberOn"];
+  const removed = ["orderEditLockOn", "orderBuffersOn", "rentalBufferBeforeDays", "packingListAccessoriesOn", "pullSheetItemsOn"];
+  const kept = ["editLockOn", "orderBufferDaysOn", "rentalBuffersOn", "couponRulesOn", "rateRulesOn", "durationPricingOn", "customerPriceListsOn", "packingListPartsOn", "photoTypesOn", "textSecondNumberOn"];
   it.each(removed)("%s is not a setting, not in All Settings and has no explanation", (k) => {
     expect(k in D).toBe(false);
     expect(configDef(k)).toBeFalsy();
@@ -109,7 +108,7 @@ describe("one price step: customer price, then day and season price, then rate r
   });
 });
 
-describe("the packing list: accessories and package contents (packingListPartsOn) and free extras (pullSheetItemsOn) compose", () => {
+describe("the packing list: accessories and package contents (packingListPartsOn) compose (free extras are Admin's pullOnlyOn)", () => {
   let house = 0;
   let blower = 0;
   let pack = 0;
@@ -122,21 +121,19 @@ describe("the packing list: accessories and package contents (packingListPartsOn
     pack = await add("Party Pack");
     slide = await add("Slide");
   });
-  it("all On together: each line once, the booked items, their accessories, the package contents and the free extras", async () => {
+  it("all On together: each line once, the booked items, their accessories, the package contents and the package contents", async () => {
     await set("packingListOn", true);
     await set("packingListPartsOn", true);
-    await set("pullSheetItemsOn", true);
     await set("accessoryNeeds", JSON.stringify({ [house]: [{ accessoryProductId: blower, qtyPerUnit: 1 }] }));
     await set("packageContents", JSON.stringify({ [pack]: { [slide]: 1, [blower]: 1 } }));
     const items = [{ orderId: 1, productId: house, qty: 2, name: "Castle" }, { orderId: 1, productId: blower, qty: 1, name: "Blower" }, { orderId: 2, productId: pack, qty: 1, name: "Party Pack" }];
-    const stops = [{ o: { id: 1, eventDetails: { pullSheetItems: [{ name: "Extension cord", qty: 2 }] } }, stop: "delivery" as const }, { o: { id: 2, eventDetails: {} }, stop: "delivery" as const }];
-    const lines = [...(await withHiddenParts(items)), ...pullSheetPackLines(stops, { pullSheetItemsOn: true })];
+    const stops = [{ o: { id: 1, eventDetails: {} }, stop: "delivery" as const }, { o: { id: 2, eventDetails: {} }, stop: "delivery" as const }];
+    const lines = await withHiddenParts(items);
     const out = packingTotals(stops, lines).out;
     expect(out).toEqual([
       { name: "Blower", qty: 1 },
       { name: "Blower (with Castle)", qty: 2 },
       { name: "Castle", qty: 2 },
-      { name: "Extension cord (not charged)", qty: 2 },
       { name: "Party Pack", qty: 1 },
       { name: "Party Pack 1. Blower", qty: 1 },
       { name: "Party Pack 2. Slide", qty: 1 },
@@ -144,18 +141,19 @@ describe("the packing list: accessories and package contents (packingListPartsOn
     expect(new Set(out.map((l) => l.name)).size).toBe(out.length);
     // Off again: the booked items only, as today
     await set("packingListPartsOn", false);
-    expect(packingTotals(stops, [...(await withHiddenParts(items)), ...pullSheetPackLines(stops, { pullSheetItemsOn: false })]).out).toEqual([
+    expect(packingTotals(stops, await withHiddenParts(items)).out).toEqual([
       { name: "Blower", qty: 1 },
       { name: "Castle", qty: 2 },
       { name: "Party Pack", qty: 1 },
     ]);
-    for (const k of ["packingListOn", "pullSheetItemsOn"]) await set(k, false);
+    await set("packingListOn", false);
     await set("accessoryNeeds", "");
     await set("packageContents", "");
   });
-  it("Deliveries builds the list in one call from both", () => {
+  it("Deliveries builds the list in one call", () => {
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("pl.packingTotals(stops, [...(await pl.withHiddenParts(items)), ...pullExtras])");
+    expect(page).toContain("pl.packingTotals(stops, await pl.withHiddenParts(items))");
+    expect(page).not.toContain("pull-sheet-extras");
     expect(page.match(/packingTotals\(/g)?.length).toBe(1);
   });
 });

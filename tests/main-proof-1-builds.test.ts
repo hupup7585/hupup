@@ -51,7 +51,6 @@ describe("Main proof part 1: the new switches", () => {
       expect(configDef(k)?.mode, k).toBe("edit");
       expect(CONFIG_EXPLANATIONS[k as keyof typeof CONFIG_EXPLANATIONS], k).toBeTruthy();
     }
-    expect(D.referralSourceList).toBe("");
   });
 });
 
@@ -167,24 +166,20 @@ describe("WF-121: more price rule types (weekday runs in durationPricingOn, cust
 
 describe("CR-B25 / CR-B26 / CR-B27: customer, organization and venue profiles", () => {
   it("Off (the default): every save is refused and nothing is written", async () => {
-    await expect(rp.saveCustomerExtras(cust, { tags: "VIP" }, leah, D)).rejects.toThrow(/turned off/);
+    await expect(rp.saveCustomerExtras(cust, { billingAddress: "1 Main St" }, leah, D)).rejects.toThrow(/turned off/);
     await expect(rp.saveOrgBilling(cust, { poNumber: "1" }, leah, D)).rejects.toThrow(/turned off/);
     await expect(rp.saveVenueDetails(cust, 1, { surface: "Grass" }, leah, D)).rejects.toThrow(/turned off/);
     expect(await db.select().from(schema.recordProfiles)).toEqual([]);
   });
 
-  it("CR-B25 On: tags, referral source, blocked with a reason, billing address; logged", async () => {
-    const s = { customerProfileExtrasOn: true, referralSourceList: "Google\nFriend or Family" };
-    await expect(rp.saveCustomerExtras(cust, { referralSource: "Radio" }, leah, s)).rejects.toThrow(/from the list/);
-    await expect(rp.saveCustomerExtras(cust, { blocked: "on" }, leah, s)).rejects.toThrow(/reason/);
-    const x = await rp.saveCustomerExtras(cust, { tags: "VIP, Camp, vip", referralSource: "google", blocked: "on", blockedReason: "Unpaid balance", billingAddress: "1 Main St, Monroe, NY 10950" }, leah, s);
-    expect(x).toMatchObject({ tags: ["VIP", "Camp"], referralSource: "google", blocked: true, blockedReason: "Unpaid balance", blockedBy: leah, billingAddress: "1 Main St, Monroe, NY 10950" });
-    expect(x.blockedAt).toBeTruthy();
-    const un = await rp.saveCustomerExtras(cust, { tags: "VIP" }, sara, s);
-    expect(un).toMatchObject({ blocked: false, blockedReason: "", blockedAt: null });
+  it("CR-B25 On: the billing address; logged (tags, referred by and block are Admin's customer-profile switches)", async () => {
+    const s = { customerProfileExtrasOn: true };
+    const x = await rp.saveCustomerExtras(cust, { billingAddress: "1 Main St, Monroe, NY 10950" }, leah, s);
+    expect(x).toEqual({ billingAddress: "1 Main St, Monroe, NY 10950" });
+    await expect(rp.saveCustomerExtras(cust, { billingAddress: "x".repeat(201) }, sara, s)).rejects.toThrow(/at most 200/);
     const log = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.action, "customer.profile_saved"), eq(schema.auditLog.entityId, String(cust))));
-    expect(log.length).toBe(2);
-    expect(() => rp.parseTags(Array.from({ length: 11 }, (_, i) => `t${i}`).join(","))).toThrow(/At most 10/);
+    expect(log.length).toBe(1);
+    expect("referralSourceList" in D).toBe(false);
   });
 
   it("CR-B26 On: purchase order details and consolidated billing (one level, never itself)", async () => {
@@ -196,7 +191,7 @@ describe("CR-B25 / CR-B26 / CR-B27: customer, organization and venue profiles", 
     expect(await rp.billedFor(district)).toEqual([{ id: cust, name: "Monroe School" }]);
     await expect(rp.saveOrgBilling(district, { billToCustomerId: String(cust) }, leah, s)).rejects.toThrow(/another customer/);
     // the earlier CR-B25 fields are kept
-    expect((await rp.customerExtras(cust)).tags).toEqual(["VIP"]);
+    expect((await rp.customerExtras(cust)).billingAddress).toBe("1 Main St, Monroe, NY 10950");
   });
 
   it("CR-B27 On: a saved venue's access, map pin, permit, surface and power; only the customer's own venue", async () => {
@@ -259,7 +254,7 @@ describe("WF-119: required accessories in the pick and pack list (packingListPar
     await saveSetting("packingListPartsOn" as never, false as never);
     await saveSetting("accessoryNeeds" as never, "" as never);
     const page = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
-    expect(page).toContain("pl.packingTotals(stops, [...(await pl.withHiddenParts(items)), ...pullExtras])");
+    expect(page).toContain("pl.packingTotals(stops, await pl.withHiddenParts(items))");
   });
 });
 

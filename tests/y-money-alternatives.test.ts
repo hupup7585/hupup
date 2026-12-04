@@ -231,8 +231,8 @@ describe("Y49 credit note style and Y50 badge", () => {
     // the pages pass the Admin options on d.view
     const viaView = renderToStaticMarkup(createElement(Inv, { d: Object.assign(fake(-2000) as object, { view: { badge: false, creditNoteWords: "" } }) as never }));
     expect(viaView).not.toContain("data-invoice-badge");
-    expect(src("src/app/invoice/[id]/page.tsx")).toContain("invoiceViewOptions()");
-    expect(src("src/app/admin/(app)/bookkeeping/invoice/[id]/page.tsx")).toContain("invoiceViewOptions()");
+    expect(src("src/app/invoice/[id]/page.tsx")).toContain("invoiceViewOptions(");
+    expect(src("src/app/admin/(app)/bookkeeping/invoice/[id]/page.tsx")).toContain("invoiceViewOptions(");
   });
   it("Y50 Off hides the badge; Y49 creditNote with words shows the line", () => {
     expect(alt.invoiceBadgeShown({ ...D, invoiceBadgeOn: false })).toBe(false);

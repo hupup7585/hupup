@@ -22,6 +22,7 @@ import type { BillingInput } from "@/lib/billing-address";
 import { EXEMPT_DETAILS as TAX_EXEMPT_DETAILS, EXEMPT_EXPLAIN as TAX_EXEMPT_EXPLAIN } from "@/lib/tax-exempt-words";
 import type { EditPrefill } from "@/lib/edit-order";
 import type { QuoteForm } from "@/lib/pos-quotes";
+import type { CopySeed } from "@/lib/order-copy";
 import { saveQuoteAction, type SaveQuoteResult } from "./quote-actions";
 import { availabilityForEdit, editOrderAction, type EditResult } from "./edit-actions";
 import EditMoneyPanel from "./EditMoneyPanel";
@@ -93,17 +94,20 @@ export default function PosForm(props: {
   alternatives?: boolean;
   /** New plan WF-4.4-7 / WF-4.4-8: Save as Quote (switch posQuotesOn); a saved quote opened again fills the form */
   quotes?: { prefill: { quoteId: number; version: number; form: QuoteForm } | null };
+  /** New plan A293 / A294: a new booking filled from an old order's chosen parts, or from an order template (no date) */
+  copy?: CopySeed | null;
   /** New plan A458: the Setup Surface list (switch surfaceAccessoriesOn; absent = no list, as today) and the order's saved surface */
   surfaces?: { options: { value: string; label: string }[]; initial: string };
 }) {
   const edit = props.edit;
   const qp = !edit ? (props.quotes?.prefill ?? null) : null;
+  const cs = !edit && !qp ? (props.copy ?? null) : null;
   // Book It fix (Dec 2, 2026): effects follow values, not objects, so a page refresh (new props) never restarts them
   const editId = edit?.orderId ?? null;
   const setupKey = props.setup ? JSON.stringify(props.setup) : "";
   const [date, setDate] = useState(edit?.date ?? qp?.form.date ?? props.initialDate);
   const [avail, setAvail] = useState<Record<string, number>>({});
-  const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : qp ? qp.form.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
+  const [qty, setQty] = useState<Record<string, number>>(edit ? edit.items : qp ? qp.form.items : cs && Object.keys(cs.items).length ? cs.items : props.initialProduct ? { [props.initialProduct]: 1 } : {});
   const [sms, setSms] = useState({ transactional: false, marketing: false });
   const [thuSun, setThuSun] = useState(edit?.thuSun ?? qp?.form.thuSun ?? false);
   // Tax exempt (Abraham, Nov 26, 2026, 9:56 PM; Nov 29, 5:32 PM): off by default
@@ -116,7 +120,7 @@ export default function PosForm(props: {
   const [billing, setBilling] = useState<BillingInput | null>(null);
   const [homeAddress, setHomeAddress] = useState<string | null>(null);
   const isThursday = Boolean(date) && new Date(`${date}T12:00:00Z`).getUTCDay() === 4;
-  const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : qp ? { name: qp.form.name, termsVia: "", phone: qp.form.phone, email: qp.form.email, address: qp.form.address, deliveryTime: "", notes: qp.form.notes, amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
+  const [form, setForm] = useState(edit ? { ...edit.form, termsVia: "", amountPaid: "" } : qp ? { name: qp.form.name, termsVia: "", phone: qp.form.phone, email: qp.form.email, address: qp.form.address, deliveryTime: "", notes: qp.form.notes, amountPaid: "" } : cs ? { name: cs.name, termsVia: "", phone: cs.phone, email: cs.email, address: cs.address, deliveryTime: "", notes: cs.notes, amountPaid: "" } : { name: "", termsVia: "", phone: "", email: "", address: "", deliveryTime: "", notes: "", amountPaid: "" });
   // New plan WF-4.4-7: the quote this form saves to (its next version), and the last save's answer
   const [savedQuote, setSavedQuote] = useState<{ id: number; version: number } | null>(qp ? { id: qp.quoteId, version: qp.version } : null);
   const [quoteResult, setQuoteResult] = useState<SaveQuoteResult | null>(null);

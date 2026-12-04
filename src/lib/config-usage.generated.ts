@@ -151,6 +151,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "reauthMinutes": [
   "lib/reauth.ts"
  ],
+ "jobGuardOn": [
+  "app/admin/(app)/status/page.tsx",
+  "lib/job-guard.ts",
+  "lib/job-rerun.ts",
+  "lib/jobs.ts"
+ ],
+ "jobStopAfterFails": [
+  "lib/job-guard.ts"
+ ],
  "authAppSecrets": [
   "app/admin/(app)/account/actions.ts",
   "lib/auth-app.ts"
@@ -168,6 +177,480 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/delivery-free-text.ts"
+ ],
+ "driverActionIdsOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "lib/db/schema.ts",
+  "lib/driver-action-ids.ts"
+ ],
+ "photoTypesOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/db/schema.ts",
+  "lib/delivery-photos.ts"
+ ],
+ "problemTypesOn": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/problem-kinds.ts"
+ ],
+ "payQrOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/pay-qr.ts"
+ ],
+ "returnChecklistOn": [
+  "app/admin/deliveries/ReturnChecklist.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/return-checklist.ts"
+ ],
+ "orderCoordinatorOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "leadFlagsOn": [
+  "app/admin/(app)/inquiries/flag-actions.ts",
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/more-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "leadFlagList": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "lib/order-more.ts"
+ ],
+ "orderTbdOn": [
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/more-actions.ts",
+  "lib/order-more.ts"
+ ],
+ "incompleteOrdersOn": [
+  "app/admin/(app)/orders/incomplete/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInOn": [
+  "app/admin/(app)/orders/check-in/actions.ts",
+  "app/admin/(app)/orders/check-in/page.tsx",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInMarkOn": [
+  "app/admin/(app)/orders/check-in/actions.ts",
+  "app/admin/(app)/orders/check-in/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "autoCheckInDays": [
+  "lib/order-more.ts"
+ ],
+ "pickupSheetOn": [
+  "app/admin/(app)/orders/[id]/OrderMoreBox.tsx",
+  "app/admin/(app)/orders/[id]/pickup-sheet/page.tsx",
+  "lib/order-more.ts"
+ ],
+ "salesRepsOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/sales-reps/actions.ts",
+  "app/admin/(app)/sales-reps/page.tsx",
+  "lib/doc-view.ts",
+  "lib/sales-reps.ts"
+ ],
+ "orderDuplicateOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts"
+ ],
+ "orderTemplatesOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "app/admin/(app)/pos/template-actions.ts",
+  "lib/db/schema.ts",
+  "lib/order-copy.ts"
+ ],
+ "ordersColumnsPickOn": [
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersSavedViewsOn": [
+  "app/admin/(app)/orders/list-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersTermsFilterOn": [
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "ordersDueColumnOn": [
+  "lib/orders-list-views.ts"
+ ],
+ "ordersBulkOn": [
+  "app/admin/(app)/orders/list-actions.ts",
+  "app/admin/(app)/orders/page.tsx",
+  "lib/orders-list-views.ts"
+ ],
+ "screenLabelsOn": [
+  "lib/screen-labels.ts"
+ ],
+ "screenLabelRenames": [
+  "lib/screen-labels.ts"
+ ],
+ "sunsetDefaultOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/sunset-default.ts"
+ ],
+ "sunsetLeadMinutes": [
+  "lib/sunset-default.ts"
+ ],
+ "serviceToItemOn": [
+  "app/admin/(app)/orders/[id]/line-tools-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/order-line-tools.ts"
+ ],
+ "pullOnlyOn": [
+  "app/admin/(app)/orders/[id]/line-tools-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/order-line-tools.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "pullSheetOn": [
+  "app/admin/(app)/pull-sheet/actions.ts",
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "app/api/admin/pull-sheet/route.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "pullStages": [
+  "lib/pull-sheet.ts"
+ ],
+ "pullKits": [
+  "lib/pull-sheet.ts"
+ ],
+ "pullSheetImageSize": [
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "lib/choice-info.ts",
+  "lib/item-tools.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "pullSplitMultiples": [
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "app/api/admin/pull-sheet/route.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "staffShiftsOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTimeOffOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTrainingOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffTrainingList": [
+  "lib/staff-extras.ts"
+ ],
+ "staffSafetyOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffSurveyOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "browserAlertsOn": [
+  "app/admin/(app)/layout.tsx",
+  "app/api/admin/new-alerts/route.ts",
+  "components/staff/NewOrderAlerts.tsx",
+  "lib/msg-extras.ts"
+ ],
+ "staffEventReportOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "app/admin/deliveries/MyTeamBox.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffPositionsOn": [
+  "app/admin/(app)/team/actions.ts",
+  "app/admin/(app)/team/page.tsx",
+  "lib/staff-extras.ts"
+ ],
+ "staffPositions": [
+  "lib/staff-extras.ts"
+ ],
+ "timeClockOn": [
+  "app/admin/(app)/bookkeeping/new-plan-cards.tsx",
+  "app/admin/(app)/time-clock/actions.ts",
+  "app/admin/(app)/time-clock/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "components/staff/TimeClockBox.tsx",
+  "lib/books-staff-pay.ts",
+  "lib/worker-time-pay.ts"
+ ],
+ "driverPayOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "mileagePayOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "workerTipsOn": [
+  "app/admin/(app)/pay-sheets/actions.ts",
+  "app/admin/(app)/pay-sheets/page.tsx",
+  "lib/worker-time-pay.ts"
+ ],
+ "itemExtrasOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts",
+  "lib/pull-sheet.ts"
+ ],
+ "itemFieldList": [
+  "lib/item-tools.ts"
+ ],
+ "itemDuplicateOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemImportOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemBulkOn": [
+  "app/admin/(app)/catalog/item-tools/actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "itemTotalsOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/item-tools.ts"
+ ],
+ "catParentsOn": [
+  "app/admin/(app)/catalog/item-tools/more-actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catCollectionsOn": [
+  "app/admin/(app)/catalog/item-tools/more-actions.ts",
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catGiftCardOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catVideoOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catPhotoCropOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catBadgesOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "lib/catalog-more.ts"
+ ],
+ "catExportOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "app/api/admin/catalog-export/route.ts",
+  "lib/catalog-more.ts"
+ ],
+ "catStaffOnlyOn": [
+  "app/admin/(app)/catalog/item-tools/page.tsx",
+  "app/api/v1/catalog/route.ts",
+  "app/p/[slug]/page.tsx",
+  "lib/catalog-more.ts",
+  "lib/seo-landing.ts"
+ ],
+ "signDocsOn": [
+  "app/admin/(app)/documents/[id]/page.tsx",
+  "app/admin/(app)/documents/actions.ts",
+  "app/admin/(app)/documents/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/route-planner/packet/page.tsx",
+  "app/api/admin/order-docs/[orderId]/route.ts",
+  "lib/db/schema.ts",
+  "lib/sign-docs.ts"
+ ],
+ "docMarksOn": [
+  "app/admin/(app)/documents/[id]/page.tsx",
+  "app/api/admin/order-docs/[orderId]/route.ts",
+  "app/terms/page.tsx",
+  "components/MarkedText.tsx",
+  "components/site/LegalText.tsx",
+  "lib/doc-marks.ts",
+  "lib/sign-docs.ts"
+ ],
+ "calendarRevenueOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "calendarJobsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "calendarHoverParts": [
+  "lib/calendar-reports.ts"
+ ],
+ "calendarConflictsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "parkEventsOn": [
+  "app/admin/(app)/calendar/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "parkPlaces": [
+  "lib/calendar-reports.ts"
+ ],
+ "dashboardRolePresetsOn": [
+  "lib/calendar-reports.ts"
+ ],
+ "dashboardRolePresets": [
+  "lib/calendar-reports.ts"
+ ],
+ "chartShareOn": [
+  "app/admin/(app)/page.tsx",
+  "app/api/admin/chart-data/route.ts",
+  "lib/calendar-reports.ts"
+ ],
+ "deliveryReportOn": [
+  "app/admin/(app)/reports/page.tsx",
+  "lib/calendar-reports.ts"
+ ],
+ "quoteToolsOn": [
+  "app/admin/(app)/bookkeeping/invoice/[id]/page.tsx",
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryDays": [
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryFrom": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/choice-info.ts",
+  "lib/quote-tools.ts"
+ ],
+ "quoteReminderDays": [
+  "lib/quote-tools.ts"
+ ],
+ "quoteExpiryLineDraft": [
+  "lib/quote-tools.ts"
+ ],
+ "quoteAcceptOnlineOn": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "app/invoice/[id]/page.tsx",
+  "lib/quote-accept.ts"
+ ],
+ "quoteExpiryListOn": [
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-extras.ts"
+ ],
+ "quoteHoldsInquiryOn": [
+  "app/admin/(app)/inquiries/page.tsx",
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "lib/quote-extras.ts"
+ ],
+ "eventPlanFormOn": [
+  "app/admin/(app)/quote-tools/actions.ts",
+  "app/admin/(app)/quote-tools/page.tsx",
+  "app/invoice/[id]/actions.ts",
+  "app/invoice/[id]/page.tsx",
+  "lib/quote-extras.ts"
+ ],
+ "scanOn": [
+  "app/admin/(app)/scan/actions.ts",
+  "app/admin/(app)/scan/labels/page.tsx",
+  "app/admin/(app)/scan/page.tsx",
+  "app/admin/(app)/units/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/scan.ts"
+ ],
+ "routePlannerOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/route-planner/actions.ts",
+  "app/admin/(app)/route-planner/packet/page.tsx",
+  "app/admin/(app)/route-planner/page.tsx",
+  "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts"
+ ],
+ "routeAvgMph": [
+  "lib/route-planner.ts"
+ ],
+ "routeRoadFactor": [
+  "lib/route-planner.ts"
+ ],
+ "routeStopMinutes": [
+  "lib/route-planner.ts"
+ ],
+ "routeSkipVehicles": [
+  "lib/route-planner.ts"
+ ],
+ "vehicleWeightLimits": [
+  "lib/route-planner.ts"
+ ],
+ "vehicleFuel": [
+  "app/admin/(app)/route-planner/page.tsx",
+  "lib/route-planner.ts"
+ ],
+ "routeCostPerMile": [
+  "lib/route-planner.ts"
+ ],
+ "dailyDeliveryLimit": [
+  "lib/route-planner.ts"
+ ],
+ "orderLostOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "orderChecklistOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/admin/(app)/orders/list-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "recordFilesOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/[id]/profile-actions.ts",
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/api/admin/record-files/[id]/route.ts",
+  "lib/order-extras.ts"
+ ],
+ "orderThreadOn": [
+  "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
+  "app/admin/(app)/orders/[id]/extras-actions.ts",
+  "app/admin/(app)/orders/list-actions.ts",
+  "lib/order-extras.ts"
+ ],
+ "unitConflictsOn": [
+  "app/admin/(app)/units/page.tsx",
+  "lib/unit-conflicts.ts"
  ],
  "quoteSendOn": [
   "app/admin/(app)/quote-calc-actions.ts",
@@ -2108,6 +2591,36 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "invoiceBadgeOn": [
   "lib/money-alternatives.ts"
  ],
+ "docItemPhotosOn": [
+  "lib/doc-view.ts"
+ ],
+ "docHidePriceQtyOn": [
+  "lib/doc-view.ts"
+ ],
+ "docHideLineDetailOn": [
+  "lib/doc-view.ts"
+ ],
+ "docShowEventOn": [
+  "lib/doc-view.ts"
+ ],
+ "docShowSenderOn": [
+  "lib/doc-view.ts"
+ ],
+ "docPrintDetails": [
+  "lib/doc-view.ts"
+ ],
+ "docAccentColor": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
+ ],
+ "docFontSize": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
+ ],
+ "docLanguage": [
+  "lib/choice-info.ts",
+  "lib/doc-view.ts"
+ ],
  "oldSolaSalesMode": [
   "lib/choice-info.ts",
   "lib/sola-sweep.ts"
@@ -2475,9 +2988,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/rule-types/rate-rules.ts",
   "lib/stock-lock.ts"
  ],
+ "packageLinkOn": [
+  "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts"
+ ],
  "packageContents": [
   "app/admin/(app)/catalog/stock-rules/actions.ts",
   "app/admin/(app)/catalog/stock-rules/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/order-copy.ts",
   "lib/package-contents.ts",
   "lib/packages.ts",
   "lib/packing-list.ts",
@@ -2609,10 +3129,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/item-search.ts",
   "lib/services/availability.ts"
  ],
- "pullSheetItemsOn": [
-  "app/admin/deliveries/page.tsx",
-  "lib/pull-sheet-extras.ts"
- ],
  "optionalQuoteLinesOn": [
   "lib/quote-optional-lines.ts"
  ],
@@ -2627,9 +3143,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "couponRulesOn": [
   "lib/coupons.ts",
   "lib/order-discounts.ts"
- ],
- "photoTypesOn": [
-  "lib/delivery-photos.ts"
  ],
  "apiOfflineSyncOn": [
   "app/api/v1/staff/deliveries/[orderId]/[stop]/route.ts",
@@ -2650,6 +3163,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/driver-app.ts"
  ],
  "recurringOrdersOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/orders/[id]/repeat-actions.ts",
   "lib/recurring-orders.ts"
  ],
  "stockConflictListOn": [
@@ -2680,13 +3195,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/order-recalc.ts"
  ],
  "pastOrderImportOn": [
-  "lib/data-import.ts",
   "lib/outage-import.ts"
- ],
- "dataImportOn": [
-  "app/admin/(app)/owner-settings/data-import/actions.ts",
-  "app/admin/(app)/owner-settings/data-import/page.tsx",
-  "lib/data-import.ts"
  ],
  "overbookingMode": [
   "app/admin/(app)/pos/PosForm.tsx",
@@ -2833,8 +3342,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/stop-order.ts"
  ],
  "deliveryStopOrder": [
+  "app/admin/(app)/route-planner/actions.ts",
   "app/admin/deliveries/actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts",
   "lib/stop-order.ts"
  ],
  "equipmentDetailsOn": [
@@ -2865,6 +3376,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/customer-note.ts",
   "lib/db/schema.ts"
  ],
+ "messagePauseOn": [
+  "app/admin/(app)/orders/[id]/message-pause-actions.ts",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/message-pause.ts",
+  "lib/own-triggers.ts",
+  "lib/review-requests.ts"
+ ],
  "customerTimelineOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-timeline.ts"
@@ -2873,6 +3391,60 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/customer-contacts.ts",
   "lib/saved-venues.ts",
   "lib/sms.ts"
+ ],
+ "customerTagsOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
+ ],
+ "customerFieldsOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerFieldList": [
+  "lib/customer-profile.ts"
+ ],
+ "customerReferralOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
+ ],
+ "customerSurveyOn": [
+  "app/admin/(app)/marketing/actions.ts",
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "referralRewardsOn": [
+  "app/admin/(app)/marketing/actions.ts",
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "referralRewardDollars": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "customerBlockOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/pos/actions.ts",
+  "lib/customer-profile.ts",
+  "lib/record-profiles.ts"
+ ],
+ "customerIdNoteOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerChecklistOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-profile.ts"
+ ],
+ "customerChecklistItems": [
+  "lib/customer-profile.ts"
+ ],
+ "customerLastContactOn": [
+  "app/admin/(app)/customers/[id]/ProfileBox.tsx",
+  "lib/customer-profile.ts"
  ],
  "savedVenuesOn": [
   "lib/saved-venues.ts"
@@ -3122,7 +3694,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "outageImportOn": [
   "app/admin/(app)/owner-settings/outage-import/actions.ts",
   "app/admin/(app)/owner-settings/outage-import/page.tsx",
-  "lib/data-import.ts",
   "lib/outage-import.ts"
  ],
  "taxConfirmOn": [
@@ -3287,10 +3858,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/record-profiles.ts"
  ],
- "referralSourceList": [
-  "app/admin/(app)/customers/[id]/page.tsx",
-  "lib/record-profiles.ts"
- ],
  "orgBillingDetailsOn": [
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/db/schema.ts",
@@ -3425,10 +3992,23 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/customers/[id]/page.tsx",
   "lib/customer-privacy.ts"
  ],
+ "customerImportOn": [
+  "app/admin/(app)/customers/import/actions.ts",
+  "app/admin/(app)/customers/import/page.tsx",
+  "app/admin/(app)/customers/page.tsx",
+  "lib/customer-import.ts"
+ ],
+ "customerLinksOn": [
+  "app/admin/(app)/customers/[id]/LinkedCustomersBox.tsx",
+  "app/admin/(app)/customers/[id]/link-actions.ts",
+  "app/admin/(app)/customers/[id]/page.tsx",
+  "lib/order-more.ts"
+ ],
  "bookingsRangeOn": [
   "lib/bookings-by-date.ts"
  ],
  "routeStartTime": [
+  "lib/route-planner.ts",
   "lib/storage-places.ts"
  ],
  "storagePlaces": [
@@ -3443,6 +4023,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar/page.tsx",
   "app/admin/(app)/orders/[id]/driver-actions.ts",
   "app/admin/deliveries/page.tsx",
+  "lib/route-planner.ts",
   "lib/staff-schedules.ts"
  ],
  "officeDiscountsOn": [
@@ -3543,6 +4124,51 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/status/page.tsx",
   "lib/email-events.ts",
   "lib/notify.ts"
+ ],
+ "emailCcOn": [
+  "app/admin/(app)/inbox/[id]/ReplyForm.tsx",
+  "app/admin/(app)/inbox/[id]/page.tsx",
+  "app/admin/(app)/inbox/actions.ts",
+  "app/admin/(app)/inbox/new/page.tsx",
+  "lib/msg-extras.ts",
+  "lib/notify.ts"
+ ],
+ "orderEmailHistoryOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/msg-extras.ts"
+ ],
+ "shortLinksOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/admin/(app)/links/actions.ts",
+  "app/admin/(app)/links/page.tsx",
+  "app/l/[code]/route.ts",
+  "lib/links.ts"
+ ],
+ "shortLinkHosts": [
+  "lib/links.ts"
+ ],
+ "trackingLinksOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/admin/(app)/links/actions.ts",
+  "app/admin/(app)/links/page.tsx",
+  "lib/links.ts"
+ ],
+ "campaignFiltersOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellAfterBookingOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellAtCheckoutOn": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellRules": [
+  "app/admin/(app)/marketing/page.tsx",
+  "lib/marketing-extras.ts"
  ],
  "emailReadReceiptsOn": [
   "app/admin/(app)/status/page.tsx",
@@ -5681,6 +6307,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/promo-limit.ts",
   "lib/sms.ts"
  ],
+ "pastCustomerPromoOn": [
+  "app/admin/(app)/orders/[id]/page.tsx",
+  "app/admin/(app)/pos/page.tsx",
+  "lib/marketing-extras.ts"
+ ],
+ "pastCustomerMinOrders": [
+  "lib/marketing-extras.ts"
+ ],
+ "pastCustomerPercent": [
+  "lib/marketing-extras.ts"
+ ],
  "staffMutzeDeliveryAfterMin": [
   "app/admin/(app)/offers/actions.ts",
   "app/admin/(app)/offers/page.tsx",
@@ -5694,12 +6331,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/offers/page.tsx",
   "app/admin/(app)/orders/[id]/page.tsx",
   "app/admin/(app)/orders/page.tsx",
+  "app/admin/(app)/pull-sheet/page.tsx",
+  "app/admin/(app)/team/page.tsx",
   "app/admin/deliveries/page.tsx",
   "app/api/v1/staff/deliveries/route.ts",
   "lib/admin-queries.ts",
   "lib/bookings-by-date.ts",
   "lib/custom-offers.ts",
-  "lib/mutze-night.ts"
+  "lib/mutze-night.ts",
+  "lib/pull-sheet.ts",
+  "lib/today-card.ts"
  ],
  "phoneMenuNames": [
   "app/admin/(app)/phone/menu-names/actions.ts",
@@ -5808,6 +6449,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/settings/stock-actions.ts",
   "app/admin/deliveries/page.tsx",
   "lib/delivery-route.ts",
+  "lib/route-planner.ts",
   "lib/storage-places.ts"
  ],
  "hoursWebsiteNote": [
@@ -5890,7 +6532,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "assignedStaffRoute": [
   "lib/choice-info.ts",
-  "lib/ring-first.ts"
+  "lib/ring-first.ts",
+  "lib/sales-reps.ts"
  ],
  "assignedStaffList": [
   "lib/assigned-list.ts",

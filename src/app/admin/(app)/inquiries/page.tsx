@@ -30,6 +30,15 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
   const s = (await getSettings()) as Record<string, unknown>;
   const formsOn = s.siteInquiryFormOn === true || s.siteInquiryOrgFormOn === true;
   const filters: [string, string][] = [["open", "Open"], ["", "All"], ...INQUIRY_STATUSES.map((x): [string, string] => [x, INQUIRY_STATUS_LABELS[x]])];
+  // A427 (quoteHoldsInquiryOn, Off = nothing shown): the quotes holding each inquiry
+  const X = await import("@/lib/quote-extras");
+  const heldBy = X.quoteHoldsInquiryOn(s) ? await X.quotesHoldingInquiries(rows.map((r) => r.id)) : null;
+  // New plan A323 (leadFlagsOn, Off): an attention flag on each inquiry
+  const OM = await import("@/lib/order-more");
+  const flagsOn = OM.leadFlagsOn(s);
+  const flagList = OM.parseFlags(s.leadFlagList);
+  const inqFlags = flagsOn ? await OM.flagsFor("inquiry", rows.map((r) => r.id)) : new Map<number, import("@/lib/order-more").Flag>();
+  const { setInquiryFlagAction } = await import("./flag-actions");
   const matches = await Promise.all(rows.map((r) => (r.customerId ? Promise.resolve([]) : possibleCustomers(r))));
   // new plan (switches, Off): the website funnel, lead scores and where each lead came from (staff only)
   const li = await import("@/lib/lead-insights");
@@ -78,7 +87,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                 {r.kind === "organization" ? `${r.orgName} (${r.name})` : r.name}
                 <span className="ml-2 rounded bg-gray-100 px-2 py-0.5 text-xs font-normal">{r.kind === "organization" ? "Organization" : "Contact"}</span>
               </h2>
-              <span className="text-sm text-gray-600">Inquiry {r.id}, {fmt(r.createdAt)}</span>
+              <span className="text-sm text-gray-600">
+                {inqFlags.get(r.id) && <span className="mr-2 rounded px-2 py-0.5 text-xs font-bold text-white" style={{ background: OM.FLAG_COLORS[inqFlags.get(r.id)!.color] }} data-inquiry-flag-chip>{inqFlags.get(r.id)!.name}</span>}
+                Inquiry {r.id}, {fmt(r.createdAt)}
+              </span>
             </div>
             {(scoring || li.utmFrom(r.sourcePage).source) && (
               <p className="mt-1 text-sm" data-inquiry-insights>
@@ -120,6 +132,12 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               {" "}
               <Link className="underline" href={`/admin/pos${r.eventDate ? `?date=${r.eventDate}` : ""}`} data-inquiry-start-order>Start Order</Link>
             </p>
+            {heldBy?.get(r.id)?.length ? (
+              <p className="mt-2 text-sm" data-inquiry-held-by>
+                Held by{" "}
+                {heldBy.get(r.id)!.map((q, j) => <span key={q.id}>{j ? ", " : ""}<Link className="underline" href={`/admin/quote-tools?id=${q.id}`}>{q.number ?? `Quote ${q.id}`}</Link></span>)}.
+              </p>
+            ) : null}
             {r.staffNotes && <p className="mt-2 whitespace-pre-wrap text-sm"><span className="font-medium">Staff notes: </span>{r.staffNotes}</p>}
             <form action={changeInquiryAction} className="mt-3 flex flex-wrap items-end gap-3 text-sm">
               <input type="hidden" name="id" value={r.id} />
@@ -149,6 +167,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
               </label>
               <button type="submit" className="rounded bg-gray-900 px-4 py-1.5 font-semibold text-white">Save</button>
             </form>
+            {flagsOn && (
+              <form action={setInquiryFlagAction} className="mt-2 flex flex-wrap items-end gap-2 text-sm" data-inquiry-flag>
+                <input type="hidden" name="id" value={r.id} />
+                <label className="flex flex-col">Attention Flag
+                  <select name="flag" defaultValue={inqFlags.get(r.id)?.name ?? ""} className="rounded border px-2 py-1">
+                    <option value="">No Flag</option>
+                    {flagList.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="rounded border px-3 py-1">Save Flag</button>
+              </form>
+            )}
             {tasksOn && (
               <div className="mt-3 rounded border border-dashed p-2 text-sm" data-inquiry-tasks>
                 {(taskMap.get(r.id) ?? []).length > 0 && (

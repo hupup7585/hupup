@@ -1,4 +1,6 @@
+import LinkedCustomersBox from "./LinkedCustomersBox";
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
+import ProfileBox from "./ProfileBox";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +34,7 @@ type Event = { at: Date; kind: string; text: string; href?: string };
 /** One customer: details (editable), bookings, and a timeline of texts, calls and voicemails. */
 import { callOutcomeName } from "@/lib/call-outcomes";
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lk?: string; lks?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
   const id = Number((await params).id);
@@ -109,7 +111,6 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
     rp.customerProfileExtrasOn(ccSettings) || rp.orgBillingDetailsOn(ccSettings) || rp.venueDetailsOn(ccSettings)
       ? {
           extras: rp.customerProfileExtrasOn(ccSettings) ? await rp.customerExtras(c.id) : null,
-          sources: rp.referralSources(ccSettings.referralSourceList),
           billing: rp.orgBillingDetailsOn(ccSettings) ? { ...(await rp.orgBilling(c.id)), billedFor: await rp.billedFor(c.id) } : null,
           venues: rp.venueDetailsOn(ccSettings) ? await Promise.all((await (await import("@/lib/saved-venues")).customerVenues(c.id)).map(async (v) => ({ ...v, d: await rp.venueDetails(v.contactId) }))) : null,
           actions: await import("./profile-actions"),
@@ -150,6 +151,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </div>
       )}
+      {/* new plan (Abraham's list, Dec 3, 2026): Profile box, each part behind its own switch (all Off) */}
+      <ProfileBox customerId={c.id} role={staff.role} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} />
+      {/* new plan A480 (customerLinksOn, Off): linked customers (same family or business) */}
+      <LinkedCustomersBox customerId={c.id} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} sp={((await searchParams) ?? {}) as { lk?: string; lks?: string }} />
       {contactsBox && (
         <section id="contacts" className="card mt-3 p-3 text-sm" data-customer-contacts>
           <h2 className="font-bold">Contacts</h2>
@@ -208,47 +213,17 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </section>
       )}
       {profileBox && (
-        <section id="profile" className="card mt-3 p-3 text-sm" data-customer-profile>
-          <h2 className="font-bold">Profile</h2>
+        <section id="billing-venues" className="card mt-3 p-3 text-sm" data-record-profile>
+          <h2 className="font-bold">Billing and Venues</h2>
           {profileBox.extras && (
             <form action={profileBox.actions.saveCustomerExtrasAction} className="mt-2 grid gap-2 sm:grid-cols-2" data-profile-extras>
               <input type="hidden" name="customerId" value={c.id} />
-              {profileBox.extras.blocked && (
-                <p className="sm:col-span-2 font-semibold text-[#C83A2F]" role="alert">
-                  Blocked{profileBox.extras.blockedAt ? ` since ${dualDateTime(new Date(profileBox.extras.blockedAt))}` : ""}: {profileBox.extras.blockedReason}
-                </p>
-              )}
-              <label className="block">
-                <span className="block text-xs font-semibold">Tags (Comma Between Each)</span>
-                <input name="tags" className="input" maxLength={400} defaultValue={profileBox.extras.tags.join(", ")} autoComplete="off" />
-              </label>
-              <label className="block">
-                <span className="block text-xs font-semibold">Referral Source</span>
-                {profileBox.sources.length ? (
-                  <select name="referralSource" className="input" defaultValue={profileBox.extras.referralSource}>
-                    <option value="">None</option>
-                    {profileBox.extras.referralSource && !profileBox.sources.some((x) => x.toLowerCase() === profileBox.extras!.referralSource.toLowerCase()) && <option value={profileBox.extras.referralSource}>{profileBox.extras.referralSource}</option>}
-                    {profileBox.sources.map((x) => (
-                      <option key={x} value={x}>{x}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <input name="referralSource" className="input" maxLength={60} defaultValue={profileBox.extras.referralSource} autoComplete="off" />
-                )}
-              </label>
               <label className="block sm:col-span-2">
                 <span className="block text-xs font-semibold">Billing Address</span>
                 <input name="billingAddress" className="input w-full" maxLength={200} defaultValue={profileBox.extras.billingAddress} autoComplete="off" />
               </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="blocked" defaultChecked={profileBox.extras.blocked} /> <span className="font-semibold">Blocked</span>
-              </label>
-              <label className="block">
-                <span className="block text-xs font-semibold">Reason (Needed When Blocked)</span>
-                <input name="blockedReason" className="input" maxLength={120} defaultValue={profileBox.extras.blockedReason} autoComplete="off" />
-              </label>
               <div className="sm:col-span-2">
-                <button className="btn-ghost">Save Profile</button>
+                <button className="btn-ghost">Save Billing Address</button>
               </div>
             </form>
           )}

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
  *  CR-B46 rental lifecycle with permitted moves (rentalLifecycleOn);
  *  CR-B53 mark lost or declined, reopen, with a reason (orderLostReopenOn);
  *  CR-B47 / D-1 quote holds, both documents' versions behind quoteHoldMode (never = today);
- *  CR-B51 free pull sheet extras (pullSheetItemsOn) and optional quote lines (optionalQuoteLinesOn).
+ *  CR-B51 optional quote lines (optionalQuoteLinesOn); free pull sheet extras are Admin's pullOnlyOn (A303).
  * Every switch Off by default = today. Test data only, in memory; nothing is charged or sent.
  */
 vi.mock("@/lib/db", async () => {
@@ -26,8 +26,6 @@ import { checkBookable } from "@/lib/services/availability";
 import { createOrderWithItems, lifecycleOf, orderStep, markOrderLost, reopenOrder, holdForQuote, activeQuoteHold } from "@/lib/services/orders";
 import { LIFECYCLE, LIFECYCLE_LABEL, LIFECYCLE_MOVES, HOLDS_STOCK, isLifecycleMove, leadStep, quoteStep } from "@/lib/rental-lifecycle";
 import { titleCase } from "@/lib/title-case";
-import { parsePullSheetItems, pullSheetPackLines, setPullSheetItems } from "@/lib/pull-sheet-extras";
-import { packingTotals } from "@/lib/packing-list";
 import { setOptionalLines, optionalLinesOf, acceptOptionalLine } from "@/lib/quote-optional-lines";
 
 let item = 0;
@@ -53,7 +51,7 @@ beforeAll(async () => {
 describe("CR-B46: the rental lifecycle (rentalLifecycleOn, Off = today)", () => {
   it("the switches are Off by default and in All Settings", () => {
     const d = SETTING_DEFAULTS as Record<string, unknown>;
-    for (const k of ["rentalLifecycleOn", "orderLostReopenOn", "pullSheetItemsOn", "optionalQuoteLinesOn"]) {
+    for (const k of ["rentalLifecycleOn", "orderLostReopenOn", "optionalQuoteLinesOn"]) {
       expect(d[k], k).toBe(false);
       expect(configDef(k)?.type, k).toBe("bool");
     }
@@ -188,25 +186,10 @@ describe("CR-B47 / D-1: quote holds, every option behind quoteHoldMode (never = 
   });
 });
 
-describe("CR-B51: free pull sheet extras (pullSheetItemsOn) and optional quote lines (optionalQuoteLinesOn)", () => {
-  it("extras: the lines are checked; Off nothing is saved or shown; On they show on the packing list, marked not charged", async () => {
-    expect(parsePullSheetItems("Extension cord x2\nTarp").items).toEqual([{ name: "Extension cord", qty: 2 }, { name: "Tarp", qty: 1 }]);
-    expect(parsePullSheetItems("<b>").problem).not.toBeNull();
-    const r = await createOrderWithItems({ items: [{ productId: other, qty: 1 }], eventDate: "2027-11-02", channel: "POS", status: "CONFIRMED" });
-    if (!r.ok) throw new Error("not booked");
-    expect((await setPullSheetItems(r.orderId, "Extension cord x2", null)).ok).toBe(false);
-    await set("pullSheetItemsOn", true);
-    expect((await setPullSheetItems(r.orderId, "Extension cord x2\nTarp", null)).ok).toBe(true);
-    const o = await order(r.orderId);
-    const totalBefore = o.totalCents;
-    const lines = pullSheetPackLines([{ o }], { pullSheetItemsOn: true });
-    const packing = packingTotals([{ o, stop: "delivery" }], [{ orderId: o.id, qty: 1, name: "Lifecycle Slide" }, ...lines]);
-    expect(packing.out.map((l) => `${l.name} ${l.qty}`)).toEqual(["Extension cord (not charged) 2", "Lifecycle Slide 1", "Tarp (not charged) 1"]);
-    expect(pullSheetPackLines([{ o }], { pullSheetItemsOn: false })).toEqual([]);
-    // never charged: the order's lines and total are unchanged
-    expect((await db.select().from(schema.orderItems).where(eq(schema.orderItems.orderId, o.id))).length).toBe(1);
-    expect((await order(r.orderId)).totalCents).toBe(totalBefore);
-    await set("pullSheetItemsOn", false);
+describe("CR-B51: optional quote lines (optionalQuoteLinesOn); free pull sheet extras are pullOnlyOn", () => {
+  it("free extras on the pull sheet are Admin's pullOnlyOn (A303); Main's duplicate switch is gone", () => {
+    expect("pullSheetItemsOn" in (SETTING_DEFAULTS as Record<string, unknown>)).toBe(false);
+    expect((SETTING_DEFAULTS as Record<string, unknown>).pullOnlyOn).toBe(false);
   });
   it("optional lines: Off refused; On saved as a new version outside the total; accepting one moves it in as the next version", async () => {
     await set("posQuotesOn", true);

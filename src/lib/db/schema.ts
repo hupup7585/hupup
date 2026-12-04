@@ -1842,6 +1842,16 @@ export const apiKeysUnlocks = pgTable("api_keys_unlocks", {
 });
 
 /** Delivery statuses with their times (Abraham, Nov 15, 2026): Booked, Out for delivery, Delivered, Out for pickup, Picked up, Problem reported. */
+/** New plan EA-13 (migration 0178): one row per driver button press id, so a press sent twice is done once (driverActionIdsOn). */
+export const driverActionIds = pgTable("driver_action_ids", {
+  actionId: text("action_id").primaryKey(),
+  userId: integer("user_id"),
+  orderId: integer("order_id").notNull(),
+  kind: text("kind").notNull(),
+  result: jsonb("result").$type<{ ok: boolean; message: string }>(),
+  at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const deliveryEvents = pgTable(
   "delivery_events",
   {
@@ -2039,9 +2049,9 @@ export const deliveryPhotos = pgTable(
     sizeBytes: integer("size_bytes").notNull(),
     takenBy: integer("taken_by"),
     takenByName: text("taken_by_name"),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    /** Main proof CR-B105 / ED-18 (migration 0192): delivery | setup | pickup | damage | condition; null = not given (today) */
+    /** CR-12-9 (migration 0179): setup | condition | damage | other; null = not asked (photoTypesOn) */
     photoType: text("photo_type"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     /** Main proof ED-18 (migration 0192): the phone's own id for the upload, so a retried upload is saved once */
     clientUploadId: text("client_upload_id"),
   },
@@ -2486,6 +2496,144 @@ export const catalogDrafts = pgTable(
     discardedBy: integer("discarded_by"),
   },
   (t) => [uniqueIndex("catalog_drafts_open_idx").on(t.productId).where(sql`${t.publishedAt} IS NULL AND ${t.discardedAt} IS NULL`)],
+);
+
+/** New plan, Abraham's list of Dec 3, 2026 (migration 0180): customer extras, read only while each switch is on. */
+export const customerProfiles = pgTable("customer_profiles", {
+  customerId: integer("customer_id").primaryKey(),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  custom: jsonb("custom").$type<Record<string, string>>().notNull().default({}),
+  referredBy: text("referred_by"),
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockedReason: text("blocked_reason"),
+  blockedBy: integer("blocked_by"),
+  idOnFile: text("id_on_file"),
+  checklist: jsonb("checklist").$type<Record<string, boolean>>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/** Files kept on an order or a customer (Cloudflare R2, inside the free limit); removed, never deleted (0180). */
+export const recordFiles = pgTable("record_files", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").$type<"order" | "customer">().notNull(),
+  entityId: integer("entity_id").notNull(),
+  r2Key: text("r2_key").notNull(),
+  name: text("name").notNull(),
+  contentType: text("content_type"),
+  sizeBytes: integer("size_bytes"),
+  reuse: boolean("reuse").notNull().default(false),
+  source: text("source").notNull().default("upload"),
+  uploadedBy: integer("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+  removedBy: integer("removed_by"),
+}, (t) => [index("record_files_entity_idx").on(t.entityType, t.entityId)]);
+/** A staff-only notes thread on an order (0180). */
+export const orderNotesThread = pgTable("order_notes_thread", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id").notNull(),
+  userId: integer("user_id"),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("order_notes_thread_order_idx").on(t.orderId, t.createdAt)]);
+/** Order extras (0180): coordinator, lost, checklist, archive, lines kept off the invoice, hidden group words. */
+export const orderExtras = pgTable("order_extras", {
+  orderId: integer("order_id").primaryKey(),
+  coordinatorId: integer("coordinator_id"),
+  project: text("project"),
+  lostAt: timestamp("lost_at", { withTimezone: true }),
+  lostReason: text("lost_reason"),
+  checklist: jsonb("checklist").$type<{ text: string; color: string; done: boolean }[]>().notNull().default([]),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  archivedBy: integer("archived_by"),
+  offInvoiceLines: jsonb("off_invoice_lines").$type<number[]>().notNull().default([]),
+  hideGroup: jsonb("hide_group").$type<{ title?: boolean; dates?: boolean }>().notNull().default({}),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+/** Staff entries (0181): shift offers, time off, training, safety, surveys, event reports. */
+export const staffEntries = pgTable("staff_entries", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(),
+  userId: integer("user_id"),
+  orderId: integer("order_id"),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  status: text("status").notNull().default("open"),
+  decidedBy: integer("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("staff_entries_kind_idx").on(t.kind, t.status, t.createdAt)]);
+
+/** New plan A294: order templates, a named set of items to load on New Booking (orderTemplatesOn). Never deleted. */
+export const orderTemplates = pgTable("order_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  items: jsonb("items").$type<Record<string, number>>().notNull().default({}),
+  notes: text("notes"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** New plan A195 A198 A216 A222 CR-4-6 CR-5.4-1: staff-only extras per Catalog item (one row each; each switch Off). */
+export const itemExtras = pgTable("item_extras", {
+  productId: integer("product_id").primaryKey(),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  custom: jsonb("custom").$type<Record<string, string>>().notNull().default({}),
+  salesOnly: boolean("sales_only").notNull().default(false),
+  staffPhotoUrl: text("staff_photo_url"),
+  weightLbs: integer("weight_lbs"),
+  minAge: integer("min_age"),
+  setupSteps: text("setup_steps"),
+  insideNotes: text("inside_notes"),
+  inspection: text("inspection"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** New plan documents (Dec 3, 2026): the Owner's templates for contracts, waivers and other signable documents (signDocsOn). */
+export type DocSection = { title: string; body: string; initials?: boolean; required?: boolean; cancellation?: boolean; onlyIfItem?: string };
+export type DocField = { label: string; required?: boolean };
+export const docTemplates = pgTable("doc_templates", {
+  id: serial("id").primaryKey(),
+  kind: text("kind").notNull(),
+  name: text("name").notNull(),
+  sections: jsonb("sections").$type<DocSection[]>().notNull().default([]),
+  fields: jsonb("fields").$type<DocField[]>().notNull().default([]),
+  options: jsonb("options").$type<Record<string, unknown>>().notNull().default({}),
+  version: integer("version").notNull().default(1),
+  linkToken: text("link_token"),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  removedAt: timestamp("removed_at", { withTimezone: true }),
+});
+
+/** Each document made from a template: its exact words (sections) are kept with a fingerprint, then signed. Never deleted. */
+export const signedDocs = pgTable(
+  "signed_docs",
+  {
+    id: serial("id").primaryKey(),
+    templateId: integer("template_id").notNull(),
+    templateVersion: integer("template_version").notNull(),
+    orderId: integer("order_id"),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    sections: jsonb("sections").$type<DocSection[]>().notNull().default([]),
+    fields: jsonb("fields").$type<DocField[]>().notNull().default([]),
+    contentHash: text("content_hash").notNull(),
+    token: text("token").notNull(),
+    status: text("status").notNull().default("waiting"),
+    signerName: text("signer_name"),
+    signerData: jsonb("signer_data").$type<Record<string, unknown>>().notNull().default({}),
+    signedAt: timestamp("signed_at", { withTimezone: true }),
+    signedHow: text("signed_how"),
+    countersignedBy: integer("countersigned_by"),
+    countersignedAt: timestamp("countersigned_at", { withTimezone: true }),
+    paperReceivedAt: timestamp("paper_received_at", { withTimezone: true }),
+    paperNote: text("paper_note"),
+    createdBy: integer("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    voidedAt: timestamp("voided_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("signed_docs_token_idx").on(t.token), index("signed_docs_order_idx").on(t.orderId)],
 );
 
 /**

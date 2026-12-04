@@ -1140,10 +1140,10 @@
   "note": "categories made in Admin (website plan A)"
  },
  "A191": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catParentsOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Parent categories in Admin"
  },
  "A192": {
   "status": "Behind switch",
@@ -1158,16 +1158,16 @@
   "note": "Main proof 3: Also wet/dry two listings with own prices (A200). Question Q5."
  },
  "A194": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catCollectionsOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Hand-picked item sets"
  },
  "A195": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemExtrasOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Tags on items"
  },
  "A196": {
   "status": "Behind switch",
@@ -1278,22 +1278,22 @@
   "note": "Main register 9: Supplies Stock: on hand, reserved, available, damaged, reorder point and low-stock reminder."
  },
  "A214": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "taxOverrideOn; src/lib/order-services.ts",
+  "test": "tests/setup-pos.test.ts",
+  "note": "Staff as a service item"
  },
  "A215": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catGiftCardOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Gift card mark only; selling waits for Abraham"
  },
  "A216": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemExtrasOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Sales-only items with no date"
  },
  "A217": {
   "status": "Included",
@@ -1302,70 +1302,70 @@
   "note": "item photos (website plan A); no limit was checked"
  },
  "A218": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catVideoOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Video link per item"
  },
  "A219": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Needs a paid background-removal service"
  },
  "A220": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catPhotoCropOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Focus point and zoom per photo"
  },
  "A221": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "taxCategoriesOn; src/app/admin/(app)/catalog/page.tsx",
+  "test": "tests/nov17-catalog.test.ts",
+  "note": "Primary image choice"
  },
  "A222": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemExtrasOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Photos for staff only (pull sheets)"
  },
  "A223": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemExtrasOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Images on quotes/invoices/pull sheets toggles"
  },
  "A224": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catBadgesOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Badge per item"
  },
  "A225": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "equipmentDetailsOn; src/lib/equipment-details.ts",
+  "test": "tests/wf-equipment-details.test.ts",
+  "note": "Setup / assembly instructions on item"
  },
  "A226": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Template section marked [only if: Item] appears for that item"
  },
  "A227": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemExtrasOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Item weight"
  },
  "A228": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "equipmentDetailsOn; src/lib/equipment-details.ts",
+  "test": "tests/wf-equipment-details.test.ts",
+  "note": "Staff needed per item"
  },
  "A229": {
   "status": "Behind switch",
@@ -1386,52 +1386,52 @@
   "note": "Main proof 3: Items without units are counted by quantity."
  },
  "A232": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemImportOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Import items by CSV /Excel"
  },
  "A233": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemBulkOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Bulk edit items"
  },
  "A234": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "itemDuplicateOn; src/lib/item-tools.ts",
+  "test": "tests/a195-item-tools.test.ts",
+  "note": "Duplicate an item"
  },
  "A235": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "taxCategoriesOn; src/app/admin/(app)/catalog/page.tsx",
+  "test": "tests/nov17-catalog.test.ts",
+  "note": "Delete and recover items"
  },
  "A236": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catExportOn; src/app/api/admin/catalog-export/route.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Owner-only item list download"
  },
  "A237": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "AI search costs money per search"
  },
  "A238": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "catStaffOnlyOn; src/lib/catalog-more.ts",
+  "test": "tests/a191-catalog-more.test.ts",
+  "note": "Staff Only items left off the website"
  },
  "A239": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "taxCategoriesOn; src/app/admin/(app)/catalog/page.tsx",
+  "test": "tests/nov17-catalog.test.ts",
+  "note": "Display order of items"
  },
  "A240": {
   "status": "Behind switch",
@@ -1494,10 +1494,10 @@
   "note": "Main proof 3"
  },
  "A250": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "packageLinkOn; src/lib/order-copy.ts",
+  "test": "tests/a250-package-link.test.ts",
+  "note": "Owner: Admin. New Booking link fills in one package"
  },
  "A251": {
   "status": "Included",
@@ -1638,10 +1638,10 @@
   "note": "last cleaned and inspected per unit"
  },
  "A274": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "careRemindersOn; src/lib/unit-care.ts",
+  "test": "tests/wf-inspect-on-return.test.ts",
+  "note": "Product rental history"
  },
  "A275": {
   "status": "Behind switch",
@@ -1662,76 +1662,76 @@
   "note": "Main proof 4: CR-23: multi-location stock is a later phase; the backend piece that exists, storage places, is tested"
  },
  "A278": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Generate barcodes/QR codes"
  },
  "A279": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Print barcode labels"
  },
  "A280": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Import pre-printed barcodes"
  },
  "A281": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Scan to check out and check in"
  },
  "A282": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Rapid scan"
  },
  "A283": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Manual count override when scanning"
  },
  "A284": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Undo a wrong scan"
  },
  "A285": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Scan colors / states"
  },
  "A286": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Scan history and audit log"
  },
  "A287": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Reprint damaged barcode"
  },
  "A288": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "View item details by scanning"
  },
  "A289": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "scanOn; src/lib/scan.ts",
+  "test": "tests/a278-scan.test.ts",
+  "note": "Set-asides by scanning"
  },
  "A290": {
   "status": "Included",
@@ -1740,28 +1740,28 @@
   "note": "New Booking with live price and availability"
  },
  "A291": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/calculator.ts",
+  "test": "tests/admin-calculator.test.ts",
+  "note": "Quick price quote"
  },
  "A292": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "posQuotesOn; src/app/admin/(app)/pos/page.tsx",
+  "test": "tests/setup-pos.test.ts",
+  "note": "Quick-add items"
  },
  "A293": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderDuplicateOn; src/lib/order-copy.ts",
+  "test": "tests/a293-duplicate-order.test.ts",
+  "note": "Duplicate an order (choose what to copy)"
  },
  "A294": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderTemplatesOn; src/lib/order-copy.ts",
+  "test": "tests/a293-duplicate-order.test.ts",
+  "note": "Order templates"
  },
  "A295": {
   "status": "Behind switch",
@@ -1782,58 +1782,58 @@
   "note": "Main proof 4: Several days in one booking (payment group)"
  },
  "A298": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "deliveryRulesOn; src/lib/order-pricing.ts",
+  "test": "tests/audit-h2.test.ts",
+  "note": "Line item group subtotals"
  },
  "A299": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Hide group title or group dates"
  },
  "A300": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "taxOverrideOn; src/lib/order-services.ts",
+  "test": "tests/setup-pos.test.ts",
+  "note": "Custom one-off line items"
  },
  "A301": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "serviceToItemOn; src/lib/order-line-tools.ts",
+  "test": "tests/a301-line-tools.test.ts",
+  "note": "Convert custom line to inventory item"
  },
  "A302": {
   "status": "Behind switch",
-  "where": "optionalQuoteLinesOn; src/lib/quote-optional-lines.ts",
-  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
-  "note": "Main proof CR-B51: outside the total; accepted lines move in as a new version"
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Optional items on quote (client may accept); saved New Booking quotes also have optionalQuoteLinesOn (Main proof CR-B51)"
  },
  "A303": {
   "status": "Behind switch",
-  "where": "pullSheetItemsOn; src/lib/pull-sheet-extras.ts",
-  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
-  "note": "Main proof CR-B51: on the packing list, never charged"
+  "where": "pullOnlyOn; src/lib/pull-sheet.ts",
+  "test": "tests/a301-line-tools.test.ts",
+  "note": "Items listed on pull sheet but not charged"
  },
  "A304": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "serviceToItemOn; src/lib/order-line-tools.ts",
+  "test": "tests/a301-line-tools.test.ts",
+  "note": "Remove item from invoice but keep on order"
  },
  "A305": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "eventDetailsOn; src/lib/event-details.ts",
+  "test": "tests/wf-event-details.test.ts",
+  "note": "Custom event times"
  },
  "A306": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "sunsetDefaultOn; src/lib/sunset-default.ts",
+  "test": "tests/a306-sunset-default.test.ts",
+  "note": "Default start time at sunset"
  },
  "A307": {
   "status": "Included",
@@ -1872,16 +1872,16 @@
   "note": "Main proof 4: The organization is a customer with a type (CR-3)"
  },
  "A313": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "salesRepsOn; src/lib/sales-reps.ts",
+  "test": "tests/a313-sales-reps.test.ts",
+  "note": "sales rep"
  },
  "A314": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderCoordinatorOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Project coordinator across many orders"
  },
  "A315": {
   "status": "Behind switch",
@@ -1890,28 +1890,28 @@
   "note": "note for the customer, apart from staff notes"
  },
  "A316": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/delivery-info.ts",
+  "test": "tests/decision-13-delivery-notes.test.ts",
+  "note": "Internal delivery notes"
  },
  "A317": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderThreadOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Chat-style notes thread on order"
  },
  "A318": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "recordFilesOn; src/lib/r2.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Attachments on order"
  },
  "A319": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "recordFilesOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Email or text attachments into the order"
  },
  "A320": {
   "status": "Deferred (future phase)",
@@ -1932,16 +1932,16 @@
   "note": "Main proof ED-14: one step back with a reason (Delivered to Confirmed, Picked Up to Delivered)"
  },
  "A323": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "leadFlagsOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Colored flags on orders and inquiries"
  },
  "A324": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderChecklistOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Order checklists (color-coded to-dos per order)"
  },
  "A325": {
   "status": "Behind switch",
@@ -1956,10 +1956,10 @@
   "note": "Main WF-13"
  },
  "A327": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "posAlternativesOn; src/app/admin/(app)/pos/actions.ts",
+  "test": "tests/placed-by.test.ts",
+  "note": "Past-date warning"
  },
  "A328": {
   "status": "Behind switch",
@@ -1981,9 +1981,9 @@
  },
  "A331": {
   "status": "Behind switch",
-  "where": "orderLostReopenOn; src/lib/rental-lifecycle.ts",
-  "test": "tests/proof2-cr-b46-b47-b51-b53-orders.test.ts",
-  "note": "Main proof CR-B53: lost or declined with a reason; reopen as a staff hold"
+  "where": "orderLostOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Mark order lost"
  },
  "A332": {
   "status": "Behind switch",
@@ -2011,15 +2011,15 @@
  },
  "A336": {
   "status": "Behind switch",
-  "where": "deliveryMethodsOn; deliveryMethodRules; src/lib/delivery-methods.ts",
-  "test": "tests/proof2-cr-b43-b44-b59-b60-b62-pricing.test.ts",
-  "note": "Main proof CR-B59: customer pickup (consolidated; was a later phase in Main proof 4)"
+  "where": "orderTbdOn; deliveryMethodsOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Delivery or pickup time to be decided; customer pickup as a method is deliveryMethodsOn (Main proof CR-B59)"
  },
  "A337": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/balance-due.ts",
+  "test": "tests/edit-order.test.ts",
+  "note": "Delivered while balance owed warning"
  },
  "A338": {
   "status": "Behind switch",
@@ -2028,28 +2028,28 @@
   "note": "changes after booking with a PDF of each edit"
  },
  "A339": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/invoice-send.ts",
+  "test": "tests/books-audit-invoice-terms.test.ts",
+  "note": "Staff send an updated invoice with no new signature"
  },
  "A340": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Countersign by company"
  },
  "A341": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Proceed in person (sign and pay on paper)"
  },
  "A342": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Physically received contracts"
  },
  "A343": {
   "status": "Behind switch",
@@ -2058,58 +2058,58 @@
   "note": "Main proof 4: Status history is always kept (database trigger); field history WF-12"
  },
  "A344": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/filter-params.ts",
+  "test": "tests/extra-check-hd-nov27.test.ts",
+  "note": "Order filtering, saved filters and sharing"
  },
  "A345": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/search.ts",
+  "test": "tests/search.test.ts",
+  "note": "Keyword filtering types"
  },
  "A346": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersColumnsPickOn; src/lib/orders-list-views.ts",
+  "test": "tests/a346-orders-list-views.test.ts",
+  "note": "Customizable list columns"
  },
  "A347": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersSavedViewsOn; src/lib/orders-list-views.ts",
+  "test": "tests/a346-orders-list-views.test.ts",
+  "note": "Sticky navigation and saved views"
  },
  "A348": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersTermsFilterOn; src/app/admin/(app)/orders/page.tsx",
+  "test": "tests/placed-by.test.ts",
+  "note": "Concise list view"
  },
  "A349": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersBulkOn; src/lib/orders-list-views.ts",
+  "test": "tests/a346-orders-list-views.test.ts",
+  "note": "Bulk actions (mark returned, tag, print)"
  },
  "A350": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersColumnsPickOn; src/lib/orders-list-views.ts",
+  "test": "tests/a346-orders-list-views.test.ts",
+  "note": "Bulk delete / bulk edit lines"
  },
  "A351": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ordersTermsFilterOn; src/lib/orders-list-views.ts",
+  "test": "tests/a346-orders-list-views.test.ts",
+  "note": "Filter by document signature status"
  },
  "A352": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "incompleteOrdersOn; src/app/admin/(app)/orders/incomplete/page.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Unfinished checkouts, read only"
  },
  "A353": {
   "status": "Behind switch",
@@ -2196,10 +2196,10 @@
   "note": "Main proof 4: CR-27 (plan: FUT); days around a rental exist (A256 / A257); minutes do not; question Q4-5"
  },
  "A367": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "parkEventsOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Park events flag"
  },
  "A368": {
   "status": "Included",
@@ -2208,28 +2208,28 @@
   "note": ""
  },
  "A369": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "calendarRevenueOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Daily revenue on calendar"
  },
  "A370": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "calendarJobsOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Event type colors (delivery, return, single, multi- day)"
  },
  "A371": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "calendarRevenueOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Customizable calendar hover"
  },
  "A372": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "calendarConflictsOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Conflicts on calendar"
  },
  "A373": {
   "status": "Included",
@@ -2238,22 +2238,22 @@
   "note": "Dashboard cards"
  },
  "A374": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "siteVisitsOn; src/lib/site-visits.ts",
+  "test": "tests/website-w09-visits.test.ts",
+  "note": "Company statistics widget"
  },
  "A375": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/money-dashboard.ts",
+  "test": "tests/books-plan-money-dashboard.test.ts",
+  "note": "Contracts / deposits paid / balance due widget"
  },
  "A376": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/today-card.ts",
+  "test": "tests/cr16-1-today-card.test.ts",
+  "note": "Logistics widget"
  },
  "A377": {
   "status": "Behind switch",
@@ -2262,10 +2262,10 @@
   "note": "Books N31 (A745, A377)"
  },
  "A378": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "dashboardRolePresetsOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Preset dashboards"
  },
  "A379": {
   "status": "Included",
@@ -2274,10 +2274,10 @@
   "note": "cards on or off and the side menu order; per-person layouts behind dashboardPerUser"
  },
  "A380": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "chartShareOn; src/lib/calendar-reports.ts",
+  "test": "tests/a369-calendar-reports.test.ts",
+  "note": "Share charts"
  },
  "A381": {
   "status": "Behind switch",
@@ -2304,52 +2304,52 @@
   "note": "Calendar shows who works"
  },
  "A385": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/problem-cards.ts",
+  "test": "tests/wf-problem-cards.test.ts",
+  "note": "Tasks, messages and conflicts in one hub"
  },
  "A386": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "booksReportEmails; src/lib/books-report-emails.ts",
+  "test": "tests/books-spec-p3-16-report-emails.test.ts",
+  "note": "Monthly or weekly report emailed to Owner as Excel"
  },
  "A387": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Contract created automatically from the order"
  },
  "A388": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Contract templates"
  },
  "A389": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Customize contract layout"
  },
  "A390": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Customer initials on contract sections"
  },
  "A391": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Rental list headings on contract"
  },
  "A392": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "termsLivePayOn; src/lib/rental-terms.ts",
+  "test": "tests/terms-acceptance.test.ts",
+  "note": "Tick-box acceptance saves time and IP; no drawn signature"
  },
  "A393": {
   "status": "Behind switch",
@@ -2358,10 +2358,10 @@
   "note": "customer signature on the driver's phone"
  },
  "A394": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Signature on quotes"
  },
  "A395": {
   "status": "Behind switch",
@@ -2370,40 +2370,40 @@
   "note": "customer signature on the driver's phone"
  },
  "A396": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Terms on receipt of goods"
  },
  "A397": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Waivers (create, manage, view signed)"
  },
  "A398": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Waiver optional fields"
  },
  "A399": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Waiver registration link"
  },
  "A400": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Signable document library"
  },
  "A401": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Send a document from the order"
  },
  "A402": {
   "status": "Behind switch",
@@ -2412,10 +2412,10 @@
   "note": "PDF copy of each terms acceptance"
  },
  "A403": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Bulk download order documents"
  },
  "A404": {
   "status": "Included",
@@ -2424,148 +2424,148 @@
   "note": "Terms and Conditions page"
  },
  "A405": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docMarksOn; src/lib/doc-marks.ts",
+  "test": "tests/a405-doc-marks.test.ts",
+  "note": "bold and highlight marks in documents and terms"
  },
  "A406": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Attach a file to terms"
  },
  "A407": {
-  "status": "Needs section check",
+  "status": "NA",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "One brand (Hup Up Attractions) only"
  },
  "A408": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Owner writes template; [cancellation] section can be left out"
  },
  "A409": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Turn off cancellation policy on one contract"
  },
  "A410": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Item-dependent extra contract text"
  },
  "A411": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "[required] sections need a tick box before signing"
  },
  "A412": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Design proof upload for client approval"
  },
  "A413": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteAcceptOnlineOn; src/lib/quote-accept.ts",
+  "test": "tests/a413-quote-accept-online.test.ts",
+  "note": "Send quote with sign and pay in one link"
  },
  "A414": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Quote builder drag and drop"
  },
  "A415": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteAcceptOnlineOn; src/lib/quote-accept.ts",
+  "test": "tests/a413-quote-accept-online.test.ts",
+  "note": "Quote updates live for the client"
  },
  "A416": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "posQuotesOn; src/lib/pos-quotes.ts",
+  "test": "tests/wf-pos-quotes.test.ts",
+  "note": "quote templates"
  },
  "A417": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/components/InvoiceDocument.tsx",
+  "test": "tests/d7-invoice-paid-lines.test.ts",
+  "note": "Quote prints from the browser"
  },
  "A418": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docItemPhotosOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Catalog photo above each line on quotes"
  },
  "A419": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "booksQuoteExpiry; src/lib/invoices.ts",
+  "test": "tests/books-spec-p2-11-quote-expiry.test.ts",
+  "note": "Quote expires at due date"
  },
  "A420": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "quoteExpiryDays sets the expiry on every quote"
  },
  "A421": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Expiration based on first vs most recent send"
  },
  "A422": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Automatic quote reminder emails before expiry"
  },
  "A423": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "See which expiry reminders were sent"
  },
  "A424": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Expiry time shown in the quote email"
  },
  "A425": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteExpiryListOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "Every open quote with its end date, soonest first"
  },
  "A426": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteAcceptOnlineOn; src/lib/quote-accept.ts",
+  "test": "tests/a413-quote-accept-online.test.ts",
+  "note": "Disable online signatures on a quote"
  },
  "A427": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteHoldsInquiryOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "A quote holds a website inquiry"
  },
  "A428": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "quoteToolsOn; src/lib/quote-tools.ts",
+  "test": "tests/a421-quote-tools.test.ts",
+  "note": "Send quote to a third party (planner) for review"
  },
  "A429": {
   "status": "Behind switch",
@@ -2574,16 +2574,16 @@
   "note": "a version for each save"
  },
  "A430": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "eventPlanFormOn; src/lib/quote-extras.ts",
+  "test": "tests/a425-quote-extras.test.ts",
+  "note": "Signed-link form, draft words; staff review it"
  },
  "A431": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/invoice-send.ts",
+  "test": "tests/d7-invoice-paid-lines.test.ts",
+  "note": "New invoice made when the order total changed, if unpaid"
  },
  "A432": {
   "status": "Behind switch",
@@ -2604,64 +2604,64 @@
   "note": ""
  },
  "A435": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docHidePriceQtyOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Hides Quantity and Price columns"
  },
  "A436": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docHideLineDetailOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Hides the line under each item"
  },
  "A437": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Hide inventory photos on contracts"
  },
  "A438": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "signDocsOn; src/lib/sign-docs.ts",
+  "test": "tests/a388-sign-docs.test.ts",
+  "note": "Show/hide item attributes on contracts"
  },
  "A439": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docShowEventOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Guest count and event type on the document"
  },
  "A440": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docShowSenderOn; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Sales rep or the staff member who made it"
  },
  "A441": {
-  "status": "Needs section check",
+  "status": "Deferred (future phase)",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "No printable file is made on the server; emails keep their link"
  },
  "A442": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docPrintDetails; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Chosen equipment details print under items"
  },
  "A443": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docAccentColor; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Fixed accent colors and large print size"
  },
  "A444": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "docLanguage; src/lib/doc-view.ts",
+  "test": "tests/a435-doc-view-options.test.ts",
+  "note": "Spanish and French draft headings"
  },
  "A445": {
   "status": "Included",
@@ -2682,28 +2682,28 @@
   "note": "the day's packing list on Deliveries"
  },
  "A448": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Digital pull sheet checklist"
  },
  "A449": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Custom pull sheet stages"
  },
  "A450": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/app/admin/(app)/pull-sheet/page.tsx",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Turn digital pull sheet on/off"
  },
  "A451": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Pull sheet by category"
  },
  "A452": {
   "status": "Behind switch",
@@ -2712,46 +2712,46 @@
   "note": "the day's packing list on Deliveries"
  },
  "A453": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Pull sheets per team member"
  },
  "A454": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Event times on pull sheets"
  },
  "A455": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Image size on pull sheets"
  },
  "A456": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Custom pull sheet export to Excel"
  },
  "A457": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Packing list templates"
  },
  "A458": {
   "status": "Behind switch",
   "where": "surfaceAccessoriesOn; src/lib/surface-accessories.ts",
   "test": "tests/a458-surface-accessories.test.ts",
-  "note": "Main proof 4: Rules name any Catalog accessory (stakes, sandbags, blowers)"
+  "note": "Surface rules add stakes or sandbags"
  },
  "A459": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Open/close fulfillment status"
  },
  "A460": {
   "status": "Included",
@@ -2760,16 +2760,16 @@
   "note": "Main proof 4: Picked Up marks items returned; inspection after return is inspectOnReturnOn"
  },
  "A461": {
-  "status": "Included",
-  "where": "src/lib/availability.ts",
-  "test": "tests/main-proof-4-existing.test.ts",
-  "note": "Main proof 4: Stock is counted by days, so a unit comes back after its pickup day by itself"
+  "status": "Behind switch",
+  "where": "autoCheckInOn; src/lib/order-more.ts",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Owner Run Check-in button"
  },
  "A462": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pullSheetOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Fulfillment sync when contract changes"
  },
  "A463": {
   "status": "Included",
@@ -2790,28 +2790,28 @@
   "note": "one customer timeline"
  },
  "A466": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerNoteOn; src/lib/customer-note.ts",
+  "test": "tests/cr-a315-customer-note.test.ts",
+  "note": "Journal notes with date and time"
  },
  "A467": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerLastContactOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Last contact and last customer action dates"
  },
  "A468": {
   "status": "Behind switch",
-  "where": "customerProfileExtrasOn; src/lib/record-profiles.ts",
-  "test": "tests/main-proof-1-builds.test.ts",
-  "note": "Main proof 1 (CR-B25): tags on the customer page Profile box"
+  "where": "customerTagsOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Customer tags"
  },
  "A469": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerFieldsOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Custom customer fields"
  },
  "A470": {
   "status": "Behind switch",
@@ -2826,10 +2826,10 @@
   "note": "Main proof 4: Several saved addresses per customer"
  },
  "A472": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/address-split.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Billing and mailing address"
  },
  "A473": {
   "status": "Behind switch",
@@ -2839,15 +2839,15 @@
  },
  "A474": {
   "status": "Behind switch",
-  "where": "customerProfileExtrasOn; referralSourceList; src/lib/record-profiles.ts",
-  "test": "tests/main-proof-1-builds.test.ts",
-  "note": "Main proof 1 (CR-B25): referral source, from the Owner list or typed"
+  "where": "customerReferralOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Referred by"
  },
  "A475": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerIdNoteOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Driver's license / ID on file"
  },
  "A476": {
   "status": "Included",
@@ -2856,16 +2856,16 @@
   "note": "customer discounts apply automatically"
  },
  "A477": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "recordFilesOn; src/lib/r2.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Files on customer, company or venue that reappear on repeat orders"
  },
  "A478": {
   "status": "Behind switch",
-  "where": "customerProfileExtrasOn; src/lib/record-profiles.ts",
-  "test": "tests/main-proof-1-builds.test.ts",
-  "note": "Main proof 1 (CR-B25): Blocked with a reason, a staff note; refusing bookings is a question for Abraham"
+  "where": "customerBlockOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Block / blacklist a customer"
  },
  "A479": {
   "status": "Included",
@@ -2874,40 +2874,40 @@
   "note": ""
  },
  "A480": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerLinksOn; src/app/admin/(app)/customers/[id]/LinkedCustomersBox.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Linked customers, never merged"
  },
  "A481": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "posReadBackOn; src/app/admin/(app)/pos/PosForm.tsx",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Overwrite or create new profile when details differ"
  },
  "A482": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/directory-sheet.ts",
+  "test": "tests/nov23-directory-sheet.test.ts",
+  "note": "CRM spreadsheet view"
  },
  "A483": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerChecklistOn; src/lib/customer-profile.ts",
+  "test": "tests/a467-customer-profile.test.ts",
+  "note": "Customer checklist (filterable checkboxes)"
  },
  "A484": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerImportOn; src/lib/customer-import.ts",
+  "test": "tests/a484-customer-import.test.ts",
+  "note": "Import customers"
  },
  "A485": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "adminExportExcelOn; src/lib/export-buttons.ts",
+  "test": "tests/gl.test.ts",
+  "note": "Export client list"
  },
  "A486": {
   "status": "Behind switch",
@@ -2994,28 +2994,28 @@
   "note": "Website plan C (docs/new-plan-website.md): future phase (#491-499)"
  },
  "A500": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Pay and receipt emails plus the Owner's own stage triggers"
  },
  "A501": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Day before delivery and after pickup, with a day delay"
  },
  "A502": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "messagePauseOn; src/lib/message-pause.ts",
+  "test": "tests/cr20-2-message-pause.test.ts",
+  "note": "Pause automatic messages per order"
  },
  "A503": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "Events for cancelled orders, holds ending and upcoming orders"
  },
  "A504": {
   "status": "Included",
@@ -3042,10 +3042,10 @@
   "note": ""
  },
  "A508": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "emailCcOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Copy To on staff inbox emails, checked and logged"
  },
  "A509": {
   "status": "Included",
@@ -3060,22 +3060,22 @@
   "note": ""
  },
  "A511": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderEmailHistoryOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Read-only email history on the order page"
  },
  "A512": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/inbox.ts",
+  "test": "tests/deep-check-17-inbox.test.ts",
+  "note": "Inbox drafts with a send time"
  },
  "A513": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "shortLinksOn; src/lib/links.ts",
+  "test": "tests/a513-links.test.ts",
+  "note": "Our own short links to saved addresses only; clicks counted"
  },
  "A514": {
   "status": "Included",
@@ -3084,28 +3084,28 @@
   "note": "info@ emails in the Admin inbox"
  },
  "A515": {
-  "status": "Needs section check",
+  "status": "NA",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "One shared info@ inbox; no inbox sync per worker"
  },
  "A516": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/permissions.ts",
+  "test": "tests/roles-permissions.test.ts",
+  "note": "Email Inbox access ticked per role or person"
  },
  "A517": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/owner-alert-routes.ts",
+  "test": "tests/new-plan-37-owner-alerts.test.ts",
+  "note": "Alerts go to the Owner plus chosen staff"
  },
  "A518": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/notify.ts",
+  "test": "tests/o46-email-dns.test.ts",
+  "note": "Sends from the business domain; SPF and DKIM check"
  },
  "A519": {
   "status": "Included",
@@ -3126,16 +3126,16 @@
   "note": "info@ emails in the Admin inbox"
  },
  "A522": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "orderThreadOn; src/lib/order-extras.ts",
+  "test": "tests/a317-order-extras.test.ts",
+  "note": "Team chat on an order"
  },
  "A523": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/inbox.ts",
+  "test": "tests/inbox.test.ts",
+  "note": "Owner told of each new info@ email"
  },
  "A524": {
   "status": "Included",
@@ -3150,10 +3150,10 @@
   "note": "Owner alerts, email or text, in Messages and Triggers"
  },
  "A526": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main proof 4: Push notifications come with the future apps (plan section 8; event list CR-26)"
+  "status": "Behind switch",
+  "where": "browserAlertsOn; src/lib/msg-extras.ts",
+  "test": "tests/a508-message-extras.test.ts",
+  "note": "Browser pop-up for new orders and inquiries"
  },
  "A527": {
   "status": "Included",
@@ -3162,10 +3162,10 @@
   "note": ""
  },
  "A528": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "campaignFiltersOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Filtered preview of promotion sign-ups; sending unchanged"
  },
  "A529": {
   "status": "Owner decision",
@@ -3174,28 +3174,28 @@
   "note": "checklist costs list: mailed postcards need a mailing service, not priced"
  },
  "A530": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "upsellAfterBookingOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Owner rules and staff preview, draft words"
  },
  "A531": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "upsellAtCheckoutOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Staff preview only; website unchanged"
  },
  "A532": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "ownTriggersSendOn; src/lib/own-triggers.ts",
+  "test": "tests/deep-check-a23-own-triggers.test.ts",
+  "note": "After-pickup thank-you trigger"
  },
  "A533": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "customerSurveyOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Draft questions; staff record phone answers"
  },
  "A534": {
   "status": "Behind switch",
@@ -3222,40 +3222,40 @@
   "note": "reviews only when approved (website plan A)"
  },
  "A538": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "referralRewardsOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Who referred whom; reward marked given, no money moves"
  },
  "A539": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "trackingLinksOn; src/lib/links.ts",
+  "test": "tests/a513-links.test.ts",
+  "note": "Campaign-tagged link and square barcode"
  },
  "A540": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "Mailchimp is a third-party service"
  },
  "A541": {
-  "status": "Needs section check",
+  "status": "Owner decision",
   "where": "",
   "test": "",
-  "note": "Owner: Admin"
+  "note": "HighLevel is a paid third-party service"
  },
  "A542": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "pastCustomerPromoOn; src/lib/marketing-extras.ts",
+  "test": "tests/a528-marketing-extras.test.ts",
+  "note": "Suggested discount for repeat customers, never automatic"
  },
  "A543": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Map of all deliveries with pins"
  },
  "A544": {
   "status": "Deferred (future phase)",
@@ -3306,58 +3306,58 @@
   "note": "vehicles and helpers on deliveries and pickups"
  },
  "A552": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Vehicle capacity"
  },
  "A553": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Vehicle weight limit and route weight total"
  },
  "A554": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Fuel type per vehicle"
  },
  "A555": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Split one order across two vehicles"
  },
  "A556": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Split a route (return to warehouse mid-day)"
  },
  "A557": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Custom stops (gas, food, warehouse)"
  },
  "A558": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Custom start locations"
  },
  "A559": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Time on site per stop (editable)"
  },
  "A560": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Scheduled time vs contract time"
  },
  "A561": {
   "status": "Included",
@@ -3366,46 +3366,46 @@
   "note": ""
  },
  "A562": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Move delivery or pickup to another day"
  },
  "A563": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Delivery lock (prevent accidental moves)"
  },
  "A564": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Conflict alerts for drivers and vehicles"
  },
  "A565": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Route conflicts view"
  },
  "A566": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Unscheduled stops list"
  },
  "A567": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Unschedule a stop or a whole route"
  },
  "A568": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Reassign route to another vehicle"
  },
  "A569": {
   "status": "Included",
@@ -3420,22 +3420,22 @@
   "note": "vehicles and helpers on deliveries and pickups"
  },
  "A571": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Crew scheduling conflicts"
  },
  "A572": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Schedule crew from the planner with shift notifications"
  },
  "A573": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Worker availability and time-off on planner"
  },
  "A574": {
   "status": "Included",
@@ -3444,10 +3444,10 @@
   "note": "driver notes on the order (docs/future-apps-backend.md)"
  },
  "A575": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Inventory per stop or route"
  },
  "A576": {
   "status": "Behind switch",
@@ -3456,22 +3456,22 @@
   "note": ""
  },
  "A577": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "Separate multiples on packing list"
  },
  "A578": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/sign-docs.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Print route packet (route, packing lists, contracts) in one shot"
  },
  "A579": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/pull-sheet.ts",
+  "test": "tests/a448-pull-sheet.test.ts",
+  "note": "What is already on the truck (recent deliveries)"
  },
  "A580": {
   "status": "Included",
@@ -3480,22 +3480,22 @@
   "note": "pickups planned with deliveries"
  },
  "A581": {
-  "status": "Deferred (future phase)",
-  "where": "",
-  "test": "",
-  "note": "Main proof 4: CR-25: customer pickup, later phase"
+  "status": "Behind switch",
+  "where": "pickupSheetOn; src/app/admin/(app)/orders/[id]/pickup-sheet/page.tsx",
+  "test": "tests/a323-order-more.test.ts",
+  "note": "Printable pickup sheet, draft words"
  },
  "A582": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Card view of the planner"
  },
  "A583": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Real-time driver tracking"
  },
  "A584": {
   "status": "Included",
@@ -3504,28 +3504,28 @@
   "note": "delivered stage with time and photo; photo type and a resent upload saved once behind photoTypesOn"
  },
  "A585": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Delivery preferences"
  },
  "A586": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Route view from order list"
  },
  "A587": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "How commute time between stops is calculated"
  },
  "A588": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "routePlannerOn; src/lib/route-planner.ts",
+  "test": "tests/a543-route-planner.test.ts",
+  "note": "Daily delivery capacity limit"
  },
  "A589": {
   "status": "Included",
@@ -3540,10 +3540,10 @@
   "note": "address checks; Google autocomplete needs the Owner's yes (costs)"
  },
  "A591": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/address-checks.ts",
+  "test": "tests/ot14-ot15.test.ts",
+  "note": "Fix wrong map location on an order"
  },
  "A592": {
   "status": "Behind switch",
@@ -3612,16 +3612,16 @@
   "note": "authenticator app"
  },
  "A603": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "mfaRequiredOn; src/lib/two-step.ts",
+  "test": "tests/wf-two-step-sign-in.test.ts",
+  "note": "10 recovery codes, stored only as hashes"
  },
  "A604": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/google-login.ts",
+  "test": "tests/google-login.test.ts",
+  "note": "Google sign-in"
  },
  "A605": {
   "status": "Included",
@@ -3666,10 +3666,10 @@
   "note": "Main ED-2 evidence"
  },
  "A612": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/app/admin/(app)/staff/actions.ts",
+  "test": "tests/logins.test.ts",
+  "note": "Remove a user / seat"
  },
  "A613": {
   "status": "Behind switch",
@@ -3684,40 +3684,40 @@
   "note": "staff schedules; positions not built"
  },
  "A615": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffShiftsOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Workers pick or trade shifts"
  },
  "A616": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "vehiclesOn; src/lib/vehicles.ts",
+  "test": "tests/wf-vehicles-helpers.test.ts",
+  "note": "Schedule workers per vehicle"
  },
  "A617": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffSchedulesOn; src/lib/staff-schedules.ts",
+  "test": "tests/deep-check-a31-staff-schedules.test.ts",
+  "note": "Schedule a worker from the order"
  },
  "A618": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffSchedulesOn; src/lib/staff-schedules.ts",
+  "test": "tests/deep-check-a31-staff-schedules.test.ts",
+  "note": "Worker availability calendar"
  },
  "A619": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffTimeOffOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Time-off requests"
  },
  "A620": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "timeClockOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Clock in, out and breaks; weekly hours"
  },
  "A621": {
   "status": "Owner decision",
@@ -3738,58 +3738,58 @@
   "note": "Books Y3 / Q9 (docs/books-spec-plan.md): payroll, commission and contractor reports"
  },
  "A624": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "driverPayOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Per-stop pay sheet, record only"
  },
  "A625": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "mileagePayOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Mileage pay sheet, record only"
  },
  "A626": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "workerTipsOn; src/lib/worker-time-pay.ts",
+  "test": "tests/a620-time-clock-pay-sheets.test.ts",
+  "note": "Tips entered by hand, record only"
  },
  "A627": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffTrainingOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Training programs and quizzes"
  },
  "A628": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffSafetyOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Safety compliance tracking"
  },
  "A629": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffSurveyOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Manager post-event survey"
  },
  "A630": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffEventReportOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Event reports for workers"
  },
  "A631": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Included",
+  "where": "src/lib/activity-log.ts",
+  "test": "tests/extra-check-n-nov27.test.ts",
+  "note": "Enhanced worker activity log"
  },
  "A632": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "staffPositionsOn; src/lib/staff-extras.ts",
+  "test": "tests/a615-staff-extras.test.ts",
+  "note": "Worker positions list"
  },
  "A633": {
   "status": "Owner decision",
@@ -3798,10 +3798,10 @@
   "note": "Books N64 parked: no time tracking yet; Y3 / Q9 open"
  },
  "A634": {
-  "status": "Needs section check",
-  "where": "",
-  "test": "",
-  "note": "Owner: Admin"
+  "status": "Behind switch",
+  "where": "salesRepsOn; src/lib/sales-reps.ts",
+  "test": "tests/a313-sales-reps.test.ts",
+  "note": "sales rep"
  },
  "A635": {
   "status": "Included",
@@ -5011,9 +5011,9 @@
  },
  "A836": {
   "status": "Behind switch",
-  "where": "dataImportOn; src/lib/data-import.ts",
-  "test": "tests/main-proof-4-data-import.test.ts",
-  "note": "Main proof 4: Built now: customers and items (Data Import); orders: tests/cr17-outage-import.test.ts (outageImportOn)"
+  "where": "customerImportOn; itemImportOn; src/lib/customer-import.ts",
+  "test": "tests/a484-customer-import.test.ts",
+  "note": "Customers (Import Customers) and items (Item Tools, tests/a195-item-tools.test.ts); orders: outageImportOn (tests/cr17-outage-import.test.ts). Main's duplicate Data Import page was removed in the Main proof + Admin merge"
  },
  "A837": {
   "status": "Needs section check",

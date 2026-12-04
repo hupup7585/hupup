@@ -44,6 +44,17 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     staff_explicit: { label: "Staff, One Quote at a Time", note: "Website-First: staff press Hold on one quote, with an end time." },
     owner_only: { label: "Owner Only", note: "Complete Rental: only the Owner can put a quote's items on hold." },
   },
+  // new plan A455 (Dec 3, 2026): picture size on the pull sheet
+  pullSheetImageSize: {
+    none: { label: "No Pictures", note: "The pull sheet shows names and counts only (today)." },
+    small: { label: "Small Pictures", note: "A small picture next to each line." },
+    large: { label: "Large Pictures", note: "A bigger picture next to each line, easier to see in the warehouse." },
+  },
+  // new plan A421 (Dec 3, 2026): where a quote's open days are counted from
+  quoteExpiryFrom: {
+    first: { label: "The First Send", note: "The days count from the first time the quote was sent." },
+    latest: { label: "The Latest Send", note: "The days count again from each new send." },
+  },
   // Payments decided items Y1-Y49 and Website-First offline payments (Payments session, Dec 3, 2026)
   paymentReminderBeforeDeposit: {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
@@ -94,6 +105,22 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     unchecked: { label: "Shown, Not Ticked", note: "The billing address box shows, not ticked (today)." },
     prechecked: { label: "Shown, Ticked", note: "The box shows already ticked; the customer can untick it." },
     hidden: { label: "Hidden", note: "No box; Sola asks for the billing address." },
+  },
+  docAccentColor: {
+    today: { label: "Navy (Today)", note: "The navy title and lines of today." },
+    teal: { label: "Teal", note: "The title and the two dividing lines in teal." },
+    purple: { label: "Purple", note: "The title and the two dividing lines in purple." },
+    green: { label: "Green", note: "The title and the two dividing lines in green." },
+    red: { label: "Red", note: "The title and the two dividing lines in red." },
+  },
+  docFontSize: {
+    normal: { label: "Normal (Today)", note: "The print size of today." },
+    large: { label: "Large", note: "The small print is a step bigger, easier to read." },
+  },
+  docLanguage: {
+    english: { label: "English (Today)", note: "The headings in English, as today." },
+    spanish: { label: "Spanish (Draft)", note: "Draft Spanish headings, shown in Admin only until Abraham approves them." },
+    french: { label: "French (Draft)", note: "Draft French headings, shown in Admin only until Abraham approves them." },
   },
   invoiceAfterChangeStyle: {
     today: { label: "One Invoice", note: "One invoice with the paid lines, then the total due (today)." },

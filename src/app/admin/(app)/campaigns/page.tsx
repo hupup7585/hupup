@@ -49,6 +49,9 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("campaigns.title")}</h1>
         <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
+        {/* New plan A513 A528 A530 A531 A533 A538 A539 (each Off by default): links to the Marketing and Links pages */}
+        {(await import("@/lib/marketing-extras")).anyMarketingOn(liveSettings as unknown as Record<string, unknown>) && <p className="mt-1 text-sm" data-marketing-link><a className="font-semibold text-navy underline" href="/admin/marketing">Open the Marketing Page</a></p>}
+        {staff.role === "owner" && (["shortLinksOn", "trackingLinksOn"] as const).some((k) => (liveSettings as unknown as Record<string, unknown>)[k] === true) && <p className="mt-1 text-sm" data-links-link><a className="font-semibold text-navy underline" href="/admin/links">Open the Links Page</a></p>}
       </div>
       {!canSend && (
         <p data-not-active="campaigns" className="rounded-xl bg-[#FFF8E1] px-4 py-3 text-sm text-[#5C4600]"><b>{CAMPAIGNS_NOT_ACTIVE}</b><span className="block">You can write and approve campaigns now; sending starts once texting is approved.</span></p>

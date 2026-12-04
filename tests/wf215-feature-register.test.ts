@@ -8,7 +8,7 @@ import { CHECKLIST, FEATURE_REGISTER_DOC, FEATURE_SECTIONS, FEATURE_STATUSES, RE
  * Complete Rental System specification, so none disappears silently. Out of date? Run: npx tsx scripts/feature-register.ts
  * The number of "Needs section check" rows can only go down: when a section checks its rows, lower BASELINE.
  */
-const BASELINE = 302; // Dec 3, 2026: 408 at the first register (Main); 311 after the Main proof branches and the 22:46 batch (Books, Website, Phone Line rows); 302 after Main register 9
+const BASELINE = 70; // Dec 3, 2026: 408 at the first register (Main); 311 after the Main proof branches and the 22:46 batch (Books, Website, Phone Line rows); 302 after Main register 9; 70 after Main proof + Admin (Admin section rows checked)
 
 const ids = Array.from({ length: 849 }, (_, i) => `A${i + 1}`);
 
