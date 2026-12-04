@@ -1198,23 +1198,6 @@ export const SETTING_DEFAULTS = {
   /** New plan A50 (Dec 3, 2026): an order is short notice when its day begins within this many hours (alert is Off by default). */
   /** New plan A39 (Dec 3, 2026): the Owner may choose when a typed text goes out (Off = sent at once, as today). */
   inboxHideOn: false,
-  campaignLinksOn: false,
-  surveyOn: false, // A533
-  surveyWordsDraft: "", // A533: draft until approved
-  surveyWordsApproved: false, // A533
-  surveyDaysAfter: "3", // A533
-  surveyChannel: "email", // A533: email, text or both
-  upsellOn: false, // A530
-  upsellWordsDraft: "", // A530: draft until approved
-  upsellWordsApproved: false, // A530
-  upsellDaysAfter: "2", // A530
-  upsellChannel: "email", // A530: email, text or both
-  referralOn: false, // A538
-  referralWordsDraft: "", // A538: draft until approved
-  referralWordsApproved: false, // A538
-  referralDaysAfter: "3", // A538
-  referralChannel: "email", // A538: email, text or both
-  surveyLink: "", // A533: the survey form link (for example a free Google Form), put where the words say {link}
   contractEmailOn: false, // WF-166 / CR-B94: the rental agreement email from the order page (Off)
   contractEmailSubjectDraft: "", // WF-166: its subject (draft until approved)
   contractEmailWordsDraft: "", // WF-166: its words, with {link} (draft until approved)

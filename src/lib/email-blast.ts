@@ -47,7 +47,7 @@ async function saveBlast(b: Blast) {
 export async function sendBlast(input: { id?: string; subject?: string; body?: string }, by: { userId: number | null }, now = new Date()): Promise<{ ok: false; error: keyof typeof BLAST_ERRORS } | { ok: true; id: string; sent: number; left: number }> {
   const st = (await getSettings()) as unknown as Record<string, unknown>;
   if (st.emailBlastOn !== true) return { ok: false, error: "off" };
-  // audit (Dec 3, 2026): like the after-sale messages, never on Shabbos or Yom Tov
+  // audit (Dec 3, 2026): never on Shabbos or Yom Tov
   if ((await import("@/lib/jewish-calendar")).bookingLock(now, st as never).locked) return { ok: false, error: "rest" };
   let b: Blast | null;
   if (input.id) {

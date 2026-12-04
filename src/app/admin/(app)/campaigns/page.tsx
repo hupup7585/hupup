@@ -51,7 +51,6 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="mb-1 text-2xl font-black sm:text-3xl">{word("campaigns.title")}</h1>
         <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
-        {owner && liveSettings.campaignLinksOn === true && <Link href="/admin/campaigns/links" className="mt-1 inline-block text-sm font-semibold underline" data-campaign-links>Campaign Links and QR Codes</Link>}
         {owner && liveSettings.emailBlastOn === true && <Link href="/admin/campaigns/email" className="ml-4 mt-1 inline-block text-sm font-semibold underline" data-email-blast>Email Newsletter</Link>}
         {/* New plan A513 A528 A530 A531 A533 A538 A539 (each Off by default): links to the Marketing and Links pages */}
         {(await import("@/lib/marketing-extras")).anyMarketingOn(liveSettings as unknown as Record<string, unknown>) && <p className="mt-1 text-sm" data-marketing-link><a className="font-semibold text-navy underline" href="/admin/marketing">Open the Marketing Page</a></p>}

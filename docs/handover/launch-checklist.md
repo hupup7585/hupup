@@ -14,20 +14,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] Feature switches (below)
 - [ ] Launch date
 
-## Customer Words Waiting for a Yes (10)
+## Customer Words Waiting for a Yes (7)
 
 - [ ] contractEmailWordsApproved: WF-166: the Owner approved the subject and words above.
 - [ ] damageWaiverWordsApproved: A848: the Owner approved the waiver words.
 - [ ] quoteWordsApproved: Tick once you approve the quote email subject and words above; only then can a quote be emailed.
-- [ ] referralWordsApproved: A538: the Owner approved the words above.
 - [ ] reviewWordsApproved: Abraham approved the review request words above.
 - [ ] signatureWordsApproved: Abraham approved the signature words above.
-- [ ] surveyWordsApproved: A533: the Owner approved the words above.
 - [ ] translationsApproved: A838: the Owner approved the translations.
-- [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (448; money or costs: 13)
+## Switches That Start Off (444; money or costs: 13)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -67,7 +64,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] callTranscriptionOn (money or costs): Off (today). On, and only while call recording is on: each finished call recording is typed up by the same Google speech-to-text the voicemails use, and the words show on the call in the Call Log. The typed words are rem
 - [ ] callerPopup: Off (today): no live call page. On: the page Calls on the Line (address /admin/phone/live, linked from the Call Log) lists the hotline calls happening now, each with the saved customer whose phone matches the number call
 - [ ] campaignFiltersOn: On the Marketing page, choose customers who already signed up for promotions by event dates, items rented and customer tags, and see how many and who they are. A preview list only; sending stays with the approved campaig
-- [ ] campaignLinksOn: Campaigns > Links: build a link to one of our pages with UTM tags (Source, Medium, Campaign) so visits show which flyer, text or email they came from, get a QR code to print, and save a short link like hupupattractions.c
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
 - [ ] cardApprovedShowPaid: Abraham's words (Dec 2, 2026): "Card Approved means Paid, but not confirmed in Sola." When on, the payment line of a Card Approved order on the staff screens says "Paid (Card Approved)" instead of "Card approved · waitin
 - [ ] cardApprovedVerifyRef: Payments deep check (Dec 2, 2026) item 3. When on, a customer coming back from Sola's card page is marked Card Approved (items held longer) only when Sola itself knows that Sola reference, approved, for this booking's in
@@ -325,7 +321,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] reauthOn: Before a refund, a change to roles or staff permissions, or a download of orders, reports, the activity log or the backup, staff type their password (or their personal number code) again on a Confirm It's You page when t
 - [ ] receiptRefLineOn: Books item P2-13: a line at the end of the receipt email after a phone payment with the card payment's transaction number and the balance still due on the booking.
 - [ ] recordFilesOn: Staff can keep files (printable files, pictures, Word or Excel) on an order or a customer, add a file that came with a text to the order, and mark a customer's file to show on every one of their orders. Files are kept in
-- [ ] referralOn: A538: some days after pickup, an invitation to tell friends, with the customer's own code ({code} becomes R and the customer number); rewards are never given automatically. Once per order. Texts go as promotions (promoti
 - [ ] referralRewardsOn: Shows on the Marketing page who referred whom (from Referred By on the customer page) and lets staff mark the Owner's reward as given. A record only; no money moves.
 - [ ] refundReasonRequired: Website-First specification: every refund needs a staff action, a reason, a confirmation and permission. Refund Anytime on the order page already asks for a reason. This switch also asks for it on the refund question aft
 - [ ] rentalBuffersOn: Whether items need cleaning or turnaround days after pickup before they can go out again. Off (the starting value, today): a unit picked up in the morning can go out again the same day. On: a unit picked up on a day stay
@@ -445,7 +440,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] sunsetDefaultOn: Shows the sunset time on the event day in the order page's Event Details, and an empty Arrive By starts filled with sunset (less the lead time below).
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
 - [ ] surfaceAccessoriesOn: Whether staff pick the setup surface (grass, concrete or asphalt, indoor, sand, other) on New Booking and Edit Order, and the accessories the surface needs (for example stakes on grass, sandbags on concrete) are added to
-- [ ] surveyOn: A533: some days after pickup, a short message asking how the event went, with the survey link (put {link} in the words). Once per order. Texts only with order-text consent (a recorded yes and no STOP). Never on Shabbos o
 - [ ] taxCategoriesOn: When on, each catalog item can have a tax category (Catalog, Edit Item, Tax Category). Items in a category marked not taxed add no sales tax to the order; the order page shows the taxable and non-taxable amounts. Off (to
 - [ ] taxConfirmOn: Whether the Sales Tax box (Settings) shows who confirmed the sales tax rate and when, with a warning until the rate in use is confirmed (for example after checking with the accountant).
 - [ ] taxExemptRulesOn: Who may mark an order tax-exempt (no sales tax), and what they must enter. A tax override changes how much tax is collected, so the plan asks for a permission and a reason.
@@ -469,7 +463,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] uploadScreenOn: WF-75: a basic check on files uploaded in Admin (Inbox attachments, Books receipts, exemption certificates). It refuses programs, scripts, the standard virus test file, pages or pictures with a script, PDFs that run code
 - [ ] upsellAfterBookingOn: Shows staff, on the Marketing page and the order page, which add-on the Owner's offer rules would suggest after a booking, with the draft words. The words wait for Abraham's OK and are never sent to customers.
 - [ ] upsellAtCheckoutOn: Shows staff, on the Marketing page, which add-on the Owner's offer rules would suggest on the quote or checkout page, with the draft words. The words wait for Abraham's OK; nothing is shown on the website.
-- [ ] upsellOn: A530: some days after a paid order, while the event is at least 3 days away, a message suggesting more rentals for the same event. Once per order. Texts go as promotions (promotional consent, quiet hours, the yearly limi
 - [ ] uptimeAlertsOn: Every 5 minutes the free scheduler on Cloudflare opens the website's health page. If it does not answer twice in a row, you get one email that the website is down, and one more when it is back.
 - [ ] usageDisplayOn: System Status shows how much of the free database (1 GB) is used, in red from 70%, and the 10 largest tables with their size and about how many rows. Read only.
 - [ ] vehiclesOn: Whether you keep a list of vehicles (on Delivery Settings, with how many items each carries in a day) and staff choose a vehicle and a helper for each delivery and pickup on the order page. The order page warns when a ve
@@ -522,7 +515,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (43)
+### Timed Jobs (42)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -554,7 +547,6 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Weather alerts on booked days
 - [ ] Wind alerts on booked days
 - [ ] Budget alerts
-- [ ] After-sale messages
 - [ ] Google Calendar sync
 - [ ] Problems summary and error log clean-up
 - [ ] Daily money summary

@@ -7,7 +7,7 @@ describe("launch checklist", () => {
   it("lists the approval areas, every unticked words approval and every switch that starts Off", async () => {
     const t = await launchChecklist();
     for (const a of ["Phone prompts (IVR)", "Sales tax", "Paid services", "Launch date"]) expect(t).toContain(a);
-    expect(t).toContain("- [ ] upsellWordsApproved");
+    expect(t).toContain("- [ ] contractEmailWordsApproved");
     expect(t).toContain("- [ ] calendarSyncOn");
     expect(t).toMatch(/- \[ \] bulkOrderTextsOn \(money or costs\)/);
     // CR-B163: the final handover check lists every key name, every service in use and every timed job

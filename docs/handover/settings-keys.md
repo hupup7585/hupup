@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1758 keys.
+1741 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -256,7 +256,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | callStatsMore | Dashboard: Staff Calls Card | Phone: call log | All Settings |
 | callTranscriptionOn | Call Transcription (Costs Money per Minute) | Phone: call log | All Settings |
 | campaignFiltersOn | Promotions: Choose Customers by Filters | Texts and promotions | All Settings |
-| campaignLinksOn | Campaigns: link builder with UTM tags, QR codes and short links | Texts and emails | All Settings |
 | candleLightingMinutes | Candle Lighting Minutes | Hours and calendar | its own page |
 | cardApprovedCountsPaid | Card Approved Counts as Paid in the Balance (Owner's Screens) | Payments | All Settings |
 | cardApprovedKeepMinutes | Card Approved: minutes the items stay held while Sola's records are checked | Payments | All Settings |
@@ -1048,13 +1047,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
-| referralChannel | Referral invitation: email, text or both | Texts and emails | All Settings |
-| referralDaysAfter | Referral invitation: days after the pickup | Texts and emails | All Settings |
-| referralOn | Referral invitation: on | Texts and emails | All Settings |
 | referralRewardDollars | Referral Rewards: Reward in Dollars | Customers | All Settings |
 | referralRewardsOn | Customers: Referral Rewards | Customers | All Settings |
-| referralWordsApproved | Referral invitation: words approved (only then is it sent) | Customer words | All Settings |
-| referralWordsDraft | Referral invitation: the words (draft) | Customer words | All Settings |
 | refundOwnerAboveDollars | Refunds Above This Amount: Owner Only | Payments | All Settings |
 | refundReasonRequired | Refund Needs a Reason | Payments | All Settings |
 | rentalBufferDays | Cleaning Days After Pickup (Item Number, or c: and a Category Number, Then the Days) | Bookings | All Settings |
@@ -1596,12 +1590,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | surfaceAccessoryRules | Accessories for Each Setup Surface (One Rule per Line) | Bookings | All Settings |
 | surfaceQuestionWords | Setup Surface Question for Customers (Approved) | Bookings | its own page |
 | surfaceQuestionWordsDraft | Setup Surface Question for Customers (Draft) | Bookings | its own page |
-| surveyChannel | Survey after the event: email, text or both | Texts and emails | All Settings |
-| surveyDaysAfter | Survey after the event: days after the pickup | Texts and emails | All Settings |
-| surveyLink | Survey after the event: the survey link | Texts and emails | All Settings |
-| surveyOn | Survey after the event: on | Texts and emails | All Settings |
-| surveyWordsApproved | Survey after the event: words approved (only then is it sent) | Customer words | All Settings |
-| surveyWordsDraft | Survey after the event: the words (draft) | Customer words | All Settings |
 | switchStyle | Switch Style in Admin | System | All Settings |
 | takenOldSlots | Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording) | Phone: voice | All Settings |
 | taxCategoriesOn | Tax Categories on Catalog Items | Payments | All Settings |
@@ -1725,12 +1713,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | uploadScreenOn | Uploads: refuse programs, scripts, PDFs that run code and macro files | System | All Settings |
 | upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
 | upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
-| upsellChannel | Add-on suggestion after a sale: email, text or both | Texts and emails | All Settings |
-| upsellDaysAfter | Add-on suggestion after a sale: days after the paid order | Texts and emails | All Settings |
-| upsellOn | Add-on suggestion after a sale: on | Texts and emails | All Settings |
 | upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
-| upsellWordsApproved | Add-on suggestion after a sale: words approved (only then is it sent) | Customer words | All Settings |
-| upsellWordsDraft | Add-on suggestion after a sale: the words (draft) | Customer words | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
 | vehicleFuel | Route Planner: Fuel per Vehicle | Deliveries | All Settings |

@@ -17,7 +17,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/calendar-sync | yes |  |  |
 | /admin/calls | yes | yes |  |
 | /admin/campaigns/email | yes |  |  |
-| /admin/campaigns/links | yes |  |  |
 | /admin/campaigns | yes | yes |  |
 | /admin/catalog/item-tools | yes |  |  |
 | /admin/catalog | yes |  |  |

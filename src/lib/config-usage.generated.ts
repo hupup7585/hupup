@@ -4227,30 +4227,6 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/db/schema.ts",
   "lib/inbox-hide.ts"
  ],
- "campaignLinksOn": [
-  "app/admin/(app)/campaigns/links/actions.ts",
-  "app/admin/(app)/campaigns/links/page.tsx",
-  "app/admin/(app)/campaigns/page.tsx",
-  "lib/campaign-links.ts"
- ],
- "surveyOn": [],
- "surveyWordsDraft": [],
- "surveyWordsApproved": [],
- "surveyDaysAfter": [],
- "surveyChannel": [],
- "upsellOn": [],
- "upsellWordsDraft": [],
- "upsellWordsApproved": [],
- "upsellDaysAfter": [],
- "upsellChannel": [],
- "referralOn": [],
- "referralWordsDraft": [],
- "referralWordsApproved": [],
- "referralDaysAfter": [],
- "referralChannel": [],
- "surveyLink": [
-  "lib/after-sale.ts"
- ],
  "contractEmailOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/contract-email.ts"

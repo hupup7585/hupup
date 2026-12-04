@@ -36,7 +36,6 @@ export const JOB_LIST = [
   { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
   { name: "Wind alerts on booked days", locked: "" }, // plan O52 wind (off by default: weatherAlertsOn + weatherWindMph)
   { name: "Budget alerts", locked: "" }, // plan O60 (off by default: budgetAlertsOn)
-  { name: "After-sale messages", locked: "" }, // A530, A533, A538 (each off by default; words draft until approved)
   { name: "Google Calendar sync", locked: "" }, // CR-B133, A786-A788 (off by default: calendarSyncOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
   { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)

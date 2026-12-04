@@ -352,10 +352,6 @@ const EXACT: Record<string, Spec> = {
   backupLockOn: { mode: "edit", label: "Backups: lock backups with a password (BACKUP_PASSWORD on the API Keys page)", group: "Backups", type: "bool" },
   bugReportOn: { mode: "edit", label: "Report a Problem: staff can send a problem report from Admin", group: "System", type: "bool" },
   inboxHideOn: { mode: "edit", label: "Inbox: the Owner can hide one email from other staff", group: "Texts and emails", type: "bool" },
-  campaignLinksOn: { mode: "edit", label: "Campaigns: link builder with UTM tags, QR codes and short links", group: "Texts and emails", type: "bool" },
-  surveyOn: { mode: "edit", label: "Survey after the event: on", group: "Texts and emails", type: "bool" }, // A533
-  surveyWordsDraft: { mode: "edit", label: "Survey after the event: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A533
-  surveyWordsApproved: { mode: "edit", label: "Survey after the event: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A533
   contractEmailOn: { mode: "edit", label: "Rental agreement email: button on the order page", group: "Texts and emails", type: "bool" }, // WF-166 / CR-B94
   contractEmailSubjectDraft: { mode: "edit", label: "Rental agreement email: subject (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 150 && !/[<>]/.test(v) ? null : "Up to 150 characters, without < or >.") }, // WF-166
   contractEmailWordsDraft: { mode: "edit", label: "Rental agreement email: the words (draft, must include {link})", group: "Customer words", type: "text", rule: (v) => (!v.trim() || (v.length <= 2000 && !/[<>]/.test(v) && v.includes("{link}")) ? null : "Up to 2000 characters, without < or >, with {link} where the agreement link goes.") }, // WF-166
@@ -363,19 +359,6 @@ const EXACT: Record<string, Spec> = {
   translationsOn: { mode: "edit", label: "Translations of the customer words: page on", group: "Customer words", type: "bool" }, // A838
   translationLanguage: { mode: "edit", label: "Translations: the language (for example Yiddish)", group: "Customer words", type: "text", rule: (v) => (v.length <= 40 && !/[<>{}]/.test(v) ? null : "Up to 40 characters, without < > { or }.") }, // A838
   translationsApproved: { mode: "edit", label: "Translations: approved (only then can they be used)", group: "Customer words", type: "bool" }, // A838
-  surveyDaysAfter: { mode: "edit", label: "Survey after the event: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A533
-  surveyChannel: { mode: "edit", label: "Survey after the event: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A533
-  upsellOn: { mode: "edit", label: "Add-on suggestion after a sale: on", group: "Texts and emails", type: "bool" }, // A530
-  upsellWordsDraft: { mode: "edit", label: "Add-on suggestion after a sale: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A530
-  upsellWordsApproved: { mode: "edit", label: "Add-on suggestion after a sale: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A530
-  upsellDaysAfter: { mode: "edit", label: "Add-on suggestion after a sale: days after the paid order", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A530
-  upsellChannel: { mode: "edit", label: "Add-on suggestion after a sale: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A530
-  referralOn: { mode: "edit", label: "Referral invitation: on", group: "Texts and emails", type: "bool" }, // A538
-  referralWordsDraft: { mode: "edit", label: "Referral invitation: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A538
-  referralWordsApproved: { mode: "edit", label: "Referral invitation: words approved (only then is it sent)", group: "Customer words", type: "bool" }, // A538
-  referralDaysAfter: { mode: "edit", label: "Referral invitation: days after the pickup", group: "Texts and emails", type: "text", rule: rules.wholeBetween(0, 60, "a number of days") }, // A538
-  referralChannel: { mode: "edit", label: "Referral invitation: email, text or both", group: "Texts and emails", type: "text", rule: rules.oneOf(["email", "text", "both"]) }, // A538
-  surveyLink: { mode: "edit", label: "Survey after the event: the survey link", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^https:\/\/\S+$/.test(v.trim()) ? null : "Write a link starting with https://, or leave it blank.") }, // A533
   damageWaiverCoverDollars: { mode: "edit", label: "Damage waiver: damage covered up to (dollars)", group: "Payments", type: "text", rule: (v) => (!v.trim() || (/^\$?\d+(\.\d{1,2})?$/.test(v.trim()) && Number(v.trim().replace(/^\$/, "")) >= 1) ? null : "Write a dollar amount such as 500, or leave it blank.") }, // A848
   damageWaiverWordsDraft: { mode: "edit", label: "Damage waiver: the words (draft)", group: "Customer words", type: "text", rule: (v) => (v.length <= 1000 && !/[<>]/.test(v) ? null : "Up to 1000 characters, without < or >.") }, // A848
   damageWaiverWordsApproved: { mode: "edit", label: "Damage waiver: words approved", group: "Customer words", type: "bool" }, // A848
