@@ -9,6 +9,7 @@ vi.mock("@/lib/db", async () => {
   return { db: m.db, schema: m.schema };
 });
 
+import { approvedAll } from "./helpers/approved-words";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { db, schema } from "@/lib/db";
@@ -70,9 +71,11 @@ describe("document view options", () => {
     expect((await docViewFor(inv, { docItemPhotosOn: true }, true)).photos).toBeUndefined();
   });
 
-  it("A439 / A440: guest count, event type and who prepared it (draft labels)", async () => {
+  it("A439 / A440: guest count, event type and who prepared it, only in Abraham's approved labels", async () => {
     const d = await bookingDoc("invoice");
-    const out = html(d, await docViewFor(d, { docShowEventOn: true, docShowSenderOn: true }, true));
+    const notYet = await docViewFor(d, { docShowEventOn: true, docShowSenderOn: true }, true);
+    expect([notYet.event, notYet.sender]).toEqual([undefined, undefined]); // Admin deep audit Dec 4: no approved words, no lines
+    const out = html(d, await docViewFor(d, { docShowEventOn: true, docShowSenderOn: true, ...approvedAll("docView") }, true));
     expect(out).toContain("Guest count: 80");
     expect(out).toContain("Event type: Birthday");
     expect(out).toContain("Prepared by: Dina Office");

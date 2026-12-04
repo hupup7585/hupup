@@ -870,6 +870,42 @@ export const SETTING_DEFAULTS = {
   /** A458: draft website words asking the customer for the setup surface, waiting for Abraham's OK (src/lib/draft-words.ts); the approved copy is empty, so nothing is asked. */
   surfaceQuestionWordsDraft: "Where will the rental be set up? Grass, concrete or asphalt, indoors, sand, or something else.",
   surfaceQuestionWords: "",
+  quoteAcceptHeadingWordsDraft: "Accept This Quote", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptHeadingWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptBodyWordsDraft: "If everything looks right, type your full name and press Accept. We will call you to confirm the booking and the payment.", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptBodyWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptButtonWordsDraft: "Accept", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptButtonWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  quoteAcceptDoneWordsDraft: "Thank you. We have your acceptance and will be in touch soon.", // Admin deep audit Dec 4: draft words, Quote: Accept Online
+  quoteAcceptDoneWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanHeadingWordsDraft: "Tell Us About Your Event", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanHeadingWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanBodyWordsDraft: "Fill in what you know so far. We will look it over and call you if anything needs to change.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanBodyWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanButtonWordsDraft: "Send Event Details", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanButtonWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanDoneWordsDraft: "Thank you. We have your event details.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanDoneWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  eventPlanErrorWordsDraft: "Please check the details and try again.", // Admin deep audit Dec 4: draft words, Quote: Event Planning Form
+  eventPlanErrorWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetTitleWordsDraft: "Customer Pickup Sheet", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetTitleWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetIntroWordsDraft: "You are picking up these items from Hup Up Attractions and bringing them back at the return time below.", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetIntroWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetAgreeWordsDraft: "I received the items listed above in good condition and will bring them back on time.", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetAgreeWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetSignatureWordsDraft: "Customer Signature", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetSignatureWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetPrintedNameWordsDraft: "Printed Name", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetPrintedNameWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  pickupSheetDateWordsDraft: "Date", // Admin deep audit Dec 4: draft words, Customer Pickup Sheet
+  pickupSheetDateWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewGuestsWordsDraft: "Guest count", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewGuestsWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewEventTypeWordsDraft: "Event type", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewEventTypeWords: "", // approved copy (empty = not approved: the part does not show to customers)
+  docViewSenderWordsDraft: "Prepared by", // Admin deep audit Dec 4: draft words, Quotes and Invoices: Extra Lines
+  docViewSenderWords: "", // approved copy (empty = not approved: the part does not show to customers)
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

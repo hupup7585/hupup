@@ -11,7 +11,7 @@ import { addDays, todayISO } from "@/lib/dates";
  * - A352 incomplete checkouts, read only (incompleteOrdersOn)
  * - A461 check-in after the event (autoCheckInOn lists; autoCheckInMarkOn lets the Owner mark them Picked Up)
  * - A480 linked customers (customerLinksOn): kind "ord_customer_link"
- * - A581 the customer pickup sheet (pickupSheetOn); its words for the customer are a draft (PICKUP_SHEET_DRAFT)
+ * - A581 the customer pickup sheet (pickupSheetOn); its words for the customer are Abraham's approved copy (Settings, New Plan Words)
  */
 type St = Record<string, unknown> | null | undefined;
 const on = (st: St, k: string) => st?.[k] === true;
@@ -191,15 +191,8 @@ export async function removeLink(entryId: number, who: Who): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ A581 customer pickup sheet */
-/** Draft, waits for Abraham's OK: the words printed for the customer on the pickup sheet (shown only while pickupSheetOn is On). */
-export const PICKUP_SHEET_DRAFT = {
-  title: "Customer Pickup Sheet",
-  intro: "You are picking up these items from Hup Up Attractions and bringing them back at the return time below.",
-  agree: "I received the items listed above in good condition and will bring them back on time.",
-  signature: "Customer Signature",
-  printedName: "Printed Name",
-  date: "Date",
-} as const;
+/* The customer words for this part are settings now (Admin deep audit, Dec 4, 2026): a draft and Abraham's approved copy
+   per line, edited on Settings, New Plan Words (src/lib/draft-words.ts, group "pickupSheet"). Customers see only the approved copy. */
 export async function pickupSheet(orderId: number) {
   const [o] = await db
     .select({ id: schema.orders.id, eventDate: schema.orders.eventDate, pickupDate: schema.orders.pickupDate, deliveryTime: schema.orders.deliveryTime, status: schema.orders.status, name: schema.customers.name, phone: schema.customers.phone })
