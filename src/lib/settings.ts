@@ -1059,6 +1059,12 @@ export const SETTING_DEFAULTS = {
   docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both" | "today_next" | "today_next_full",
+  /** Idea #2 (Dec 4, 2026): the key that plays a screen again: "off" (today), "#", "0", "7", "8" or "9" (only where the screen does not use it). */
+  phoneRepeatKey: "off",
+  /** Idea #2: how many times in a row one screen can be played again (1 to 5). */
+  phoneRepeatMax: "3",
+  /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
+  phoneRepeatHint: "off",
   /** Idea #3 (Dec 4, 2026): whose hours "today_next" reads: "cs" (customer service) or "office". */
   phoneHoursTodayLine: "cs",
   /** Idea #3: when key 7 says the next open day: "always" or "when_closed" (only once closed for the rest of today). */

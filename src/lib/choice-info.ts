@@ -164,6 +164,18 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     today_next: { label: "Today and Next Open Day", note: "Today's hours and the next open day, from the Hours page (lines waiting for Abraham's words; until approved: the recording)." },
     today_next_full: { label: "Today, Next Open Day, Then All Hours", note: "Today's hours and the next open day, then the weekly hours as Read Customer Service Hours or Read Office Hours says them." },
   },
+  phoneRepeatKey: {
+    off: { label: "Off", note: "No repeat key (today)." },
+    "#": { label: "Pound", note: "Pound plays the screen again, on screens that do not use pound." },
+    "0": { label: "Key 0", note: "Key 0 plays the screen again, on screens that do not use 0." },
+    "7": { label: "Key 7", note: "Key 7 plays the screen again, on screens that do not use 7." },
+    "8": { label: "Key 8", note: "Key 8 plays the screen again, on screens that do not use 8." },
+    "9": { label: "Key 9", note: "Key 9 plays the screen again, on screens that do not use 9." },
+  },
+  phoneRepeatHint: {
+    off: { label: "Off", note: "No hint line (today)." },
+    menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
+  },
   phoneHoursTodayLine: {
     cs: { label: "Customer Service", note: "The customer service hours (the hours customer service phones ring)." },
     office: { label: "Office", note: "The office hours." },

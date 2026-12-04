@@ -16,6 +16,7 @@ import { logStamp, phonePromoMode, phonePromoOn, readBack, tenDigitNumber } from
 import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability";
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
+import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
 import {
   PAYMENT_HOLD_MINUTES,
@@ -4711,6 +4712,12 @@ const handlers: Record<string, Handler> = {
       }
     }
     spLines(g, ctx, "main_menu");
+    // Idea #2 (Dec 4, 2026, off): "On any other menu, to hear it again, press {key}." (draft; Admin "phoneRepeatHint")
+    {
+      const st = (await getSettings()) as Record<string, unknown>;
+      const rk = repeatKey(st);
+      if (rk && String(st.phoneRepeatHint ?? "off") === "menu" && !promptWaiting(ctx.prompts, "repeat_hint")) sp(g, ctx, "repeat_hint", { key: repeatKeyWords(rk) });
+    }
     // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
     if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
     // PH-15 (b, d): the pound line plays only once approved, with Reached by on the key or the small menu
@@ -11299,6 +11306,25 @@ function starFallthrough(xml: string): string {
 }
 
 export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { editorOverride?: Editor }): Promise<string> {
+  // Idea #2 (Admin "phoneRepeatKey", off): the repeat key on a screen that does not use it plays the screen again
+  let rpt: { key: string; count: number } | null = null;
+  if (input.query.has("rp") || input.query.has("rn")) {
+    const query = new URLSearchParams(input.query);
+    const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
+    const t = repeatTarget({ action: input.action, query, digits: input.body.Digits ?? "" }, st, config.baseUrl());
+    input = { ...input, query };
+    if (t) {
+      await track(input.callSid, "step", "Repeat key: screen played again", { n: t.count }, input.action).catch(() => undefined);
+      const out = new twilio.twiml.VoiceResponse();
+      out.redirect({ method: "POST" }, t.url);
+      return out.toString();
+    }
+  }
+  {
+    const st = (await getSettings().catch(() => ({}))) as Record<string, unknown>;
+    const k = repeatKey(st);
+    if (k) rpt = { key: k, count: Number(input.query.get("rn") ?? 0) || 0 };
+  }
   const keyed = starKeys(input);
   if (typeof keyed === "string") return keyed;
   const raw = { ...input, ...keyed };
@@ -11307,7 +11333,8 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   const note = (error?: unknown) => import("@/lib/phone-health").then((m) => m.noteStep({ callSid: raw.callSid, action: raw.action, ms: Date.now() - began, ...(error ? { error: (error as Error)?.message ?? String(error) } : {}) })).catch(() => false);
   try {
     const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
-    const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
+    let xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
+    if (rpt) xml = addRepeat(xml, { base: config.baseUrl(), action: raw.action, query: raw.query, key: rpt.key, count: rpt.count, noRepeat: NO_REPEAT(raw.action) });
     // Google speech: the streams this reply opened, kept on the call so the next step stops any that got no answer
     const opened = OPEN_STREAMS.get(raw);
     if (opened && raw.callSid !== "unknown") await updateSession(raw.callSid, { data: { sttOpen: opened } }).catch(() => undefined);
