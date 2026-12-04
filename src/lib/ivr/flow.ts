@@ -840,8 +840,9 @@ const encodeTo = (action: string, params: Record<string, string | number | undef
 };
 
 /** Menus: the fallthrough after a play with no key. np = plays finished, t0 = when the first play started. */
-function repeatMenu(vr: VR, ctx: Ctx, action: string, params: Record<string, string | number | undefined> = {}) {
-  if (action !== "menu") return idleNoKey(vr, ctx, action, params); // Nov 22, 2026: only the main menu keeps its 3 plays
+function repeatMenu(vr: VR, ctx: Ctx, action: string, params: Record<string, string | number | undefined> = {}, mainMenuRule = false) {
+  // Nov 22, 2026: only the main menu keeps its 3 plays (P23: and the key 5 order options, Hark for Abraham, Dec 4)
+  if (action !== "menu" && !mainMenuRule) return idleNoKey(vr, ctx, action, params);
   const np = Number(ctx.query.get("np") || 0) + 1;
   const t0 = Number(ctx.query.get("t0")) || Date.now();
   vr.redirect({ method: "POST" }, url("no-key", { ...encodeTo(action, params), np, t0 }));
@@ -2386,6 +2387,30 @@ async function currentOrder(ctx: Ctx) {
 }
 
 /** Every held order on this call (one per rental day), earliest day first. */
+/**
+ * P23 (Hark for Abraham, Dec 4, 2026): the caller's nearest upcoming order by caller ID (delivery day today or later,
+ * booked: confirmed, waiting for payment or delivered; never a cart, a staff hold or a cancelled order), with its
+ * order line, or null: a hidden number, no such order, or its order line still a draft (never plays unapproved).
+ */
+const KEY5_STATUSES = ["CONFIRMED", "PENDING_PAYMENT", "DELIVERED"] as const;
+async function key5Order(ctx: Ctx): Promise<{ line: "key5_order_paid" | "key5_order_balance"; vars: Record<string, string>; balanceCents: number } | null> {
+  const phone = usPhone(ctx.session?.fromNumber ?? ctx.from);
+  if (!phone) return null;
+  const c = await customerByPhone(phone);
+  if (!c) return null;
+  const today = localISO(calendarNow());
+  const [o] = await db.select({ id: schema.orders.id }).from(schema.orders)
+    .where(and(eq(schema.orders.customerId, c.id), gte(schema.orders.eventDate, today), inArray(schema.orders.status, [...KEY5_STATUSES])))
+    .orderBy(asc(schema.orders.eventDate), asc(schema.orders.id)).limit(1);
+  const full = o ? await getOrderWithItems(o.id) : null;
+  if (!full || !full.items.length) return null;
+  const { balanceDueCents } = await import("@/lib/balance-due");
+  const balanceCents = Math.max(0, balanceDueCents(full.order));
+  const line = balanceCents > 0 ? "key5_order_balance" : "key5_order_paid";
+  if (promptWaiting(ctx.prompts, line)) return null;
+  return { line, balanceCents, vars: { items: itemsPhrase(full.items), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+}
+
 async function callOrders(ctx: Ctx) {
   const ids = [...new Set([...(ctx.session?.data.dayOrderIds ?? []), ...(ctx.session?.orderId ? [ctx.session.orderId] : [])])];
   const out: NonNullable<Awaited<ReturnType<typeof getOrderWithItems>>>[] = [];
@@ -4157,6 +4182,36 @@ const handlers: Record<string, Handler> = {
     return back(vr, "key8-menu");
   },
 
+  /** P23: the order line at once (no menu before it), then the approved options. */
+  async "key5-info"(ctx, vr) {
+    const found = await key5Order(ctx);
+    if (!found) return back(vr, "ring", { k: "6" }); // the order changed during the call: the line rings as today
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { t0: Date.now() }), method: "POST" });
+    sp(g, ctx, found.line, found.vars);
+    if (found.line === "key5_order_balance" && !promptWaiting(ctx.prompts, "key5_order_balance_due")) sp(g, ctx, "key5_order_balance_due", { balance: spokenMoney(found.balanceCents) });
+    halfPause(g);
+    sp(g, ctx, "key5_options");
+    return repeatMenu(vr, ctx, "key5-options", {}, true);
+  },
+
+  /** P23: the options again (after a wrong key or no key). */
+  "key5-options"(ctx, vr) {
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("key5-choice", { np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    sp(g, ctx, "key5_options");
+    return repeatMenu(vr, ctx, "key5-options", {}, true);
+  },
+
+  async "key5-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    await track(ctx.callSid, "step", `Key 5 order info: ${d === "1" ? "again" : d === "2" ? "customer service" : d === "*" ? "back to the main menu" : d ? "not a choice" : "no key"}`, { key: d ?? "" }, "key5-choice");
+    if (!d) return repeatMenu(vr, ctx, "key5-options", {}, true);
+    if (d === "1") return back(vr, "key5-info");
+    if (d === "2") return back(vr, "ring", { k: "4" }); // customer service, as main menu key 3
+    if (d === "*") return back(vr, "menu"); // the main menu without the greeting
+    sp(vr, ctx, "not_valid");
+    return back(vr, "key5-options"); // as the main menu: a wrong key starts the count again
+  },
+
   async "menu-choice"(ctx, vr) {
     const d = ctx.body.Digits; // keys only (Abraham): anything said is ignored
     if (!d) return menuNoChoice(vr, ctx);
@@ -4178,8 +4233,12 @@ const handlers: Record<string, Handler> = {
       // rentals. The lines keep their ring lists, voicemail boxes and names (stored as lines 5 and 6).
       case "4":
         return back(vr, "ring", { k: "5" });
-      case "5":
+      case "5": {
+        // P23 (Dec 4, 2026; Admin "key5OrderInfo", Off = today): the caller's nearest upcoming order first, once its
+        // order line is approved; no order, a hidden number, the switch off or a draft line: line 6 rings as today
+        if ((await getSettings()).key5OrderInfo === true && (await key5Order(ctx))) return back(vr, "key5-info");
         return back(vr, "ring", { k: "6" });
+      }
       case "6":
         return back(vr, "learn");
       case "0":

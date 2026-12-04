@@ -5661,6 +5661,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "lib/call-journey.ts"
  ],
+ "key5OrderInfo": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
  "mainKey8Action": [
   "lib/choice-info.ts",
   "lib/ivr/flow.ts",

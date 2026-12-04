@@ -216,6 +216,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "The call journey on the Calls page, and the nightly cleanup.",
     ifChanged: "Steps older than that many days are erased each night and can no longer be seen on the Calls page. The table stays small, so the phone's hang-up checks stay fast.",
   },
+  key5OrderInfo: {
+    what: "Off (today): main menu key 5 rings line 6, Delivery and Pickup. On: a caller whose number has an upcoming order (delivery day today or later, not cancelled; the nearest one) first hears the order line (the items, fully paid or not, the delivery day and the pickup day), then \"To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star.\" 1 says it again, 2 rings line 4 Customer Service, star goes back to the main menu. A caller with no upcoming order, or with a hidden number, still rings line 6. Stays Off until Abraham approves the order line words; while the order line is still a draft, key 5 rings line 6 even with this on.",
+    where: "The hotline, main menu key 5.",
+    ifChanged: "On: callers with an upcoming order hear it before anything rings. Off: key 5 rings line 6 as today.",
+  },
   mainKey8Action: {
     what: "What main menu key 8 does. \"catalog\" (today): the catalog by text or email; schools are reached through the bookings menu, key 9. \"schools\": key 8 rings the schools, corporate events and organizations line, and the catalog stays on bookings menu key 8. \"submenu\": key 8 asks: 1 for the catalog, 2 for schools. \"operator\": key 8 stays the catalog, and main menu key 0 also rings the schools line's phones. \"schools\" and \"submenu\" start only once their line is approved on Hotline prompts; until then key 8 stays the catalog.",
     where: "The main menu on the hotline (and key 0 with \"operator\").",

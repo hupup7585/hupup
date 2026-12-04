@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1345 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1343 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -69,9 +69,6 @@ Thank you for choosing Hup Up Attractions! |
 | menu_empty | No rentals set up yet | We are getting our rentals ready right now. Please call back soon! |
 | delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
-| yomtov_cutoff_saved#1 | Yom Tov cut-off, items saved (the master words; each weekday has its own line below), piece 1 | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, |
-| yomtov_cutoff_saved#2 | Yom Tov cut-off, items saved (the master words; each weekday has its own line below), piece 2 | night, at |
-| yomtov_cutoff_saved#3 | Yom Tov cut-off, items saved (the master words; each weekday has its own line below), piece 3 | . Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov. |
 | yomtov_cutoff_saved_a_sunday | Yom Tov cut-off, piece a, Sunday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Sunday night, at |
 | yomtov_cutoff_saved_a_monday | Yom Tov cut-off, piece a, Monday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Monday night, at |
 | yomtov_cutoff_saved_a_tuesday | Yom Tov cut-off, piece a, Tuesday (before the time) | Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, Tuesday night, at |
@@ -117,6 +114,7 @@ Thank you for choosing Hup Up Attractions! |
 | closed_yomtov_greeting_dated#1 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 1 | Thank you for calling Hup Up Attractions. We are closed now for Yom Tov, and we will be open again on |
 | closed_yomtov_greeting_dated#2 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 2 | at |
 | closed_yomtov_greeting_dated#3 | Whole hotline on Yom Tov: closed greeting with the date (draft, waiting for Abraham), piece 3 | . Please leave your name, phone number, and a short message after the tone, and we will call you back after Yom Tov. Good Yom Tov! |
+| key5_options | Key 5 order info: the options after the order line (approved, Dec 4, 2026) | To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |
 | ext_enter_number | Added extensions: type the extension number (draft, waiting for Abraham) | Please enter the extension number, then press pound. |

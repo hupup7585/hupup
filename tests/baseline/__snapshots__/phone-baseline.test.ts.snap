@@ -276,6 +276,12 @@ exports[`baseline: every phone step as it plays today > incoming 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > instructions 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="5" finishOnKey="" action="https://hupup.example/api/voice/attraction-choice?m=i" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">For jumping balloon instructions, press 1. For laser tag, press 2. For paddle boats, press 3.</Say><Play>https://hupup.example/audio/pause-500ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To go back, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/idle?to=instructions&amp;q=again%3D1</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > key5-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/no-key?to=key5-options&amp;np=1&amp;t0=1799859600000</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > key5-info 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ring?k=6</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > key5-options 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" finishOnKey="" timeout="3" action="https://hupup.example/api/voice/key5-choice?t0=1799859600000" method="POST"><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star.</Say></Gather><Redirect method="POST">https://hupup.example/api/voice/no-key?to=key5-options&amp;np=1&amp;t0=1799859600000</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > key8-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/key8-menu</Redirect></Response>"`;
 
 exports[`baseline: every phone step as it plays today > key8-menu 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" finishOnKey="" timeout="3" action="https://hupup.example/api/voice/key8-choice" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;
@@ -616,6 +622,9 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "idle-key",
   "incoming",
   "instructions",
+  "key5-choice",
+  "key5-info",
+  "key5-options",
   "key8-choice",
   "key8-menu",
   "learn",

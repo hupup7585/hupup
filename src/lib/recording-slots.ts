@@ -24,7 +24,9 @@ export type Slot = { key: string; kind: SlotKind; group: string; label: string; 
 /** Keypad symbols and "basement" (Nov 22, 2026): one recording each. */
 export const KEYPAD_WORDS: readonly [string, string][] = [["dot", "Keypad - dot"], ["dash", "Keypad - dash"], ["underscore", "Keypad - underscore"], ["basement", "Word - basement"]];
 
-export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day"];
+export const NOT_RECORDED: readonly string[] = ["product_intro", "product_options", "product_default_desc", "phonepay_choice", "phonepay_not_found", "catalog_offer", "box153", "book_note", "book_corporate", "booked_closest", "booked_bigger", "booked_smaller", "booked_keep", "bounce_water_note", "item_added", "keep_shopping", "another_day",
+  // P18: the master words only (Hark records the weekday pieces a and b); P23: the key 5 order lines are spoken, never recorded
+  "yomtov_cutoff_saved", "key5_order_paid", "key5_order_balance", "key5_order_balance_due"];
 
 /**
  * Hark's 33 number clips (Nov 19, 2026): live numbers, item digits and prices, each its own row, in his order.

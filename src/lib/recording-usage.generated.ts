@@ -757,6 +757,21 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "keep_shopping": [
   "lib/recording-slots.ts"
  ],
+ "key5_options": [
+  "lib/ivr/flow.ts"
+ ],
+ "key5_order_balance": [
+  "lib/ivr/flow.ts",
+  "lib/recording-slots.ts"
+ ],
+ "key5_order_balance_due": [
+  "lib/ivr/flow.ts",
+  "lib/recording-slots.ts"
+ ],
+ "key5_order_paid": [
+  "lib/ivr/flow.ts",
+  "lib/recording-slots.ts"
+ ],
  "key7_cs_hours": [
   "lib/ivr/flow.ts",
   "lib/recording-flags.ts"
@@ -1974,7 +1989,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
   "lib/ivr/menu-editor.ts",
   "lib/recording-library.ts"
  ],
- "yomtov_cutoff_saved": [],
+ "yomtov_cutoff_saved": [
+  "lib/recording-slots.ts"
+ ],
  "yomtov_cutoff_saved_a_friday": [
   "lib/ivr/flow.ts"
  ],
