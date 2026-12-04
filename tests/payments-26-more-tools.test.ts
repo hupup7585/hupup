@@ -236,6 +236,14 @@ describe("A101 loyalty points", () => {
     const r = await moreAction("loyaltyEarn", { orderId: String(order2) });
     expect(r.ok).toBe(true);
     expect((await moreAction("loyaltyEarn", { orderId: String(order2) })).ok).toBe(false);
+    // audit: paid more later (the balance after the deposit): only the points not yet added; twice at once adds them once
+    const earned = async () => Number(((await db.execute(sql`SELECT COALESCE(SUM(points),0)::int AS p FROM loyalty_entries WHERE order_id = ${order2} AND points > 0`)).rows[0] as { p: number }).p);
+    const before = await earned();
+    const [o2] = await db.select().from(schema.orders).where(eq(schema.orders.id, order2));
+    await db.update(schema.orders).set({ paidCents: o2.paidCents + 1000 }).where(eq(schema.orders.id, order2));
+    const both = await Promise.all([moreAction("loyaltyEarn", { orderId: String(order2) }), moreAction("loyaltyEarn", { orderId: String(order2) })]);
+    expect(both.filter((x) => x.ok).length).toBe(1);
+    expect(await earned()).toBe(before + 10);
     expect((await moreAction("loyaltyAdd", { customerId: String(customerId), points: "-5", note: "Correction" })).ok).toBe(true);
     h.role = "driver";
     expect((await moreAction("loyaltyAdd", { customerId: String(customerId), points: "5", note: "x" })).ok).toBe(false);
