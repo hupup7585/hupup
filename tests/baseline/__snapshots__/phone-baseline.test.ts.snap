@@ -629,6 +629,8 @@ exports[`baseline: every phone step as it plays today > the inventory of phone s
   "ext",
   "ext-pick",
   "ext-pick-choice",
+  "ext33-choice",
+  "ext33-pick",
   "finalize",
   "forward-done",
   "goodbye",
