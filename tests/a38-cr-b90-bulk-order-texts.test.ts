@@ -12,7 +12,8 @@ vi.mock("@/lib/notify", () => ({ sendSms: async (to: string, _b: string, o: { ki
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
-import { bulkTargets, checkFilter, sendBulkOrderText } from "@/lib/bulk-order-texts";
+import { bulkMaxOf, bulkTargets, checkFilter, sendBulkOrderText } from "@/lib/bulk-order-texts";
+import { clearSettingsCache, saveSetting } from "@/lib/settings";
 
 beforeAll(async () => {
   const [a] = await db.insert(schema.customers).values({ name: "A", phone: "+18455550100" }).returning();
@@ -58,5 +59,14 @@ describe("text a group of orders", () => {
     expect(r).toMatchObject({ ok: true, already: 1 });
     expect(h.texts.map((t) => t.to)).not.toContain("+18455550100");
     expect(readFileSync("src/app/admin/(app)/messages/bulk/page.tsx", "utf8")).toContain("already got this text in the last 12 hours");
+  });
+  it("audit (Dec 4): the most numbers at a time is the Owner's setting (200 to start, 1 to 1000)", async () => {
+    expect(SETTING_DEFAULTS.bulkOrderTextsMax).toBe("200");
+    expect([bulkMaxOf("5"), bulkMaxOf("0"), bulkMaxOf("x"), bulkMaxOf("1000")]).toEqual([5, 200, 200, 1000]);
+    await saveSetting("bulkOrderTextsMax" as never, "1" as never);
+    clearSettingsCache();
+    expect(await sendBulkOrderText({ from: "2026-12-13", to: "2026-12-13", stop: "delivery", body: "Check the weather", reason: "high winds", kind: "weather" }, { userId: 1 })).toEqual({ ok: false, error: "many" });
+    await saveSetting("bulkOrderTextsMax" as never, "200" as never);
+    clearSettingsCache();
   });
 });

@@ -106,6 +106,24 @@ describe("card payment not confirmed: every path is a simulated call", () => {
     expect(h.emails.some((e) => e.subject.includes("card payment not confirmed") && e.text.includes("Check Sola for this amount"))).toBe(true);
   });
 
+  it("Q-P4b (parked for Abraham, Off = today): with the Admin switch on, no key after the not-confirmed line plays the P4 pieces, then the call ends", async () => {
+    const { saveSetting } = await import("@/lib/settings");
+    const { SETTING_DEFAULTS } = await import("@/lib/settings");
+    expect(SETTING_DEFAULTS.unconfirmedTryAgainEnding).toBe(false);
+    const { o, a, call } = await cardTry("CAcnc9");
+    await saveSetting("unconfirmedTryAgainEnding" as never, true as never);
+    try {
+      const xml = await call("pay-unconfirmed", {}, `o=${o}&a=${a}&nr=1`);
+      expect(xml).toMatch(new RegExp(`<Gather [^>]*action="[^"]*pay-unconfirmed-key\\?o=${o}"`));
+      const after = xml.split("</Gather>")[1];
+      expect(said(after)).toBe("Please try again later. Thank you for calling Hup Up Attractions Bye for now!");
+      expect(after).toContain("<Hangup/>");
+      expect((await order(o)).paidCents).toBe(0);
+    } finally {
+      await saveSetting("unconfirmedTryAgainEnding" as never, false as never);
+    }
+  });
+
   it("Sola gives no clear answer, then approved on the second look (hold music meanwhile): paid, the approved lines, no alert", async () => {
     const { o, a, call } = await cardTry("CAcnc2");
     sola = "down";

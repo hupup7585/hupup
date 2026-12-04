@@ -1,4 +1,5 @@
 import { entriesBetween, parseQbAccounts, qbDiscounts, qbSplits } from "@/lib/books-reports";
+import { orderNumber } from "@/lib/order-number"; // the order number staff and the accountant see (display only)
 
 /**
  * D1 (built as far as it is free; Abraham's choice and money): an accounting sync. Website-First p9 says an integration is
@@ -21,7 +22,7 @@ export async function syncTarget(): Promise<SyncTarget | null> {
 
 type Entry = Awaited<ReturnType<typeof entriesBetween>>[number];
 type Names = ReturnType<typeof parseQbAccounts>;
-const memo = (e: Entry) => (e.notes || `${e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`).replace(/[\r\n]/g, " ").slice(0, 200);
+const memo = (e: Entry) => (e.notes || `${e.kind}${e.orderId ? ` booking ${orderNumber(e.orderId)}` : ""}`).replace(/[\r\n]/g, " ").slice(0, 200);
 
 /** QuickBooks Online JournalEntry (account names here; the account ids are matched when it is connected). */
 export function toQbo(e: Entry, names?: Names, discountCents = 0) {

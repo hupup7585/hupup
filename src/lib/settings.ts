@@ -1390,6 +1390,7 @@ export const SETTING_DEFAULTS = {
   slowQueryWatchOn: false, // CR-B144: slow database queries on System Status
   slowQueryMs: "500", // CR-B144: average milliseconds from which a query counts as slow
   bulkOrderTextsOn: false, // A38 / CR-B90: one text to a filtered group of orders, with a logged reason (costs texts)
+  bulkOrderTextsMax: "200", // audit (Dec 4): the most phone numbers one group text may go to (1 to 1000)
   uploadScreenOn: false, // WF-75: refuse programs, scripts, PDFs that run code and macro files on Admin uploads
   emailCardCheckOn: false, // CR-B97: an email that looks like it holds a card number is not sent
   emailBlastOn: false, // A527: email newsletters (Owner only)
@@ -1550,6 +1551,9 @@ export const SETTING_DEFAULTS = {
   solaListenMaxMinutes: "10", // the longest time it listens to one call to Sola (1 to 30)
   solaListenPauseMs: "500", // the pause after Sola stops talking before the hang-up (200 to 3000 ms)
   solaListenKeyDays: "45", // P1 item 3: the helper key changes by itself every this many days (1 to 365)
+  // Q-P4b (parked for Abraham, Dec 4, 2026; Off = today): the "could not confirm your payment" ending also plays
+  // "Please try again later.", the thank-you and "Bye for now!" (the P4 pieces) when the caller presses no key
+  unconfirmedTryAgainEnding: false,
   solaListenKeyGraceHours: "2", // P1 item 4 (audit): hours the old key still works after a change (1 to 24)
   // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET): acts on what Sola SAYS (Off = today; needs the helper)
   solaWordsOn: false,
@@ -1849,6 +1853,10 @@ export const SETTING_DEFAULTS = {
   newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
   resumeTakenEach: true, // P12 (Abraham, Dec 3, 2026, 9:16 PM ET): welcome back plays the item-taken screen for each taken item
   cartHoldP30: true, // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): 25-minute hold renewed only by keys, warnings at 20 and 24 minutes, released at hang-up
+  streetMoreLettersLine: false, // P20 question (Dec 4, 2026): more than nine streets: the draft street_search_more_letters line first (off; words waiting)
+  termsLinkFailGo: "menu", // Terms link could not be sent (Dec 4, 2026 question): "menu" (today, went_wrong) or "terms" (went_wrong_try, the Terms step again; once its words are approved)
+  key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
+  oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
