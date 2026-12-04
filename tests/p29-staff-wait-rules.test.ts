@@ -192,6 +192,20 @@ describe("P29: the staff wait rules", () => {
     await saveSetting("staffHoldMusicLines" as never, "all" as never);
   });
 
+  it("the timer was lost after the last phone: the hold music's backup sends voicemail 5 seconds after its 20", async () => {
+    await call("ring", {}, "k=0");
+    for (const n of [0, 1]) { now += 20_000; await legEnds(n); await runWaits(); }
+    now += 2000; await legEnds(2, "busy");
+    pending.length = 0; // the wait was cut off (the function stopped)
+    h.session.data = { ...h.session.data, staffLegs: [] }; // as the database has it (the test session copy is not reread)
+    now += 18_000; // Cal's 20 seconds are over
+    await call("staff-hold", { QueueTime: "90" }, "k=0");
+    expect(voicemail()).toBe(false);
+    now += 6000; // 26 seconds after Cal's phone started
+    await call("staff-hold", { QueueTime: "96" }, "k=0");
+    expect(voicemail()).toBe(true);
+  });
+
   it("turning the switch off mid-call does not change a call already waiting", async () => {
     await call("ring", {}, "k=0");
     await saveSetting("staffWaitP29" as never, false as never);

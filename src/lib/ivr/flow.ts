@@ -10087,7 +10087,9 @@ const handlers: Record<string, Handler> = {
     if (p29) {
       // backup for the wait after a leg ended: if its time and the gap are long over and nothing rings, move on now
       const d = ctx.session?.data as { p29At?: number; p29I?: number; staffLegs?: string[] } | undefined;
-      if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + tv.timerStaffP29Gap + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
+      // phone audit (Dec 4, 2026): after the last phone there is no gap, so its backup comes 5 seconds after its ring time
+      const lastPhone = d?.p29I !== undefined && d.p29I + 1 >= ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length;
+      if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + (lastPhone ? 0 : tv.timerStaffP29Gap) + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
     }
     if ((!p29 && ctx.query.get("rb") === "1") || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
