@@ -12,7 +12,7 @@ export type TimelineEvent = { at: Date; kind: string; text: string; href?: strin
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
-export async function moreTimeline(c: { id: number; phone: string | null; email: string | null }, opts: { showMoney: boolean; /** Audit (Dec 3, 2026): Books documents only for the Owner or someone ticked for Books */ booksOk?: boolean; statusName: (s: string) => string; orderPath: (id: number) => string; orderNumber: (id: number) => string }): Promise<TimelineEvent[]> {
+export async function moreTimeline(c: { id: number; phone: string | null; email: string | null }, opts: { showMoney: boolean; /** Audit (Dec 3, 2026): Books documents only for the Owner or someone ticked for Books */ booksOk?: boolean; /** A516: leave out emails the Owner hid from staff (hidesFor(role)) */ hideHidden?: boolean; statusName: (s: string) => string; orderPath: (id: number) => string; orderNumber: (id: number) => string }): Promise<TimelineEvent[]> {
   const out: TimelineEvent[] = [];
   const orders = await db.select({ id: schema.orders.id, createdAt: schema.orders.createdAt, channel: schema.orders.channel }).from(schema.orders).where(eq(schema.orders.customerId, c.id)).limit(200);
   const ids = orders.map((o) => o.id);
@@ -30,10 +30,22 @@ export async function moreTimeline(c: { id: number; phone: string | null; email:
   const mails = await db
     .select({ id: schema.inboxEmails.id, at: schema.inboxEmails.receivedAt, subject: schema.inboxEmails.subject })
     .from(schema.inboxEmails)
-    .where(and(isNull(schema.inboxEmails.trashedAt), isNull(schema.inboxEmails.spamAt), email ? or(eq(schema.inboxEmails.customerId, c.id), eq(schema.inboxEmails.fromAddress, email)) : eq(schema.inboxEmails.customerId, c.id)))
+    .where(and(isNull(schema.inboxEmails.trashedAt), isNull(schema.inboxEmails.spamAt), opts.hideHidden ? isNull(schema.inboxEmails.hiddenAt) : undefined, email ? or(eq(schema.inboxEmails.customerId, c.id), eq(schema.inboxEmails.fromAddress, email)) : eq(schema.inboxEmails.customerId, c.id)))
     .orderBy(desc(schema.inboxEmails.receivedAt))
     .limit(100);
   for (const m of mails) out.push({ at: m.at, kind: "Email from customer", text: m.subject || "(no subject)", href: `/admin/inbox/${m.id}` });
+  // A511 (Dec 3, 2026): every email we sent to this customer's address (written by staff, automatic and catalogs; never
+  // sign-in codes or backups), with whether it went
+  if (email) {
+    const R = schema.inboxReplies;
+    const sentMails = await db
+      .select({ id: R.id, at: R.createdAt, subject: R.subject, sent: R.sent, kind: R.kind })
+      .from(R)
+      .where(and(sql`lower(${R.toAddress}) = ${email}`, inArray(R.kind, ["sent", "auto", "catalog"])))
+      .orderBy(desc(R.createdAt))
+      .limit(100);
+    for (const m of sentMails) out.push({ at: m.at, kind: m.kind === "auto" ? "Automatic email to customer" : "Email to customer", text: `${m.subject || "(no subject)"}${m.sent ? "" : " · not sent"}`, href: "/admin/inbox/sent" });
+  }
   const conds = [eq(schema.websiteInquiries.customerId, c.id)];
   if (c.phone) conds.push(eq(schema.websiteInquiries.phone, c.phone));
   if (email) conds.push(sql`lower(${schema.websiteInquiries.email}) = ${email}`);

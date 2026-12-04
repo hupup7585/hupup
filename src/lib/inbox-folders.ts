@@ -102,19 +102,20 @@ export const threadSubject = (subject: string | null | undefined) => (subject ??
 export const threadKey = (x: { subject: string | null; fromAddress: string }) => `${threadSubject(x.subject)}|${x.fromAddress.trim().toLowerCase()}`;
 
 /** The emails of one conversation (oldest first), not in Trash. */
-export async function threadEmails(x: { subject: string | null; fromAddress: string }) {
-  const rows = await db.select().from(e).where(and(eq(sql`lower(${e.fromAddress})`, x.fromAddress.trim().toLowerCase()), isNull(e.trashedAt))).orderBy(asc(e.receivedAt), asc(e.id));
+export async function threadEmails(x: { subject: string | null; fromAddress: string }, hideHidden = false) {
+  const rows = await db.select().from(e).where(and(eq(sql`lower(${e.fromAddress})`, x.fromAddress.trim().toLowerCase()), isNull(e.trashedAt), hideHidden ? isNull(e.hiddenAt) : undefined)).orderBy(asc(e.receivedAt), asc(e.id));
   return rows.filter((r) => threadKey(r) === threadKey(x));
 }
 
 /** One row per conversation: the newest email of each, how many messages, and whether we have a draft reply. */
-export async function listThreads(opts: { folder: Folder; label?: string; page?: number; filters?: MailFilters; now?: Date }) {
+export async function listThreads(opts: { folder: Folder; label?: string; hideHidden?: boolean; page?: number; filters?: MailFilters; now?: Date }) {
   const f: MailFilters = opts.filters ?? {};
   const now = opts.now ?? new Date();
   const where = and(
     hasFilters(f) && opts.folder === "inbox" ? folderWhere("all", now) : folderWhere(opts.folder, now),
     opts.label ? arrayContains(e.labels, [opts.label]) : undefined,
     filterWhere(f, now),
+    opts.hideHidden ? isNull(e.hiddenAt) : undefined, // A516: emails the Owner hid from other staff
   );
   const light = await db.select({ id: e.id, subject: e.subject, fromAddress: e.fromAddress, receivedAt: e.receivedAt, readAt: e.readAt }).from(e).where(where).orderBy(desc(e.receivedAt), desc(e.id));
   const groups = new Map<string, number[]>();
@@ -141,7 +142,7 @@ export async function listThreads(opts: { folder: Folder; label?: string; page?:
 }
 
 /** Received emails in a folder (optionally one label and a search), newest first, one page at a time. */
-export async function listEmails(opts: { folder: Folder; q?: string; label?: string; page?: number; filters?: MailFilters; now?: Date }) {
+export async function listEmails(opts: { folder: Folder; q?: string; label?: string; hideHidden?: boolean; page?: number; filters?: MailFilters; now?: Date }) {
   const f: MailFilters = { ...(opts.filters ?? {}), q: opts.filters?.q ?? opts.q };
   const now = opts.now ?? new Date();
   const where = and(
@@ -149,6 +150,7 @@ export async function listEmails(opts: { folder: Folder; q?: string; label?: str
     hasFilters(f) && opts.folder === "inbox" ? folderWhere("all", now) : folderWhere(opts.folder, now),
     opts.label ? arrayContains(e.labels, [opts.label]) : undefined,
     filterWhere(f, now),
+    opts.hideHidden ? isNull(e.hiddenAt) : undefined, // A516: emails the Owner hid from other staff
   );
   const page = safePage(opts.page);
   // "Most relevant": the subject or sender matching the words first; otherwise newest first

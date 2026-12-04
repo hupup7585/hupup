@@ -78,7 +78,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const timelineAll = tl.customerTimelineOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   if (timelineAll) {
     const { STATUS_LABEL } = await import("@/lib/status-history");
-    timeline.push(...(await tl.moreTimeline(c, { showMoney, booksOk: await (await import("@/lib/books")).canUseBooks(staff).catch(() => false), statusName: (s) => STATUS_LABEL[s] ?? s, orderPath, orderNumber }).catch(() => [])));
+    timeline.push(...(await tl.moreTimeline(c, { showMoney, booksOk: await (await import("@/lib/books")).canUseBooks(staff).catch(() => false), hideHidden: await (await import("@/lib/inbox-hide")).hidesFor(staff.role), statusName: (s) => STATUS_LABEL[s] ?? s, orderPath, orderNumber }).catch(() => [])));
   }
   timeline.sort((a, b) => b.at.getTime() - a.at.getTime());
   const payOpts = (await import("@/lib/pay-label")).payStateOpts((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, staff.role); // PA-13

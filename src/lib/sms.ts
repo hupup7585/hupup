@@ -549,6 +549,14 @@ export async function sendOneMessage(input: SendInput): Promise<SendResult> {
     await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null } }).catch(() => null);
     return { sent: false, error: (await import("@/lib/emergency-pause")).PAUSED_NOTE };
   }
+  // CR-B151 / CR-B19 (pausesOn, pauseTexts; Off = today): one order, one customer or all texts paused
+  {
+    const why = await (await import("@/lib/automation-pause")).textPaused(input).catch(() => null);
+    if (why) {
+      await db.insert(schema.auditLog).values({ action: "sms.paused", entityType: "order", entityId: input.orderId ? String(input.orderId) : null, after: { phoneLast4: to.slice(-4), event: input.event ?? null, why } }).catch(() => null);
+      return { sent: false, error: why };
+    }
+  }
   // O42 (duplicateGuardMinutes, 0 = off): the same words to this number a few minutes ago are not sent again
   if (!input.mmsResend) {
     const dup = await (await import("@/lib/duplicate-guard")).duplicateText(to, input.body, input.event, input.now, input.mediaUrls ?? []).catch(() => null);

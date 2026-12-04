@@ -6,6 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import RecordingFlagsBanner from "@/components/staff/RecordingFlagsBanner";
 import NewOrderAlerts from "@/components/staff/NewOrderAlerts";
 import DateInputHints from "@/components/DateInputHints";
+import FormAutosave from "@/components/admin/FormAutosave";
 import { SwitchStyleProvider } from "@/components/Segmented";
 import { logoutAction } from "../login/actions";
 import { after } from "next/server";
@@ -51,6 +52,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {children}
       </main>
       <DateInputHints />
+      {/* A610: autosave of long forms (adminAutosaveOn, Off) */}
+      {((await (await import("@/lib/settings")).getSettings().catch(() => null)) as Record<string, unknown> | null)?.adminAutosaveOn === true && <FormAutosave />}
     </div>
     </SwitchStyleProvider>
   );
