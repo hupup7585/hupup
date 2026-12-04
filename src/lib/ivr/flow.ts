@@ -1392,6 +1392,15 @@ function staffWaitP29On(settings: Record<string, unknown>): boolean {
   return Boolean(settings.staffHoldMusicOn) && settings.staffWaitP29 !== false;
 }
 export const P29_CLOCK = { sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) };
+/**
+ * Phone audit (Dec 4, 2026): the staff phones of this call, in order, saved when its first phone rang, so a change to
+ * the list during the call (Do Not Disturb, an Admin edit) never skips or repeats a phone; until saved, today's list.
+ */
+function p29Phones(data: unknown, settings: Awaited<ReturnType<typeof getSettings>>, k: RingKey, from: string | null | undefined): string[] {
+  const saved = (data as { p29Phones?: string[] } | undefined)?.p29Phones;
+  if (Array.isArray(saved) && saved.length) return saved;
+  return ringableTargets(ringListFor(settings, k, (data as { ringFirst?: string } | undefined)?.ringFirst), from).map((t) => t.phone);
+}
 
 /** P33 option 3: a whole extension number typed at the main menu rings it; a single key goes on as today. */
 async function ext33Typed(ctx: Ctx, vr: VR, raw: string | undefined): Promise<{ vr?: VR; d: string | undefined }> {
@@ -1421,7 +1430,7 @@ async function p29Next(callerSid: string, k: RingKey, i: number) {
   const s = await getSession(callerSid);
   if (s?.data?.staffBridged || s?.data?.callerLeftQueue || s?.data?.staffQueueDone) return;
   const settings = await getSettings();
-  const count = ringableTargets(ringListFor(settings, k, s?.data?.ringFirst), s?.fromNumber).length;
+  const count = p29Phones(s?.data, settings, k, s?.fromNumber).length;
   // Phone audit (Dec 4, 2026): a phone that cannot be rung (a bad number) is skipped; the next one is tried, and
   // voicemail only once no phone is left
   if (i + 1 < count && (await lineRingsNowFor(k, settings))) {
@@ -1438,7 +1447,7 @@ async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
   const tv = timerValues(settings);
   const s = await getSession(callerSid);
   const at = Number((s?.data as { p29At?: number } | undefined)?.p29At ?? Date.now());
-  const count = ringableTargets(ringListFor(settings as never, k, s?.data?.ringFirst), s?.fromNumber).length;
+  const count = p29Phones(s?.data, settings as never, k, s?.fromNumber).length;
   const last = i + 1 >= count;
   // Phone audit (Dec 4, 2026): a phone that answered past its ring time (the announcement and press-1 waits) still gets
   // the full gap before the next phone
@@ -1466,9 +1475,13 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   // Phone audit (Dec 4, 2026): P29 is decided once per call, on the hold-music path only (a line without hold music
   // keeps its ringing; turning the switch on or off mid-call does not change a call already waiting)
   const p29 = p29Opt ?? Boolean((s?.data as { p29Mode?: boolean } | undefined)?.p29Mode);
-  if (p29 && i >= targets.length) return false;
-  // P29: one staff phone at a time, in the staff order, each for the Admin seconds
-  const ring = p29 ? [{ ...targets[i], ringSeconds: timerValues(settings as Record<string, unknown>).timerStaffP29Ring }] : ringStepPhones(list.mode, targets, i, false);
+  const phones = p29 ? p29Phones(s?.data, settings, k, s?.fromNumber) : [];
+  if (p29 && i >= phones.length) return false;
+  // P29: one staff phone at a time, in the call's saved order, each for the Admin seconds; a phone taken off the list
+  // since (Do Not Disturb) is skipped like a phone that cannot be rung
+  const p29Target = p29 ? targets.find((t) => t.phone === phones[i]) : undefined;
+  if (p29 && !p29Target) return false;
+  const ring = p29 ? [{ ...p29Target!, ringSeconds: timerValues(settings as Record<string, unknown>).timerStaffP29Ring }] : ringStepPhones(list.mode, targets, i, false);
   const legs: string[] = [];
   for (const t of ring) {
     try {
@@ -1505,7 +1518,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
     const ended = new Set(data.endedLegs ?? []);
     const keep = legs.filter((x) => !ended.has(x));
     const { staffBridged: _b, ...rest } = data;
-    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), p29Mode: p29, ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), p29Mode: p29, ...(p29 ? { p29I: i, p29At: Date.now(), p29Phones: (data as { p29Phones?: string[] }).p29Phones?.length ? (data as { p29Phones?: string[] }).p29Phones : phones } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
     return keep;
   });
   if (gone) {
@@ -1515,7 +1528,7 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   if (s.data) {
     s.data.staffLegs = live;
     delete s.data.staffBridged;
-    Object.assign(s.data, { p29Mode: p29 }, p29 ? { p29I: i, p29At: Date.now() } : {});
+    Object.assign(s.data, { p29Mode: p29 }, p29 ? { p29I: i, p29At: Date.now(), p29Phones: (s.data as { p29Phones?: string[] }).p29Phones?.length ? (s.data as { p29Phones?: string[] }).p29Phones : phones } : {});
   }
   if (!live.length) await (p29 ? p29AfterLeg(callerSid, k, i) : nextStaffRound(callerSid, k, i));
   return true;
@@ -9988,9 +10001,15 @@ const handlers: Record<string, Handler> = {
     // queue with the "Waiting for staff" songs; staff phones are called from the hotline number
     if (settings.staffHoldMusicOn && holdMusicLine(settings, k) && (await staffHoldReady())) {
       const p29 = staffWaitP29On(settings as Record<string, unknown>);
+      // phone audit (Dec 4, 2026): a fresh start for this line (a caller sent on to a second line in the same call
+      // never carries the first line's phones or finished turns)
+      if (p29) {
+        await db.execute(sql`UPDATE call_sessions SET data = COALESCE(data, '{}'::jsonb) - 'p29Done' - 'p29Phones' - 'p29I' - 'p29At' WHERE call_sid = ${ctx.callSid}`);
+        if (ctx.session?.data) for (const key of ["p29Done", "p29Phones", "p29I", "p29At"]) delete (ctx.session.data as Record<string, unknown>)[key];
+      }
       // P29: the first phone that can be rung (a bad number is skipped); the music from the first second
       let started = false;
-      const n = p29 ? ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length : 1;
+      const n = p29 ? p29Phones(ctx.session?.data, settings, k, ctx.session?.fromNumber ?? ctx.from).length : 1;
       for (let j = 0; j < n && !started; j++) started = await startStaffLegs(ctx.callSid, k, j, settings, p29);
       if (started) {
         vr.enqueue({ waitUrl: url("staff-hold", { k }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
@@ -10087,7 +10106,9 @@ const handlers: Record<string, Handler> = {
     if (p29) {
       // backup for the wait after a leg ended: if its time and the gap are long over and nothing rings, move on now
       const d = ctx.session?.data as { p29At?: number; p29I?: number; staffLegs?: string[] } | undefined;
-      if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + tv.timerStaffP29Gap + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
+      // phone audit (Dec 4, 2026): after the last phone there is no gap, so its backup comes 5 seconds after its ring time
+      const lastPhone = d?.p29I !== undefined && d.p29I + 1 >= p29Phones(ctx.session?.data, settings, k, ctx.session?.fromNumber ?? ctx.from).length;
+      if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + (lastPhone ? 0 : tv.timerStaffP29Gap) + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
     }
     if ((!p29 && ctx.query.get("rb") === "1") || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
@@ -10218,7 +10239,10 @@ const handlers: Record<string, Handler> = {
         const fp = flatPricesOf(sx);
         // Dec 4 question (Admin "key7OceanLineP14", off): the draft line with ocean balls alone, once approved and P14 is on
         const p14 = sx.key7OceanLineP14 === true && sx.deliveryOceanAloneAsBalloon !== false && !promptWaiting(ctx.prompts, "delivery_charges_live_p14");
-        return sp(vr, ctx, p14 ? "delivery_charges_live_p14" : "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
+        // Dec 4 question (Admin "key7NoBoatLine", off): with no extra-boat charge, the draft line without "plus 0 dollars
+        // for each extra boat", once approved
+        const noBoat = !p14 && fp.extraBoat === 0 && sx.key7NoBoatLine === true && !promptWaiting(ctx.prompts, "delivery_charges_live_noboat");
+        return sp(vr, ctx, p14 ? "delivery_charges_live_p14" : noBoat ? "delivery_charges_live_noboat" : "delivery_charges_live", { bkj: spokenMoney(fp.bounce.kj), bout: spokenMoney(fp.bounce.out), lkj: spokenMoney(fp.laser.kj), lout: spokenMoney(fp.laser.out), pkj: spokenMoney(fp.paddle.kj), pout: spokenMoney(fp.paddle.out), boat: spokenMoney(fp.extraBoat) });
       }
       if (!twoZone) return playRef(vr, ctx, "delivery_charges");
       const dollars = (v: unknown, d: number) => {

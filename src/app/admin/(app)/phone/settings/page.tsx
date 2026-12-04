@@ -128,7 +128,7 @@ export default async function PhoneSettingsPage({ searchParams }: { searchParams
       <NotActive k="sms" />
       <NotActive k="recording" />
       <section className="card mb-6 p-5" id="routing">
-        <h2 className="mb-1 text-lg font-extrabold">Live employee ring lists (Extensions 2, 3, 4, 5 and 0, and Bookings menu key 9: Schools)</h2>
+        <h2 className="mb-1 text-lg font-extrabold">Live Employee Ring Lists (Extensions 2, 3, 4, 5 and 0, and Bookings Menu Key 9: Schools)</h2>
         <p className="mb-4 text-sm text-muted">Key 9 goes straight to the feedback and comments voicemail, no ringing.</p>
         <div className="grid gap-8">
           {RING_KEYS.map((k) => {

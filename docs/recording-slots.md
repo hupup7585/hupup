@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1424 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1431 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -83,6 +83,13 @@ Thank you for choosing Hup Up Attractions! |
 | delivery_charges_live_p14#6 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 6 | in Kiryas Joel, |
 | delivery_charges_live_p14#7 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 7 | outside, plus |
 | delivery_charges_live_p14#8 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 8 | for each extra boat. Ocean balls with a bounce house: free delivery. Ocean balls alone: the bounce house delivery charge. Orders with laser tag pay the laser tag price. |
+| delivery_charges_live_noboat#1 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 1 | Delivery charges, one charge per order: Bounce houses: |
+| delivery_charges_live_noboat#2 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 2 | in Kiryas Joel, |
+| delivery_charges_live_noboat#3 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 3 | outside Kiryas Joel. Laser tag: |
+| delivery_charges_live_noboat#4 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 4 | in Kiryas Joel, |
+| delivery_charges_live_noboat#5 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 5 | outside Kiryas Joel. Paddle boats: |
+| delivery_charges_live_noboat#6 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 6 | in Kiryas Joel, |
+| delivery_charges_live_noboat#7 | Delivery charges when there is no extra-boat charge (draft, waiting for Abraham; Admin key7NoBoatLine), piece 7 | outside. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
 | id_house_enter | Caller check (P36): the house number of the order (draft, waiting for Abraham) | Please enter the house number of the delivery address, then press pound. |
