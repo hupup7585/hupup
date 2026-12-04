@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1933 keys.
+1932 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -257,7 +257,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | browserAlertsOn | Admin: Browser Pop-Up for New Website Orders | Admin | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
 | bugReportOn | Report a Problem: staff can send a problem report from Admin | System | All Settings |
-| bulkOrderTextsMax | Messages: group text, the most phone numbers at a time | Texts and emails | All Settings |
 | bulkOrderTextsOn | Messages: one text to a group of orders (for example all weekend events; costs texts) | Texts and emails | All Settings |
 | businessHotline | Business numbers: the hotline | Phone | its own page |
 | calendarCompanyId | Google Calendar sync: the company calendar id | System | All Settings |
@@ -971,6 +970,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | paymentTestNumbers | Card payment test numbers | Payments | its own page |
 | payMethodChangeOn | Change Payment Method After Payment | Payments | All Settings |
 | payMethodChangeOwnerOnly | Change Payment Method: Owner Only | Payments | All Settings |
+| payNowNoCardGo | Payment Link Email Failed, No Card Payment by Phone: What the Caller Gets | Phone: after payment | All Settings |
 | payPreviousTrySlackSeconds | Card Try: Gap Before the Previous Try (seconds) | Payments | All Settings |
 | payQrOn | Orders: Pay Link QR Code on the Order Page | Orders | All Settings |
 | payRefusedShabbesOrder | Friday Order Refused for Shabbos: Pay After Shabbos or Cancel | Payments | All Settings |
@@ -1888,7 +1888,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | ttsHealthLast | Last Google Voice Check | System | not changeable |
 | twilioFallbackCheck | Twilio Fallback Check on System Status | System | All Settings |
 | twoDayAddons | Two Full Day Bookings: Price of Add-Ons | Offers | All Settings |
-| unconfirmedTryAgainEnding | Payment not confirmed: also end with try again later and Bye for now | Payments | its own page |
 | uniformTenMinutePaymentHold | Every Payment Hold Lasts Exactly 10 Minutes | Payments | All Settings |
 | unitConflictsOn | Equipment Units: Conflicts List (Bookings Short of a Unit) | Delivery | All Settings |
 | unmatchedPhoneChargeReport | Unmatched Phone Charges: Email the Owner Sola PhonePay Charges Not on Any Order | Payments | All Settings |

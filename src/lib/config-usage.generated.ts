@@ -6637,6 +6637,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/orders.ts"
  ],
+ "payNowNoCardGo": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
  "streetMoreLettersLine": [
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
