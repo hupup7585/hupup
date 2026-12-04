@@ -35,6 +35,7 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 | Payment reminder text, PO number line, statement title, hand payment receipt, gift card box, tip line | Payments | New Plan Words |
 | Split payment (two cards): "Amount for this card" and five error lines; tips: "Add a tip for our delivery team (optional)" and two error lines; card hold: "Refundable damage deposit hold (no charge unless there is damage)" | Payments | New Plan Words |
 | Privacy Policy line for analytics, and for the pages-seen count (A493) | Website | Website settings |
+| Customer signature at pickup: "I confirm that the rental items were picked up today." (signed copy labeled "Signed at pickup"; `signatureAtPickup` Off) | Other | Settings > Wording |
 | Phone: coupon on key 7 (four lines), new-extension options 2 and 3 | Phone Line | Phone > Prompts |
 
 ## 3. Yes or no
