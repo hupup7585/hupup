@@ -52,6 +52,7 @@ describe("P28: hall search ways", () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).hallSearchWays).toBe("");
     for (const k of DRAFTS.filter((k) => k.startsWith("hall_way") || k.startsWith("hall_letter") || k === "hall_phone_enter")) expect((PROMPTS as Record<string, { pending?: boolean }>)[k].pending, k).toBe(true);
     drafts();
+    await set("hallSearchWays", ""); // today: no hall ways (Abraham's approved hall words, Dec 4, stay behind this switch)
     expect(await call("addr-lookup")).not.toContain("hall, press 4");
     expect(await call("addr-lookup-choice", { Digits: "4" })).toContain("not a valid selection");
   });
@@ -73,16 +74,16 @@ describe("P28: hall search ways", () => {
   it("list: every hall, alphabetical, two-digit keys; pick one = read back with press 1; wrong key; the list repeats", async () => {
     const xml = await call("hall-list");
     const w = said(xml);
-    expect(w).toContain("For Apiryon Hall, press 0 1.");
-    expect(w).toContain("For Sefiyer Hall, press 1 6.");
+    expect(w).toContain("For Apiryon Hall, press zero one.");
+    expect(w).toContain("For Sefiyer Hall, press one six.");
     expect(w.indexOf("Apiryon")).toBeLessThan(w.indexOf("Bais Rochel"));
     expect(xml).toContain('numDigits="2"');
     expect(redirect(await call("hall-list-choice", { Digits: "99" }))).toBe("hall-list");
     expect(redirect(await call("hall-list-choice", { Digits: "" }))).toBe("hall-list");
     expect(redirect(await call("hall-list-choice", { Digits: "01" }))).toBe("hall-pick");
     const pick = said(await call("hall-pick"));
-    expect(pick).toContain("We found Apiryon Hall.");
-    expect(pick).toContain("If that is correct, press 1.");
+    expect(pick).toContain("You chose Apiryon Hall.");
+    expect(pick).toContain("If this is correct, press 1. To choose another hall, press 2.");
     expect(redirect(await call("hall-pick-choice", { Digits: "1" }, "n=1"))).toBe("addr-check?dir=1");
     expect(h.session.data).toMatchObject({ house: "10", street: "Forest Rd", hallName: "Apiryon Hall" });
   });
@@ -101,8 +102,8 @@ describe("P28: hall search ways", () => {
     expect(redirect(await call("hall-phone-got", { Digits: "18457835800" }))).toBe("hall-pick");
     expect(h.session.data.hallMatches).toEqual([ids["Congregation Hall"], ids["Kinor Duvid"]]);
     const list = said(await call("hall-pick"));
-    expect(list).toContain("For Congregation Hall, press 1.");
-    expect(list).toContain("For Kinor Duvid, press 2.");
+    expect(list).toContain("For Congregation Hall, press one.");
+    expect(list).toContain("For Kinor Duvid, press two.");
     expect(said(await call("hall-phone-got", { Digits: "8455550000" }))).toContain("Sorry, we could not find that hall.");
     expect(redirect(await call("hall-phone-got", { Digits: "*" }))).toBe("hall-ways");
   });
@@ -110,12 +111,12 @@ describe("P28: hall search ways", () => {
     expect(said(await call("hall-letter"))).toContain("Please press the key with the first letter of the hall name.");
     expect(redirect(await call("hall-letter-got", { Digits: "2" }))).toBe("hall-letter?l=2"); // 13 halls start with A, B or C
     expect(said(await call("hall-letter", {}, "l=2"))).toContain("Please type the next letter of the hall name.");
-    expect(redirect(await call("hall-letter-got", { Digits: "8" }, "l=2"))).toBe("hall-pick"); // A then T: the Ateres halls
+    expect(redirect(await call("hall-letter-got", { Digits: "8" }, "l=2"))).toBe("hall-pick?l=1"); // A then T: the Ateres halls
     expect(h.session.data.hallMatches).toHaveLength(8);
     const w = said(await call("hall-pick"));
-    expect(w).toContain("press 1.");
-    expect(w).not.toMatch(/press 1 0|press 0/);
-    expect(redirect(await call("hall-letter-got", { Digits: "7" }))).toBe("hall-pick"); // S: one hall, read back
+    expect(w).toContain("press one.");
+    expect(w).not.toMatch(/press one zero|press zero/);
+    expect(redirect(await call("hall-letter-got", { Digits: "7" }))).toBe("hall-pick?l=1"); // S: one hall, its list of one (Abraham, Dec 4)
     expect(h.session.data.hallMatches).toEqual([ids["Sefiyer Hall"]]);
     expect(said(await call("hall-letter-got", { Digits: "9" }))).toContain("Sorry, we could not find that hall.");
     expect(redirect(await call("hall-letter-got", { Digits: "*" }))).toBe("hall-ways");
@@ -128,11 +129,11 @@ describe("P28: hall search ways", () => {
     expect(multiTapLetter("23")).toBeNull();
     expect(hallsByLetters("k", [{ lastName: "Klove Plaza Hall" }, { lastName: "Kinor Duvid" }])).toHaveLength(2);
     expect(said(await call("hall-letter"))).toContain("twice for its second letter");
-    expect(redirect(await call("hall-letter-got", { Digits: "55" }))).toBe("hall-pick"); // K: Kinor Duvid, Klove Plaza Hall
+    expect(redirect(await call("hall-letter-got", { Digits: "55" }))).toBe("hall-pick?l=1"); // K: Kinor Duvid, Klove Plaza Hall
     expect(h.session.data.hallMatches).toEqual([ids["Kinor Duvid"], ids["Klove Plaza Hall"]]);
-    expect(redirect(await call("hall-letter-got", { Digits: "2" }))).toBe("hall-pick"); // A: nine halls, one-digit keys
+    expect(redirect(await call("hall-letter-got", { Digits: "2" }))).toBe("hall-pick?l=1"); // A: nine halls, one-digit keys
     expect(h.session.data.hallMatches).toHaveLength(9);
-    expect(redirect(await call("hall-letter-got", { Digits: "7" }, "l=a"))).toBe("hall-pick"); // A then P: Apiryon
+    expect(redirect(await call("hall-letter-got", { Digits: "7" }, "l=a"))).toBe("hall-pick?l=1"); // A then P: Apiryon
     expect(said(await call("hall-letter-got", { Digits: "9" }))).toContain("Sorry, we could not find that hall.");
     expect(redirect(await call("hall-letter-got", { Digits: "*" }))).toBe("hall-ways");
   });

@@ -60,10 +60,10 @@ describe("PH-28: key 4 for a hall", () => {
     expect(ask).toContain('input="speech"');
     expect(redirect(await call("hall-heard", { SpeechResult: "keren yoel moshe" }))).toBe("hall-pick");
     const pick = await call("hall-pick");
-    expect(pick).toContain("We found Keren Yoel Moshe.");
+    expect(pick).toContain("You chose Keren Yoel Moshe.");
     expect(pick).toMatch(/fifty five|55/);
     expect(pick).toMatch(/Forest Road|forest/i);
-    expect(pick).toContain("If that is correct, press 1. To try again, press 2.");
+    expect(pick).toContain("If this is correct, press 1. To choose another hall, press 2.");
     expect(redirect(await call("hall-pick-choice", { Digits: "2" }, "n=1"))).toBe("hall-find");
     expect(redirect(await call("hall-pick-choice", { Digits: "1" }, "n=1"))).toBe("addr-check?dir=1");
     expect(h.session.data).toMatchObject({ house: "55", street: "Forest Rd", zip: "10950", hallName: "Keren Yoel Moshe" });
@@ -79,10 +79,13 @@ describe("PH-28: key 4 for a hall", () => {
     h.session.data = {};
     expect(redirect(await call("hall-find"))).toBe("hall-pick");
     const x = await call("hall-pick");
-    expect(x).toContain("For Bais Yosef Hall, press 1.");
-    expect(x).toContain("For Keren Yoel Moshe, press 2.");
+    expect(x).toContain("For Bais Yosef Hall, press one.");
+    expect(x).toContain("For Keren Yoel Moshe, press two.");
     expect(x).not.toContain("Cohen");
-    expect(redirect(await call("hall-pick-choice", { Digits: "2" }, "n=2"))).toBe("addr-check?dir=1");
+    // picked from the list: the read-back next (Abraham, Dec 4, 2026), then 1 uses it
+    expect(redirect(await call("hall-pick-choice", { Digits: "2" }, "n=2"))).toBe("hall-pick");
+    expect(await call("hall-pick")).toContain("You chose Keren Yoel Moshe.");
+    expect(redirect(await call("hall-pick-choice", { Digits: "1" }, "n=1"))).toBe("addr-check?dir=1");
     expect(h.session.data.house).toBe("55");
   });
   it("(d) first letters: K E R E = 5373 finds Keren Yoel Moshe", async () => {

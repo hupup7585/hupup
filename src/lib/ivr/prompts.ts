@@ -953,8 +953,10 @@ export const PROMPTS = {
   hall_say: { group: "Checkout", pending: true, label: "Hall lookup: say the name (draft, waiting for Abraham)", text: "Please say the name of the hall." }, // PH-28 (b)
   hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
   hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
-  hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
-  hall_list_intro: { group: "Checkout", pending: true, label: "Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026)", text: "Here are the halls." },
+  hall_press: { group: "Checkout", label: "Hall search: each hall and its key in a list (approved, Abraham, Dec 4, 2026: \"For {hall}, press {zero one}.\")", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c); the key is said in words
+  hall_list_intro: { group: "Checkout", label: "Hall search: before a list of halls (approved, Abraham, Dec 4, 2026)", text: "Please select the hall for your event." },
+  hall_you_chose: { group: "Checkout", label: "Hall search: the read-back, before the hall name and its address (approved, Abraham, Dec 4, 2026)", text: "You chose {hall}.", vars: ["hall"] },
+  hall_confirm_end: { group: "Checkout", label: "Hall search: the read-back ending (approved, Abraham, Dec 4, 2026; confirm_ending is not changed)", text: "If this is correct, press 1. To choose another hall, press 2." },
   // P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4. Every line here is a DRAFT
   // (pending) until Abraham approves its exact words; until then the hall search stays as today on the live line.
   hall_way_name: { group: "Checkout", pending: true, label: "Hall search (P28): the say-the-name choice (draft, waiting for Abraham)", text: "To say the name of the hall, press {key}.", vars: ["key"] },
@@ -1640,6 +1642,10 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     // a whole line used as another line's piece (PIECE_ALIAS, e.g. shabbes_cutoff_part1) is a clip too
     const aliasTargets = new Set(Object.values(PIECE_ALIAS));
     for (const r of rows) if (r.recordingId && (!(r.key in PROMPTS) || aliasTargets.has(r.key))) clips[r.key] = r.recordingId;
+    // Hall slots (Abraham, Dec 4, 2026, fixed key names): the words each whole hall list or hall address was recorded
+    // for, so a recording plays only while the Directory still gives those exact words
+    const clipWords: Record<string, string> = {};
+    for (const r of rows) if (r.recordingId && /^(whole_hall_|hall_address:)/.test(r.key)) clipWords[r.key] = okRec.get(r.recordingId)?.wording ?? "";
     const sets = await db.select().from(schema.appSettings).where(inArray(schema.appSettings.key, CACHE_KEYS));
     const sw = sets.find((x) => x.key === "achirdWholeLine");
     const gl = sets.find((x) => x.key === "googleLiveVoice");
@@ -1677,7 +1683,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     // M7 alternative (Dec 3, 2026): what a changing part does when one of its word clips is missing (today: that word
     // in the computer voice)
     const [mc] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "missingClipMode")).limit(1);
-    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, halls, flags, missingClip: missingClipModeOf(mc?.value) });
+    EXTRAS.set(out, { clips, clipWords, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, halls, flags, missingClip: missingClipModeOf(mc?.value) });
     return out;
   } catch (e) {
     console.error("Could not load prompt overrides, using defaults", e);
@@ -1685,7 +1691,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
   }
 }
 
-type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; halls?: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
+type Extras = { clips: Record<string, number>; clipWords?: Record<string, string>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; halls?: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
 
 /**
  * M7 alternative (Owner options, Dec 3, 2026). The decision stays: numbers, letters and street names are recorded as
@@ -1863,6 +1869,14 @@ export function composeClips(overrides: PromptOverrides, key: PromptKey, vars: R
 
 /** Words said live (numbers, a key) from Hark's word recordings, when the Owner's Achird switch is on and all are recorded. */
 /** Hark's recordings for these slot keys, in order; null when any one is missing (then the computer voice says it). */
+/** A hall slot's recording (fixed key name), only when it was recorded for exactly these words; null otherwise. */
+export function clipUrlFor(overrides: PromptOverrides, key: string, words: string): string | null {
+  const x = EXTRAS.get(overrides);
+  const id = x?.clips[key];
+  if (!x || !id || (x.clipWords?.[key] ?? "").trim() !== words.trim()) return null;
+  return promptRecordingLink(id);
+}
+
 export function clipUrls(overrides: PromptOverrides, keys: string[]): string[] | null {
   const x = EXTRAS.get(overrides);
   if (!x || !keys.length) return null;

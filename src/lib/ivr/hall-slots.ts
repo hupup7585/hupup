@@ -1,18 +1,27 @@
 /*
- * Hall recording slots (Hark for Abraham, Dec 4, 2026, phone line first): the hall search (P28) reads hall names from
- * the Directory, so its recordings come from the Directory too, as the rental names come from the Catalog:
- *  - one slot per hall name ("hall:<id>"), played wherever a hall is named (hall_press, hall_got);
- *  - one whole recording for the full hall list, and one for each short list a letter search gives (per letter, and
- *    per key for one press per letter). A whole slot's key carries a fingerprint of its exact words, so a hall added,
- *    removed or renamed in the Directory makes a new slot and the old recording is never played with wrong words;
- *  - the intro before a list (hall_list_intro, draft) and the read-back confirm (hall_got, then the approved
- *    confirm_ending) are ordinary lines with their own slots.
+ * Hall recording slots (Abraham, Dec 4, 2026, his approved words; Hark records them in Puck). The hall search (P28) reads
+ * hall names from the Directory, so these slots come from the Directory too:
+ *  - hall_list_intro "Please select the hall for your event." (a line);
+ *  - whole_hall_list: the full list as ONE recording, "For {hall}, press {zero one}." for each hall (keys 01 to 24);
+ *  - whole_hall_letter_<letter>: one list per starting letter with one-digit keys ("press one."), a hall alone under
+ *    its letter too; a name starting with "The" is under both letters (The Palm Hall: P and T);
+ *  - hall_you_chose "You chose {hall}." (the piece hall_you_chose#1 "You chose", then the hall name slot);
+ *  - hall_confirm_end "If this is correct, press 1. To choose another hall, press 2." (confirm_ending is not changed);
+ *  - hall_address:<Directory number>: "{house number and street}, Monroe." with the number and street type in words;
+ *  - hall:<Directory number>: each hall name.
+ * The keys are fixed names, so Hark can upload by them. A whole list or address recording plays only while the
+ * Directory gives exactly the words it was recorded for (saved with the upload); otherwise the voice says the words.
  */
-import { createHash } from "node:crypto";
 import { PROMPTS } from "@/lib/ivr/prompts";
+import { houseWords, splitHouse } from "@/lib/spoken-address";
+import { findStreet } from "@/lib/streets";
 
-export type HallRow = { id: number; firstName: string; lastName: string; phone?: string | null };
+export type HallRow = { id: number; firstName: string; lastName: string; phone?: string | null; house?: string; street?: string };
 type Slot = { key: string; kind: "line" | "piece" | "word" | "letter" | "item"; group: string; label: string; text: string };
+
+export const WHOLE_HALL_LIST = "whole_hall_list";
+export const hallLetterKey = (letter: string) => `whole_hall_letter_${letter.toLowerCase()}`;
+export const hallAddressKey = (id: number) => `hall_address:${id}`;
 
 /** The Directory entries that are halls: the listed entry numbers, or entries with no first name (and, until the hall
  *  search ways are set, no phone). Alphabetical. */
@@ -23,49 +32,64 @@ export function pickHalls<T extends HallRow>(rows: T[], s: Record<string, unknow
   return [...halls].sort((a, b) => a.lastName.localeCompare(b.lastName));
 }
 
-const fill = (t: string, v: Record<string, string>) => t.replace(/\{([a-z0-9_]+)\}/gi, (_, k) => v[k] ?? "");
-/** "For Bais Rochel Paradise, press 0 1." with the hall_press words (Abraham's edited words when given). */
-export const hallPressText = (hall: string, key: string, words = PROMPTS.hall_press.text) => fill(words, { hall, key });
-/** The full list's keys: two digits, said one by one ("0 1"). */
+const DIGIT = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+/** A list key in words: the full list "zero one" (two digits), a letter list "one". */
+export const listKeyWords = (i: number, full: boolean) => (full ? String(i + 1).padStart(2, "0") : String(i + 1)).split("").map((d) => DIGIT[Number(d)]).join(" ");
+/** @deprecated kept for older callers: the full list key as digits ("0 1"). */
 export const listKey = (i: number) => String(i + 1).padStart(2, "0").split("").join(" ");
-/** The slot key for a whole list with exactly these words. */
-export const wholeHallKey = (text: string) => `whole_hall:${createHash("sha1").update(text).digest("hex").slice(0, 8)}`;
 
-const ONE_PRESS: Record<string, string> = { a: "2", b: "2", c: "2", d: "3", e: "3", f: "3", g: "4", h: "4", i: "4", j: "5", k: "5", l: "5", m: "6", n: "6", o: "6", p: "7", q: "7", r: "7", s: "7", t: "8", u: "8", v: "8", w: "9", x: "9", y: "9", z: "9" };
-const first = (h: HallRow) => h.lastName.toLowerCase().replace(/[^a-z]/g, "")[0] ?? "";
+const fill = (t: string, v: Record<string, string>) => t.replace(/\{([a-z0-9_]+)\}/gi, (_, k) => v[k] ?? "");
+/** "For Bais Rochel Paradise, press zero one." with the hall_press words (Abraham's edited words when given). */
+export const hallPressText = (hall: string, key: string, words = PROMPTS.hall_press.text) => fill(words, { hall, key });
 
-/** Every short list (two to nine halls) a letter search can give: per first letter, and per key (one press). */
-export function shortLists<T extends HallRow>(halls: T[]): { label: string; halls: T[] }[] {
-  const out: { label: string; halls: T[] }[] = [];
-  const add = (label: string, list: T[]) => {
-    if (list.length >= 2 && list.length <= 9) out.push({ label, halls: list });
-  };
-  for (const l of "abcdefghijklmnopqrstuvwxyz") add(`letter ${l.toUpperCase()}`, halls.filter((h) => first(h) === l));
-  for (const k of "23456789") add(`key ${k}`, halls.filter((h) => ONE_PRESS[first(h)] === k));
+/** The name's letters a caller can search it by: its first letter, and after a leading "The" the next word's too. */
+export function nameStarts(name: string): string[] {
+  const words = name.toLowerCase().replace(/[^a-z\s]/g, "").split(/\s+/).filter(Boolean);
+  const out = words[0] ? [words[0][0]] : [];
+  if (words[0] === "the" && words[1] && !out.includes(words[1][0])) out.push(words[1][0]);
   return out;
 }
+/** The name as searched letter by letter: the whole name, and without a leading "The". */
+export const nameForms = (name: string) => {
+  const flat = name.toLowerCase().replace(/[^a-z]/g, "");
+  const noThe = /^the\s/i.test(name.trim()) ? name.trim().slice(4).toLowerCase().replace(/[^a-z]/g, "") : "";
+  return noThe ? [flat, noThe] : [flat];
+};
 
-/** The words of a short list as the hall search says it (one key each, 1 to 9). */
-export const shortListText = (halls: HallRow[], words?: string) => halls.map((h, i) => hallPressText(h.lastName, String(i + 1), words)).join(" ");
-/** The words of the full list (two-digit keys). */
-export const fullListText = (halls: HallRow[], words?: string) => halls.map((h, i) => hallPressText(h.lastName, listKey(i), words)).join(" ");
+/** One list per starting letter (one to nine halls, alphabetical; over nine the caller types the next letter). */
+export function letterLists<T extends HallRow>(halls: T[]): { letter: string; halls: T[] }[] {
+  const out: { letter: string; halls: T[] }[] = [];
+  for (const l of "abcdefghijklmnopqrstuvwxyz") {
+    const list = halls.filter((h) => nameStarts(h.lastName).includes(l));
+    if (list.length >= 1 && list.length <= 9) out.push({ letter: l, halls: list });
+  }
+  return out;
+}
+/** The starting letter whose list is exactly these halls, in this order (null when none is). */
+export function letterOf(halls: HallRow[], all: HallRow[]): string | null {
+  const ids = halls.map((h) => h.id).join(",");
+  return letterLists(all).find((l) => l.halls.map((h) => h.id).join(",") === ids)?.letter ?? null;
+}
+
+/** The words of a letter list ("For The Palm Hall, press one."). */
+export const shortListText = (halls: HallRow[], words?: string) => halls.map((h, i) => hallPressText(h.lastName, listKeyWords(i, false), words)).join(" ");
+/** The words of the full list ("For Apiryon Hall, press zero one. ..."). */
+export const fullListText = (halls: HallRow[], words?: string) => halls.map((h, i) => hallPressText(h.lastName, listKeyWords(i, true), words)).join(" ");
+
+/** "eighteen Getzil Berger Boulevard, Monroe." (the house number and the street type in words). */
+export function hallAddressText(h: { house?: string; street?: string }): string {
+  const house = splitHouse(h.house ?? "").house;
+  const street = findStreet(h.street ?? "")?.spoken ?? (h.street ?? "").trim();
+  return `${[houseWords(house), street].filter(Boolean).join(" ")}, Monroe.`;
+}
 
 /** The hall slots for the recording text list. */
 export function hallSlots(halls: HallRow[], words?: string): Slot[] {
   const group = "Hall names and lists";
   const out: Slot[] = halls.map((h) => ({ key: `hall:${h.id}`, kind: "item", group, label: `Hall name: ${h.lastName}`, text: h.lastName }));
-  if (halls.length >= 2) {
-    const t = fullListText(halls, words);
-    out.push({ key: wholeHallKey(t), kind: "line", group, label: `Whole list: all ${halls.length} halls (two-digit keys; only while the Directory halls stay the same)`, text: t });
-  }
-  const seen = new Set(out.map((s) => s.key));
-  for (const l of shortLists(halls)) {
-    const t = shortListText(l.halls, words);
-    const key = wholeHallKey(t);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ key, kind: "line", group, label: `Whole list: the halls for ${l.label} (only while the Directory halls stay the same)`, text: t });
-  }
+  if (halls.length) out.push({ key: WHOLE_HALL_LIST, kind: "line", group, label: `Whole list: all ${halls.length} halls, two-digit keys (re-record when a hall is added, removed or renamed)`, text: fullListText(halls, words) });
+  for (const l of letterLists(halls)) out.push({ key: hallLetterKey(l.letter), kind: "line", group, label: `Whole list: the halls starting with ${l.letter.toUpperCase()}, one-digit keys (re-record when its halls change)`, text: shortListText(l.halls, words) });
+  for (const h of halls) if (h.house || h.street) out.push({ key: hallAddressKey(h.id), kind: "line", group, label: `Hall address: ${h.lastName}`, text: hallAddressText(h) });
   return out;
 }
 
@@ -73,6 +97,6 @@ export function hallSlots(halls: HallRow[], words?: string): Slot[] {
 export async function liveHallSlots(): Promise<Slot[]> {
   const { db, schema } = await import("@/lib/db");
   const { getSettings } = await import("@/lib/settings");
-  const rows = await db.select({ id: schema.directoryEntries.id, firstName: schema.directoryEntries.firstName, lastName: schema.directoryEntries.lastName, phone: schema.directoryEntries.phone }).from(schema.directoryEntries);
+  const rows = await db.select({ id: schema.directoryEntries.id, firstName: schema.directoryEntries.firstName, lastName: schema.directoryEntries.lastName, phone: schema.directoryEntries.phone, house: schema.directoryEntries.house, street: schema.directoryEntries.street }).from(schema.directoryEntries);
   return hallSlots(pickHalls(rows, (await getSettings()) as Record<string, unknown>));
 }

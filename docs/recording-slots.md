@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1491 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1493 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -546,9 +546,11 @@ Thank you for choosing Hup Up Attractions! |
 | hall_say | Hall lookup: say the name (draft, waiting for Abraham) | Please say the name of the hall. |
 | hall_letters | Hall lookup: type the first letters (draft, waiting for Abraham) | Please use the keypad to type the first letters of the hall name, then press pound. |
 | hall_got#1 | Hall lookup: the hall found, before its address (draft, waiting for Abraham), piece 1 | We found |
-| hall_press#1 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 1 | For |
-| hall_press#2 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 2 | press |
-| hall_list_intro | Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026) | Here are the halls. |
+| hall_press#1 | Hall search: each hall and its key in a list (approved, Abraham, Dec 4, 2026: "For {hall}, press {zero one}."), piece 1 | For |
+| hall_press#2 | Hall search: each hall and its key in a list (approved, Abraham, Dec 4, 2026: "For {hall}, press {zero one}."), piece 2 | press |
+| hall_list_intro | Hall search: before a list of halls (approved, Abraham, Dec 4, 2026) | Please select the hall for your event. |
+| hall_you_chose#1 | Hall search: the read-back, before the hall name and its address (approved, Abraham, Dec 4, 2026), piece 1 | You chose |
+| hall_confirm_end | Hall search: the read-back ending (approved, Abraham, Dec 4, 2026; confirm_ending is not changed) | If this is correct, press 1. To choose another hall, press 2. |
 | hall_way_name#1 | Hall search (P28): the say-the-name choice (draft, waiting for Abraham), piece 1 | To say the name of the hall, press |
 | hall_way_letters#1 | Hall search (P28): the letters choice (draft, waiting for Abraham), piece 1 | To search by the first letter of the hall name, press |
 | hall_way_list#1 | Hall search (P28): the list of all halls choice (draft, waiting for Abraham), piece 1 | To hear the list of all halls, press |

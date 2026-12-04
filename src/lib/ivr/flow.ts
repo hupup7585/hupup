@@ -123,11 +123,11 @@ import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING
 import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
 import { CALLBACK_LINES, callbackLines, callbackOfferSeconds } from "@/lib/callback-list";
-import { fullListText, listKey, pickHalls, shortListText, wholeHallKey } from "@/lib/ivr/hall-slots";
+import { fullListText, hallAddressKey, hallAddressText, hallLetterKey, letterOf, listKeyWords, nameForms, pickHalls, shortListText, WHOLE_HALL_LIST } from "@/lib/ivr/hall-slots";
 import { ORDER_STATUS_LINES, callerStatusOrderIds, orderStatusFacts, orderStatusKey, spokenKey } from "@/lib/ivr/order-status";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
-import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
+import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrlFor, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
 import { decodeMultitap, titleCase } from "./multitap";
 import { startRecording } from "@/lib/call-recording";
 import { categoryProducts, itemFreeOn, nearestFreeDay, nearestSize } from "@/lib/alternatives";
@@ -2364,9 +2364,9 @@ async function streetP20On() {
 
 /** PH-28: the words each key 4 way needs (customer service needs none). */
 const HALL_WORDS: Record<string, PromptKey[]> = {
-  speech: ["hall_say", "hall_got", "hall_none"],
+  speech: ["hall_say", "hall_you_chose", "hall_confirm_end", "hall_none"],
   list: ["hall_press", "hall_none"],
-  letters: ["hall_letters", "hall_got", "hall_press", "hall_none"],
+  letters: ["hall_letters", "hall_you_chose", "hall_confirm_end", "hall_press", "hall_none"],
   cs: [],
 };
 /** PH-28: key 4 on lookup screen 1, or null when it is off (today) or its words are still drafts. */
@@ -2384,10 +2384,10 @@ function hallKeyMode(ctx: Ctx, s: Record<string, unknown>): "speech" | "list" | 
  */
 type HallWay = "name" | "letters" | "list" | "phone";
 const HALL_WAY_WORDS: Record<HallWay, PromptKey[]> = {
-  name: ["hall_say", "hall_got", "hall_none"],
-  letters: ["hall_letter_next", "hall_press", "hall_got", "hall_none"],
-  list: ["hall_press", "hall_got"],
-  phone: ["hall_phone_enter", "hall_press", "hall_got", "hall_none"],
+  name: ["hall_say", "hall_you_chose", "hall_confirm_end", "hall_none"],
+  letters: ["hall_letter_next", "hall_press", "hall_you_chose", "hall_confirm_end", "hall_none"],
+  list: ["hall_press", "hall_you_chose", "hall_confirm_end"],
+  phone: ["hall_phone_enter", "hall_press", "hall_you_chose", "hall_confirm_end", "hall_none"],
 };
 const HALL_WAY_LINE: Record<HallWay, PromptKey> = { name: "hall_way_name", letters: "hall_way_letters", list: "hall_way_list", phone: "hall_way_phone" };
 export function hallWaysOf(s: Record<string, unknown>): HallWay[] {
@@ -2415,7 +2415,7 @@ export function multiTapLetter(digits: string): string | null {
 /** P28: halls whose name starts with these letters (letters only, any case). */
 export function hallsByLetters<T extends { lastName: string }>(letters: string, halls: T[]): T[] {
   const want = letters.toLowerCase();
-  return halls.filter((h) => h.lastName.toLowerCase().replace(/[^a-z]/g, "").startsWith(want));
+  return halls.filter((h) => nameForms(h.lastName).some((n) => n.startsWith(want))); // "The Palm Hall": T and P (Dec 4)
 }
 /** P28: halls with this phone number (digits compared; the Directory hall entries, with or without a phone). */
 async function hallsByPhone(s: Record<string, unknown>, typed: string) {
@@ -2443,16 +2443,23 @@ async function hallEntries(s: Record<string, unknown>) {
 }
 
 /**
- * Hall recording slots (Dec 4, 2026): a list of halls (one hall_press line each) from its whole recording when one was
- * made for exactly these words (the Directory halls unchanged), else line by line; the draft intro first once approved.
+ * Hall recording slots (Abraham, Dec 4, 2026, his words): "Please select the hall for your event.", then the list. The
+ * full list (two-digit keys) plays whole_hall_list and a letter's list (one-digit keys) its whole_hall_letter_<letter>
+ * recording when one was made for exactly these words; otherwise "For {hall}, press {zero one}." line by line.
  */
-function sayHallList(g: Gather, ctx: Ctx, halls: { lastName: string }[], full: boolean) {
+async function sayHallList(g: Gather, ctx: Ctx, halls: HallListRow[], full: boolean) {
   if (!promptWaiting(ctx.prompts, "hall_list_intro")) sp(g, ctx, "hall_list_intro");
   const words = ctx.prompts.hall_press?.text?.trim() || undefined;
-  const whole = clipUrls(ctx.prompts, [wholeHallKey(full ? fullListText(halls as never, words) : shortListText(halls as never, words))]);
-  if (whole) return void whole.forEach((u) => g.play(u));
-  halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: full ? listKey(i) : String(i + 1) }));
+  let whole: string | null = null;
+  if (full) whole = clipUrlFor(ctx.prompts, WHOLE_HALL_LIST, fullListText(halls, words));
+  else {
+    const letter = letterOf(halls, await hallEntries((await getSettings()) as Record<string, unknown>));
+    if (letter) whole = clipUrlFor(ctx.prompts, hallLetterKey(letter), shortListText(halls, words));
+  }
+  if (whole) return void g.play(whole);
+  halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: listKeyWords(i, full) }));
 }
+type HallListRow = { id: number; firstName: string; lastName: string };
 /** PH-28: the closest hall name to what was said, or null. */
 function closestHall<T extends { lastName: string }>(heard: string, halls: T[]): T | null {
   const name = closestStreet(heard, halls.map((h) => h.lastName));
@@ -2463,7 +2470,7 @@ function hallsByKeys<T extends { lastName: string }>(digits: string, halls: T[])
   const KEYS: Record<string, string> = { a: "2", b: "2", c: "2", d: "3", e: "3", f: "3", g: "4", h: "4", i: "4", j: "5", k: "5", l: "5", m: "6", n: "6", o: "6", p: "7", q: "7", r: "7", s: "7", t: "8", u: "8", v: "8", w: "9", x: "9", y: "9", z: "9" };
   const d = digits.replace(/\D/g, "");
   if (!d) return [];
-  return halls.filter((h) => [...h.lastName.toLowerCase().replace(/[^a-z]/g, "")].map((c) => KEYS[c]).join("").startsWith(d));
+  return halls.filter((h) => nameForms(h.lastName).some((n) => [...n].map((c) => KEYS[c]).join("").startsWith(d))); // "The Palm Hall": 8 and 7
 }
 
 /** The caller picked a Directory entry (a family or a hall): its address and name, then the area check. */
@@ -8004,18 +8011,22 @@ const handlers: Record<string, Handler> = {
       sp(vr, ctx, "hall_none");
       return back(vr, "addr-lookup");
     }
-    const g = keypad(vr, url("hall-pick-choice", { n: list.length }));
-    if (list.length === 1) {
-      sp(g, ctx, "hall_got", { hall: list[0].lastName });
-      for (const part of addressParts({ house: list[0].house, street: list[0].street, unit: list[0].unit, town: list[0].town, zip: list[0].zip, areaPrinted: list[0].areaPrinted })) {
-        const urls = part.options.map((keys) => clipUrls(ctx.prompts, keys)).find(Boolean); // the recorded pieces, as the phone lookup
-        if (urls) urls.forEach((u) => g.play(u));
-        else say(g, part.text);
-      }
-      sp(g, ctx, "confirm_ending");
-    } else sayHallList(g, ctx, list, false);
+    // a letter search always gives its list, even of one hall (Abraham, Dec 4, 2026); l=1 marks a list
+    const asList = list.length > 1 || ctx.query.get("l") === "1";
+    const g = keypad(vr, url("hall-pick-choice", { n: list.length, l: asList ? 1 : undefined }));
+    if (!asList) {
+      // The read-back (Abraham, Dec 4, 2026): "You chose {hall}.", "{house number and street}, Monroe.", then "If this
+      // is correct, press 1. To choose another hall, press 2." Each from its recording when made for these exact words.
+      const h = list[0];
+      sp(g, ctx, "hall_you_chose", { hall: h.lastName });
+      const words = hallAddressText(h);
+      const rec = clipUrlFor(ctx.prompts, hallAddressKey(h.id), words);
+      if (rec) g.play(rec);
+      else say(g, words);
+      sp(g, ctx, "hall_confirm_end");
+    } else await sayHallList(g, ctx, list, false);
     backLine(g, ctx);
-    return repeatMenu(vr, ctx, "hall-pick");
+    return repeatMenu(vr, ctx, "hall-pick", asList && list.length === 1 ? { l: 1 } : {});
   },
 
   async "hall-pick-choice"(ctx, vr) {
@@ -8025,8 +8036,19 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return back(vr, "addr-lookup");
     if (!k && n > 9 && waitSecondDigit(vr, d, n, (x) => url("hall-pick-choice", { n, k: x }))) return vr;
     const ids = ctx.session?.data.hallMatches ?? [];
-    if (n === 1 && d === "2") return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length ? "hall-ways" : "hall-find"); // the shared confirm ending: 2 = try again
-    const id = n === 1 ? (d === "1" ? ids[0] : undefined) : /^\d{1,2}$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
+    const asList = ctx.query.get("l") === "1" || n > 1;
+    if (!asList && d === "2") return back(vr, hallWaysLive(ctx, (await getSettings()) as Record<string, unknown>).length ? "hall-ways" : "hall-find"); // the read-back: 2 = choose another hall
+    if (asList) {
+      // a hall picked from a list: its read-back next (Abraham, Dec 4, 2026), never straight to the order
+      const chosen = /^\d{1,2}$/.test(d) && Number(d) >= 1 && Number(d) <= n ? ids[Number(d) - 1] : undefined;
+      if (!chosen) {
+        sp(vr, ctx, "not_valid");
+        return back(vr, "hall-pick", n === 1 ? { l: 1 } : {});
+      }
+      await updateSession(ctx.callSid, { data: { hallMatches: [chosen] } }, ctx.session);
+      return back(vr, "hall-pick");
+    }
+    const id = d === "1" ? ids[0] : undefined;
     const [pick] = id ? await db.select().from(schema.directoryEntries).where(eq(schema.directoryEntries.id, id)) : [];
     if (!pick) {
       sp(vr, ctx, "not_valid");
@@ -8100,7 +8122,7 @@ const handlers: Record<string, Handler> = {
     }
     if (found.length > 9) return back(vr, "hall-letter", { l: so }); // over nine: the next letter
     await updateSession(ctx.callSid, { data: { hallMatches: found.map((h) => h.id) } }, ctx.session);
-    return back(vr, "hall-pick");
+    return back(vr, "hall-pick", { l: 1 }); // the letter's list, even of one hall
   },
 
   /** P28 list: every hall, alphabetical, each with a two-digit key ("For Bais Rochel Paradise, press 0 1."). */
@@ -8108,7 +8130,7 @@ const handlers: Record<string, Handler> = {
     const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
     if (!halls.length) return back(vr, "addr-lookup");
     const g = keypad(vr, url("hall-list-choice"), { numDigits: 2 });
-    sayHallList(g, ctx, halls, true);
+    await sayHallList(g, ctx, halls, true);
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "hall-list");
   },
