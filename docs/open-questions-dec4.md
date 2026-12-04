@@ -33,7 +33,9 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 | Cancelled booking invoice words, Rental terms line, phone card payment name | Books | Document Words Approved |
 | Event info, "Prepared by", Spanish and French documents | Books | Document Words Approved |
 | Payment reminder text, PO number line, statement title, hand payment receipt, gift card box, tip line | Payments | New Plan Words |
+| Split payment (two cards): "Amount for this card" and five error lines; tips: "Add a tip for our delivery team (optional)" and two error lines; card hold: "Refundable damage deposit hold (no charge unless there is damage)" | Payments | New Plan Words |
 | Privacy Policy line for analytics, and for the pages-seen count (A493) | Website | Website settings |
+| Customer signature at pickup: "I confirm that the rental items were picked up today." (signed copy labeled "Signed at pickup"; `signatureAtPickup` Off) | Other | Settings > Wording |
 | Phone: coupon on key 7 (four lines), new-extension options 2 and 3 | Phone Line | Phone > Prompts |
 
 ## 3. Yes or no
@@ -54,6 +56,9 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 - **Staff time clock**: should every staff member clock themselves in (drivers and helpers too)?
 - **Commissions and contractor split** (Books A622, A623): turn on?
 - **Security deposits** (Payments CR-B169): are they used?
+- **Damage deposit card hold** (Payments idea #4, `cardHoldOn` Off): does your Sola Payment Site allow authorization only (a hold without a charge), and what does Sola charge per hold and release?
+- **Paychecks** (Books, `paychecks` Off, Owner only; nothing is filed, paid or sent): (1) the check stub uses the legal name as you type it in Books Options (default "Hup Up Attractions Inc."), not in capitals: OK? (2) printing on blank check stock needs the bank line in a MICR font; a free font can be built in, but banks may refuse home-printed MICR without MICR toner, so pre-printed checks stay the default: OK? (3) the stub and screen words are drafts until you approve them.
+- **Tax on tips** (Payments idea #8, `payTipOn` Off): ask the accountant whether tips are taxed.
 - **Phone says the discount** (Payments question 50): today's behavior kept.
 - **Contracts module** (Other): wanted, or is the rental agreement email enough?
 - **Translations** (Other A838, Books A444): which language, and for which customers?
