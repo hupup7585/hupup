@@ -38,4 +38,10 @@ describe("popup and corner button", () => {
     expect(readFileSync("src/components/site/SiteFooter.tsx", "utf8")).toContain("{c.contactButton && <ContactButton");
     expect(readFileSync("src/components/site/AnnouncementPopup.tsx", "utf8")).not.toMatch(/document\.cookie/);
   });
+  it("the popup closes with the Escape key and removes its listener (audit Dec 4)", () => {
+    const src = readFileSync("src/components/site/AnnouncementPopup.tsx", "utf8");
+    expect(src).toMatch(/e\.key === "Escape"\) shut\(\)/);
+    expect(src).toMatch(/removeEventListener\("keydown", onKey\)/);
+    expect(src.indexOf("useEffect(() => {\n    if (!open) return;")).toBeLessThan(src.indexOf("if (!open) return null;"));
+  });
 });
