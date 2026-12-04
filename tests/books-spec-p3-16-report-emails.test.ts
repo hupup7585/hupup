@@ -46,6 +46,7 @@ describe("Books Spec P3-16: scheduled report emails", () => {
     expect(await sendScheduledReports(at("2027-03-08"))).toEqual({ sent: [], off: true });
     await saveSetting("booksReportEmails", "pnl, monthly\nsales-tax, weekly");
     expect(await sendScheduledReports(at("2027-03-06"))).toEqual({ sent: [], held: true }); // Shabbos
+    expect(await sendScheduledReports(new Date("2027-03-05T23:30:00Z"))).toEqual({ sent: [], held: true }); // Friday 6:30 PM, after candle lighting
     mail.fail = true;
     expect((await sendScheduledReports(at("2027-03-07"))).sent).toEqual([]);
     mail.fail = false;
