@@ -3553,7 +3553,9 @@ async function alertOwnerToSend(ctx: Ctx, orderId: number, what: string) {
 async function alertPayLinkFailed(ctx: Ctx, orderId: number | null, via: { phone?: string; email?: string }) {
   // P6 (Abraham, Dec 3, 2026): every payment-link EMAIL failure also texts the Owner the order number and the caller's
   // phone (staff text only; ADMIN_PHONE). Never blocks the call.
-  if (via.email && process.env.ADMIN_PHONE) {
+  // (Messages and triggers > Owner alerts can turn it off: "pay_link_email_failed_text")
+  const R = await import("@/lib/owner-alert-routes");
+  if (via.email && process.env.ADMIN_PHONE && R.routeOf(await R.loadAlerts(), "pay_link_email_failed_text").on) {
     const caller = ctx.session?.fromNumber ?? ctx.from ?? "unknown";
     const { sendSms } = await import("@/lib/notify");
     await sendSms(process.env.ADMIN_PHONE, `Hup Up Attractions: the payment link email failed. Order ${orderId ? `#${orderNumber(orderId)}` : "(none found)"}, caller ${caller}.`, { kind: "system", event: "owner_alert" }).catch(() => null);
