@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1412 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1424 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -75,6 +75,14 @@ Thank you for choosing Hup Up Attractions! |
 | delivery_charges_live#6 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 6 | in Kiryas Joel, |
 | delivery_charges_live#7 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 7 | outside, plus |
 | delivery_charges_live#8 | Delivery charges with the current Admin prices (key 7; pieces and number clips), piece 8 | for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
+| delivery_charges_live_p14#1 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 1 | Delivery charges, one charge per order: Bounce houses: |
+| delivery_charges_live_p14#2 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 2 | in Kiryas Joel, |
+| delivery_charges_live_p14#3 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 3 | outside Kiryas Joel. Laser tag: |
+| delivery_charges_live_p14#4 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 4 | in Kiryas Joel, |
+| delivery_charges_live_p14#5 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 5 | outside Kiryas Joel. Paddle boats: |
+| delivery_charges_live_p14#6 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 6 | in Kiryas Joel, |
+| delivery_charges_live_p14#7 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 7 | outside, plus |
+| delivery_charges_live_p14#8 | Delivery charges with ocean balls alone (P14; draft, waiting for Abraham; Admin key7OceanLineP14), piece 8 | for each extra boat. Ocean balls with a bounce house: free delivery. Ocean balls alone: the bounce house delivery charge. Orders with laser tag pay the laser tag price. |
 | delivery_charges | Delivery charges (key 7, after the hours) | Delivery charges, one charge per order: Bounce houses: $10 in Kiryas Joel, $15 outside Kiryas Joel. Laser tag: $15 in Kiryas Joel, $20 outside Kiryas Joel. Paddle boats: $10 in Kiryas Joel, $15 outside, plus $5 for each extra boat. Ocean balls: free delivery. Orders with laser tag pay the laser tag price. |
 | recording_notice | Call recording notice (after the greeting; plays only when call recording is on) | This call may be monitored or recorded for quality and training purposes. |
 | id_house_enter | Caller check (P36): the house number of the order (draft, waiting for Abraham) | Please enter the house number of the delivery address, then press pound. |
@@ -375,6 +383,7 @@ Thank you for choosing Hup Up Attractions! |
 | street_row_press_7 | Street keypad search (P20): end of a street row, key 7 (piece after the street name) | press seven. |
 | street_row_press_8 | Street keypad search (P20): end of a street row, key 8 (piece after the street name) | press eight. |
 | street_row_press_9 | Street keypad search (P20): end of a street row, key 9 (piece after the street name) | press nine. |
+| street_search_more_letters | Street keypad search (P20): more than nine streets match (draft, waiting for Abraham; Admin streetMoreLettersLine) | More than nine streets start with those letters. Please type one more letter. |
 | street_search_none_found | Street keypad search (P20): no street found (1 = letters again, 2 = by voice) | We could not find a street that starts with those letters. To try again, press 1. To search by voice, press 2. |
 | street_keys_intro | Street keypad search - first four letters (draft) | Please enter the first four letters of the street name, then press pound. |
 | street_pick_item#1 | Street keypad search - one of several streets (draft), piece 1 | For |
@@ -620,6 +629,9 @@ Thank you for choosing Hup Up Attractions! |
 | remove_all_option#1 | Cart key 4 as the remove list: the last choice, remove everything (draft, waiting for Abraham), piece 1 | To remove every item, press |
 | cart_cleared | Cart emptied (cart key 4: the cart was just cleared) | Your cart has been cleared. It is now empty. Let us start shopping. |
 | cart_expired | Cart timed out | Sorry, your cart timed out. Let us start again. |
+| ocean_price_changed#1 | Ocean balls: the new price after the balloon was removed (draft, waiting for Abraham; Admin oceanPriceChangeLine), piece 1 | Your |
+| ocean_price_changed#2 | Ocean balls: the new price after the balloon was removed (draft, waiting for Abraham; Admin oceanPriceChangeLine), piece 2 | are now |
+| ocean_price_changed#3 | Ocean balls: the new price after the balloon was removed (draft, waiting for Abraham; Admin oceanPriceChangeLine), piece 3 | the price when booked without a bounce house. |
 | phone_coupon_offer#1 | Cart: the coupon line (draft, waiting for Abraham), piece 1 | To enter a coupon code, press |
 | phone_coupon_enter | Coupon: type the code (draft, waiting for Abraham) | Please enter your coupon code on the keypad, then press the pound key. |
 | phone_coupon_added | Coupon: added (draft, waiting for Abraham) | Thank you. Your coupon was added to your order. |

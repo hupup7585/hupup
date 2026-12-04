@@ -34,6 +34,7 @@ describe("Q17: the Owner's alerts by email", () => {
     expect(mail.sent[0]).toMatchObject({ to: "owner@example.com", subject: "Hup Up Attractions: 1 Books alert" });
     expect(mail.sent[0].body).toContain("Large expense: Tent Co (2500.00)");
     expect(await sendAlertsEmail(at("2026-12-03"))).toEqual({ sent: 0 });
+    expect(await sendAlertsEmail(new Date("2026-12-04T23:30:00Z"))).toMatchObject({ held: true }); // Friday 6:30 PM, after candle lighting
     expect(await sendAlertsEmail(at("2026-12-05"))).toMatchObject({ held: true }); // Shabbos
     expect(await sendAlertsEmail(at("2026-12-06"))).toEqual({ sent: 0 }); // nothing new since
     expect(mail.sent).toHaveLength(1);

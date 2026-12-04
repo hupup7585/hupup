@@ -1,6 +1,8 @@
 /* The QuickBooks Desktop IIF export as it was before Books deep check B-18 (Dec 3, 2026), kept to prove the defaults give the same file. */
 import { KIND_LABEL, type EntryKind } from "@/lib/books";
 import type { schema } from "@/lib/db";
+// Books audit Dec 4, 2026: the memo shows the order number staff see (was the internal id); only that changed
+import { orderNumber } from "@/lib/order-number";
 
 type Entry = typeof schema.bookEntries.$inferSelect;
 
@@ -13,7 +15,7 @@ export function oldQuickbooksIif(entries: Entry[]) {
     const inflow = ["income", "deposit", "cancellation_fee"].includes(e.kind);
     const amt = (inflow ? e.amountCents : -e.amountCents) / 100;
     const acct = e.kind === "income" ? "Rental Income" : e.kind === "expense" ? clean(e.category) || "Uncategorized Expense" : KIND_LABEL[e.kind as EntryKind] ?? e.kind;
-    const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${e.orderId}` : ""}`);
+    const memo = clean(e.notes || `${KIND_LABEL[e.kind as EntryKind] ?? e.kind}${e.orderId ? ` booking ${orderNumber(e.orderId)}` : ""}`);
     lines.push(`TRNS\tGENERAL JOURNAL\t${d}\tChecking\t${clean(e.party || e.personName)}\t${amt.toFixed(2)}\t${memo}`);
     // Deep check Nov 30 15:00 C18: the sales tax in a payment or a refund goes to Sales Tax Payable, never to income
     // (the app's own P&L leaves it out of income); the rest goes to the entry's account

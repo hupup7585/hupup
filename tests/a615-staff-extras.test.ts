@@ -65,6 +65,7 @@ describe("staff extras", () => {
     expect((await L.safetyDueSoon("2027-08-01")).map((e) => e.data.what)).toEqual(["First Aid"]);
     const o = await mkOrder(a.id);
     await expect(L.addSurvey(o.id, 9, "", office)).rejects.toBeInstanceOf(L.StaffExtrasError);
+    await expect(L.addSurvey(o.id + 99999, 5, "", office)).rejects.toThrow("no order with that number"); // Admin deep audit (Dec 4, 2026)
     await L.addSurvey(o.id, 5, "Great", office);
     const other = await mkUser();
     await expect(L.addEventReport(o.id, "Went well", "", { userId: other.id, role: "delivery" })).rejects.toBeInstanceOf(L.StaffExtrasError);

@@ -4,7 +4,7 @@
  * On: while a visitor browses, the browser tab itself counts how many website pages they opened (in the tab's own
  * session memory, which ends when the tab closes: no cookie, nothing sent until they send a form). A contact or
  * organizations form then sends that count, and staff see "Pages seen before asking: N" in the inquiry's staff notes.
- * Question for Abraham: the Privacy Policy may need a line about it before it is switched on (his words).
+ * Question for Abraham: the Privacy Policy line about it; built around it as "siteLeadPagesPrivacyLine" (below).
  * Client-safe.
  */
 export const LEAD_PAGES_KEY = "hu-pages-seen";
