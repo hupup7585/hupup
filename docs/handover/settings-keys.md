@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1823 keys.
+1824 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1335,6 +1335,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteAdsId | Google Ads code (AW-...), empty = none | Website: switches | All Settings |
 | siteAfterHoursLine | After-hours line under the hours (your words; empty = none) | Website: pages | All Settings |
 | siteAnalyticsOn | Google Analytics, Google Ads or Meta pixel, after a cookie notice (free; live site only; Off = none, today) | Website: switches | All Settings |
+| siteAnalyticsPrivacyLine | Privacy Policy: your line about analytics, ad codes and heat maps (shown only while analytics is on; empty = draft on previews, none on the live site) | Website: words | All Settings |
 | siteAnnouncements | Seasonal announcements: one per line, start date \| end date \| words | Website: pages | All Settings |
 | siteAnnouncementsOn | Seasonal announcements on the home page (each shows only between its dates) | Website: pages | All Settings |
 | siteAnnouncementStyle | Announcements: a banner at the top (today) or a popup window once per visit | Website: pages | All Settings |

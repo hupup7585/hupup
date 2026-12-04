@@ -38,6 +38,17 @@ describe("analytics and cookie notice", () => {
     expect(src).toMatch(/if \(c === "yes"\) load\(\{ ga4, ads, pixel, clarity \}\)/); // only after Accept
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("clarity={analytics.clarity}");
   });
+  it("Privacy Policy line (open question built around, Dec 4): only while analytics is on; draft on previews; live needs the Owner's", async () => {
+    const { DRAFT_ANALYTICS_PRIVACY_LINE, analyticsPrivacyLine, checkAnalyticsPrivacyLine } = await import("@/lib/site-analytics");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteAnalyticsPrivacyLine).toBe("");
+    expect(analyticsPrivacyLine({}, { VERCEL_ENV: "preview" })).toBeNull();
+    expect(analyticsPrivacyLine({ siteAnalyticsOn: true }, { VERCEL_ENV: "preview" })).toBe(DRAFT_ANALYTICS_PRIVACY_LINE);
+    expect(analyticsPrivacyLine({ siteAnalyticsOn: true }, prod)).toBeNull();
+    expect(analyticsPrivacyLine({ siteAnalyticsOn: true, siteAnalyticsPrivacyLine: "Ours." }, prod)).toBe("Ours.");
+    expect(analyticsPrivacyLine({ siteAnalyticsOn: false, siteAnalyticsPrivacyLine: "Ours." }, prod)).toBeNull();
+    expect(checkAnalyticsPrivacyLine("a\nb")).toMatch(/plain words/);
+    expect(checkAnalyticsPrivacyLine("x".repeat(401))).toMatch(/400/);
+  });
   it("ID and word checks", () => {
     expect(checkGa4("G-ABC123XYZ")).toBeNull();
     expect(checkGa4("UA-1234")).toMatch(/G-/);

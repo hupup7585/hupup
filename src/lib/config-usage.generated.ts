@@ -7804,6 +7804,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-visit-detail.ts",
   "lib/website-preview.ts"
  ],
+ "siteAnalyticsPrivacyLine": [
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",

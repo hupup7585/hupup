@@ -78,6 +78,12 @@ describe("A493 Privacy Policy line", () => {
     expect(await html()).not.toContain("data-lead-pages-privacy");
     settings.siteLeadPagesPrivacyLine = "Our own line.";
     expect(await html()).toContain("Our own line.");
+    // the analytics line (open question, Dec 4) follows the same rule, from its own switch
+    expect(await html()).not.toContain("data-analytics-privacy");
+    settings.siteAnalyticsOn = true;
+    settings.siteAnalyticsPrivacyLine = "Our analytics line.";
+    expect(await html()).toContain("Our analytics line.");
+    settings.siteAnalyticsOn = false;
     process.env.VERCEL_ENV = env;
     settings.siteLeadPagesOn = false;
   });

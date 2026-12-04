@@ -69,3 +69,21 @@ export function analyticsSetup(s: Record<string, unknown>, env: Record<string, s
 
 /** The pages it may run on: never Admin or a customer's private links. */
 export const analyticsPathOk = (path: string) => !/^\/(admin|pay|paid|invoice|unsubscribe|api)(\/|$)/.test(path);
+
+/**
+ * Abraham's open question (Dec 4, 2026): the Privacy Policy line about analytics, ad codes and heat maps. Built
+ * around it: "siteAnalyticsPrivacyLine". While the analytics switch is on, the Privacy Policy shows one line about
+ * it: the draft below on preview sites only; on the live site only the Owner's own line (empty there = no line).
+ */
+export const DRAFT_ANALYTICS_PRIVACY_LINE =
+  "If you accept cookies on our website, we use tools from Google, Meta or Microsoft to see how our website is used, such as which pages are visited and where people tap, so we can improve it. If you decline, these tools do not load.";
+export function analyticsPrivacyLine(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): string | null {
+  if (!on(s.siteAnalyticsOn)) return null;
+  const own = String(s.siteAnalyticsPrivacyLine ?? "").trim();
+  if (env.VERCEL_ENV === "production" && !own) return null;
+  return own || DRAFT_ANALYTICS_PRIVACY_LINE;
+}
+export function checkAnalyticsPrivacyLine(v: string): string | null {
+  const t = String(v ?? "");
+  return t.length > 400 || /[<>]|\n/.test(t) ? "One paragraph of plain words, up to 400 characters." : null;
+}
