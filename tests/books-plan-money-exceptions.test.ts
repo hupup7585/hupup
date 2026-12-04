@@ -26,7 +26,8 @@ describe("Books plan N3, N4: money exceptions and daily reconciliation", () => {
   });
 
   it("lists refunds with no answer, waiting requests, open chargebacks, old unmatched deposits and orders not in the books", async () => {
-    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 9000, totalCents: 9000, paidCents: 9000 }).returning();
+    // made on Dec 3, 2026 (the day checked below), not "now": after midnight the order would fall outside the dates
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 9000, totalCents: 9000, paidCents: 9000, createdAt: new Date("2026-12-03T15:00:00Z") }).returning();
     await db.insert(schema.orderRefunds).values({ orderId: o.id, amountCents: 1000, status: "unknown", source: "admin", provider: "sola", createdAt: new Date("2026-12-01T15:00:00Z") });
     await db.insert(schema.orderRefunds).values({ orderId: o.id, amountCents: 500, status: "succeeded", source: "admin", provider: "sola" });
     await db.insert(schema.refundRequests).values({ orderId: o.id, paymentKey: "card:X", amountCents: 700, reason: "x", requestedAt: new Date("2026-12-02T15:00:00Z") });

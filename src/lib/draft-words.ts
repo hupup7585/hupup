@@ -50,6 +50,9 @@ export const DRAFT_WORDS = {
   giftCardPayPage: { draftKey: "giftCardPayPageWordsDraft", approvedKey: "giftCardPayPageWords", title: "Gift Card Box on the Payment Page", help: "The words above the box where a customer types a gift card code (only while Gift Card Box on the Payment Page is On).", page: "/admin/payments/more" },
   giftCardPayPageDone: { draftKey: "giftCardPayPageDoneDraft", approvedKey: "giftCardPayPageDone", title: "Gift Card Box: Used Line", help: "What the customer reads after the gift card is used, for example \"{amount} from your gift card was applied to your order.\" {amount} fills in by itself.", page: "/admin/payments/more" },
   giftCardPayPageNo: { draftKey: "giftCardPayPageNoDraft", approvedKey: "giftCardPayPageNo", title: "Gift Card Box: Not Used Line", help: "What the customer reads when the gift card cannot be used (a wrong code, too many tries, or more than is due), for example \"That gift card could not be used. Please call us.\"", page: "/admin/payments/more" },
+  // Books BK-02 (changed delivery time): draft until Abraham approves the exact words
+  changedTimeText: { draftKey: "changedTimeTextWordsDraft", approvedKey: "changedTimeTextWords", title: "Changed Delivery Time: Message", help: "The text or email body a customer would get when staff choose Text or Email under Notify the Customer of a Changed Time on the order page. {order}, {day} and {time} fill in by themselves. Nothing is sent until both lines are approved.", page: "/admin/owner-settings/new-plan-words" },
+  changedTimeSubject: { draftKey: "changedTimeSubjectWordsDraft", approvedKey: "changedTimeSubjectWords", title: "Changed Delivery Time: Email Subject", help: "The subject line of that email. {order} fills in by itself. Nothing is sent until both lines are approved.", page: "/admin/owner-settings/new-plan-words" },
   tipLineName: { draftKey: "tipLineNameDraft", approvedKey: "tipLineName", title: "Tip Line Name", help: "The name of the tip line customers see on the order, receipt and invoice (only while Tip Line on the Order is On), for example \"Tip\".", page: "/admin/payments/more" },
 } as const;
 export type DraftWordsId = keyof typeof DRAFT_WORDS;
@@ -78,6 +81,7 @@ export const NEW_PLAN_WORD_GROUPS = {
   afterSaleUpsell: ["subject", "message"],
   afterSaleReferral: ["subject", "message"],
   upsellCheckout: ["line"],
+  changedTime: ["text", "subject"],
 } as const;
 export type NewPlanWordGroup = keyof typeof NEW_PLAN_WORD_GROUPS;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

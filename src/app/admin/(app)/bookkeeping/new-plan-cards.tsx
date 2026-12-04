@@ -10,7 +10,10 @@ const BTN = "text-xs font-bold text-navy underline";
 export async function DocumentWords() {
   const { booksOptionNow } = await import("@/lib/books-options");
   const D = await import("@/lib/books-documents");
-  const chosen = [(await booksOptionNow("booksDocEventInfo")) === "shown" && "event", (await booksOptionNow("booksDocSender")) === "shown" && "sender", (await booksOptionNow("booksDocNamedTerms")) === "shown" && "terms", (await booksOptionNow("booksDocLanguage")) || ""].filter(Boolean) as string[];
+  const I = await import("@/lib/invoices");
+  const cancelledChoice = String((await (await import("@/lib/settings")).getSettings()).invoiceCancelledBooking ?? "asToday");
+  const phoneWord = await (await import("@/lib/books-options")).phoneCardWordNow();
+  const chosen = [(await booksOptionNow("booksDocEventInfo")) === "shown" && "event", (await booksOptionNow("booksDocSender")) === "shown" && "sender", (await booksOptionNow("booksDocNamedTerms")) === "shown" && "terms", (await booksOptionNow("booksDocLanguage")) || "", cancelledChoice !== "asToday" && "cancelled", (await booksOptionNow("booksInvoiceTermsLine")) === "show" && "termsline", phoneWord && "phonecard"].filter(Boolean) as string[];
   if (!chosen.length) return null;
   const approved = new Set(D.parseApproved(await booksOptionNow("booksDocWordsApproved")).groups as string[]);
   const rows: [string, string, string][] = [];
@@ -18,8 +21,11 @@ export async function DocumentWords() {
   if (chosen.includes("sender")) rows.push(["sender", D.DOC_DRAFT_WORDS.sender.preparedBy, ""]);
   if (chosen.includes("terms")) rows.push(["terms", D.DOC_DRAFT_WORDS.terms.termsNet, D.DOC_DRAFT_WORDS.terms.termsReceipt]);
   for (const l of ["es", "fr"] as const) if (chosen.includes(l)) for (const [k, v] of Object.entries(D.DOC_TRANSLATIONS[l])) rows.push([l, k, v]);
+  if (chosen.includes("cancelled")) rows.push(["cancelled", I.CANCELLED_BADGE_DRAFT, I.CANCELLED_VOID_BADGE_DRAFT], ["cancelled", I.CANCELLED_CREDIT_NOTE_DRAFT, I.CANCELLED_REFUND_DUE_DRAFT]);
+  if (chosen.includes("termsline")) rows.push(["termsline", I.INVOICE_TERMS_LINE_DRAFT, ""]);
+  if (chosen.includes("phonecard")) rows.push(["phonecard", phoneWord, ""]);
   return (
-    <Card title="Document Words" note="The draft words for the document options you chose. They show on documents only once their group is in Books Options, Document Words Approved (event, sender, terms, es, fr).">
+    <Card title="Document Words" note="The draft words for the document options you chose. They show on documents only once their group is in Books Options, Document Words Approved (event, sender, terms, es, fr, cancelled, termsline, phonecard).">
       <div data-document-words>
         <Table head={["Group", "Words or Key", "Words", "Approved"]} empty="" minWidth={520} rows={rows.map((r) => [r[0], r[1], r[2], approved.has(r[0]) ? "Yes" : "Draft"])} />
       </div>

@@ -296,6 +296,10 @@ export const CANCELLED_INVOICE_MODES = ["nothingOwed", "voidCredit", "refundDue"
 export type CancelledInvoiceMode = (typeof CANCELLED_INVOICE_MODES)[number];
 /** BK-03 (Dec 3, 2026): the Owner's choice in force (null = as today); only once Abraham approves the words. */
 export const cancelledInvoiceMode = (v: unknown, approved = CANCELLED_INVOICE_APPROVED): CancelledInvoiceMode | null => (approved && (CANCELLED_INVOICE_MODES as readonly unknown[]).includes(v) ? (v as CancelledInvoiceMode) : null);
+/** Books audit (Dec 4, 2026): Abraham's approval of the cancelled booking words (Books Options, Document Words Approved: cancelled). */
+export async function cancelledWordsApproved(): Promise<boolean> {
+  return CANCELLED_INVOICE_APPROVED || (await (await import("@/lib/books-documents")).wordsApproved("cancelled"));
+}
 export const cancelledInvoiceZero = (v: unknown, approved = CANCELLED_INVOICE_APPROVED) => cancelledInvoiceMode(v, approved) !== null;
 /**
  * BK-03: a cancelled booking's invoice under each choice. "nothingOwed": $0.00 due. "voidCredit": the invoice reads as
@@ -315,15 +319,17 @@ export function cancelledInvoiceView(mode: CancelledInvoiceMode, amountCents: nu
  */
 export const INVOICE_TERMS_LINE_APPROVED = false;
 export const INVOICE_TERMS_LINE_DRAFT = "Rental terms: hupupattractions.com/terms";
-export async function invoiceExtras(termsApproved = INVOICE_TERMS_LINE_APPROVED) {
+export async function invoiceExtras(termsApprovedIn?: boolean) {
   const { booksOptionNow } = await import("@/lib/books-options");
+  const termsApproved = termsApprovedIn ?? (INVOICE_TERMS_LINE_APPROVED || (await (await import("@/lib/books-documents")).wordsApproved("termsline")));
   const street = (await booksOptionNow("booksInvoiceStreet")).trim();
   const terms = termsApproved && (await booksOptionNow("booksInvoiceTermsLine")) === "show" ? INVOICE_TERMS_LINE_DRAFT : "";
   const footer = (await booksOptionNow("booksInvoiceFooter")).trim();
   return { street, terms, footer };
 }
 
-export async function docDetail(id: number, approved = CANCELLED_INVOICE_APPROVED) {
+export async function docDetail(id: number, approvedIn?: boolean) {
+  const approved = approvedIn ?? (await cancelledWordsApproved());
   const [doc] = await db.select().from(schema.bookInvoices).where(eq(schema.bookInvoices.id, id));
   if (!doc) return null;
   const lines = await db.select().from(schema.bookInvoiceLines).where(eq(schema.bookInvoiceLines.invoiceId, id)).orderBy(asc(schema.bookInvoiceLines.sortOrder));
@@ -369,7 +375,8 @@ export function displayStatus(doc: Invoice, paidCents: number, creditCents: numb
   return doc.dueDate < today ? "Overdue" : "Sent";
 }
 
-export async function listDocs(kind?: DocKind, approved = CANCELLED_INVOICE_APPROVED) {
+export async function listDocs(kind?: DocKind, approvedIn?: boolean) {
+  const approved = approvedIn ?? (await cancelledWordsApproved());
   // Deep check Nov 30 06:00 A25: the latest 200 of this kind (the kind was filtered after the 200, so quotes could crowd
   // out invoices), plus every draft and every issued invoice not paid in full, however old, so it can still be paid.
   // Books audit Dec 2, 2026: a refund on the invoice counts against what was paid (as invoicePaidCents does); it was
@@ -513,7 +520,9 @@ export function statementMethod(m: string, approved = STATEMENT_PHONE_CARD_APPRO
   return /^[a-z]+$/.test(m) ? m[0].toUpperCase() + m.slice(1) : m;
 }
 
-export async function statement(customerName: string, approved = CANCELLED_INVOICE_APPROVED, phoneWordApproved = STATEMENT_PHONE_CARD_APPROVED) {
+export async function statement(customerName: string, approvedIn?: boolean, phoneWordApprovedIn?: boolean) {
+  const approved = approvedIn ?? (await cancelledWordsApproved());
+  const phoneWordApproved = phoneWordApprovedIn ?? (STATEMENT_PHONE_CARD_APPROVED || (await (await import("@/lib/books-documents")).wordsApproved("phonecard")));
   const phoneWord = await (await import("@/lib/books-options")).phoneCardWordNow();
   // Books audit Dec 3, 2026: the customer's invoices by name in any capitals and spacing ("Cohen Family", "cohen  family "
   // were two statements, each with part of the balance)
