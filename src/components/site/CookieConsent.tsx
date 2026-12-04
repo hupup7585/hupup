@@ -9,7 +9,11 @@ import { usePathname } from "next/navigation";
 type Props = { words: { text: string; accept: string; decline: string }; ga4: string | null; ads: string | null; pixel: string | null; clarity?: string | null };
 const KEY = "hu-cookies";
 
+/* audit Dec 4: once per page load, so moving between pages (or back from a private link) never adds the codes twice */
+let loaded = false;
 function load(p: Omit<Props, "words">) {
+  if (loaded) return;
+  loaded = true;
   const w = window as unknown as Record<string, unknown> & { dataLayer?: unknown[] };
   const add = (src: string) => {
     const s = document.createElement("script");

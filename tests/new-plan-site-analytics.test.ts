@@ -37,6 +37,7 @@ describe("analytics and cookie notice", () => {
     expect(src).toContain("https://www.clarity.ms/tag/${encodeURIComponent(p.clarity)}");
     expect(src).toMatch(/if \(c === "yes"\) load\(\{ ga4, ads, pixel, clarity \}\)/); // only after Accept
     expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("clarity={analytics.clarity}");
+    expect(src).toMatch(/let loaded = false;\nfunction load\([^)]*\) \{\n  if \(loaded\) return;\n  loaded = true;/); // once per page load (audit Dec 4)
   });
   it("Privacy Policy line (open question built around, Dec 4): only while analytics is on; draft on previews; live needs the Owner's", async () => {
     const { DRAFT_ANALYTICS_PRIVACY_LINE, analyticsPrivacyLine, checkAnalyticsPrivacyLine } = await import("@/lib/site-analytics");
