@@ -53,7 +53,7 @@ export function numberSlotKeys(n: number): string[] {
   return out;
 }
 
-export function wordSlotsFor(value: string, items: { id: number; name: string }[] = []): string[] | null {
+export function wordSlotsFor(value: string, items: { id: number; name: string }[] = [], halls: { id: number; name: string }[] = []): string[] | null {
   const town = townSlot(value);
   if (town) return [town];
   // Keypad echo (Nov 22, 2026): dot, dash, underscore and basement have their own recordings
@@ -63,6 +63,9 @@ export function wordSlotsFor(value: string, items: { id: number; name: string }[
   if (set) return [laserSetSlotKey(set)];
   const item = items.find((i) => i.name.trim().toLowerCase() === value.trim().toLowerCase());
   if (item) return [`item:${item.id}`];
+  // Hall recording slots (Dec 4, 2026): a Directory hall's name with its own recording
+  const hall = halls.find((x) => x.name.trim().toLowerCase() === value.trim().toLowerCase());
+  if (hall) return [`hall:${hall.id}`];
   // "2 paddle boats": the number, then the plural name recording (Nov 19, 2026)
   const plural = items.find((i) => pluralName(i.name).toLowerCase() === value.trim().toLowerCase() && pluralName(i.name) !== i.name);
   if (plural) return [`item:${plural.id}:plural`];

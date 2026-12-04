@@ -6786,7 +6786,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts"
  ],
  "hallSearchWays": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/hall-slots.ts"
  ],
  "hallLetterMethod": [
   "lib/choice-info.ts",
@@ -6807,7 +6808,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "lookupHallIds": [
   "lib/directory-halls.ts",
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/ivr/hall-slots.ts"
  ],
  "dirSameAddress": [
   "lib/choice-info.ts",

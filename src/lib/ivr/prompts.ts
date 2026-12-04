@@ -954,6 +954,7 @@ export const PROMPTS = {
   hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
   hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
   hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
+  hall_list_intro: { group: "Checkout", pending: true, label: "Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026)", text: "Here are the halls." },
   // P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4. Every line here is a DRAFT
   // (pending) until Abraham approves its exact words; until then the hall search stays as today on the live line.
   hall_way_name: { group: "Checkout", pending: true, label: "Hall search (P28): the say-the-name choice (draft, waiting for Abraham)", text: "To say the name of the hall, press {key}.", vars: ["key"] },
@@ -1612,6 +1613,9 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     const gl = sets.find((x) => x.key === "googleLiveVoice");
     cacheSecondsSeen = cacheSecs(sets.find((x) => x.key === "phoneCacheSeconds")?.value ?? 0);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));
+    // Hall recording slots (Dec 4, 2026): the Directory halls whose name is recorded ("hall:<id>")
+    const hallIds = Object.keys(clips).map((k) => /^hall:(\d+)$/.exec(k)?.[1]).filter((x): x is string => Boolean(x)).map(Number);
+    const halls = hallIds.length ? (await db.select({ id: schema.directoryEntries.id, name: schema.directoryEntries.lastName }).from(schema.directoryEntries).where(inArray(schema.directoryEntries.id, hallIds))) : [];
     // Abraham, Nov 29, 2026, 3:40 PM: lines whose words a changed setting made wrong (src/lib/recording-flags.ts)
     const fl = sets.find((x) => x.key === "recordingFlags");
     let flags: FlagForPlay[] = [];
@@ -1641,7 +1645,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     // M7 alternative (Dec 3, 2026): what a changing part does when one of its word clips is missing (today: that word
     // in the computer voice)
     const [mc] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "missingClipMode")).limit(1);
-    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, flags, missingClip: missingClipModeOf(mc?.value) });
+    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, halls, flags, missingClip: missingClipModeOf(mc?.value) });
     return out;
   } catch (e) {
     console.error("Could not load prompt overrides, using defaults", e);
@@ -1649,7 +1653,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
   }
 }
 
-type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
+type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; halls?: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
 
 /**
  * M7 alternative (Owner options, Dec 3, 2026). The decision stays: numbers, letters and street names are recorded as
@@ -1774,7 +1778,7 @@ export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: R
         if (value.trim()) out.push({ say: value });
         continue;
       }
-      const words = wordSlotsFor(value, x.items);
+      const words = wordSlotsFor(value, x.items, x.halls);
       // M7 alternative: the whole line the usual way when a word clip is missing (Owner's choice; not today's)
       if (words && x.missingClip === "whole_line" && words.some((w) => !clip(w))) return null;
       // Word by word (Abraham, Nov 24, 2026): every word with a recording plays it; only a missing word is said live
@@ -1814,7 +1818,7 @@ export function composeClips(overrides: PromptOverrides, key: PromptKey, vars: R
       urls.push(promptRecordingLink(id));
       continue;
     }
-    const words = wordSlotsFor(String(vars[v[1]] ?? ""), x.items);
+    const words = wordSlotsFor(String(vars[v[1]] ?? ""), x.items, x.halls);
     if (!words) return null;
     for (const w of words) {
       const id = x.clips[w];
@@ -1842,7 +1846,7 @@ export function clipUrls(overrides: PromptOverrides, keys: string[]): string[] |
 export function textPieces(overrides: PromptOverrides, text: string): LinePiece[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
-  const words = wordSlotsFor(text, x.items);
+  const words = wordSlotsFor(text, x.items, x.halls);
   if (!words) return null;
   const out: LinePiece[] = [];
   // M7 alternative: the whole text the usual way when a word clip is missing (Owner's choice; not today's)
@@ -1863,7 +1867,7 @@ export function textPieces(overrides: PromptOverrides, text: string): LinePiece[
 export function liveClips(overrides: PromptOverrides, text: string): string[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
-  const words = wordSlotsFor(text, x.items);
+  const words = wordSlotsFor(text, x.items, x.halls);
   if (!words) return null;
   const urls: string[] = [];
   for (const w of words) {

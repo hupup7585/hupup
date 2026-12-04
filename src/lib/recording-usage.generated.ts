@@ -748,6 +748,9 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "hall_letters": [
   "lib/ivr/flow.ts"
  ],
+ "hall_list_intro": [
+  "lib/ivr/flow.ts"
+ ],
  "hall_none": [
   "lib/ivr/flow.ts"
  ],

@@ -115,6 +115,7 @@ import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING
 import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
 import { CALLBACK_LINES, callbackLines, callbackOfferSeconds } from "@/lib/callback-list";
+import { fullListText, listKey, pickHalls, shortListText, wholeHallKey } from "@/lib/ivr/hall-slots";
 import { ORDER_STATUS_LINES, callerStatusOrderIds, orderStatusFacts, orderStatusKey, spokenKey } from "@/lib/ivr/order-status";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -2428,12 +2429,21 @@ const HALL_WAY_STEP: Record<HallWay, string> ={ name: "hall-name", letters: "hal
 
 /** PH-28: the Directory entries that are halls (the listed entry numbers, or entries with no first name and no phone). */
 async function hallEntries(s: Record<string, unknown>) {
-  const ids = String(s.lookupHallIds ?? "").split(/[\s,]+/).filter((x) => /^\d+$/.test(x)).map(Number);
-  const rows = await db.select().from(schema.directoryEntries);
-  // P28: with the hall search ways set, a hall with a phone number counts too (6 halls share 845-783-5800)
-  const ways = hallWaysOf(s).length > 0;
-  const halls = ids.length ? rows.filter((r) => ids.includes(r.id)) : rows.filter((r) => !r.firstName.trim() && (ways || !r.phone));
-  return halls.sort((a, b) => a.lastName.localeCompare(b.lastName));
+  // P28: with the hall search ways set, a hall with a phone number counts too (6 halls share 845-783-5800); the rule
+  // lives in hall-slots.ts so the recording slots list the same halls
+  return pickHalls(await db.select().from(schema.directoryEntries), s);
+}
+
+/**
+ * Hall recording slots (Dec 4, 2026): a list of halls (one hall_press line each) from its whole recording when one was
+ * made for exactly these words (the Directory halls unchanged), else line by line; the draft intro first once approved.
+ */
+function sayHallList(g: Gather, ctx: Ctx, halls: { lastName: string }[], full: boolean) {
+  if (!promptWaiting(ctx.prompts, "hall_list_intro")) sp(g, ctx, "hall_list_intro");
+  const words = ctx.prompts.hall_press?.text?.trim() || undefined;
+  const whole = clipUrls(ctx.prompts, [wholeHallKey(full ? fullListText(halls as never, words) : shortListText(halls as never, words))]);
+  if (whole) return void whole.forEach((u) => g.play(u));
+  halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: full ? listKey(i) : String(i + 1) }));
 }
 /** PH-28: the closest hall name to what was said, or null. */
 function closestHall<T extends { lastName: string }>(heard: string, halls: T[]): T | null {
@@ -7880,7 +7890,7 @@ const handlers: Record<string, Handler> = {
         else say(g, part.text);
       }
       sp(g, ctx, "confirm_ending");
-    } else for (const [i, h] of list.entries()) sp(g, ctx, "hall_press", { hall: h.lastName, key: i + 1 });
+    } else sayHallList(g, ctx, list, false);
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "hall-pick");
   },
@@ -7975,7 +7985,7 @@ const handlers: Record<string, Handler> = {
     const halls = await hallEntries((await getSettings()) as Record<string, unknown>);
     if (!halls.length) return back(vr, "addr-lookup");
     const g = keypad(vr, url("hall-list-choice"), { numDigits: 2 });
-    halls.forEach((h, i) => sp(g, ctx, "hall_press", { hall: h.lastName, key: String(i + 1).padStart(2, "0").split("").join(" ") }));
+    sayHallList(g, ctx, halls, true);
     backLine(g, ctx);
     return repeatMenu(vr, ctx, "hall-list");
   },

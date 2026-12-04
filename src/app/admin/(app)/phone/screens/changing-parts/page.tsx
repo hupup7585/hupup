@@ -1,3 +1,4 @@
+import { liveHallSlots } from "@/lib/ivr/hall-slots";
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function ChangingPartsPage() {
   await requireOwner("/admin/phone/screens/changing-parts");
-  const slots = allSlots(await catalogItems(), {}, await customSlots());
+  const slots = allSlots(await catalogItems(), {}, [...(await customSlots()), ...(await liveHallSlots())]);
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const groups = [...new Set(slots.map((s) => s.group))];
   return (

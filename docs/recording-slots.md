@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1450 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1451 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -508,6 +508,7 @@ Thank you for choosing Hup Up Attractions! |
 | hall_got#1 | Hall lookup: the hall found, before its address (draft, waiting for Abraham), piece 1 | We found |
 | hall_press#1 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 1 | For |
 | hall_press#2 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 2 | press |
+| hall_list_intro | Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026) | Here are the halls. |
 | hall_way_name#1 | Hall search (P28): the say-the-name choice (draft, waiting for Abraham), piece 1 | To say the name of the hall, press |
 | hall_way_letters#1 | Hall search (P28): the letters choice (draft, waiting for Abraham), piece 1 | To search by the first letter of the hall name, press |
 | hall_way_list#1 | Hall search (P28): the list of all halls choice (draft, waiting for Abraham), piece 1 | To hear the list of all halls, press |

@@ -1,3 +1,4 @@
+import { liveHallSlots } from "@/lib/ivr/hall-slots";
 import { NO_KEY_MOVES_ON } from "@/lib/ivr/no-key";
 import { SCREEN_SETTINGS_LINKS } from "@/lib/screen-settings-links";
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
@@ -80,7 +81,7 @@ export default async function ScreenPage({ params, searchParams }: { params: Pro
   const stuck = stuckProblems(e).filter((x) => x.screen === id || [...new Set(s.combos.map(layoutIdFor))].includes(x.screen));
   // MN-07: which problems Make Live refuses under the Owner's answer (all of them by default, as today)
   const safety = safetySplit({ ...e, keys: { [id]: e.keys[id] ?? [] } }, stuck, broken, screenSafetyModeOf(allSettings.screenSafetyMode));
-  const slots = allSlots(await catalogItems(), {}, await customSlots()).filter((x) => x.kind === "line");
+  const slots = allSlots(await catalogItems(), {}, [...(await customSlots()), ...(await liveHallSlots())]).filter((x) => x.kind === "line");
   const recorded = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   // New plan 3B item 1d-e: each line's recording (file name and size) and a play button
   const recFiles = new Map(
