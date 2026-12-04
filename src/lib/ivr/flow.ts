@@ -5194,6 +5194,14 @@ const handlers: Record<string, Handler> = {
         sp(g, ctx, "email_failed_pay_now");
         return back(vr, "promo-consent"); // no key: as today (the order on hold, someone calls back)
       }
+      // Dec 4 question (Admin "payNowNoCardGo", default "today"): P11 chosen but card payment on the call is not open
+      // for this caller: "operator" rings customer service, "text" offers the link by text (existing steps, no new words)
+      if (held && o && fm === "pay_now") {
+        const alt = String(((await getSettings()) as Record<string, unknown>).payNowNoCardGo ?? "today");
+        if (alt === "operator" || alt === "text") await track(ctx.callSid, "step", `Payment link email failed, no card payment on the call: ${alt}`, { orderId: o });
+        if (alt === "operator") return back(vr, "ring", { k: "4" });
+        if (alt === "text") return back(vr, "tx-which", { p: "pay", o });
+      }
       if (held && o && fm !== "today" && fm !== "pay_now") {
         await track(ctx.callSid, "step", `Payment link email failed: ${fm}`, { orderId: o });
         if (fm === "silent") return back(vr, "promo-consent");

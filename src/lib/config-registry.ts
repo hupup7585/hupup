@@ -1467,6 +1467,7 @@ const EXACT: Record<string, Spec> = {
   newExtReach: { mode: "edit", label: "How Callers Reach New Extensions", group: "Phone: ringing", type: "choice", choices: ["operator", "menu_key", "typed"] }, // P33
   resumeTakenEach: { mode: "edit", label: "Welcome Back: Item Taken Screen for Each Taken Item", group: "Phone: menus", type: "bool" }, // P12
   cartHoldP30: { mode: "edit", label: "Phone Cart Hold: Renewed Only by Keys, Warnings Before Release", group: "Phone: menus", type: "bool" }, // P30
+  payNowNoCardGo: { mode: "edit", label: "Payment Link Email Failed, No Card Payment by Phone: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "operator", "text"] }, // Dec 4 question
   streetMoreLettersLine: { mode: "edit", label: "Street Keypad Search: Line When More Than Nine Streets Match", group: "Phone: address", type: "bool" }, // Dec 4 question
   termsLinkFailGo: { mode: "edit", label: "Terms Link Could Not Be Sent: Where the Caller Goes", group: "Phone: checkout", type: "choice", choices: ["menu", "terms"] }, // Dec 4 question
   key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question

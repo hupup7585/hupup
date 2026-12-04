@@ -261,6 +261,11 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Every phone booking.",
     ifChanged: "The next call uses it.",
   },
+  payNowNoCardGo: {
+    what: "Open question for Abraham (Dec 4, 2026): with Payment Link Email Failed set to pay now (P11), the pay now line plays only when card payment on the call is open for this caller. When it is not: As today: the line as it is now. Ring customer service: the caller is put through, the order held. Offer a text: the link is offered by text instead. No new words in any choice.",
+    where: "The payment link email step on the phone, when the email could not be sent.",
+    ifChanged: "The next caller whose payment link email fails.",
+  },
   streetMoreLettersLine: {
     what: "Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approved (until then nothing extra is said). Off (today): the letters are asked again with the approved start line only.",
     where: "The street step of the delivery address, keypad search (P20).",
