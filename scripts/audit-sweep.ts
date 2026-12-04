@@ -14,7 +14,7 @@ const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAu
 // Other section (O26, Dec 3, 2026): helpers that write the audit log themselves, proved in tests/o26-other-helpers.test.ts
 // New plan WF-8 (Dec 3, 2026): the Deliveries stop steps and the staff key helpers write the audit log themselves,
 // proved in tests/api-v1-staff.test.ts
-const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bsetHidden\(|\bsetShortLinkOff\(|\baddShortLink\(|\bsetExcluded\(|\bsetPaused\(|\bretryHeldEmail\(|\bsendBulkOrderText\(|\bsendBlast\(|\bmoreAction\b/; // also A516/A539/other-section helpers that write the Activity log themselves
+const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bsetHidden\(|\bsetShortLinkOff\(|\baddShortLink\(|\bsetExcluded\(|\bsetPaused\(|\bretryHeldEmail\(|\bsendBulkOrderText\(|\bsendBlast\(|\bmoreAction\b|\bcreateCampaign\(|\bcancelCampaign\(|\bsendCampaign\(|\bsendKeepOffersAsks\(|\brecordComplianceReview\(/; // also A516/A539/other-section helpers that write the Activity log themselves
 // Payments (O26 sweep, Dec 4, 2026): helpers that write the audit log themselves, proved in
 // tests/o26-payments-helpers.test.ts (refund, invoice email, refund anytime, tax exempt and its certificate form, saved
 // card switch and charge, Stripe backup key removal and switch)
@@ -26,6 +26,9 @@ const PAYMENTS_RECORDS = /\brefundOrder\(|\bsendOrderInvoice\(|\brefundPayment\(
 // Admin deep audit (Dec 4, 2026): Admin library helpers that write the audit log themselves, proved line by line in
 // tests/admin-audit-records.test.ts (reset to original, staff access end, two-step reset, device removal, auto-reply
 // switch, unit status and care, the page password and its code)
+/** Main (Dec 4, 2026): Phone > Screens edits go through editScreenDraft, which writes an Activity log row ("<action>_draft")
+ *  in the same transaction as the draft; proved in tests/phase3-screen-drafts.test.ts. */
+const MAIN_RECORDS = /\beditScreenDraft\(/;
 const ADMIN_RECORDS = /\b(resetToOriginal|setAccessEnd|resetTwoStep|removeDevice|setAutoReplyOn|setUnitStatus|recordCare|setPagePassword|checkCode|publishNow|createLabel|removeLabel|setHandPrice)\(/;
 export const NOT_A_CHANGE = new Set(["account/actions.ts setSignInWayAction", "pos/actions.ts directorySuggestAction"]);
 // Admin deep audit (Dec 4, 2026): marking an email read or unread is everyday reading, not a change that needs a record
@@ -51,6 +54,7 @@ function bodies(src: string): Map<string, string> {
 /** Admin deep audit (Dec 4, 2026): an action also counts as recorded when a helper in the same file that it calls
  *  (followed call by call) writes the record, e.g. the staff page's log() helper. */
 function recordsVia(text: string, b: Map<string, string>, seen: Set<string>): boolean {
+  if (RECORDS.test(text) || OTHER_RECORDS.test(text) || ADMIN_RECORDS.test(text) || MAIN_RECORDS.test(text)) return true;
   if (RECORDS.test(text) || OTHER_RECORDS.test(text) || ADMIN_RECORDS.test(text) || PAYMENTS_RECORDS.test(text)) return true;
   for (const [, c] of text.matchAll(/\b(\w+)\s*\(/g)) {
     if (seen.has(c) || !b.has(c)) continue;

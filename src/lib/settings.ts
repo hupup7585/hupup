@@ -766,6 +766,10 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
+  changedTimeTextWords: "", // Books BK-02: approved message (empty = nothing is sent, today)
+  changedTimeSubjectWordsDraft: "Hup Up Attractions: an update on your order {order}", // Books BK-02: draft email subject (staff only)
+  changedTimeSubjectWords: "", // Books BK-02: approved email subject (empty = nothing is sent, today)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see
   tipLineName: "", // A109: approved name (empty = no tip line)
   notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
@@ -1371,6 +1375,7 @@ export const SETTING_DEFAULTS = {
   damageWaiverWordsApproved: false, // A848
   calendarSyncOn: false, // CR-B133 / A786: Google Calendar sync (company calendar)
   calendarCompanyId: "", // A786: the company calendar id, shared with the service account
+  calendarDaysAhead: "90", // audit (Dec 4): how many days ahead the Google Calendar sync sends (7 to 365)
   calendarStaffOn: false, // A787: also each driver's own Google calendar
   pausesOn: false, // CR-B151: pause one order or one customer (Admin > Pauses)
   pauseTexts: false, // CR-B19: pause all texts (sign-in codes still go)

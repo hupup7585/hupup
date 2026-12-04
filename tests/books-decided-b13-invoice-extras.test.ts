@@ -34,5 +34,11 @@ describe("invoice extras", () => {
     expect(html).toContain("Thank you for your business.");
     expect(html).not.toContain("data-invoice-terms-line");
     expect((await invoiceExtras(true)).terms).toBe(INVOICE_TERMS_LINE_DRAFT);
+    // Books audit Dec 4: Abraham approves it in Admin (Books Options, Document Words Approved: termsline)
+    expect((await invoiceExtras()).terms).toBe("");
+    await saveSetting("booksDocWordsApproved" as never, "termsline" as never);
+    expect((await invoiceExtras()).terms).toBe(INVOICE_TERMS_LINE_DRAFT);
+    expect(await page()).toContain("data-invoice-terms-line");
+    await saveSetting("booksDocWordsApproved" as never, "" as never);
   });
 });

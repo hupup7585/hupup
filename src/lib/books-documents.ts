@@ -94,8 +94,18 @@ export const DOC_TRANSLATIONS: Record<"es" | "fr", Record<string, string>> = {
   },
 };
 
-export const APPROVAL_GROUPS = ["event", "sender", "terms", "es", "fr"] as const;
+export const APPROVAL_GROUPS = ["event", "sender", "terms", "es", "fr", "cancelled", "termsline", "phonecard"] as const;
 export type ApprovalGroup = (typeof APPROVAL_GROUPS)[number];
+
+/**
+ * Books audit (Dec 4, 2026): Abraham's approval of one group of draft words, from Books Options, Document Words Approved.
+ * "cancelled", "termsline" and "phonecard" replace approvals that were fixed to false in the code
+ * (CANCELLED_INVOICE_APPROVED, INVOICE_TERMS_LINE_APPROVED, STATEMENT_PHONE_CARD_APPROVED, kept as the starting values).
+ */
+export async function wordsApproved(g: ApprovalGroup): Promise<boolean> {
+  const { booksOptionNow } = await import("@/lib/books-options");
+  return parseApproved(await booksOptionNow("booksDocWordsApproved")).groups.includes(g);
+}
 
 /** "event, es" → ["event", "es"]; an unknown word is an error (the option's check). */
 export function parseApproved(v: string): { groups: ApprovalGroup[]; error: string | null } {
