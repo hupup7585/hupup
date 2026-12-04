@@ -7774,6 +7774,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteA11yStatementOn": [
   "lib/a11y-statement.ts",
   "lib/choice-notes.ts",
+  "lib/site-audit.ts",
   "lib/website-preview.ts"
  ],
  "siteA11yStatement": [
@@ -8647,11 +8648,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "quoteAutoRemindOn": [
   "app/api/cron/frequent/route.ts",
+  "lib/choice-notes.ts",
   "lib/job-settings.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
  "quoteAutoRemindChannel": [
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
@@ -8661,6 +8664,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteReferralOn": [
   "app/quote/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
@@ -8675,6 +8679,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteLoyaltyOn": [
   "app/packages/page.tsx",
   "app/quote/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
@@ -8689,6 +8694,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteLoyaltyLineOn": [
   "app/packages/page.tsx",
   "app/quote/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
@@ -8702,11 +8708,13 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/api/cron/frequent/route.ts",
   "app/waitlist/actions.ts",
   "app/waitlist/page.tsx",
+  "lib/choice-notes.ts",
   "lib/job-settings.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
  "siteWaitlistNotify": [
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
@@ -8716,6 +8724,17 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteWaitlistTextWords": [
   "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAuditOn": [
+  "app/admin/(app)/website/page.tsx",
+  "app/admin/(app)/website/site-check/page.tsx",
+  "lib/choice-notes.ts",
+  "lib/site-audit.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteAuditSlowMs": [
+  "lib/site-audit.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

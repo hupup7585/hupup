@@ -41,6 +41,7 @@ export default async function WebsitePreviewPage({ searchParams }: { searchParam
   const p: WebsitePreview = await websitePreview();
   const settingsNow = (await (await import("@/lib/settings")).getSettings()) as Record<string, unknown>;
   const bookingPreview = (await import("@/lib/online-booking")).onlineBookingMode(settingsNow) === "preview";
+  const siteCheckOn = (await import("@/lib/site-audit")).auditOn(settingsNow as unknown as Record<string, unknown>); // ideas #16 #17 (siteAuditOn, Off)
   const { termsScope, termsSwitchOn } = await import("@/lib/terms-scope");
   const termsSeparate = termsScope(settingsNow) === "separate";
   const { logoSource, uploadedLogo } = await import("@/lib/logo-upload");
@@ -118,6 +119,11 @@ export default async function WebsitePreviewPage({ searchParams }: { searchParam
       {bookingPreview && (
         <p className="mb-4" data-online-booking-link>
           <Link href="/admin/website/online-booking" className="font-semibold underline">Try Online Booking (Only You See It)</Link>
+        </p>
+      )}
+      {siteCheckOn && (
+        <p className="mb-4" data-site-check-link>
+          <Link href="/admin/website/site-check" className="font-semibold underline">Website Check: Accessibility, Search and Speed</Link>
         </p>
       )}
       {termsSeparate && (

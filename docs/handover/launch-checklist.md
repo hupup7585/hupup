@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (522; money or costs: 17)
+## Switches That Start Off (523; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -408,6 +408,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteAnalyticsOn: Turns on Google Analytics, Google Ads or the Meta (Facebook) pixel on the live website, for the codes typed below. All three are free. A cookie notice asks each visitor first; nothing from Google or Meta loads unless the
 - [ ] siteAnnouncementsOn: A short announcement at the top of the home page, such as a holiday reminder, that shows only between its start and end dates and goes away by itself. Off (now): no announcement. On: the first announcement whose dates in
 - [ ] siteApiPartnersOn: Lets a partner you trust (for example a party planner's system) ask whether one rental is free on one date, using its own key. It answers only free or booked, never how many, a price, a customer or a booking. Nothing is 
+- [ ] siteAuditOn: When On, Admin > Website has Website Check (Owner only): it loads each public page the way a visitor does and lists what to look at for accessibility (alt text, labels, page language, headings), search engines (title, de
 - [ ] siteAvailabilityInfoOn: Adds a Check a Date box to each item page. It answers only likely free or likely booked for that date (never how many, never who), says it is only a guide, and that the team confirms every date by phone. Nothing is held 
 - [ ] siteBlogOn: A Party Ideas and News page at /blog that lists your own pages marked as posts, newest first, each with its date and first words. Off (now): no such page. On the live site it shows only once the blog page words are yours
 - [ ] siteBundleBuilderOn: When On, visitors tick rentals and see a package price from your rules below (prices show only while the site shows prices). It is a price shown, not an order: staff confirm the price when booking.

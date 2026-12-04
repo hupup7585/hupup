@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-2017 keys.
+2019 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1456,6 +1456,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteAreaUnsupported | Service area: places not served, never shown or promised on the website (one per line; empty = none) | Website: words | All Settings |
 | siteAreaZipLabel | Service area: your words before the ZIP codes (empty = the draft, preview site only) | Website: words | All Settings |
 | siteAreaZips | Service area: ZIP codes served, shown under the towns (empty = none, today) | Website: words | All Settings |
+| siteAuditOn | Website Check: accessibility, search and speed (ideas #16 and #17) | Website: switches | All Settings |
+| siteAuditSlowMs | Website Check: a page is slow over (milliseconds) | Website: switches | All Settings |
 | siteAvailabilityInfoOn | Item pages: a Check a Date box that says likely free or likely booked, only as a guide (Off = availability never shown, today) | Website: pages | All Settings |
 | siteAvailabilityWords | Check a Date box: your words (label, button, free, booked, note, badDate), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteBlogOn | Blog: a Party Ideas and News page (/blog) listing your pages marked as posts (Off = no page, today) | Website: pages | All Settings |

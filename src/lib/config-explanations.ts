@@ -5105,6 +5105,16 @@ const OTHER: Record<string, Explanation> = {
     where: "The visitor's phone or email.",
     ifChanged: "Used from the next page view or the next 3-hourly run.",
   },
+  siteAuditOn: {
+    what: "When On, Admin > Website has Website Check (Owner only): it loads each public page the way a visitor does and lists what to look at for accessibility (alt text, labels, page language, headings), search engines (title, description, one H1, indexing, Middletown) and speed (load time, page size). Read only. Free.",
+    where: "Admin > Website > Website Check.",
+    ifChanged: "The link shows from the next page view.",
+  },
+  siteAuditSlowMs: {
+    what: "A page that takes longer than this to load is listed under Speed. 1500 = 1.5 seconds.",
+    where: "Admin > Website > Website Check.",
+    ifChanged: "Used from the next check.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

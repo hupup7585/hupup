@@ -127,3 +127,4 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/voicemail | yes | yes |  |
 | /admin/website/online-booking | yes |  |  |
 | /admin/website | yes |  |  |
+| /admin/website/site-check | yes |  |  |

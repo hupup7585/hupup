@@ -2335,6 +2335,8 @@ export const SETTING_DEFAULTS = {
   siteWaitlistNotify: "staff", // staff
   siteWaitlistWords: "", // empty = draft on previews, none on the live site
   siteWaitlistTextWords: "", // none = nothing sent
+  siteAuditOn: false, // Off
+  siteAuditSlowMs: "1500", // 1.5 seconds
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

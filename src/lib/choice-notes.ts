@@ -342,6 +342,7 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteLoyaltyOn: onOff("Returning customers are marked on their price request with the loyalty discount.", "No loyalty mark (today)."),
   siteLoyaltyLineOn: onOff("The packages page and price request form show the loyalty line.", "No loyalty line (today)."),
   siteWaitlistOn: onOff("Visitors can join a waitlist for a booked day; freed days show on the dashboard.", "No waitlist (today)."),
+  siteAuditOn: onOff("Admin > Website has Website Check for accessibility, search and speed (Owner only).", "No website check page (today)."),
   siteWaitlistNotify: { staff: { label: "Staff Only", note: "Freed days show on the dashboard for staff to call (free)." }, customer: { label: "Customer", note: "The visitor gets your words if they ticked the box (about 1 cent a text)." }, both: { label: "Staff and Customer", note: "The dashboard and the visitor both." } },
 };
 
