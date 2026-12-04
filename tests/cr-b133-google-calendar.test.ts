@@ -56,6 +56,9 @@ describe("Google Calendar sync", () => {
     expect(at("morning")).toEqual({ date: "2026-12-10" });
     expect(ev[1].body.end).toEqual({ date: "2026-12-12" });
     expect(JSON.stringify(ev)).not.toMatch(/8455550100|t@example\.com/);
+    // audit (Dec 4): late deliveries end at 23:59, never at their own start time
+    const late = eventsFor({ id: order, status: "CONFIRMED", eventDate: "2026-12-10", pickupDate: "2026-12-11", deliveryAddress: "", deliveryTime: "11:30 PM", deliveryDriverId: null, pickupDriverId: null }, "c")[0].body;
+    expect(late.end).toEqual({ dateTime: "2026-12-10T23:59:00", timeZone: "America/New_York" });
     expect(eventId(order, "d", "x")).toMatch(/^[a-v0-9]{5,1024}$/);
   });
 
@@ -86,5 +89,18 @@ describe("Google Calendar sync", () => {
     expect((await runCalendarSync({ now, fetcher, saJson })).removed).toBe(3);
     const log = await db.select().from(schema.auditLog);
     expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(["calendar.excluded", "calendar.included"]));
+  });
+
+  it("audit (Dec 4): an order moved past the 90-day window loses its old event; a past order keeps it", async () => {
+    await db.update(schema.orders).set({ status: "CONFIRMED", eventDate: "2026-12-10", pickupDate: "2026-12-11" } as never);
+    await runCalendarSync({ now, fetcher, saJson });
+    calls.length = 0;
+    await db.update(schema.orders).set({ eventDate: "2027-06-01", pickupDate: "2027-06-02" } as never);
+    expect((await runCalendarSync({ now, fetcher, saJson })).removed).toBe(3);
+    await db.update(schema.orders).set({ eventDate: "2026-12-10", pickupDate: "2026-12-11" } as never);
+    expect((await runCalendarSync({ now, fetcher, saJson })).put).toBe(3);
+    calls.length = 0;
+    expect(await runCalendarSync({ now: new Date("2027-01-20T17:00:00Z"), fetcher, saJson })).toMatchObject({ removed: 0 });
+    expect(calls.filter((c) => c.method === "DELETE")).toEqual([]);
   });
 });

@@ -32,9 +32,10 @@ type OrderRow = { id: number; status: string; eventDate: string; pickupDate: str
 /** A Google event id: letters a to v and digits only (base32hex), unique per calendar, order and stop. */
 export const eventId = (orderId: number, stop: "d" | "p", calendarId: string) => `hu${orderId}${stop}${createHash("sha1").update(calendarId).digest("hex").slice(0, 8)}`;
 
+// audit (Dec 4, 2026): from 23:00 on, the event ends at 23:59 (it used to end at its own start time)
 const plusHour = (t: string) => {
   const [h, m] = t.split(":").map(Number);
-  return `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return h >= 23 ? "23:59" : `${String(h + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 };
 
 /** The events for one order on one calendar (delivery and pickup). Timed when a delivery time is set, else all day. */
@@ -158,11 +159,16 @@ export async function runCalendarSync(opts: { now?: Date; fetcher?: Fetch; saJso
       run.failed++;
     }
   }
+  // audit (Dec 4, 2026): an order moved more than DAYS_AHEAD days out (or cancelled while out of the window) loses its
+  // old event; only an order that is simply past keeps its event
+  const outIds = [...new Set(Object.keys(state).map((id) => Number(/^hu(\d+)[dp]/.exec(id)?.[1])).filter((n) => Number.isInteger(n) && !inWindow.has(n)))];
+  const pastKept = new Set<number>();
+  if (outIds.length) for (const o of await db.select({ id: O.id, status: O.status, eventDate: O.eventDate }).from(O).where(inArray(O.id, outIds))) if (o.eventDate < addDays(today, -DAYS_BACK) && LIVE.includes(o.status)) pastKept.add(o.id);
   for (const [id, s] of Object.entries(state)) {
     if (want.has(id)) continue;
     const orderId = Number(/^hu(\d+)[dp]/.exec(id)?.[1]);
-    // an order that only moved out of the window (old) keeps its event; a cancelled, excluded or reassigned one loses it
-    if (!inWindow.has(orderId) && !excluded.has(orderId)) {
+    // an order that is simply past keeps its event; a cancelled, excluded, reassigned or far-moved one loses it
+    if (!inWindow.has(orderId) && !excluded.has(orderId) && pastKept.has(orderId)) {
       delete state[id];
       continue;
     }
