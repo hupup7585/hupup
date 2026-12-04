@@ -2651,9 +2651,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/card-hold.ts"
  ],
  "cardHoldWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "cardHoldWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/card-hold.ts",
   "lib/draft-words.ts"
@@ -2880,9 +2882,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-extras.ts"
  ],
  "payLinkSplitWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "payLinkSplitWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts",
   "lib/pay-extras.ts"
  ],
@@ -2914,9 +2918,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/pay-extras.ts"
  ],
  "payTipHeadingDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "lib/draft-words.ts"
  ],
  "payTipHeading": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/draft-words.ts",
   "lib/pay-extras.ts"
