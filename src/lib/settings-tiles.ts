@@ -18,7 +18,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
   {
     title: "Wording",
     help: "Your own words for customers: invoices, receipts and payment lines (more places are added step by step), email signature, website hours note.",
-    links: [["/admin/owner-settings/words?section=invoice", "Invoices and quotes"], ["/admin/owner-settings/words?section=receipt", "Receipt and payment lines"], ["/admin/settings", "General settings (words and switches)"], ["/admin/config?q=words", "Other customer words"]],
+    links: [["/admin/owner-settings/words?section=invoice", "Invoices and quotes"], ["/admin/owner-settings/words?section=receipt", "Receipt and payment lines"], ["/admin/settings", "General settings (words and switches)"], ["/admin/owner-settings/switch-board", "Switch Board (every On/Off switch)"], ["/admin/config?q=words", "Other customer words"]],
   },
   {
     title: "Phone and recordings",
