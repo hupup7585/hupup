@@ -48,6 +48,15 @@ describe("A47: shift reminder texts", () => {
     expect(shiftText(870)).toBe("Hup Up Attractions: a reminder, your shift starts today at 2:30 PM.");
   });
 
+  it("audit Dec 4: the words are editable in Admin; empty or without {time} = the built-in words", () => {
+    expect(SETTING_DEFAULTS.shiftReminderWords).toBe("");
+    expect(shiftText(480, "Shift at {time}, see you!")).toBe("Shift at 8:00 AM, see you!");
+    expect(shiftText(480, "no time here")).toBe(shiftText(480));
+    expect(dueShiftReminders({ ...on, shiftReminderWords: "Yossi, {time} today." }, at("2026-12-03T07:30:00"), all)[0].body).toBe("Yossi, 8:00 AM today.");
+    expect(validateConfig(configDef("shiftReminderWords")!, "no time here")).toMatchObject({ ok: false });
+    expect(validateConfig(configDef("shiftReminderWords")!, "Shift at {time}")).toMatchObject({ ok: true });
+  });
+
   it("the wake timer: the next reminder today, else the first one tomorrow", () => {
     expect(nextShiftWake(on, at("2026-12-03T06:00:00"))?.toISOString()).toBe("2026-12-03T12:00:00.000Z"); // 7:00 AM
     expect(nextShiftWake(on, at("2026-12-03T09:00:00"))?.toISOString()).toBe("2026-12-03T18:30:00.000Z"); // 1:30 PM

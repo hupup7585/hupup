@@ -21,7 +21,10 @@ const clock = (min: number) => {
   const m = min % 60;
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 };
-export const shiftText = (start: number) => `Hup Up Attractions: a reminder, your shift starts today at ${clock(start)}.`;
+export const shiftText = (start: number, words?: unknown) => {
+  const own = String(words ?? "").trim();
+  return own.includes("{time}") ? own.replace(/\{time\}/g, clock(start)) : `Hup Up Attractions: a reminder, your shift starts today at ${clock(start)}.`;
+};
 
 /** Who gets a reminder now: their reminder time has come and their shift has not started. Pure. */
 export function dueShiftReminders(
@@ -35,7 +38,7 @@ export function dueShiftReminders(
   return parseShiftLines(s.shiftReminderLines)
     .lines.filter((l) => minutes >= l.start - before && minutes < l.start)
     .filter((l) => opts.worksToday(l.name, date))
-    .map((l) => ({ key: `${l.name.toLowerCase()}|${date}`, to: l.phone, body: shiftText(l.start) }))
+    .map((l) => ({ key: `${l.name.toLowerCase()}|${date}`, to: l.phone, body: shiftText(l.start, s.shiftReminderWords) }))
     .filter((r) => !opts.alreadySent.has(r.key));
 }
 

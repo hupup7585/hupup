@@ -584,6 +584,8 @@ async function twilioScheduled(messageId: number, to: string, body: string, medi
   if (!codeSwitch("twilio_scheduling", false) || !process.env.TWILIO_MESSAGING_SERVICE_SID) return false;
   const ahead = sendAt.getTime() - Date.now();
   if (ahead < 15 * 60_000 || ahead > 35 * 86_400_000) return false;
+  // audit Dec 4: never hand Twilio a send time inside Shabbos or Yom Tov; our own held-texts job checks the calendar then
+  if (restNow(sendAt)) return false;
   const client = getTwilio();
   if (!client) return false;
   try {

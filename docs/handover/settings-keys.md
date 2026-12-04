@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1525 keys.
+1526 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1051,6 +1051,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
 | shiftReminderLines | Shift Reminder Texts: Workers and Start Times | Phone: call log | All Settings |
 | shiftReminderMinutes | Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text) | Phone: call log | All Settings |
+| shiftReminderWords | Shift Reminder Texts: Words | Phone: call log | All Settings |
 | shortNoticeAlertHours | Short-Notice Booking Text: Hours Ahead (0 = Off) | Phone: call log | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |

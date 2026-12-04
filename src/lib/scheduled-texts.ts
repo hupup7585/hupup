@@ -13,12 +13,14 @@ export function scheduledTextsOn(s: Record<string, unknown>): boolean {
 }
 
 /** The Send Later time from the form: none (send now), a time, or a problem to show. Pure apart from the clock. */
-export function sendLaterTime(raw: string, s: Record<string, unknown>, now = new Date()): { at: Date | null; error?: string } {
+export function sendLaterTime(raw: string, s: Record<string, unknown>, now = new Date(), restAt: (d: Date) => boolean = () => false): { at: Date | null; error?: string } {
   const v = raw.trim();
   if (!v || !scheduledTextsOn(s)) return { at: null };
   const at = easternInput(v);
   if (!at) return { at: null, error: "Send Later: choose a date and a time." };
   if (at.getTime() <= now.getTime() + 60_000) return { at: null, error: "Send Later: choose a time at least a minute from now, or leave it empty to send now." };
   if (at.getTime() > now.getTime() + SEND_LATER_MAX_DAYS * 86_400_000) return { at: null, error: `Send Later: up to ${SEND_LATER_MAX_DAYS} days ahead.` };
+  // audit Dec 4: never a time inside Shabbos or Yom Tov (a text scheduled at Twilio would otherwise go then)
+  if (restAt(at)) return { at: null, error: "Send Later: that time is Shabbos or Yom Tov. Choose a time after it." };
   return { at };
 }

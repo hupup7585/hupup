@@ -5583,6 +5583,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "shiftReminderLines": [
   "lib/shift-reminders.ts"
  ],
+ "shiftReminderWords": [
+  "lib/shift-reminders.ts"
+ ],
  "shiftReminderMinutes": [
   "lib/shift-reminders.ts"
  ],
