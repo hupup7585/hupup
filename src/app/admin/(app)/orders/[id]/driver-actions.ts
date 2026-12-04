@@ -30,6 +30,19 @@ export async function assignDriversAction(orderId: number, form: FormData) {
       problems.push(`${stop === "delivery" ? "Delivery" : "Pickup"} driver not saved: choose a driver from the list.`);
       continue;
     }
+    // Admin idea #5 (staffScheduleBlockOff, Off): refuse a stop for someone the schedule says is off that day
+    if (v && o) {
+      const sch = await import("@/lib/staff-schedules");
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      const day = stop === "delivery" ? o.eventDate : o.pickupDate;
+      if (sch.scheduleBlocksOff(st) && day) {
+        const [u] = await db.select({ name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, Number(v))).limit(1);
+        if (u && !sch.worksOn(sch.parseSchedules(st.staffSchedules), u.name, day)) {
+          problems.push(`${stop === "delivery" ? "Delivery" : "Pickup"} driver not saved: ${u.name} is off on ${day} by the staff schedule.`);
+          continue;
+        }
+      }
+    }
     try {
       await assignDriver(orderId, stop, v ? Number(v) : null, s.userId);
       // Deep check A-31: a note (not a block) when the Owner's staff schedules say this person is off that day

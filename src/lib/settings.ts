@@ -1312,6 +1312,8 @@ export const SETTING_DEFAULTS = {
   storagePlaces: "", // A-34: storage places, one per line "Name: address"; on with two or more
   staffSchedulesOn: false, // A-31: staff schedules (Calendar shows who works; Deliveries notes someone off)
   staffSchedules: "", // A-31: one line per person "Name: Sun, Mon | off 2026-12-10"
+  staffScheduleEditorOn: false, // Admin idea #5 (Dec 4, 2026): grid editor and routes per staff page; Off = text in All Settings, as today
+  staffScheduleBlockOff: false, // Admin idea #5: refuse a stop for someone off that day; Off = saved with a note, as today
   officeDiscountsOn: false, // order discounts (Dec 2, 2026): Off = only the Owner adds or removes a discount
   officeDiscountMax: "", // order discounts: the biggest discount the Secretary may give, in dollars; empty = no limit
   optionRules: "[]", // deep check addendum: the Owner's option rules (where and when another value applies); none = today
