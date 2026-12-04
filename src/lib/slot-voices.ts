@@ -15,7 +15,7 @@ export type SlotVoiceChoice = (typeof SLOT_VOICE_CHOICES)[number];
 export const PUCK_VOICE = "Google.en-US-Chirp3-HD-Puck";
 
 export const SLOT_ACHIRD_REFUSAL =
-  "Achird for a slot cannot be saved: the phone company cannot speak Achird, so it needs the paid Google voice, which is off (it costs money and is switched only on Hotline prompts, slots page). Nothing changed.";
+  "Achird cannot be turned on: it is not used (Abraham, Dec 3). The hotline voice is Puck. Nothing changed.";
 
 /** The saved choices (only puck and achird are kept; anything else is the default). Never throws. */
 export function parseSlotVoices(raw: unknown): Record<string, "puck" | "achird"> {
@@ -53,13 +53,14 @@ export function checkSlotVoices(raw: string): string | null {
 
 /** The refusal for saving these choices, or null. */
 export function slotVoicesRefusal(raw: unknown, googleLiveOnNow: boolean): string | null {
-  return !googleLiveOnNow && Object.values(parseSlotVoices(raw)).includes("achird") ? SLOT_ACHIRD_REFUSAL : null;
+  void googleLiveOnNow; // P24 (Abraham, Dec 3, 2026): Achird is never used, even with the paid Google voice on
+  return Object.values(parseSlotVoices(raw)).includes("achird") ? SLOT_ACHIRD_REFUSAL : null;
 }
 
 /** The voice that actually plays for a slot's unrecorded line: null = today's (default, or achird with the paid voice off). */
 export function slotVoiceNow(choice: string | undefined, googleLive: boolean): "puck" | "achird" | null {
   if (choice === "puck") return "puck";
-  if (choice === "achird" && googleLive) return "achird";
+  void googleLive; // P24: a saved achird plays as today (Puck)
   return null;
 }
 

@@ -40,19 +40,19 @@ export async function markRecordedAction(key: string): Promise<R> {
   return done("Marked recorded. Upload it when ready.");
 }
 
-/** The final switch: Achird for the whole line. Only when every slot is uploaded. Owner only, default off. */
+/**
+ * The old final switch ("Achird for the whole line"). P24 (Abraham, Dec 3, 2026, 9:50 PM ET): the hotline voice is Puck
+ * forever and Achird is never used, so it can no longer be turned on; turning it off still works. Owner only.
+ */
 export async function achirdSwitchAction(on: boolean): Promise<R> {
   const s = await requireOwner("/admin/phone/prompts/slots");
-  if (on) {
-    const missing = (await slotsWithStatus()).filter((x) => x.status !== "uploaded").length;
-    if (missing) return { ok: false, message: `${missing} recording slots are not uploaded yet. Achird for the whole line can be turned on when every slot is uploaded.` };
-  }
+  if (on) return { ok: false, message: "Achird cannot be turned on: it is not used (Abraham, Dec 3). The hotline voice is Puck. Nothing changed." };
   await saveSetting("achirdWholeLine", on, s.userId);
   await db.insert(schema.auditLog).values({ userId: s.userId, action: on ? "voice.achird_whole_line_on" : "voice.achird_whole_line_off", entityType: "settings", entityId: "achirdWholeLine" });
   return done(on ? "Achird for the whole line is on." : "Achird for the whole line is off. Lines without a recording use Puck.");
 }
 
-/** Option B: Google speaks the changing parts in Achird. Owner only, default off. It costs money once on. */
+/** Option B: Google speaks the changing parts (in Puck, P24: Achird is never used). Owner only, default off. It costs money once on. */
 export async function googleLiveSwitchAction(on: boolean, confirm?: { code: string; typed: string }): Promise<R> {
   const s = await requireOwner("/admin/phone/prompts/slots");
   if (on && !process.env.GOOGLE_TTS_API_KEY) return { ok: false, message: "GOOGLE_TTS_API_KEY is not in Vercel, so this can't be turned on yet." };
@@ -65,7 +65,7 @@ export async function googleLiveSwitchAction(on: boolean, confirm?: { code: stri
   if (refusal) return { ok: false, message: `Not turned on. ${refusal}` };
   await saveSetting("googleLiveVoice", on, s.userId);
   await db.insert(schema.auditLog).values({ userId: s.userId, action: on ? "voice.google_live_on" : "voice.google_live_off", entityType: "settings", entityId: "googleLiveVoice" });
-  return done(on ? "Google Achird for the changing parts is on." : "Google Achird for the changing parts is off.");
+  return done(on ? "Google voice (Puck) for the changing parts is on." : "Google voice (Puck) for the changing parts is off.");
 }
 
 /**

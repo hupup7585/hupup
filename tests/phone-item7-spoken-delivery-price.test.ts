@@ -102,6 +102,8 @@ describe("phone item 7 (fix 10): the spoken delivery price is the one charged, w
   });
 
   it("default prices, two paddle boats in Kiryas Joel: the two-item line (10 + 5) and 15 dollars charged", async () => {
+    // the per-item lines before "say only the total" (Abraham, Dec 3, 2026, 11:10 PM ET; its own test: delivery-only-total)
+    await (await import("@/lib/settings")).saveSetting("deliveryOnlyTotal" as never, false as never);
     h.kind = "local";
     await deliveryAgrees([{ qty: { boat: 2 } }], 1500, /is 10 dollars for the first item, and 5 dollars for the second item\.$/);
   });

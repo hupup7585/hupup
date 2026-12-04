@@ -29,12 +29,16 @@ describe("items 17 and 18: prices and hours inside recorded lines", () => {
   it("defaults are today's: off, and the starting links unchanged", () => {
     expect([D.pricesFromCatalogInLines, D.hoursLineFromSchedule]).toEqual([false, false]);
     expect(defaultLinks().find((l) => l.source === "setting:hoursSchedules")!.slots).toEqual(["key7_cs_hours", "book_r3c"]);
-    expect(defaultLinks().some((l) => l.source.startsWith("setting:delivery"))).toBe(false);
+    // P15 (Abraham, Dec 3, 2026): key 7 read from pieces is on, so a delivery price change alerts Abraham by default
+    expect(defaultLinks().some((l) => l.source.startsWith("setting:delivery"))).toBe(true);
+    expect(defaultLinks({ ...D, key7DeliveryFromPieces: false } as never).some((l) => l.source.startsWith("setting:delivery"))).toBe(false);
   });
   it("off: a delivery price change flags nothing", async () => {
+    await saveSetting("key7DeliveryFromPieces" as never, false as never); // P15 off: the rule before it
     await saveSetting("deliveryBounceKjCents", "1200");
     expect((await flagged()).filter((f) => f.includes("delivery"))).toEqual([]);
     await saveSetting("deliveryBounceKjCents", "1000");
+    await saveSetting("key7DeliveryFromPieces" as never, true as never);
   });
   it("on: a delivery price change flags the delivery charges line and the whole key 7 recording", async () => {
     await saveSetting("pricesFromCatalogInLines", true);
