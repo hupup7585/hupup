@@ -32,8 +32,23 @@ describe("Customer App rows: the backend pieces they name", () => {
       const src = readFileSync(f, "utf8");
       // the catalog is the one public route: read only, public columns only
       if (f.includes(join("v1", "catalog"))) expect(src).not.toMatch(/export async function (POST|PATCH|PUT|DELETE)/);
-      else expect(src, f).toMatch(/staffRoute(<[^>]*>)?\(/);
+      // the one exception: Website's partner availability API (src/app/api/v1/availability/route.ts, switch
+      // siteApiPartnersOn, Off) uses a partner's own key, not a staff key; read only, refused while Off or without a
+      // valid partner key (its behaviour: tests/new-plan-partner-api.test.ts)
+      else if (f.replace(/\\/g, "/") === "src/app/api/v1/availability/route.ts") {
+        expect(src).not.toMatch(/export async function (POST|PATCH|PUT|DELETE)/);
+        expect(src).toMatch(/if \(s\.siteApiPartnersOn !== true\) return Response\.json\(\{ error: "not available" \}, \{ status: 404/);
+        expect(src).toMatch(/if \(!partnerFor\(s, key\)\) return Response\.json\(\{ error: "key not accepted" \}, \{ status: 401/);
+      } else expect(src, f).toMatch(/staffRoute(<[^>]*>)?\(/);
     }
+    // the partner key check itself: Off refuses every key; On refuses a missing or unknown key
+    const { partnerFor } = await import("@/lib/partner-api");
+    const KEY = "abcdefghijklmnopqrstuvwx12";
+    expect(partnerFor({ siteApiPartnersOn: false, siteApiPartners: `Planner | ${KEY}` }, KEY)).toBeNull();
+    expect(partnerFor({ siteApiPartnersOn: true, siteApiPartners: `Planner | ${KEY}` }, null)).toBeNull();
+    expect(partnerFor({ siteApiPartnersOn: true, siteApiPartners: `Planner | ${KEY}` }, "zyxwvutsrqponmlkjihgfedc98")).toBeNull();
+    expect(partnerFor({ siteApiPartnersOn: true, siteApiPartners: `Planner | ${KEY}` }, KEY)?.name).toBe("Planner");
+    expect(existsSync("tests/new-plan-partner-api.test.ts")).toBe(true);
   });
   it("CA-06: the home screen pieces that exist: the public catalog (Off by default) and announcements", () => {
     expect(existsSync("src/app/api/v1/catalog/route.ts")).toBe(true);
