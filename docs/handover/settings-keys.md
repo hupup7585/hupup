@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1897 keys.
+1898 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -118,6 +118,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksDailyReconInvoices | Bookkeeping: invoices in the daily reconciliation | Bookkeeping | its own page |
 | booksDba | Bookkeeping: doing business as | Bookkeeping | its own page |
 | booksDepositCategory | Bookkeeping: deposits in the books | Bookkeeping | its own page |
+| booksDepositLateDays | Bookkeeping: days before an unmatched bank deposit is listed | Bookkeeping | its own page |
 | booksDepositRecognition | Bookkeeping: deposits for future events | Bookkeeping | its own page |
 | booksDisasterExport | Bookkeeping: full books export | Bookkeeping | its own page |
 | booksDocCategories | Bookkeeping: document expense categories | Bookkeeping | its own page |
