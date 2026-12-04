@@ -37,7 +37,7 @@ export default async function PastEvents() {
           {page.photos.map((p, i) => (
             <li key={`${p.src}-${i}`} className="overflow-hidden rounded-2xl border border-hu-deep/10 bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.src} alt={p.caption} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <img src={p.src} alt={p.caption} loading={i < 2 ? undefined : "lazy"} className="aspect-[4/3] w-full object-cover" />
               <p className="p-4 font-semibold">{p.caption}</p>
             </li>
           ))}

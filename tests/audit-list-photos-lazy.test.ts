@@ -11,4 +11,7 @@ describe("item list photos", () => {
       expect(src).toContain('alt={i.name} loading={n < 2 ? undefined : "lazy"}');
     });
   }
+  it("past events: the same rule", () => {
+    expect(readFileSync("src/app/past-events/page.tsx", "utf8")).toContain('alt={p.caption} loading={i < 2 ? undefined : "lazy"}');
+  });
 });
