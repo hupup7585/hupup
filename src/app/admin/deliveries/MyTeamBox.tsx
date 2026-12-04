@@ -1,5 +1,6 @@
 import { trustedMsg } from "@/lib/url-message";
 import { askToTakeAction, eventReportAction, offerStopAction, takeOfferAction, timeOffAction, trainingAction } from "../(app)/team/actions";
+import { orderNumber } from "@/lib/order-number";
 
 type Row = { id: number; deliveryDriverId: number | null; pickupDriverId: number | null; pickupDate: string };
 
@@ -29,19 +30,19 @@ export default async function MyTeamBox({ st, userId, rows, day, sp }: { st: Rec
           {open.map((r) => (
             <form key={`o${r.id}`} action={askToTakeAction} className="flex items-center gap-2">
               <input type="hidden" name="orderId" value={r.id} /><input type="hidden" name="stop" value={kindOf(r)} />
-              <span>Order number {r.id}, {kindOf(r)}, has no driver.</span><button className="btn-ghost px-2 py-1 text-xs" type="submit">Ask to Take It</button>
+              <span>Order number {orderNumber(r.id)}, {kindOf(r)}, has no driver.</span><button className="btn-ghost px-2 py-1 text-xs" type="submit">Ask to Take It</button>
             </form>
           ))}
           {mine.map((r) => (
             <form key={`m${r.id}`} action={offerStopAction} className="flex items-center gap-2">
               <input type="hidden" name="orderId" value={r.id} /><input type="hidden" name="stop" value={r.deliveryDriverId === userId ? "delivery" : "pickup"} />
-              <span>My stop: Order number {r.id}.</span><input name="note" maxLength={200} placeholder="Note (optional)" className="input py-1" aria-label="Note" /><button className="btn-ghost px-2 py-1 text-xs" type="submit">Offer for a Trade</button>
+              <span>My stop: Order number {orderNumber(r.id)}.</span><input name="note" maxLength={200} placeholder="Note (optional)" className="input py-1" aria-label="Note" /><button className="btn-ghost px-2 py-1 text-xs" type="submit">Offer for a Trade</button>
             </form>
           ))}
           {offers.map((e) => (
             <form key={`t${e.id}`} action={takeOfferAction} className="flex items-center gap-2">
               <input type="hidden" name="id" value={e.id} />
-              <span>Offered: the {String(e.data.stop)} of Order number {e.orderId}{e.data.note ? ` (${e.data.note})` : ""}.</span><button className="btn-ghost px-2 py-1 text-xs" type="submit">Take It</button>
+              <span>Offered: the {String(e.data.stop)} of Order number {e.orderId ? orderNumber(Number(e.orderId)) : ""}{e.data.note ? ` (${e.data.note})` : ""}.</span><button className="btn-ghost px-2 py-1 text-xs" type="submit">Take It</button>
             </form>
           ))}
         </div>
@@ -64,7 +65,7 @@ export default async function MyTeamBox({ st, userId, rows, day, sp }: { st: Rec
       ))}
       {reports && mine.length > 0 && (
         <form action={eventReportAction} className="mt-3 flex flex-wrap items-end gap-2" data-my-event-report>
-          <label className="block"><span className="label">Order</span><select name="orderId" className="input">{mine.map((r) => <option key={r.id} value={r.id}>Order number {r.id}</option>)}</select></label>
+          <label className="block"><span className="label">Order</span><select name="orderId" className="input">{mine.map((r) => <option key={r.id} value={r.id}>Order number {orderNumber(r.id)}</option>)}</select></label>
           <label className="block grow"><span className="label">What Happened</span><input name="text" maxLength={1000} required className="input" /></label>
           <label className="flex items-center gap-1"><input type="checkbox" name="problem" value="1" /> There Was a Problem</label>
           <button className="btn-ghost" type="submit">Send Event Report</button>
