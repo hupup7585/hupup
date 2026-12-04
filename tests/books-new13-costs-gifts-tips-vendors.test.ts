@@ -190,3 +190,17 @@ describe("A100 audit: possibly counted twice (read only, for the accountant's qu
   });
 });
 
+describe("A100 audit: Gift Cards Sold Counted From (Books Option, needs the accountant's tick)", () => {
+  it("both (today); only cards from Payments leaves out the typed-in Gift Card Sale money", async () => {
+    const both = await G.giftCardBalance("2027-08-31");
+    await set("booksGiftSoldFrom", "payments");
+    expect((await G.giftCardBalance("2027-08-31")).soldCents).toBe(both.soldCents); // no accountant tick yet: as today
+    await set("booksOptionsAccountantOk", "booksGiftCards, booksGiftSoldFrom");
+    const typed = (await db.select().from(schema.bookEntries)).filter((e) => e.kind === "income" && G.isGiftSale(e) && e.entryDate <= "2027-08-31").reduce((t, e) => t + e.amountCents, 0);
+    expect(typed).toBeGreaterThan(0);
+    expect((await G.giftCardBalance("2027-08-31")).soldCents).toBe(both.soldCents - typed);
+    await set("booksGiftSoldFrom", "");
+    expect((await G.giftCardBalance("2027-08-31")).soldCents).toBe(both.soldCents);
+  });
+});
+

@@ -114,6 +114,7 @@ const EDITED_ON_BOOKS_OPTIONS = {
   booksDocLanguage: true,
   booksDocWordsApproved: true,
   booksDepositLateDays: true,
+  booksGiftSoldFrom: true,
   booksUsageAlerts: true,
   booksUsageAlertLevels: true,
   booksCostPackets: true,

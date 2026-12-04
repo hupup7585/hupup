@@ -47,9 +47,11 @@ export async function giftCardBalance(asOf: string) {
     .select({ kind: schema.bookEntries.kind, category: schema.bookEntries.category, method: schema.bookEntries.method, cents: schema.bookEntries.amountCents })
     .from(schema.bookEntries)
     .where(and(lte(schema.bookEntries.entryDate, asOf), inArray(schema.bookEntries.kind, ["income", "refund"])));
+  // Books audit (Dec 4, 2026): Books Options, Gift Cards Sold Counted From ("" = both, today; "payments" = only the cards)
+  const paymentsOnly = (await (await import("@/lib/books-options")).booksOptionNow("booksGiftSoldFrom")) === "payments";
   for (const r of rows) {
     const sign = r.kind === "refund" ? -1 : 1;
-    if (isGiftSale(r)) soldCents += sign * r.cents;
+    if (isGiftSale(r)) soldCents += paymentsOnly ? 0 : sign * r.cents;
     else if (r.method === GIFT_METHOD) usedCents += sign * r.cents;
   }
   return { soldCents, usedCents, voidedCents, outstandingCents: soldCents - usedCents - voidedCents };

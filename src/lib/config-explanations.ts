@@ -1887,6 +1887,11 @@ const OTHER: Record<string, Explanation> = {
     where: "Staff only: Bookkeeping, Money Exceptions. Set in Bookkeeping, Settings, Books Options.",
     ifChanged: "The list follows the new number at once; nothing in the books changes.",
   },
+  booksGiftSoldFrom: {
+    what: "Empty: both the cards issued in Payments and money in typed under Gift Card Sale (today). Or only the cards issued in Payments.",
+    where: "Staff only: Bookkeeping, Gift Cards. Set in Bookkeeping, Settings, Books Options.",
+    ifChanged: "The Gift Cards card follows it at once; nothing in the books changes.",
+  },
   booksBankMatchDays: {
     what: "How many days apart a bank line and a booked entry of the same amount can be and still match. 5 to start (1 to 30).",
     where: "Staff only: Bookkeeping, Bank and card, Match. Set in Bookkeeping, Settings.",

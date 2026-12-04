@@ -848,6 +848,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/bookkeeping/page.tsx",
   "lib/books-settings.ts"
  ],
+ "booksGiftSoldFrom": [
+  "app/admin/(app)/bookkeeping/books-options-actions.ts",
+  "lib/books-gift-cards.ts",
+  "lib/books-options.ts"
+ ],
  "booksDepositLateDays": [
   "app/admin/(app)/bookkeeping/books-options-actions.ts",
   "lib/books-options.ts",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1944 keys.
+1945 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -146,6 +146,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
 | booksGiftCards | Bookkeeping: gift cards and sales tax | Bookkeeping | its own page |
+| booksGiftSoldFrom | Bookkeeping: where gift cards sold are counted from | Bookkeeping | its own page |
 | booksGoals | Bookkeeping: monthly goals | Bookkeeping | its own page |
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
