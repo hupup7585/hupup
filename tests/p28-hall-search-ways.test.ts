@@ -149,7 +149,7 @@ describe("Recording Studio item 17: stable hall key numbers on the phone (hallSt
   it("Off (today): numbered by alphabetical place, as before", async () => {
     expect((SETTING_DEFAULTS as Record<string, unknown>).hallStableKeysOn).toBe(false);
     await set("hallKeyNumbers", JSON.stringify({ [ids["Apiryon Hall"]]: 40 }));
-    expect(said(await call("hall-list"))).toContain("For Apiryon Hall, press 0 1.");
+    expect(said(await call("hall-list"))).toContain("For Apiryon Hall, press zero one.");
     expect(redirect(await call("hall-list-choice", { Digits: "01" }))).toBe("hall-pick");
     expect(h.session.data.hallMatches).toEqual([ids["Apiryon Hall"]]);
   });
