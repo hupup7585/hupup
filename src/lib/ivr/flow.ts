@@ -3838,10 +3838,12 @@ function endUnpaidCard(vr: VR, ctx: Ctx) {
  */
 async function approvedButNotSaved(ctx: Ctx, vr: VR, o: number, a: number, e: unknown): Promise<VR> {
   const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1).catch(() => []);
+  // only this order's own try (a try for another order never plays the approved line here)
+  if (!t || t.orderId !== o) throw e;
   const heard = await (await import("@/lib/sola-words")).heardFor(a).catch(() => null);
-  let approved = t?.solaSeen === "approved" || heard?.word === "approved";
+  let approved = t.solaSeen === "approved" || heard?.word === "approved";
   let ref = heard?.ref ?? null;
-  if (!approved && t) {
+  if (!approved) {
     try {
       const { solaApprovedBetween, classifyTry } = await import("@/lib/sola-phonepay");
       const txns = await solaApprovedBetween(new Date(t.startedAt.getTime() - 60_000), new Date(), fetch, process.env, 4000);

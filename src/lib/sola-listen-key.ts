@@ -15,7 +15,11 @@ import { db } from "@/lib/db";
  */
 const STATE = "sola-listen-key-state";
 export const OLD_KEY_GRACE_MS = 2 * 3600_000;
-type State = { version: string; since: number; previous: { version: string; until: number } | null };
+type Old = { version: string; until: number };
+// "previous" was one key; it is now every older key still inside its grace time (a second change within 2 hours must
+// not cut off the calls on the key before it). An old single entry is read as a list of one.
+type State = { version: string; since: number; previous: Old[] | Old | null };
+const olds = (st: State, now: number): Old[] => (Array.isArray(st.previous) ? st.previous : st.previous ? [st.previous] : []).filter((p) => p.until > now);
 
 export function keyDays(s: Record<string, unknown>): number {
   const n = Number(String(s.solaListenKeyDays ?? "45").trim());
@@ -65,13 +69,13 @@ export async function verifyListenKey(attemptId: number, key: string | null, now
   if (!st) return false;
   const ok = (version: string) => timingSafeEqual(Buffer.from(tryKeyOf(keyOf(m, version), attemptId)), Buffer.from(key));
   if (ok(st.version)) return true;
-  return Boolean(st.previous && st.previous.until > now && ok(st.previous.version));
+  return olds(st, now).some((p) => ok(p.version));
 }
 
 /** Change the key now (the Owner's button, or the timer). The old key is still accepted for the grace time. */
 export async function changeListenKey(by: { userId: number | null; name: string }, why: "button" | "timer", now = Date.now()): Promise<{ ok: boolean; message: string }> {
   const st = await keyState(now);
-  const next: State = { version: randomBytes(16).toString("hex"), since: now, previous: { version: st.version, until: now + OLD_KEY_GRACE_MS } };
+  const next: State = { version: randomBytes(16).toString("hex"), since: now, previous: [{ version: st.version, until: now + OLD_KEY_GRACE_MS }, ...olds(st, now)] };
   await db.execute(sql`UPDATE app_settings SET value = ${JSON.stringify(next)}::jsonb, updated_at = now() WHERE key = ${STATE}`);
   await db.execute(sql`INSERT INTO audit_log (user_id, action, entity_type, entity_id, after) VALUES (${by.userId}, 'settings.sola_listen_key_changed', 'setting', 'solaListenKey', ${JSON.stringify({ why, by: by.name, at: new Date(now).toISOString() })}::jsonb)`);
   return { ok: true, message: "The helper key was changed. Calls already on the line keep working with the old key for 2 hours." };
