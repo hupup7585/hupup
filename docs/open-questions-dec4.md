@@ -57,6 +57,7 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 - **Commissions and contractor split** (Books A622, A623): turn on?
 - **Security deposits** (Payments CR-B169): are they used?
 - **Damage deposit card hold** (Payments idea #4, `cardHoldOn` Off): does your Sola Payment Site allow authorization only (a hold without a charge), and what does Sola charge per hold and release?
+- **Paychecks** (Books, `paychecks` Off, Owner only; nothing is filed, paid or sent): (1) the check stub uses the legal name as you type it in Books Options (default "Hup Up Attractions Inc."), not in capitals: OK? (2) printing on blank check stock needs the bank line in a MICR font; a free font can be built in, but banks may refuse home-printed MICR without MICR toner, so pre-printed checks stay the default: OK? (3) the stub and screen words are drafts until you approve them.
 - **Tax on tips** (Payments idea #8, `payTipOn` Off): ask the accountant whether tips are taxed.
 - **Phone says the discount** (Payments question 50): today's behavior kept.
 - **Contracts module** (Other): wanted, or is the rental agreement email enough?
