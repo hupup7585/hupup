@@ -8108,12 +8108,20 @@ const handlers: Record<string, Handler> = {
     const p20 = await streetP20On();
     const introPlays = p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
     const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, p20 ? "street_search_start" : "street_keys_intro") : null);
-    const matches = streetsByPrefix(typed, list, count);
+    let matches = streetsByPrefix(typed, list, count);
+    // Phone audit (Dec 4, 2026): more than nine with the first letters: every letter the caller typed narrows the list
+    if (p20 && matches.length > 9) {
+      const all = streetsByPrefix(typed, list, 99);
+      if (all.length && all.length <= 9) matches = all;
+    }
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     // P20: more than nine streets: the letters again (the approved start line, no new words)
     if (p20 && matches.length > 9) {
       // Dec 4 question (Admin "streetMoreLettersLine", off): the draft more-letters line first, once approved
+      // Phone audit (Dec 4, 2026): each round counts as an address try, so it can never go round for ever
+      const over = await addressTryFailed(ctx, vr, "street search: more than nine streets");
+      if (over) return over;
       if ((await getSettings() as Record<string, unknown>).streetMoreLettersLine === true && !promptWaiting(ctx.prompts, "street_search_more_letters")) sp(vr, ctx, "street_search_more_letters");
       return back(vr, "addr-street-keys");
     }
