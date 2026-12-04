@@ -2804,6 +2804,22 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
+ "statementEmailSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "statementEmailMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
  "invoiceTextMessageWordsDraft": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"

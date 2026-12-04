@@ -613,7 +613,39 @@ export async function addLateFee(invoiceId: number, userId: number | null, today
  * B-27: the statement email. Draft until Abraham approves the exact words (STATEMENT_EMAIL_APPROVED); while a draft,
  * the statement page shows the words and no button sends anything.
  */
-export const STATEMENT_EMAIL_APPROVED = false;
+export const STATEMENT_EMAIL_APPROVED = false; // the starting value; Abraham approves the words on Settings, New Plan Words
+
+/** Books audit (Dec 4, 2026): the approved statement email words, or null while not approved (no button, nothing sent). */
+export async function statementEmailWords(): Promise<{ subject: string; message: string } | null> {
+  const { approvedWords } = await import("@/lib/draft-words");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  return approvedWords("statementEmail", st);
+}
+
+/**
+ * B-27 (parked, built around Abraham's open question): email a customer their statement with the approved words, to the
+ * email on their newest invoice. There is no customer statement page yet, so approved words with {link} are refused.
+ * Held on Shabbos and Yom Tov (goes out by itself right after). Logged ("statement.emailed").
+ */
+export async function sendStatementEmail(customerName: string, userId: number | null, now = new Date()): Promise<{ to: string; held: Date | null }> {
+  const words = await statementEmailWords();
+  if (!words) throw new BooksError("The statement email words are not approved yet (Settings, New Plan Words). Nothing was sent.");
+  if (/\{link\}/.test(words.subject + words.message)) throw new BooksError("There is no customer statement page to link to yet. Approve words without {link} to send the balance only.");
+  const name = customerName.trim().replace(/\s+/g, " ");
+  if (!name) throw new BooksError("Choose a customer.");
+  const rows = await statement(name);
+  const balance = rows.at(-1)?.balanceCents ?? 0;
+  const [inv] = await db.select({ email: schema.bookInvoices.customerEmail, name: schema.bookInvoices.customerName }).from(schema.bookInvoices).where(and(sql`lower(regexp_replace(btrim(${schema.bookInvoices.customerName}), '[[:space:]]+', ' ', 'g')) = ${name.toLowerCase()}`, sql`coalesce(${schema.bookInvoices.customerEmail}, '') <> ''`)).orderBy(desc(schema.bookInvoices.id)).limit(1);
+  const to = (inv?.email ?? "").trim();
+  if (!to) throw new BooksError("No email address on this customer's invoices. Add it to an invoice, then send again.");
+  const { formatMoney } = await import("@/lib/money");
+  const shown = (inv?.name ?? name).trim(); // the name as written on the invoices
+  const fill = (w: string) => w.replace(/\{name\}/g, shown).replace(/\{balance\}/g, balance < 0 ? `-${formatMoney(-balance)}` : formatMoney(balance));
+  const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
+  const { held } = await sendOrHoldInvoiceEmail({ to, subject: fill(words.subject), body: fill(words.message), userId, now });
+  await db.insert(schema.auditLog).values({ userId, action: "statement.emailed", entityType: "customer_statement", entityId: name.slice(0, 200), after: { to, balanceCents: balance, held: held?.toISOString() ?? null } });
+  return { to, held };
+}
 export const STATEMENT_EMAIL_DRAFT = {
   subject: "Your statement from Hup Up Attractions",
   body: (name: string, balance: string, link: string) => `Hello ${name},\n\nHere is your statement from Hup Up Attractions. The balance due is ${balance}.\n\nYou can view and print it here:\n${link}\n\nThank you,\nHup Up Attractions\n(845) 777-7585`,

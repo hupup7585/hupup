@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1935 keys.
+1939 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1729,6 +1729,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | staffWhisperCaller | Staff Hear Who Is Calling | Phone: ringing | All Settings |
 | startJoinMode | START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm) | Texts and emails | All Settings |
 | startReplyMode | Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only) | Texts and promotions | All Settings |
+| statementEmailMessageWords | Statement email message (approved) | Settings | its own page |
+| statementEmailMessageWordsDraft | Statement email message (draft) | Settings | its own page |
+| statementEmailSubjectWords | Statement email subject (approved) | Settings | its own page |
+| statementEmailSubjectWordsDraft | Statement email subject (draft) | Settings | its own page |
 | statusLists | Statuses, stages and unit conditions: order, on or off, added entries | Bookings | its own page |
 | stockAddress | Warehouse address (delivery routes) | Delivery | its own page |
 | stockBlocksOn | Blocked dates take units out of stock (Equipment Units, Blocked Dates) | Bookings | All Settings |
