@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
    Simulated calls. */
 const h = vi.hoisted(() => ({
   emails: [] as { to: string; subject: string }[],
+  texts: [] as { to: string; body: string }[],
   resendDown: false,
   overrides: {} as Record<string, unknown>,
   session: { callSid: "CA56", fromNumber: "+18455550156", orderId: null as number | null, data: {} as Record<string, unknown>, status: "in_progress", outcome: "ordered", startedAt: new Date() },
@@ -25,7 +26,7 @@ vi.mock("@/lib/ivr/session", () => ({
 vi.mock("@/lib/ivr/prompts", async (orig) => ({ ...(await orig<typeof import("@/lib/ivr/prompts")>()), loadPromptOverrides: async () => h.overrides }));
 vi.mock("@/lib/notify", async (orig) => ({
   ...(await orig<typeof import("@/lib/notify")>()),
-  sendSms: async () => ({ sent: true }),
+  sendSms: async (to: string, body: string) => (h.texts.push({ to, body }), { sent: true }),
   // a misheard address is refused by the email service; resendDown: the service itself fails
   sendEmail: async (to: string, subject: string) => (h.emails.push({ to, subject }), { sent: !h.resendDown && !/bad/.test(to) }),
 }));
@@ -56,6 +57,7 @@ async function emailStep(local: string, withOrder = true) {
 beforeAll(async () => {
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   process.env.ADMIN_EMAIL = "owner@example.test";
+  process.env.ADMIN_PHONE = "+18455550100";
   process.env.SOLA_PHONEPAY_PIN = "1234";
   process.env.AUTH_SECRET ??= "test-secret-for-pay-links-0123456789";
   await saveSetting("solaPhonePayOn", true);
@@ -64,6 +66,7 @@ beforeAll(async () => {
 });
 afterEach(() => {
   h.emails = [];
+  h.texts = [];
   h.resendDown = false;
   h.overrides = {};
 });
@@ -96,11 +99,19 @@ describe("item 56: the payment link email failed", () => {
     expect(redirect(xml)).toBe("promo-consent");
   });
 
-  it("the pay-now offer is hidden until Abraham approves its words: no offer, the line as it is now", async () => {
-    const { xml } = await emailStep("bad.address");
-    expect(xml).not.toContain("email-failed-pay");
-    expect(said(xml)).not.toContain("To pay now");
-    expect(PROMPTS.email_failed_pay_now).toMatchObject({ pending: true });
+  it("P6 (Abraham, Dec 3, 2026, exact words): the pay-now offer plays; 1 = automated card payment; Abraham gets a text with the order number and the caller's phone", async () => {
+    const LINE = "We could not send you the link by email right now, but your order is saved and on hold for you. To pay now with our easy automated payment system, press 1.";
+    expect(PROMPTS.email_failed_pay_now.text).toBe(LINE);
+    expect(PROMPTS.email_failed_pay_now).not.toMatchObject({ pending: true });
+    const { o, xml } = await emailStep("bad.address");
+    expect(said(xml)).toContain(LINE);
+    expect(xml).toContain(`email-failed-pay?o=${o}`);
+    const pay = await call("email-failed-pay", { Digits: "1" }, `o=${o}`);
+    expect(redirect(pay)).toBe(`phonepay-go?o=${o}&n=1`);
+    const t = h.texts.filter((x) => x.to === "+18455550100");
+    expect(t).toHaveLength(1);
+    expect(t[0].body).toMatch(/^Hup Up Attractions: the payment link email failed\. Order #\d+, caller /);
+    expect(t[0].body).toContain("5550156");
   });
 
   it("once approved (Admin wording): the offer plays; 1 = back to Payment pending and the existing PhonePay steps; no key = on", async () => {

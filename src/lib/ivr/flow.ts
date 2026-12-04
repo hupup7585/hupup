@@ -78,7 +78,7 @@ import { orderPath } from "@/lib/order-path";
 import { ensureSession, getSession, updateSession, type CallSession } from "./session";
 import { stripePhonePayMode, keypadPayFor, keypadPayOn, paySipUri } from "@/lib/phone-pay";
 import { failEmailOnNow } from "@/lib/phonepay-safety";
-import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen } from "@/lib/phonepay-watch";
+import { blockIfTooManyCalls, isPhonePayBlocked, phonePayLimits, startPayWatch, startSolaListen, listenOn } from "@/lib/phonepay-watch";
 import { PHONEPAY_NOT_REACHED, buildSendDigits, checkPhonePayTry, claimOneTimeDigits, oneTimeDigitsParams, verifyOneTimeDigits, customChargeMadeBy, endMainPayLeg, matchCustomCharge, payQueueName, phonePayDirectDial, phonePayOffered, startPayLegWithMusic, startAttempt, triesSoFar } from "@/lib/sola-phonepay";
 import { recentPhoneNotices, solaWaitOn } from "@/lib/sola-wait";
 import { pauseRecording, resumeRecording } from "@/lib/call-recording";
@@ -3551,6 +3551,13 @@ async function alertOwnerToSend(ctx: Ctx, orderId: number, what: string) {
  * Hotline A item 56: also when the call has no order to send (orderId null) or nothing is left to pay.
  */
 async function alertPayLinkFailed(ctx: Ctx, orderId: number | null, via: { phone?: string; email?: string }) {
+  // P6 (Abraham, Dec 3, 2026): every payment-link EMAIL failure also texts the Owner the order number and the caller's
+  // phone (staff text only; ADMIN_PHONE). Never blocks the call.
+  if (via.email && process.env.ADMIN_PHONE) {
+    const caller = ctx.session?.fromNumber ?? ctx.from ?? "unknown";
+    const { sendSms } = await import("@/lib/notify");
+    await sendSms(process.env.ADMIN_PHONE, `Hup Up Attractions: the payment link email failed. Order ${orderId ? `#${orderNumber(orderId)}` : "(none found)"}, caller ${caller}.`, { kind: "system", event: "owner_alert" }).catch(() => null);
+  }
   const to = config.adminEmail();
   if (!to) return;
   const num = orderId ? `#${orderNumber(orderId)}` : "(no order found on the call)";
@@ -3808,6 +3815,52 @@ async function placePhoneSetup(ctx: Ctx, firstId: number) {
   const keep = new Set(targets.map((x) => x.orderId));
   for (const id of await phoneSetupDays(ctx)) if (!keep.has(id)) await applySetupChoice(id, false, "phone");
   for (const x of targets) await applySetupChoice(x.orderId, true, "phone", x.countIds); // the history says "by the customer on the phone" (Payments aa2bfcc4)
+}
+
+/**
+ * P4 (Abraham, Dec 3, 2026): a phone card payment that ends without paying never ends in a silent hang-up. In this order:
+ * the payment-failed line, "Please try again later." (pay_try_again_later), "Thank you for calling Hup Up Attractions!"
+ * (goodbye_thanks_calling) and "Bye for now!" (the shared piece), then the call ends.
+ */
+function endUnpaidCard(vr: VR, ctx: Ctx) {
+  sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
+  sp(vr, ctx, "pay_try_again_later");
+  sp(vr, ctx, "goodbye_thanks_calling");
+  sp(vr, ctx, BYE_FOR_NOW_KEY);
+  vr.hangup();
+}
+
+/**
+ * P5 (Abraham, Dec 3, 2026): Sola approved the card but saving it on our side failed (an error in the payment check).
+ * When Sola's own record (or Sola's spoken approval) shows this try approved, the caller hears the approved
+ * payment-confirmed line, then the goodbye, never the error line; the Owner is emailed to record the payment. Otherwise
+ * the error goes on as before.
+ */
+async function approvedButNotSaved(ctx: Ctx, vr: VR, o: number, a: number, e: unknown): Promise<VR> {
+  const [t] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1).catch(() => []);
+  const heard = await (await import("@/lib/sola-words")).heardFor(a).catch(() => null);
+  let approved = t?.solaSeen === "approved" || heard?.word === "approved";
+  let ref = heard?.ref ?? null;
+  if (!approved && t) {
+    try {
+      const { solaApprovedBetween, classifyTry } = await import("@/lib/sola-phonepay");
+      const txns = await solaApprovedBetween(new Date(t.startedAt.getTime() - 60_000), new Date(), fetch, process.env, 4000);
+      const c = classifyTry(txns, { amountCents: t.amountCents, from: t.startedAt, to: new Date(), phone: t.callerPhone }, new Set());
+      if (c.kind === "paid" && c.paid) {
+        approved = true;
+        ref = c.paid.refNum;
+      }
+    } catch {
+      /* Sola could not be looked at either: the error as before */
+    }
+  }
+  if (!approved) throw e;
+  console.error("[phonepay] Sola approved but the save failed", (e as Error)?.message);
+  const to = config.adminEmail();
+  if (to) await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("phone_payment_check", to, `Hup Up Attractions: phone payment approved by Sola but not saved, order #${orderNumber(o)}`, `Sola approved the card for order #${orderNumber(o)} ($${((t?.amountCents ?? 0) / 100).toFixed(2)})${ref ? `, Sola reference ${ref}` : ""}, but saving it on our side failed (${String((e as Error)?.message ?? e).slice(0, 200)}). The caller heard the payment-confirmed line. Please record the payment on the order.\n\n${config.baseUrl()}${orderPath(o)}`).catch(() => null);
+  await track(ctx.callSid, "step", `Card payment: Sola approved${ref ? ` (reference ${ref})` : ""} but saving failed; payment-confirmed line, then goodbye; the Owner emailed`, { attempt: a }).catch(() => undefined);
+  sp(vr, ctx, "phonepay_approved", { number: spokenDigits(orderNumber(o)) });
+  return back(vr, "goodbye");
 }
 
 /** Item 56: the pay-now offer after a failed payment link email plays once Abraham approves its words (hidden till then). */
@@ -8057,9 +8110,10 @@ const handlers: Record<string, Handler> = {
     if (holdLine) sp(vr, ctx, holdLine, undefined, { draftOk: holdLine === "pay_hold_secure" });
     // Sola hang-up helper (option a, once the Owner turns it on after the real test call): Sola's voice is what we send
     // to the caller on this call
-    if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);
+    const listenD = listenOn(s as never, "direct"); // P1 item 4: the steps the helper listens on (Admin)
+    if (listenD) await startSolaListen(vr, attempt.id, "outbound", s as never);
     await track(ctx.callSid, "step", `Card payment try ${n}: dialing the Sola line (no music: no songs set for the payment line)`, { attempt: attempt.id });
-    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "dial")) : null });
+    phonePayDirectDial(vr, { number: s.solaPhonePayNumber, digits, action: url("phonepay-done", { o, a: attempt.id, ...(listenD ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(attempt.id, "dial")) : null });
     return vr;
   },
 
@@ -8074,7 +8128,7 @@ const handlers: Record<string, Handler> = {
     const s = await getSettings();
     const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: attempt.amountCents, orderNumber: orderNumber(attempt.orderId) });
     // Sola hang-up helper (option a): on this call Sola is who answered, so Sola's voice is the incoming audio
-    if (s.solaListenOn) startSolaListen(vr, a, "inbound", s);
+    if (listenOn(s as never, "music")) await startSolaListen(vr, a, "inbound", s as never);
     // Payments deep check item 18: with the one-time URL on, the key tones are fetched once from a signed URL
     if (s.phonePayPinOneTimeUrl) {
       vr.redirect({ method: "POST" }, url("pay-digits", oneTimeDigitsParams(attempt.id, "leg")));
@@ -8378,10 +8432,11 @@ const handlers: Record<string, Handler> = {
       // B-20 phone: the backup number charges this try's own amount (the deposit when the try was started for it)
       const [thisTry] = await db.select({ amountCents: schema.phonepayAttempts.amountCents }).from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, a)).limit(1);
       const digits = buildSendDigits(s.solaPhonePayDigits, { pin: process.env.SOLA_PHONEPAY_PIN ?? "", amountCents: thisTry?.amountCents && thisTry.amountCents > 0 ? thisTry.amountCents : group.due, orderNumber: orderNumber(o) });
-      if (s.solaListenOn) startSolaListen(vr, a, "outbound", s); // a new stream for the backup number
+      const listenB = listenOn(s as never, "backup"); // P1 item 4
+      if (listenB) await startSolaListen(vr, a, "outbound", s as never); // a new stream for the backup number
       // never dial Sola while the call is being recorded (the recording is paused for card tones)
       if (ctx.session?.data.recording) await pauseRecording(ctx.callSid).catch(() => null);
-      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(s.solaListenOn ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(a, "dial")) : null });
+      phonePayDirectDial(vr, { number: s.solaPhonePayBackup, digits, action: url("phonepay-done", { o, a, b: 1, ...(listenB ? { ls: 1 } : {}) }), hangupOnStar: true, digitsUrl: s.phonePayPinOneTimeUrl ? url("pay-digits", oneTimeDigitsParams(a, "dial")) : null });
       return vr;
     }
     // Phone pass 2 #4: the backup number did not answer either: no card was typed, so nothing is recorded as declined
@@ -8419,8 +8474,30 @@ const handlers: Record<string, Handler> = {
       // Abraham, Nov 25, 2026, 12:27: no line here; straight to the result (box 148, 58, 147 ...)
       // Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; Admin solaWaitBeforeDeclineOn, Off = today): nothing found yet is
       // not said as not approved; the caller waits with the hold music while Sola is looked at (pay-wait)
-      const waitOn = solaWaitOn((await getSettings()) as unknown as Record<string, unknown>);
-      const r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, waitOn ? { holdDecline: true, extraTxns: await recentPhoneNotices() } : {});
+      const st0 = (await getSettings()) as unknown as Record<string, unknown>;
+      const waitOn = solaWaitOn(st0);
+      // Sola word listener (Abraham, Dec 3, 2026, 7:58 PM ET; Admin solaWordsOn, Off = today exactly): what Sola SAID on
+      // the call, heard by the helper. Declined: no wait for Sola's record (today's decline flow at once). Approved with
+      // the reference number: Sola's record still comes first; when it does not show the charge yet, the try is paid on
+      // the heard number (today's approved line) and the safety check matches it later (the Owner emailed if not).
+      const W2 = await import("@/lib/sola-words");
+      const heard = W2.solaWordsOn(st0) ? await W2.heardFor(a) : null;
+      const heardRef = heard?.word === "approved" && attempt?.orderId === o ? heard.ref : null;
+      let r: Awaited<ReturnType<typeof checkPhonePayTry>>;
+      try {
+        r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, (waitOn && heard?.word !== "declined") || heardRef ? { holdDecline: true, extraTxns: await recentPhoneNotices() } : {});
+      } catch (e) {
+        return approvedButNotSaved(ctx, vr, o, a, e); // P5: Sola approved but our save failed
+      }
+      if (r.held && heardRef) {
+        if (await (await import("@/lib/sola-phonepay")).recordHeardApproval(o, a, heardRef)) {
+          await W2.queueHeardCheck(a, st0);
+          await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: Sola said approved (reference number ${heardRef}); not in Sola's report yet, paid on the heard number (safety check queued)`, { attempt: a });
+          return back(vr, "pay-approved", { o });
+        }
+        // not recorded (the try already has a result): today's way
+        if (!waitOn) r = await checkPhonePayTry(o, a, attempt?.amountCents ?? group.due, {});
+      }
       if (r.held) {
         await track(ctx.callSid, "step", `Card payment try ${attempt?.tryNumber ?? n}: nothing in Sola yet; waiting with the hold music (Wait for Sola)`, { attempt: a });
         return back(vr, "pay-wait", { o, a, n: attempt?.tryNumber ?? n });
@@ -8478,8 +8555,7 @@ const handlers: Record<string, Handler> = {
         await track(ctx.callSid, "step", `Card try ${n} of ${max} did not go through: the payment link menu (after the last try: paylink)`).catch(() => undefined);
         return back(vr, "paylink", { o });
       }
-      sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
-      vr.hangup();
+      endUnpaidCard(vr, ctx);
       return vr;
     }
     const nc = ctx.query.get("nc") === "1"; // a try that never reached Sola: not counted, no Owner email
@@ -8499,8 +8575,7 @@ const handlers: Record<string, Handler> = {
       }
       // No key after the menu twice: the call ends with the same line as the sixth try
       if (ctx.query.get("u") !== "1" && !nc) await declinedBackToCart(ctx, o); // B35, as above (never after tries that never reached Sola)
-      sp(vr, ctx, "phonepay_failed", undefined, { draftOk: true });
-      vr.hangup();
+      endUnpaidCard(vr, ctx);
       return vr;
     }
     // Abraham, Dec 1, 2026, 12:17 PM ET: "If a person's card does not go through, it would come back to the payment line
@@ -8645,7 +8720,12 @@ const handlers: Record<string, Handler> = {
       return back(vr, "phonepay-retry", { o, n });
     }
     // the last look (the whole wait found nothing): recorded as today
-    const r = await checkPhonePayTry(o, a, attempt.amountCents, { extraTxns: await W.recentPhoneNotices() });
+    let r: Awaited<ReturnType<typeof checkPhonePayTry>>;
+    try {
+      r = await checkPhonePayTry(o, a, attempt.amountCents, { extraTxns: await W.recentPhoneNotices() });
+    } catch (e) {
+      return approvedButNotSaved(ctx, vr, o, a, e); // P5
+    }
     await track(ctx.callSid, "step", `Card payment try ${attempt.tryNumber ?? n} after the wait for Sola: ${r.result}`, { attempt: a });
     if (r.result === "paid") return back(vr, "pay-approved", { o });
     if (r.result === "unclear" || r.result === "check_failed") return back(vr, "pay-unconfirmed", { o, a, n });

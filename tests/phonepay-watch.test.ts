@@ -275,7 +275,7 @@ describe("Sola hang-up helper (Abraham, Nov 18, 2026, option a)", () => {
     expect(ended).toEqual(["CAlegh5"]);
   });
 
-  it("silence check: Sola checked once more; a result is used, otherwise hang up and mark it for box 147", async () => {
+  it("silence check (P1 fix, Abraham Dec 3, 2026): Sola checked once more; a result is used, otherwise NOTHING is hung up", async () => {
     const { helperSilence } = await import("@/lib/phonepay-watch");
     process.env.SOLA_API_KEY = "test";
     const now = new Date(start.getTime() + 40_000);
@@ -286,11 +286,28 @@ describe("Sola hang-up helper (Abraham, Nov 18, 2026, option a)", () => {
     expect(ended).toEqual([]); // the helper hangs up at the end of Sola's sentence, as usual
     const [none] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAs2", amountCents: 15000, startedAt: start, payLegSid: "CAlegs2" }).returning();
     expect(await helperSilence(none.id, { fetcher: emptyFetcher, end, now })).toEqual({ result: null });
-    expect(ended).toEqual(["CAlegs2"]);
+    expect(ended).toEqual([]); // never hung up by the silence check
     const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, none.id));
-    expect(after.solaSeen).toBe("silence");
+    expect(after.solaSeen).toBeNull();
+    expect(after.helperEndedAt).toBeNull(); // the helper may check again
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(f).toContain('if (r.result === "unclear" || r.result === "check_failed" || attempt?.solaSeen === "silence") return back(vr, "pay-unconfirmed", { o, a, n });');
+    // the watcher's own 3-minute silence: noted, never a hang-up
+    const w = readFileSync("src/lib/phonepay-watch.ts", "utf8");
+    const block = w.slice(w.indexOf('if (d === "silence") {'), w.indexOf('if (d !== "wait") {'));
+    expect(block).not.toContain("endSolaLeg");
+    expect(block).not.toContain("deps.end");
+  });
+
+  it("silence check (P1 fix): the watcher keeps looking after 3 minutes of no result and never hangs up", async () => {
+    const [t] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAs3", amountCents: 15000, startedAt: new Date(Date.now() - 4 * 60_000), payLegSid: "CAlegs3" }).returning();
+    const ended: string[] = [];
+    let clock = Date.now();
+    const still = await runWatchChunk(t.id, 5_000, { fetcher: emptyFetcher, now: () => new Date(clock), sleep: async (ms) => void (clock += ms), end: async (x) => void ended.push(x.payLegSid ?? ""), helperOn: false });
+    expect(ended).toEqual([]);
+    expect(still).toBe(true); // still watching (the next chunk goes on)
+    const [after] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, t.id));
+    expect(after.solaSeen).toBeNull();
   });
 
   it("the helper's addresses are signed; silence seconds are an Admin setting (20 to start)", async () => {
@@ -309,19 +326,46 @@ describe("Sola hang-up helper (Abraham, Nov 18, 2026, option a)", () => {
 
   it("TwiML: the call to Sola's sound goes to the helper (both directions, which one is Sola's), never recorded", async () => {
     const { startSolaListen } = await import("@/lib/phonepay-watch");
+    const { currentTryKey } = await import("@/lib/sola-listen-key");
     const twilio = (await import("twilio")).default;
     const vr = new twilio.twiml.VoiceResponse();
-    startSolaListen(vr as never, 12, "outbound", { phonePaySilenceSeconds: "25" });
+    await startSolaListen(vr as never, 12, "outbound", { phonePaySilenceSeconds: "25" });
     const x = vr.toString();
-    // No SOLA_LISTEN_KEY in tests: a key the Worker refuses (the call goes on; the watcher's own timing is used)
-    expect(x).toContain(`<Stream url="wss://hupup-sola-listen.hupup-attractions.workers.dev/stream/12/${"0".repeat(32)}" track="both_tracks" name="sola-12">`);
+    // P1 item 3 (Dec 3, 2026): the stream address holds the try's key from the key that changes by itself
+    const key = await currentTryKey(12);
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+    expect(x).toContain(`<Stream url="wss://hupup-sola-listen.hupup-attractions.workers.dev/stream/12/${key}" track="both_tracks" name="sola-12">`);
     expect(x).toContain('<Parameter name="solaTrack" value="outbound"/>');
     expect(x).toContain('<Parameter name="silenceSec" value="25"/>');
     expect(x).toContain('<Parameter name="pauseMs" value="500"/>');
+    expect(x).toContain('<Parameter name="maxSec" value="600"/>');
     expect(x).not.toContain("record");
+    // P1 item 4: the pause and the longest listening time come from Admin
+    const vr2 = new twilio.twiml.VoiceResponse();
+    await startSolaListen(vr2 as never, 12, "outbound", { solaListenPauseMs: "800", solaListenMaxMinutes: "4" });
+    expect(vr2.toString()).toContain('<Parameter name="pauseMs" value="800"/>');
+    expect(vr2.toString()).toContain('<Parameter name="maxSec" value="240"/>');
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
-    expect(f).toContain('if (s.solaListenOn) startSolaListen(vr, attempt.id, "outbound", s);');
-    expect(f).toContain('if (s.solaListenOn) startSolaListen(vr, a, "inbound", s);');
+    expect(f).toContain('const listenD = listenOn(s as never, "direct");');
+    expect(f).toContain('if (listenD) await startSolaListen(vr, attempt.id, "outbound", s as never);');
+    expect(f).toContain('if (listenOn(s as never, "music")) await startSolaListen(vr, a, "inbound", s as never);');
+    expect(f).toContain('if (listenB) await startSolaListen(vr, a, "outbound", s as never);');
+  });
+
+  it("P1 item 4: the steps it listens on, the longest time and the pause are Admin choices (bad values fall back)", async () => {
+    const { listenOn, listenSteps, listenMaxMinutes, listenPauseMs } = await import("@/lib/phonepay-watch");
+    expect(listenSteps({})).toEqual(["direct", "music", "backup"]);
+    expect(listenOn({}, "direct")).toBe(false); // switch Off
+    expect(listenOn({ solaListenOn: true }, "music")).toBe(true);
+    expect(listenOn({ solaListenOn: true, solaListenSteps: "direct" }, "music")).toBe(false);
+    expect(listenOn({ solaListenOn: true, solaListenSteps: "direct,backup" }, "backup")).toBe(true);
+    expect(listenOn({ solaListenOn: true, solaListenSteps: "" }, "direct")).toBe(false);
+    expect(listenMaxMinutes({})).toBe(10);
+    expect(listenMaxMinutes({ solaListenMaxMinutes: "0" })).toBe(10);
+    expect(listenMaxMinutes({ solaListenMaxMinutes: "30" })).toBe(30);
+    expect(listenPauseMs({})).toBe(500);
+    expect(listenPauseMs({ solaListenPauseMs: "50" })).toBe(500);
+    expect(listenPauseMs({ solaListenPauseMs: "1500" })).toBe(1500);
   });
 });
 
@@ -397,7 +441,6 @@ describe("the helper itself (cloudflare/sola-listen-worker.js)", () => {
 
 describe("deep check Nov 27, item 18: the helper needs its key", () => {
   const SECRET = "test-listen-key-0123456789abcdef";
-  const env = { LISTEN_KEY: SECRET, LISTEN: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ listening: true }) }) } };
 
   it("our site and the Worker make the same key for a try; different tries get different keys", async () => {
     const { listenKey } = await import("@/lib/phonepay-watch");
@@ -410,18 +453,37 @@ describe("deep check Nov 27, item 18: the helper needs its key", () => {
     expect(listenKey(7, { SOLA_LISTEN_KEY: "short" })).toBeNull();
   });
 
-  it("the Worker refuses /result and /stream without the right key, or when its secret is not set", async () => {
+  it("P1 item 3: the Worker asks our site whether a key is good (no key kept in Cloudflare); refused when our site says no or does not answer", async () => {
     const worker = (await import("../cloudflare/sola-listen-worker.js")).default;
-    const { listenKey } = await import("@/lib/phonepay-watch");
-    const good = listenKey(7, { SOLA_LISTEN_KEY: SECRET })!;
-    const post = (path: string, e: unknown = env) => worker.fetch(new Request(`https://h${path}`, { method: "POST" }), e);
-    expect((await post(`/result/7/${good}`)).status).toBe(200);
-    expect((await post(`/result/7/${"a".repeat(32)}`)).status).toBe(403);
-    expect((await post(`/result/8/${good}`)).status).toBe(403); // a key for another try
-    expect((await post(`/stream/7/${"0".repeat(32)}`)).status).toBe(403);
-    expect((await post(`/result/7/${good}`, { ...env, LISTEN_KEY: undefined })).status).toBe(403); // no secret: closed
-    expect((await post(`/result/7`)).status).toBe(200); // the old keyless address is not a stream or result at all
-    expect(await (await post(`/result/7`)).text()).toBe("Hup Up Attractions");
+    const { currentTryKey, verifyListenKey } = await import("@/lib/sola-listen-key");
+    const good = (await currentTryKey(7))!;
+    const asked: string[] = [];
+    // our site, as the route answers it (do=key)
+    const site = async (u: string) => {
+      asked.push(String(u));
+      const q = new URL(String(u)).searchParams;
+      return Response.json({ ok: await verifyListenKey(Number(q.get("a")), q.get("k")) });
+    };
+    const env = { SITE_URL: "https://hupupattractions.com", LISTEN: { idFromName: (n: string) => n, get: () => ({ fetch: async () => Response.json({ listening: true }) }) } };
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = site as unknown as typeof fetch;
+    try {
+      const post = (path: string, e: unknown = env) => worker.fetch(new Request(`https://h${path}`, { method: "POST" }), e);
+      expect((await post(`/result/7/${good}`)).status).toBe(200);
+      expect(asked[0]).toBe(`https://hupupattractions.com/api/voice-watch/sola-listen?a=7&do=key&k=${good}`);
+      expect((await post(`/result/7/${"a".repeat(32)}`)).status).toBe(403);
+      expect((await post(`/result/8/${good}`)).status).toBe(403); // a key for another try
+      expect((await post(`/stream/7/${"0".repeat(32)}`)).status).toBe(403);
+      expect((await post(`/result/9/${(await currentTryKey(9))!}`, { ...env, SITE_URL: undefined })).status).toBe(403); // no site: closed
+      expect((await post(`/result/7`)).status).toBe(200); // the old keyless address is not a stream or result at all
+      expect(await (await post(`/result/7`)).text()).toBe("Hup Up Attractions");
+      globalThis.fetch = (async () => {
+        throw new Error("down");
+      }) as unknown as typeof fetch;
+      expect((await post(`/result/10/${(await currentTryKey(10))!}`)).status).toBe(403); // our site did not answer
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   it("tellHelper sends the key, and without SOLA_LISTEN_KEY never calls the helper (the watcher's own timing is used)", async () => {
@@ -432,6 +494,56 @@ describe("deep check Nov 27, item 18: the helper needs its key", () => {
     expect(urls).toEqual([]);
     expect(await tellHelper(7, fetcher, { SOLA_LISTEN_KEY: SECRET })).toBe(true);
     expect(urls).toEqual([`https://hupup-sola-listen.hupup-attractions.workers.dev/result/7/${listenKey(7, { SOLA_LISTEN_KEY: SECRET })}`]);
+  });
+});
+
+describe("P1 item 3 (Dec 3, 2026): the helper key changes by itself every 45 days, with no downtime", () => {
+  it("the current key is good; after a change the old one stays good for 2 hours, then not; the new one is good", async () => {
+    const k = await import("@/lib/sola-listen-key");
+    const before = (await k.currentTryKey(21))!;
+    expect(await k.verifyListenKey(21, before)).toBe(true);
+    expect(await k.verifyListenKey(22, before)).toBe(false);
+    expect(await k.verifyListenKey(21, null)).toBe(false);
+    expect(await k.verifyListenKey(21, "not-hex")).toBe(false);
+    const now = Date.now();
+    const r = await k.changeListenKey({ userId: null, name: "the Owner" }, "button", now);
+    expect(r.ok).toBe(true);
+    const after = (await k.currentTryKey(21))!;
+    expect(after).not.toBe(before);
+    expect(await k.verifyListenKey(21, after, now)).toBe(true);
+    expect(await k.verifyListenKey(21, before, now + 60_000)).toBe(true); // calls already on the line keep working
+    expect(await k.verifyListenKey(21, before, now + k.OLD_KEY_GRACE_MS + 1)).toBe(false);
+    const audit = await db.select().from(schema.auditLog).where((await import("drizzle-orm")).eq(schema.auditLog.action, "settings.sola_listen_key_changed"));
+    expect(audit.length).toBeGreaterThan(0);
+  });
+
+  it("the timer changes it once it is the Admin days old (45 to start); not before", async () => {
+    const k = await import("@/lib/sola-listen-key");
+    expect(k.keyDays({})).toBe(45);
+    expect(k.keyDays({ solaListenKeyDays: "0" })).toBe(45);
+    expect(k.keyDays({ solaListenKeyDays: "30" })).toBe(30);
+    const st = await k.keyState();
+    expect(await k.rotateListenKeyIfDue({}, st.since + 44 * 86_400_000)).toBe(false);
+    expect((await k.keyState()).version).toBe(st.version);
+    expect(await k.rotateListenKeyIfDue({}, st.since + 45 * 86_400_000)).toBe(true);
+    const next = await k.keyState();
+    expect(next.version).not.toBe(st.version);
+    expect(next.previous?.version).toBe(st.version);
+    const info = await k.keyInfo({ solaListenKeyDays: "10" });
+    expect(info.next.getTime() - info.since.getTime()).toBe(10 * 86_400_000);
+  });
+
+  it("runs with the regular checks, and the Owner-only button is on the Payments page", () => {
+    expect(readFileSync("src/app/api/cron/frequent/route.ts", "utf8")).toContain("rotateListenKeyIfDue");
+    expect(readFileSync("src/lib/cron-schedule.ts", "utf8")).toContain("rotateListenKeyIfDue");
+    const act = readFileSync("src/app/admin/(app)/phone/phonepay/actions.ts", "utf8");
+    const fn = act.slice(act.indexOf("export async function changeListenKeyAction"));
+    expect(fn.slice(0, 400)).toContain("requireOwner");
+    expect(readFileSync("src/app/admin/(app)/phone/phonepay/page.tsx", "utf8")).toContain("Change Key Now");
+    // the route answers the helper's key question before any other check
+    const route = readFileSync("src/app/api/voice-watch/sola-listen/route.ts", "utf8");
+    expect(route).toContain('"key"');
+    expect(route).toContain("verifyListenKey");
   });
 });
 

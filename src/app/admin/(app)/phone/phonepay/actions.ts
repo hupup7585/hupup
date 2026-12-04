@@ -58,6 +58,32 @@ export async function savePhonePayAction(form: FormData) {
   if (waitRaw !== "") await saveSetting("phonePayDeclineHangupSeconds", String(waitSec), owner.userId, tag);
   await saveSetting("phonePaySilenceSeconds", String(silence), owner.userId, tag);
   await saveSetting("solaListenOn", form.get("listenOn") === "on", owner.userId, tag);
+  // P1 item 4 (Abraham, Dec 3, 2026): everything about the helper editable here (only when its fields were on the form)
+  if (form.get("listenShown") === "1") {
+    const n = (k: string, lo: number, hi: number, d: string) => {
+      const x = Number(String(form.get(k) ?? "").trim());
+      return Number.isInteger(x) && x >= lo && x <= hi ? String(x) : d;
+    };
+    const steps = ["direct", "music", "backup"].filter((x) => form.get(`listenStep_${x}`) === "on");
+    await saveSetting("solaListenSteps", steps.join(","), owner.userId, tag);
+    await saveSetting("solaListenMaxMinutes", n("listenMaxMinutes", 1, 30, "10"), owner.userId, tag);
+    await saveSetting("solaListenPauseMs", n("listenPauseMs", 200, 3000, "500"), owner.userId, tag);
+    await saveSetting("solaListenKeyDays", n("listenKeyDays", 1, 365, "45"), owner.userId, tag);
+  }
+  // Sola word listener (Abraham approved Dec 3, 2026, 7:58 PM ET; Off by default): only when its fields were on the form
+  if (form.get("wordsShown") === "1") {
+    const int = (k: string, lo: number, hi: number, d: string) => {
+      const n = Number(String(form.get(k) ?? "").trim());
+      return Number.isInteger(n) && n >= lo && n <= hi ? String(n) : d;
+    };
+    const words = (k: string, d: string) => String(form.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || d;
+    await saveSetting("solaWordsOn", form.get("wordsOn") === "on", owner.userId, tag);
+    await saveSetting("solaWordsApproved", words("wordsApproved", "approved"), owner.userId, tag);
+    await saveSetting("solaWordsDeclined", words("wordsDeclined", "declined,denied,not approved"), owner.userId, tag);
+    await saveSetting("solaWordsRefPauseMs", int("wordsRefPauseMs", 300, 5000, "1000"), owner.userId, tag);
+    await saveSetting("solaWordsRefWaitSeconds", int("wordsRefWaitSeconds", 5, 60, "15"), owner.userId, tag);
+    await saveSetting("solaWordsCheckMinutes", int("wordsCheckMinutes", 5, 120, "15"), owner.userId, tag);
+  }
   await saveSetting("solaPhonePayOn", on, owner.userId, tag);
   await saveSetting("solaPhonePayOwnerOnly", ownerOnly, owner.userId, tag);
   await saveSetting("solaPhonePayNumber", number, owner.userId, tag);
@@ -176,4 +202,12 @@ export async function undoPhonePayAction() {
   await db.insert(schema.auditLog).values({ userId: owner.userId, action: "settings.phonepay_undo", entityType: "settings", entityId: "sola_phonepay", before: null, after: { undone: keys } });
   revalidatePath("/admin/phone/phonepay");
   redirect(`/admin/phone/phonepay?${msgQuery("The last change to the numbers and digits was undone. Press again to step back one more.")}`);
+}
+
+/** P1 item 3 (Abraham, Dec 3, 2026): the Owner's "Change Key Now" for the Sola listening helper (old key kept 2 hours). */
+export async function changeListenKeyAction() {
+  const owner = await requireOwner("/admin/phone/phonepay");
+  const r = await (await import("@/lib/sola-listen-key")).changeListenKey({ userId: owner.userId ?? null, name: owner.name }, "button");
+  revalidatePath("/admin/phone/phonepay");
+  redirect(`/admin/phone/phonepay?${msgQuery(r.message)}`);
 }

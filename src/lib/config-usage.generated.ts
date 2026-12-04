@@ -2445,6 +2445,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "payLinkBillingBox": [
   "lib/choice-info.ts",
+  "lib/data-fixes.ts",
   "lib/pay-alternatives.ts"
  ],
  "paidPendingPage": [
@@ -2722,6 +2723,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "offlineReceiptOn": [
   "app/admin/(app)/orders/actions.ts",
+  "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
  "offlineReceiptSubjectDraft": [
@@ -2978,6 +2980,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "payDialTimeLimitSeconds": [
   "lib/ivr/flow.ts",
   "lib/payment-timing.ts",
+  "lib/phonepay-watch.ts",
   "lib/sola-phonepay.ts"
  ],
  "payWatchStopMinutes": [
@@ -5222,8 +5225,73 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/phonepay/page.tsx",
   "lib/choice-notes.ts",
   "lib/feature-switches.ts",
-  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaListenSteps": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
   "lib/phonepay-watch.ts"
+ ],
+ "solaListenMaxMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/phonepay-watch.ts"
+ ],
+ "solaListenKeyDays": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "lib/cron-schedule.ts",
+  "lib/sola-listen-key.ts"
+ ],
+ "solaWordsOn": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "app/api/voice-watch/sola-listen/route.ts",
+  "lib/cron-schedule.ts",
+  "lib/feature-switches.ts",
+  "lib/ivr/flow.ts",
+  "lib/phonepay-watch.ts",
+  "lib/sola-phonepay.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsApproved": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsDeclined": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefPauseMs": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsRefWaitSeconds": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/phonepay-watch.ts",
+  "lib/sola-words.ts"
+ ],
+ "solaWordsCheckMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "app/admin/(app)/phone/phonepay/actions.ts",
+  "app/admin/(app)/phone/phonepay/page.tsx",
+  "lib/sola-words.ts"
  ],
  "phonePaySilenceSeconds": [
   "app/admin/(app)/phone/phonepay/actions.ts",
