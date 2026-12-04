@@ -60,6 +60,16 @@ describe("A683 booked up", () => {
   });
 });
 
+describe("A683: the badge shows wherever the item card shows (audit Dec 3)", () => {
+  it("category, collection and item pages all use the same list and label", () => {
+    for (const f of ["src/app/categories/[category]/page.tsx", "src/app/collections/[slug]/page.tsx", "src/app/rentals/[item]/page.tsx"]) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).toContain("data-sold-out");
+      expect(src, f).toMatch(/soldOut\(s/);
+    }
+  });
+});
+
 describe("A691 categories menu", () => {
   const cats = [{ name: "Bounce Houses", slug: "bounce-houses" }];
   it("needs its switch and category pages; label draft on preview only", () => {

@@ -21,19 +21,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   } catch {
     own = [];
   }
-  // deep check W-08: item and town pages, only while they are switched on
-  let landing: string[] = [];
-  try {
-    const { getSettings } = await import("@/lib/settings");
-    landing = await (await import("@/lib/seo-landing")).landingPaths((await getSettings()) as Record<string, unknown>);
-    landing.push(...(await (await import("@/lib/category-pages")).categoryPaths((await getSettings()) as Record<string, unknown>))); // new plan P1-7
-    if ((await import("@/lib/site-portfolio")).portfolioPage((await getSettings()) as Record<string, unknown>) && String(((await getSettings()) as Record<string, unknown>).sitePortfolioWords ?? "").trim()) landing.push("/past-events"); // coverage A693 (Off)
-    const sg = await import("@/lib/site-groups"); // coverage A194 (Off); empty collections left out (audit Dec 3)
-    const st = (await getSettings()) as Record<string, unknown>;
-    if (sg.collectionsShown(st).length) landing.push(...sg.collectionsWithItems(st, await (await import("@/lib/seo-landing")).landingItems()).map((c) => `/collections/${c.slug}`));
-  } catch {
-    landing = [];
-  }
+  // deep check W-08: item and town pages, only while they are switched on. Each part is guarded on its own, so one
+  // optional feature that fails never drops the item and town pages from the sitemap (audit Dec 4).
+  const part = async (f: () => Promise<string[]>): Promise<string[]> => {
+    try {
+      return await f();
+    } catch {
+      return [];
+    }
+  };
+  const { getSettings } = await import("@/lib/settings");
+  const st = (await getSettings().catch(() => null)) as Record<string, unknown> | null;
+  const landing: string[] = st
+    ? [
+        ...(await part(async () => (await import("@/lib/seo-landing")).landingPaths(st))),
+        ...(await part(async () => (await import("@/lib/category-pages")).categoryPaths(st))), // new plan P1-7
+        ...(await part(async () => ((await import("@/lib/site-portfolio")).portfolioPage(st) && String(st.sitePortfolioWords ?? "").trim() ? ["/past-events"] : []))), // coverage A693 (Off)
+        ...(await part(async () => {
+          const sg = await import("@/lib/site-groups"); // coverage A194 (Off); empty collections left out (audit Dec 3)
+          return sg.collectionsShown(st).length ? sg.collectionsWithItems(st, await (await import("@/lib/seo-landing")).landingItems()).map((c) => `/collections/${c.slug}`) : [];
+        })),
+      ]
+    : [];
   // new plan P1-11 and P1-3/P1-6: the questions page and the inquiry forms, only while they show on the live site
   let newPlan: string[] = [];
   try {

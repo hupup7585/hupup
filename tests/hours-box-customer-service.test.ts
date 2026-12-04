@@ -53,7 +53,7 @@ describe("hours box: each time range stays on one line (audit Dec 3)", () => {
   it("the home page wraps each range in a no-wrap span and keeps the same words", async () => {
     const { readFileSync } = await import("node:fs");
     const page = readFileSync("src/app/page.tsx", "utf8");
-    expect(page).toMatch(/split\(" and "\)[\s\S]*whitespace-nowrap" data-hours-range/);
+    expect(page).toMatch(/split\(" and "\)[\s\S]*rangeOnOneLine\(r\) \? "whitespace-nowrap" : undefined\} data-hours-range/);
     const { keepTimesTogether } = await import("@/lib/site-copy");
     const shown = keepTimesTogether("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM").split(" and ").join(" and ");
     expect(shown.replace(/ /g, " ")).toBe("11:00 AM - 2:00 PM and 7:30 PM - 10:30 PM");

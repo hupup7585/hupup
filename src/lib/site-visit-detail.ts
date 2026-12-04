@@ -5,7 +5,7 @@
  * how many views each website page had and which links and buttons were tapped (by where they go, never who tapped).
  * Admin's home shows them as a page map (the busiest pages with a bar each) and the top taps. Nothing about the
  * visitor is sent or kept. Free: no outside service. A full heat map of where people click on a page (a paid service
- * such as Hotjar or Microsoft Clarity's script) is not added: question for Abraham.
+ * such as Hotjar) is not added; the free Microsoft Clarity option is "siteClarityId" (site-analytics.ts, after Accept only). Question for Abraham.
  * Client-safe helpers here; the saving is in site-visits.ts.
  */
 const on = (v: unknown) => v === true || v === "true" || v === "on";
