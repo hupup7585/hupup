@@ -266,9 +266,15 @@ export async function TimeClock({ from, to }: { from: string; to: string }) {
   const staff = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.active, true));
   const list = await P.shifts(from, to);
   const me = await (await import("@/lib/auth")).currentStaff();
+  const stale = await P.staleOpenShifts(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }));
   return (
     <Card title="Time Clock" note={`Staff hours, ${from} to ${to}. A record only: hours never become payroll by themselves and nobody is paid from here. Only the Owner fixes a shift, with a reason; every change is in the Activity log.`}>
       <div data-time-clock className="space-y-3">
+        {stale.length > 0 && (
+          <p className="rounded bg-coral/10 p-2 text-sm" data-stale-shifts role="alert">
+            Still clocked in from an earlier day: {stale.map((x) => `${x.name} (${x.day})`).join(", ")}. The Owner fixes the clock out time below, with a reason.
+          </p>
+        )}
         <form action={A.clockAction} className="flex flex-wrap items-center gap-2">
           <select name="staffId" className="rounded border px-2 py-1 text-sm" aria-label="Staff Member">
             {staff.map((u) => (
