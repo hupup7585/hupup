@@ -175,3 +175,18 @@ describe("A100 audit: the New York day in summer time", () => {
     expect(july2.soldCents - july1.soldCents).toBe(700);
   });
 });
+
+describe("A100 audit: possibly counted twice (read only, for the accountant's question)", () => {
+  it("a card issued and Gift Card Sale money in of the same amount on the same New York day; nothing changed", async () => {
+    await db.insert(schema.giftCards).values({ code: "TWIC-ECOU-NT01", initialCents: 2500, balanceCents: 2500, createdAt: new Date("2027-08-03T01:00:00Z") } as never); // Aug 2, 9 PM in New York
+    await db.insert(schema.bookEntries).values({ entryDate: "2027-08-02", kind: "income", category: "Gift Card Sale", amountCents: 2500, taxCents: 0, source: "manual" } as never);
+    await db.insert(schema.bookEntries).values({ entryDate: "2027-08-02", kind: "income", category: "Gift Card Sale", amountCents: 9999, taxCents: 0, source: "manual" } as never); // another amount: no match
+    const before = (await db.select().from(schema.bookEntries)).length;
+    const t = await G.possibleDoubleCounts("2027-08-31");
+    expect(t.filter((x) => x.code === "TWIC-ECOU-NT01")).toEqual([expect.objectContaining({ day: "2027-08-02", cents: 2500 })]);
+    expect(t.some((x) => x.cents === 9999)).toBe(false);
+    expect(await G.possibleDoubleCounts("2027-08-01")).not.toContainEqual(expect.objectContaining({ code: "TWIC-ECOU-NT01" }));
+    expect((await db.select().from(schema.bookEntries)).length).toBe(before);
+  });
+});
+

@@ -54,3 +54,27 @@ export async function giftCardBalance(asOf: string) {
   }
   return { soldCents, usedCents, voidedCents, outstandingCents: soldCents - usedCents - voidedCents };
 }
+
+/**
+ * Books audit (Dec 4, 2026), parked with the accountant's question (is a gift card sale typed in as money in AND issued
+ * in Payments counted twice?): read only. A card issued in Payments, Gift Cards and money in under Gift Card Sale of the
+ * same amount on the same New York day, up to asOf. Both are added into "Sold" today, so each pair may be counted twice.
+ * Nothing is changed; the Owner or the accountant decides.
+ */
+export async function possibleDoubleCounts(asOf: string): Promise<{ code: string; day: string; cents: number; entryId: number }[]> {
+  const { localISO } = await import("@/lib/jewish-calendar");
+  const cards = (await db.select({ code: schema.giftCards.code, cents: schema.giftCards.initialCents, at: schema.giftCards.createdAt }).from(schema.giftCards)).map((c) => ({ ...c, day: localISO(c.at) })).filter((c) => c.day <= asOf);
+  if (!cards.length) return [];
+  const typed = (await db.select({ id: schema.bookEntries.id, kind: schema.bookEntries.kind, category: schema.bookEntries.category, day: schema.bookEntries.entryDate, cents: schema.bookEntries.amountCents }).from(schema.bookEntries).where(and(lte(schema.bookEntries.entryDate, asOf), inArray(schema.bookEntries.kind, ["income"])))).filter((e) => isGiftSale(e));
+  const used = new Set<number>();
+  const out: { code: string; day: string; cents: number; entryId: number }[] = [];
+  for (const c of cards) {
+    const e = typed.find((x) => !used.has(x.id) && x.day === c.day && x.cents === c.cents);
+    if (e) {
+      used.add(e.id);
+      out.push({ code: c.code, day: c.day, cents: c.cents, entryId: e.id });
+    }
+  }
+  return out;
+}
+
