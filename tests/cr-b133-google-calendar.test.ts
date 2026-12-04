@@ -11,7 +11,7 @@ vi.mock("@/lib/db", async () => {
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
-import { eventId, eventsFor, runCalendarSync, setExcluded } from "@/lib/google-calendar";
+import { daysAheadOf, eventId, eventsFor, runCalendarSync, setExcluded } from "@/lib/google-calendar";
 
 const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const saJson = JSON.stringify({ client_email: "sync@proj.iam.gserviceaccount.com", private_key: privateKey.export({ type: "pkcs8", format: "pem" }) });
@@ -102,5 +102,15 @@ describe("Google Calendar sync", () => {
     calls.length = 0;
     expect(await runCalendarSync({ now: new Date("2027-01-20T17:00:00Z"), fetcher, saJson })).toMatchObject({ removed: 0 });
     expect(calls.filter((c) => c.method === "DELETE")).toEqual([]);
+  });
+  it("audit (Dec 4): days ahead is the Owner's setting (90 to start, 7 to 365)", async () => {
+    expect(SETTING_DEFAULTS.calendarDaysAhead).toBe("90");
+    expect([daysAheadOf("30"), daysAheadOf("3"), daysAheadOf("x"), daysAheadOf("365")]).toEqual([30, 90, 90, 365]);
+    await db.update(schema.orders).set({ status: "CONFIRMED", eventDate: "2027-01-20", pickupDate: "2027-01-21" } as never);
+    await set("calendarDaysAhead", "30");
+    await runCalendarSync({ now, fetcher, saJson });
+    calls.length = 0;
+    await set("calendarDaysAhead", "60");
+    expect((await runCalendarSync({ now, fetcher, saJson })).put).toBe(3);
   });
 });

@@ -4884,6 +4884,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/calendar-sync/page.tsx",
   "lib/google-calendar.ts"
  ],
+ "calendarDaysAhead": [
+  "lib/google-calendar.ts"
+ ],
  "calendarStaffOn": [
   "app/admin/(app)/calendar-sync/page.tsx",
   "lib/google-calendar.ts"

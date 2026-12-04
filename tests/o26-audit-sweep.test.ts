@@ -6,7 +6,7 @@ import { auditSweep } from "../scripts/audit-sweep";
  * The scan is a heuristic; the gaps it found on Dec 3, 2026 are the baseline. A new action without a record fails
  * here; fixing an old one lowers the count (then lower BASELINE). Full list: npx tsx scripts/audit-sweep.ts
  */
-const BASELINE = 21; // Dec 4, 2026: 21 after Main (Deliveries send template records each text; Phone > Screens edits counted through editScreenDraft, proved in phase3-screen-drafts). // Dec 4, 2026: 27 after Admin (the sweep follows helpers in the same file; Admin library helpers proved in admin-audit-records; inbox labels recorded). Dec 3, 2026: 82 after Books, then Other listed taskAudit, the sign-in and password helpers, recordOldSolaSale and two non-changes (o26-other-helpers)
+const BASELINE = 15; // Dec 4, 2026: 68 this morning; 15 after Admin (AUDIT-8), Main (Deliveries text record, Screens edits via editScreenDraft) and Other (campaign and compliance helpers). The 15 left are Payments' (10) and Phone Line's (5), closed in their branches
 
 describe("O26 audit sweep", () => {
   const all = auditSweep();
