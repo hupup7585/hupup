@@ -1,3 +1,4 @@
+import { titleCase } from "@/lib/title-case";
 /**
  * New plan, document difference 8 (D1 #705-710: GA4, Google Ads, Meta pixel; D1 p10 and p15: off until approved) and
  * the cookie notice (D1 #711-733), built as a switch by Abraham's rule (Dec 3, 2026, 1:39 PM). Free services; nothing
@@ -51,7 +52,13 @@ export const checkAds = (v: string) => (!v.trim() || ADS_ID.test(v.trim()) ? nul
 export const checkClarity = (v: string) => (!v.trim() || CLARITY_ID.test(v.trim()) ? null : "Write the Microsoft Clarity project code (small letters and numbers, like abcd1234ef), or leave it empty.");
 export const checkPixel = (v: string) => (!v.trim() || PIXEL_ID.test(v.trim()) ? null : "Write the Meta pixel code (numbers only), or leave it empty.");
 
-export type AnalyticsSetup = { words: CookieWords; ga4: string | null; ads: string | null; pixel: string | null; clarity: string | null };
+export type AnalyticsSetup = { words: CookieWords; ga4: string | null; ads: string | null; pixel: string | null; clarity: string | null; choices: string | null };
+/** Audit Dec 4: the label of the link that lets a visitor change their cookie choice; the Owner's own words only
+ *  (no draft: the notice runs on the live site only), empty = no link. */
+export function checkChoicesLabel(v: string): string | null {
+  const t = String(v ?? "").trim();
+  return !t || (t.length <= 40 && !/[<>]/.test(t)) ? null : "Plain words, up to 40 characters.";
+}
 
 /** What the page loads: null = nothing (Off, not the live site, no ID, or the notice words not yet approved). */
 export function analyticsSetup(s: Record<string, unknown>, env: Record<string, string | undefined> = process.env): AnalyticsSetup | null {
@@ -64,7 +71,8 @@ export function analyticsSetup(s: Record<string, unknown>, env: Record<string, s
   const pixel = id(s.siteMetaPixelId, PIXEL_ID);
   const clarity = id(s.siteClarityId, CLARITY_ID);
   if (!ga4 && !ads && !pixel && !clarity) return null;
-  return { words: own as CookieWords, ga4, ads, pixel, clarity };
+  const choices = String(s.siteCookieChoicesLabel ?? "").trim();
+  return { words: own as CookieWords, ga4, ads, pixel, clarity, choices: choices && !checkChoicesLabel(choices) ? titleCase(choices) : null }; // a link label: Title Case
 }
 
 /** The pages it may run on: never Admin or a customer's private links. */

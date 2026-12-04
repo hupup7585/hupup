@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
  * New plan (switch siteAnalyticsOn, Off; live site only): the cookie notice. Google or Meta load only after Accept;
  * the choice is remembered on this phone or computer. Never on Admin or a customer's private links.
  */
-type Props = { words: { text: string; accept: string; decline: string }; ga4: string | null; ads: string | null; pixel: string | null; clarity?: string | null };
+type Props = { words: { text: string; accept: string; decline: string }; ga4: string | null; ads: string | null; pixel: string | null; clarity?: string | null; choices?: string | null };
 const KEY = "hu-cookies";
 
 /* audit Dec 4: once per page load, so moving between pages (or back from a private link) never adds the codes twice */
@@ -46,7 +46,7 @@ function load(p: Omit<Props, "words">) {
   }
 }
 
-export default function CookieConsent({ words, ga4, ads, pixel, clarity = null }: Props) {
+export default function CookieConsent({ words, ga4, ads, pixel, clarity = null, choices = null }: Props) {
   const path = usePathname() ?? "";
   const ok = !/^\/(admin|pay|paid|invoice|unsubscribe)(\/|$)/.test(path);
   const [choice, setChoice] = useState<string | null>("unknown");
@@ -58,14 +58,28 @@ export default function CookieConsent({ words, ga4, ads, pixel, clarity = null }
     setChoice(c);
     if (c === "yes" && ok) load({ ga4, ads, pixel, clarity });
   }, [ok, ga4, ads, pixel, clarity]);
-  if (!ok || choice !== null) return null;
+  if (!ok || choice === "unknown") return null;
   const pick = (c: "yes" | "no") => {
     try {
       localStorage.setItem(KEY, c);
     } catch {}
+    // audit Dec 4: declining after an earlier Accept reloads the page, so the codes already loaded are gone
+    if (c === "no" && loaded) {
+      window.location.reload();
+      return;
+    }
     setChoice(c);
     if (c === "yes") load({ ga4, ads, pixel, clarity });
   };
+  if (choice !== null) {
+    // audit Dec 4 (siteCookieChoicesLabel, empty = none): a link under the footer to see the notice again
+    if (!choices) return null;
+    return (
+      <div className="bg-hu-deep pb-4 text-center" data-cookie-choices>
+        <button type="button" onClick={() => setChoice(null)} className="text-sm text-white/80 underline underline-offset-4 hover:text-white">{choices}</button>
+      </div>
+    );
+  }
   return (
     <div role="region" aria-label="Cookies" data-cookie-notice className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-hu-deep bg-white px-4 py-4 text-hu-deep shadow-2xl">
       <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3">

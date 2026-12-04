@@ -4623,6 +4623,11 @@ const OTHER: Record<string, Explanation> = {
     where: "The Privacy Policy page (also under your own published Privacy text), only while analytics is on.",
     ifChanged: "The page shows the new line at once. Every change is in the history and Undo puts back the line before.",
   },
+  siteCookieChoicesLabel: {
+    what: "Your words for a small link at the bottom of every page that lets a visitor change their cookie choice (it shows the cookie notice again; declining after an earlier Accept reloads the page without Google, Meta or Clarity). Shown only while the analytics switch is on, on the live site. Empty (now): no link.",
+    where: "The bottom of every public page, under the footer, while analytics is on.",
+    ifChanged: "Shown from the next page. Every change is in the history and Undo puts back the setting before.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

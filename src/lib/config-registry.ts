@@ -32,6 +32,7 @@ import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
 import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkWeglotCode } from "@/lib/site-translate";
+import { checkChoicesLabel } from "@/lib/site-analytics";
 import { checkAnalyticsPrivacyLine } from "@/lib/site-analytics";
 import { checkClarity } from "@/lib/site-analytics";
 import { checkPrivacyLine } from "@/lib/lead-pages";
@@ -1739,6 +1740,7 @@ EXACT.siteSeasonCloseWords = { mode: "edit", label: "Hours: the words for a day 
 EXACT.siteLeadPagesPrivacyLine = { mode: "edit", label: "Privacy Policy: your line about the pages-seen count (shown only while that count is on; empty = draft on previews, none on the live site)", group: "Website: words", type: "text", wording: true, rule: (v) => checkPrivacyLine(String(v)) };
 EXACT.siteClarityId = { mode: "edit", label: "Microsoft Clarity project code (free heat maps), empty = none", group: "Website: switches", type: "text", rule: (v) => checkClarity(String(v)) };
 EXACT.siteAnalyticsPrivacyLine = { mode: "edit", label: "Privacy Policy: your line about analytics, ad codes and heat maps (shown only while analytics is on; empty = draft on previews, none on the live site)", group: "Website: words", type: "text", wording: true, rule: (v) => checkAnalyticsPrivacyLine(String(v)) };
+EXACT.siteCookieChoicesLabel = { mode: "edit", label: "Cookie notice: your label for the link under the footer that shows the notice again (empty = no link)", group: "Website: words", type: "text", wording: true, rule: (v) => checkChoicesLabel(String(v)) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

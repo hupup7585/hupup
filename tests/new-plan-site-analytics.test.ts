@@ -16,7 +16,7 @@ describe("analytics and cookie notice", () => {
   });
   it("needs the switch, the live site, all three notice words and at least one valid ID", () => {
     const s = { siteAnalyticsOn: true, siteCookieWords: words, siteGa4Id: "G-ABC123XYZ" };
-    expect(analyticsSetup(s, prod)).toEqual({ words: { text: "We use cookies.", accept: "Accept", decline: "No thanks" }, ga4: "G-ABC123XYZ", ads: null, pixel: null, clarity: null });
+    expect(analyticsSetup(s, prod)).toEqual({ words: { text: "We use cookies.", accept: "Accept", decline: "No thanks" }, ga4: "G-ABC123XYZ", ads: null, pixel: null, clarity: null, choices: null });
     expect(analyticsSetup(s, { VERCEL_ENV: "preview" })).toBeNull();
     expect(analyticsSetup({ ...s, siteCookieWords: "text: We use cookies." }, prod)).toBeNull();
     expect(analyticsSetup({ ...s, siteGa4Id: "" }, prod)).toBeNull();
@@ -49,6 +49,21 @@ describe("analytics and cookie notice", () => {
     expect(analyticsPrivacyLine({ siteAnalyticsOn: false, siteAnalyticsPrivacyLine: "Ours." }, prod)).toBeNull();
     expect(checkAnalyticsPrivacyLine("a\nb")).toMatch(/plain words/);
     expect(checkAnalyticsPrivacyLine("x".repeat(401))).toMatch(/400/);
+  });
+  it("change-your-choice link (audit Dec 4): the Owner's label only; empty = none; shows the notice again; decline after Accept reloads", async () => {
+    const { checkChoicesLabel } = await import("@/lib/site-analytics");
+    expect((SETTING_DEFAULTS as Record<string, unknown>).siteCookieChoicesLabel).toBe("");
+    const s = { siteAnalyticsOn: true, siteCookieWords: words, siteGa4Id: "G-ABC123XYZ" };
+    expect(analyticsSetup(s, prod)?.choices).toBeNull();
+    expect(analyticsSetup({ ...s, siteCookieChoicesLabel: "change your cookie choice" }, prod)?.choices).toBe("Change Your Cookie Choice");
+    expect(analyticsSetup({ ...s, siteCookieChoicesLabel: "<b>x</b>" }, prod)?.choices).toBeNull();
+    expect(checkChoicesLabel("x".repeat(41))).toMatch(/40/);
+    const src = readFileSync("src/components/site/CookieConsent.tsx", "utf8");
+    expect(src).toMatch(/if \(!choices\) return null;/);
+    expect(src).toMatch(/onClick=\{\(\) => setChoice\(null\)\}/);
+    expect(src).toMatch(/if \(c === "no" && loaded\) \{\n\s*window\.location\.reload\(\);/);
+    expect(src).toMatch(/if \(!ok \|\| choice === "unknown"\) return null;/); // never on private links, nothing before reading the choice
+    expect(readFileSync("src/app/layout.tsx", "utf8")).toContain("choices={analytics.choices}");
   });
   it("ID and word checks", () => {
     expect(checkGa4("G-ABC123XYZ")).toBeNull();

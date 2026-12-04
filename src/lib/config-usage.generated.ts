@@ -8134,6 +8134,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/site-analytics.ts",
   "lib/website-preview.ts"
  ],
+ "siteCookieChoicesLabel": [
+  "components/site/CookieConsent.tsx",
+  "lib/site-analytics.ts",
+  "lib/website-preview.ts"
+ ],
  "siteTranslateOn": [
   "app/layout.tsx",
   "components/site/TranslateLoader.tsx",
