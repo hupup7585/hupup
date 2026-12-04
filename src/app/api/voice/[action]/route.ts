@@ -5,6 +5,9 @@ import { readTwilioRequest, twiml } from "@/lib/http/twilio-request";
 import { twimlSummary } from "@/lib/ivr/twiml-log";
 
 export const dynamic = "force-dynamic";
+// Phone audit (Dec 4, 2026): P29 waits out a staff phone's ring time and the gap after the reply (about 30 seconds,
+// in after()); without this the function could be stopped first and the next phone would wait for the backup step
+export const maxDuration = 60;
 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;

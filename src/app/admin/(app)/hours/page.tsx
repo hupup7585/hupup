@@ -193,7 +193,7 @@ function ScheduleForm({ schedule, on, line, group, seasonAllowed = true }: { sch
         ))}
       </div>
       <label className="block">
-        <span className="label">Dates with their own hours, one per line (a day off, a busy week)</span>
+        <span className="label">Dates with Their Own Hours, One per Line (a Day Off, a Busy Week)</span>
         <textarea name="overrides" rows={3} defaultValue={formatDateOverrides(schedule.overrides)} className="input font-mono text-sm" placeholder={"2026-12-24 closed Day off\n2026-12-28 to 2026-12-30 09:00-22:00 Busy week"} />
         <span className="mt-1 block text-xs text-muted">A date or a range (2026-12-28 to 2026-12-30), then Closed or the hours, then an optional note. These win over the weekly hours.</span>
       </label>

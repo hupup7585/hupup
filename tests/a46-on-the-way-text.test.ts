@@ -66,6 +66,23 @@ describe("A46: automatic on-the-way text", () => {
     expect(h.sent).toHaveLength(1);
   });
 
+  it("audit Dec 4: a paused order (Pause Automatic Messages, CR-20-2) gets no on-the-way text; the skip is logged once", async () => {
+    const { setPaused } = await import("@/lib/message-pause");
+    const [o2] = await db.insert(schema.orders).values({ channel: "PHONE", customerId: order.customerId, eventDate: "2026-12-03", pickupDate: "2026-12-04", status: "CONFIRMED" }).returning();
+    const paused = { ...order, id: o2.id };
+    await setPaused(o2.id, true, null);
+    h.sent.length = 0;
+    h.s = { onTheWayAutoTemplate: "custom.c1", messagePauseOn: true };
+    expect(await sendOnTheWayText(paused, "+18455550140", thu)).toBe("skipped");
+    expect(await sendOnTheWayText(paused, "+18455550140", thu)).toBe("skipped");
+    expect(h.sent).toHaveLength(0);
+    const { eq } = await import("drizzle-orm");
+    expect(await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, `${o2.id}:on_the_way_auto`))).toHaveLength(1);
+    await setPaused(o2.id, false, null);
+    expect(await sendOnTheWayText(paused, "+18455550140", thu)).toBe("sent"); // resumed: sent as usual
+    h.s = { onTheWayAutoTemplate: "custom.c1", messagePauseOn: false };
+  });
+
   it("starts when a delivery is marked Out for Delivery; a failure never stops the stage", () => {
     const src = readFileSync("src/lib/delivery-stop-steps.ts", "utf8");
     expect(src).toContain('if (stage === "out_for_delivery") {\n    await (await import("@/lib/on-the-way-text")).sendOnTheWayText(full.order, full.customer?.phone).catch(');

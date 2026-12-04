@@ -26,3 +26,20 @@ export async function sendOrderInvoiceAction(orderId: number) {
   revalidatePath(orderPath(orderId));
   redirect(`${orderPath(orderId)}?${msgQuery(msg, "invoice")}`);
 }
+
+/** Books (Abraham, Nov 29, 2026): Send Invoice by Text, only once the text words are approved. Owner and Secretary. */
+export async function sendOrderInvoiceTextAction(orderId: number) {
+  if (!isDbId(orderId)) return;
+  const s = await requireStaff(["owner", "secretary"]);
+  let msg: string;
+  try {
+    const { sendOrderInvoiceText } = await import("@/lib/invoice-send");
+    const r = await sendOrderInvoiceText(orderId, s.userId ?? null);
+    msg = `Invoice ${r.number} texted to ${r.to}.`;
+  } catch (e) {
+    if (!(e instanceof BooksError)) console.error("text invoice failed", e);
+    msg = `Not sent: ${e instanceof BooksError ? e.message : "something went wrong. Please try again."}`;
+  }
+  revalidatePath(orderPath(orderId));
+  redirect(`${orderPath(orderId)}?${msgQuery(msg, "invoice")}`);
+}

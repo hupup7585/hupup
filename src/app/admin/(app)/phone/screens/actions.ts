@@ -59,7 +59,7 @@ export async function addLineAction(fd: FormData) {
     // New plan 3B item 2: a contraction is refused unless the Owner ticks the override for an approved exception (logged)
     const allowContraction = fd.get("allowContraction") === "on";
     const r = await addCustomSlot({ name, group: "Menu lines", text, lookup: `${screen} ${name}`, allowContraction }, existing, o.userId);
-    if (!r.ok) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.message} If these exact words are an approved exception, tick "Approved exception: keep the contraction" and add it again.`)}`);
+    if (!r.ok) return back(screen, `err=${encodeURIComponent(`Not saved. ${r.message} If these exact words are an approved exception, tick "Approved Exception: Keep the Contraction" and add it again.`)}`);
     ref = r.key;
     if (allowContraction) {
       const { db, schema } = await import("@/lib/db");

@@ -11,11 +11,40 @@ import { BooksError } from "@/lib/books";
  *  - Sent by staff during Shabbes or Yom Tov: held, and goes out by itself right after (the Inbox's scheduled send),
  *    with a note on the order.
  *  - Every send is logged on the order: who, when, how, to whom, which invoice.
- * By text: waits for Abraham's approval of the words (proposed in the note to Hark).
+ * By text: only once Abraham approves the words on Settings, New Plan Words, Invoice by Text (empty to start: no button,
+ * nothing texted). Never on Shabbos or Yom Tov (refused; send it after); a number that replied STOP is never texted.
  */
-export const INVOICE_TEXT_APPROVED = false;
+export type InvoiceSend = { number: string; invoiceId: number; how: "email" | "text"; to: string; held: Date | null; sent: boolean };
 
-export type InvoiceSend = { number: string; invoiceId: number; how: "email"; to: string; held: Date | null; sent: boolean };
+/** The approved invoice text, or null while it is not approved (no button, nothing texted). */
+export async function invoiceTextWords(): Promise<string | null> {
+  const { approvedWords } = await import("@/lib/draft-words");
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  return approvedWords("invoiceText", st)?.message ?? null;
+}
+
+/** Books (Abraham, Nov 29, 2026): the invoice by text with the approved words; every send logged on the order. */
+export async function sendOrderInvoiceText(orderId: number, userId: number | null, now = new Date()): Promise<InvoiceSend> {
+  const words = await invoiceTextWords();
+  if (!words) throw new BooksError("The invoice text words are not approved yet (Settings, New Plan Words). Nothing was sent.");
+  const { bookingLock } = await import("@/lib/jewish-calendar");
+  if (bookingLock(now, (await (await import("@/lib/settings")).getSettings()) as never).locked) throw new BooksError("It is Shabbos or Yom Tov: nothing is texted now. Send it after.");
+  const [o] = await db.select().from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!o) throw new BooksError("Order not found.");
+  const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)).limit(1) : [];
+  const to = (c?.phone ?? "").trim();
+  if (!to) throw new BooksError("This customer has no phone number. Add it on the customer page, then send again.");
+  const inv = await invoiceForOrder(orderId, userId);
+  const number = inv.number ?? String(inv.id);
+  const { currentInvoiceLink } = await import("@/lib/invoice-link");
+  const link = await currentInvoiceLink(inv.id);
+  const body = words.replace(/\{number\}/g, number).replace(/\{link\}/g, link);
+  const { sendSms } = await import("@/lib/notify");
+  const r = await sendSms(to, body, { kind: "transactional", event: "invoice_text", orderId, customerId: c?.id, userId });
+  if (!r.sent) throw new BooksError(r.blocked === "opted_out" ? "This number replied STOP; not texted." : r.error || "Not texted.");
+  await db.insert(schema.auditLog).values({ userId, action: "invoice.sent", entityType: "order", entityId: String(orderId), after: { invoiceId: inv.id, number, how: "text", to, held: null, sent: true } });
+  return { number, invoiceId: inv.id, how: "text", to, held: null, sent: true };
+}
 
 async function invoiceForOrder(orderId: number, userId: number | null) {
   const { docDetail, docFromBooking, issueDoc } = await import("@/lib/invoices");

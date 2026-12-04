@@ -52,7 +52,7 @@ export default function RoutingForm({
         <input name="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="input" placeholder={RING_KEY_DEFAULT_NAMES[ringKey]} />
       </label>
       <label className="block">
-        <span className="label">What staff hear when they answer (leave empty for the standard announcement)</span>
+        <span className="label">What Staff Hear When They Answer (Leave Empty for the Standard Announcement)</span>
         <textarea name="announce" value={announce} onChange={(e) => setAnnounce(e.target.value)} rows={2} maxLength={300} className="input" placeholder={staffAnnouncement(ringKey, name.trim() || RING_KEY_DEFAULT_NAMES[ringKey], undefined, undefined, number)} />
         <span className="mt-1 block text-sm" data-announcement>
           Staff hear: &ldquo;{staffAnnouncement(ringKey, name.trim() || RING_KEY_DEFAULT_NAMES[ringKey], announce, undefined, number)}&rdquo;
@@ -70,12 +70,12 @@ export default function RoutingForm({
           </select>
         </label>
         <div className="flex items-center gap-2 font-semibold">
-          <Segmented name="afterHours" defaultOn={Boolean(initial.afterHours)} ariaLabel="Ring after the office closes too" />
-          Ring after the office closes too
+          <Segmented name="afterHours" defaultOn={Boolean(initial.afterHours)} ariaLabel="Ring After the Office Closes Too" />
+          Ring After the Office Closes Too
         </div>
       </div>
       <fieldset className="grid gap-3 rounded-xl border border-line p-3 sm:grid-cols-4" data-after-hours-window>
-        <legend className="px-1 text-sm font-semibold">After-hours ringing times, Eastern time (only when the box above is ticked)</legend>
+        <legend className="px-1 text-sm font-semibold">After-Hours Ringing Times, Eastern Time (Only When the Box Above Is Ticked)</legend>
         <label className="block">
           <span className="label">From</span>
           <input type="time" name="afterFrom" defaultValue={initial.afterFrom ?? ""} className="input" />
@@ -102,7 +102,7 @@ export default function RoutingForm({
       </fieldset>
       <p className="text-xs text-muted">Shabbos and Yom Tov: nothing rings; callers go to this line&rsquo;s voicemail.</p>
       <label className="block">
-        <span className="label">Numbers to ring, one per line: Name | phone | seconds to ring (5 to 60), up to 20 numbers</span>
+        <span className="label">Numbers to Ring, One per Line: Name | Phone | Seconds to Ring (5 to 60), up to 20 Numbers</span>
         <textarea name="targets" rows={3} defaultValue={initial.targets} className="input font-mono text-sm" placeholder={"Sara office phone | (845) 555-0123 | 20\nMoshe mobile | (845) 555-0145 | 15"} />
         <span className="mt-1 block text-xs text-muted" data-ring-example>
           Example: <code>Sara office phone | (845) 555-0123 | 20</code> rings Sara for 20 seconds. Use each person&rsquo;s own phone, never the hotline (845) 415-7585 or the public number (845) 777-7585 (both lead back into the phone menu).

@@ -465,6 +465,7 @@ const EXACT: Record<string, Spec> = {
   orderEmailHistoryOn: { mode: "edit", label: "Orders: Email History on the Order Page", group: "Texts and emails", type: "bool", }, // new plan A511
   shortLinksOn: { mode: "edit", label: "Promotions: Our Own Short Links", group: "Texts and promotions", type: "bool", }, // new plan A513
   shortLinkHosts: { mode: "edit", label: "Short Links: Other Approved Websites", group: "Texts and promotions", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A513
+  mailchimpExportOn: { mode: "edit", label: "Promotions: Download for Mailchimp", group: "Texts and promotions", type: "bool", }, // new plan A540
   trackingLinksOn: { mode: "edit", label: "Promotions: Tracking Links and Square Barcodes", group: "Texts and promotions", type: "bool", }, // new plan A539
   campaignFiltersOn: { mode: "edit", label: "Promotions: Choose Customers by Filters", group: "Texts and promotions", type: "bool", }, // new plan A528
   upsellAfterBookingOn: { mode: "edit", label: "Promotions: Add-on Offer After Booking (Draft)", group: "Texts and promotions", type: "bool", }, // new plan A530
@@ -753,6 +754,8 @@ const EXACT: Record<string, Spec> = {
   giftCardPayPageNo: page("/admin/payments/more", "Payments", { label: "Gift card not used line (approved)" }),
   damageWaiverGiveBackOn: { mode: "edit", label: "Give Back the Damage Waiver", group: "Payments", type: "bool" },
   orderTipsOn: { mode: "edit", label: "Tip Line on the Order", group: "Payments", type: "bool" },
+  invoiceTextMessageWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (draft)" }),
+  invoiceTextMessageWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Invoice text message (approved)" }),
   changedTimeTextWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time message (draft)" }),
   changedTimeTextWords: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time message (approved)" }),
   changedTimeSubjectWordsDraft: page("/admin/owner-settings/new-plan-words", "Settings", { label: "Changed delivery time email subject (draft)" }),
@@ -1478,6 +1481,7 @@ const EXACT: Record<string, Spec> = {
   payNowNoCardGo: { mode: "edit", label: "Payment Link Email Failed, No Card Payment by Phone: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "operator", "text"] }, // Dec 4 question
   streetMoreLettersLine: { mode: "edit", label: "Street Keypad Search: Line When More Than Nine Streets Match", group: "Phone: address", type: "bool" }, // Dec 4 question
   termsLinkFailGo: { mode: "edit", label: "Terms Link Could Not Be Sent: Where the Caller Goes", group: "Phone: checkout", type: "choice", choices: ["menu", "terms"] }, // Dec 4 question
+  key7NoBoatLine: { mode: "edit", label: "Key 7: Delivery Line Without the Extra Boat Charge", group: "Phone: menus", type: "bool" }, // Dec 4 question
   key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question
   oceanPriceChangeLine: { mode: "edit", label: "Ocean Balls: Say the New Price When the Balloon Is Removed", group: "Phone: menus", type: "bool" }, // Dec 4 question
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
