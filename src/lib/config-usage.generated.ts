@@ -4007,6 +4007,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/stop-order.ts"
  ],
+ "routeMapApps": [
+  "app/admin/deliveries/page.tsx",
+  "lib/choice-info.ts",
+  "lib/delivery-route.ts"
+ ],
  "deliveryStopOrder": [
   "app/admin/(app)/route-planner/actions.ts",
   "app/admin/deliveries/actions.ts",

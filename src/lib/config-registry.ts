@@ -258,6 +258,7 @@ const EXACT: Record<string, Spec> = {
   catalogDraftsOn: { mode: "edit", label: "Catalog: Save as Draft and Publish Draft for items", group: "Catalog", type: "bool" }, // new plan WF-3.3-2
   editPresenceOn: { mode: "edit", label: "Edit Order: warn when someone else opened the same order in the last 15 minutes", group: "Orders", type: "bool" }, // new plan WF-4.4-11
   stopOrderOn: { mode: "edit", label: "Deliveries: set the stop order by hand (Up and Down)", group: "Delivery", type: "bool" }, // new plan WF-8-5
+  routeMapApps: { mode: "edit", label: "Deliveries: Map Buttons on Each Stop", group: "Delivery", type: "choice", choices: ["google_waze", "google", "waze", "apple", "all"] }, // delivery idea #1
   deliveryStopOrder: { mode: "edit", label: "Deliveries: the stop order set by hand, per day (set on Deliveries)", group: "Delivery", type: "text", rule: (v) => stopOrderRule(v) }, // new plan WF-8-5
   equipmentDetailsOn: { mode: "edit", label: "Catalog: equipment details on items (shown to staff and on the driver's stop)", group: "Catalog", type: "bool" }, // new plan WF-5-13..16 / WF-12-2
   equipmentDetailFields: { mode: "edit", label: "Catalog: equipment detail names per category (Category: Field, Field)", group: "Catalog", type: "text", rule: (v) => detailFieldsRule(v) }, // new plan WF-5-13..16

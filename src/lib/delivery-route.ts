@@ -21,7 +21,7 @@ export type RouteStop = {
 };
 
 export type RouteLink = { label: string; url: string };
-export type NextLeg = { label: string; address: string; toStock: boolean; google: string; waze: string };
+export type NextLeg = { label: string; address: string; toStock: boolean; google: string; waze: string; apple: string };
 
 const clean = (a: string | null | undefined) => (a ?? "").replace(/\s+/g, " ").trim();
 
@@ -38,6 +38,28 @@ export function googleDirections(origin: string | null, destination: string, way
 /** Waze: drive from here to this address. */
 export function wazeTo(address: string): string {
   return `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;
+}
+
+/** Apple Maps driving directions (free link; opens the Maps app on an iPhone). from null = from where the phone is. */
+export function appleTo(address: string, from: string | null = null): string {
+  const p = new URLSearchParams();
+  if (from) p.set("saddr", from);
+  p.set("daddr", address);
+  p.set("dirflg", "d");
+  return `https://maps.apple.com/?${p.toString()}`;
+}
+
+/**
+ * Delivery idea #1 (Abraham's ideas list, Dec 4, 2026, 11:05 AM ET), routeMapApps: which map buttons a stop shows.
+ * "google_waze" (today: Google Maps and Waze), "google", "waze", "apple" (Apple Maps only) or "all" (all three).
+ * Free links only. The whole-day links stay Google Maps (only Google takes many stops in one link).
+ */
+export type MapApp = "google" | "waze" | "apple";
+export function mapApps(st: Record<string, unknown> | null | undefined): MapApp[] {
+  const v = String(st?.routeMapApps ?? "google_waze");
+  if (v === "google" || v === "waze" || v === "apple") return [v];
+  if (v === "all") return ["google", "waze", "apple"];
+  return ["google", "waze"];
 }
 
 /** Drop a stop that is at the same address as the one right before it (e.g. a pickup and a drop-off at one house). */
@@ -75,7 +97,7 @@ export function nextLeg(stops: RouteStop[], i: number, stockAddress: string | nu
   const stock = clean(stockAddress);
   const target = next ? { label: next.label, address: clean(next.address), toStock: false } : stock ? { label: "Back to stock", address: stock, toStock: true } : null;
   if (!target) return null;
-  return { ...target, google: googleDirections(from, target.address), waze: wazeTo(target.address) };
+  return { ...target, google: googleDirections(from, target.address), waze: wazeTo(target.address), apple: appleTo(target.address, from) };
 }
 
 /** The first stop still to do (for "start the run" from wherever the driver is). */
@@ -83,7 +105,7 @@ export function firstLeg(stops: RouteStop[]): NextLeg | null {
   const s = stops.find((x) => !x.done && clean(x.address));
   if (!s) return null;
   const a = clean(s.address);
-  return { label: s.label, address: a, toStock: false, google: googleDirections(null, a), waze: wazeTo(a) };
+  return { label: s.label, address: a, toStock: false, google: googleDirections(null, a), waze: wazeTo(a), apple: appleTo(a) };
 }
 
 /**

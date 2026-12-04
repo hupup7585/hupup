@@ -1132,6 +1132,7 @@ export const SETTING_DEFAULTS = {
   catalogDraftsOn: false, // new plan WF-3.3-2: Save as Draft / Publish Draft for live Catalog items; Off = Save Item only
   editPresenceOn: false, // new plan WF-4.4-11: warn when another staff member opened the same order to edit; Off = no warning
   stopOrderOn: false, // new plan WF-8-5: Up and Down on Deliveries to set the stop order by hand; Off = by time
+  routeMapApps: "google_waze", // delivery idea #1 (Dec 4, 2026): the map buttons on a stop: google_waze (today), google, waze, apple or all
   deliveryStopOrder: "", // new plan WF-8-5: the order set by hand, per day (set on Deliveries)
   equipmentDetailsOn: false, // new plan WF-5-13..16 / WF-12-2: staff equipment details on Catalog items and driver stops; Off = none
   equipmentDetailFields: "Jumping balloons: Capacity, Blower, Outlet Distance, Anchoring, Surface, Wind Limit, Wet or Dry, Cleaning\nMaze: Modules, Footprint, Compatible Pieces, Power, Staffing\nLaser: Sets, Guns, Vests, Headsets, Chargers, Batteries\nPaddle: Boat Number, Capacity, Safety Equipment, Launch Location", // WF-5-13..16 field names per category

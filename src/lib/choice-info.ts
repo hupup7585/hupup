@@ -927,6 +927,13 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   phoneStarHouseMode: STAR,
   phoneStarUnitMode: STAR,
+  routeMapApps: {
+    google_waze: { label: "Google Maps and Waze", note: "Both buttons on each stop (today)." },
+    google: { label: "Google Maps Only", note: "Only the Google Maps button." },
+    waze: { label: "Waze Only", note: "Only the Waze button." },
+    apple: { label: "Apple Maps Only", note: "Only an Apple Maps button (opens the Maps app on an iPhone)." },
+    all: { label: "All Three", note: "Google Maps, Waze and Apple Maps buttons." },
+  },
   // Delivery ideas #2, #4, #5 and #7 (Abraham's ideas list, Dec 4, 2026, 11:05 AM ET; all Off to start)
   runningLateChannel: {
     text: { label: "Text", note: "A text; an email only when the customer has no text consent (like the other driver texts)." },

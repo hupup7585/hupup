@@ -14,7 +14,7 @@ import { db, schema } from "@/lib/db";
 import { addDays } from "@/lib/dates";
 import { orderNumber } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
-import { dayRunLinks, firstLeg, nextLeg, type NextLeg, type RouteStop } from "@/lib/delivery-route";
+import { dayRunLinks, firstLeg, mapApps, nextLeg, type MapApp, type NextLeg, type RouteStop } from "@/lib/delivery-route";
 import { Badge, PageHeader } from "@/components/staff/ui";
 import PrintButton from "@/components/staff/PrintButton";
 import { logoutAction } from "../login/actions";
@@ -198,6 +198,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   }));
   const run = dayRunLinks(route, stockAddress);
   const first = firstLeg(route);
+  // delivery idea #1 (routeMapApps, "google_waze" = today): which map buttons each stop shows
+  const apps = mapApps((await getSettings()) as unknown as Record<string, unknown>);
   const noAddress = route.filter((r) => !r.address?.trim()).length;
 
   return (
@@ -362,7 +364,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                 </a>
               ))}
             </div>
-            {first && <LegLinks leg={first} prefix="First stop" />}
+            {first && <LegLinks leg={first} prefix="First stop" apps={apps} />}
             {noAddress > 0 && <p className="mt-2 text-sm font-semibold text-[#b3261e]">{noAddress === 1 ? "1 stop has" : `${noAddress} stops have`} no address and {noAddress === 1 ? "is" : "are"} left out of the route.</p>}
           </section>
         )}
@@ -464,7 +466,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   )}
                   {(() => {
                     const leg = nextLeg(route, route.findIndex((r) => r.key === `${o.id}-${stop}`), stockAddress);
-                    return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} /> : null;
+                    return leg ? <LegLinks leg={leg} prefix={leg.toStock ? "Then" : "Next"} apps={apps} /> : null;
                   })()}
                 </article>
               </li>
@@ -476,8 +478,9 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   );
 }
 
-/** "Next: Pick up · Name" with Google Maps and Waze buttons (large, thumb-friendly). */
-function LegLinks({ leg, prefix }: { leg: NextLeg; prefix: string }) {
+/** "Next: Pick up · Name" with the map buttons chosen in routeMapApps (large, thumb-friendly). */
+const MAP_NAMES: Record<MapApp, string> = { google: "Google Maps", waze: "Waze", apple: "Apple Maps" };
+function LegLinks({ leg, prefix, apps }: { leg: NextLeg; prefix: string; apps: MapApp[] }) {
   return (
     <div data-next-leg className="no-print mt-3 rounded-xl border border-line bg-bg p-3">
       <div className="text-sm">
@@ -486,13 +489,12 @@ function LegLinks({ leg, prefix }: { leg: NextLeg; prefix: string }) {
         </span>
         <span className="block text-muted">{leg.address}</span>
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <a data-nav="google" href={leg.google} target="_blank" rel="noopener noreferrer" className="btn-ghost whitespace-nowrap px-3">
-          <Navigation className="h-4 w-4 shrink-0" aria-hidden /> Google Maps
-        </a>
-        <a data-nav="waze" href={leg.waze} target="_blank" rel="noopener noreferrer" className="btn-ghost whitespace-nowrap px-3">
-          <Navigation className="h-4 w-4 shrink-0" aria-hidden /> Waze
-        </a>
+      <div className={`mt-2 grid gap-2 ${apps.length === 1 ? "grid-cols-1" : apps.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+        {apps.map((a) => (
+          <a key={a} data-nav={a} href={leg[a]} target="_blank" rel="noopener noreferrer" className="btn-ghost whitespace-nowrap px-3">
+            <Navigation className="h-4 w-4 shrink-0" aria-hidden /> {MAP_NAMES[a]}
+          </a>
+        ))}
       </div>
     </div>
   );
