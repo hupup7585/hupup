@@ -3232,6 +3232,30 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
  ],
+ "surveyServiceWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surveyServiceWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surveyExperienceWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surveyExperienceWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surveyItemWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "surveyItemWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
  "key7HoursSource": [
   "lib/choice-info.ts",
   "lib/choice-notes.ts",

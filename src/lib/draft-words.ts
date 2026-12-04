@@ -30,6 +30,9 @@ export const DRAFT_WORDS = {
   docViewGuests: { draftKey: "docViewGuestsWordsDraft", approvedKey: "docViewGuestsWords", title: "Quotes and Invoices: Extra Lines: Guest Count Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
   docViewEventType: { draftKey: "docViewEventTypeWordsDraft", approvedKey: "docViewEventTypeWords", title: "Quotes and Invoices: Extra Lines: Event Type Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
   docViewSender: { draftKey: "docViewSenderWordsDraft", approvedKey: "docViewSenderWords", title: "Quotes and Invoices: Extra Lines: Sender Label", help: "Shown on quotes and invoices, the event and sender lines. Customers see only the approved copy; until it is approved that part does not show.", page: "/admin/owner-settings/new-plan-words" },
+  surveyService: { draftKey: "surveyServiceWordsDraft", approvedKey: "surveyServiceWords", title: "Satisfaction Survey by Phone: Service Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
+  surveyExperience: { draftKey: "surveyExperienceWordsDraft", approvedKey: "surveyExperienceWords", title: "Satisfaction Survey by Phone: Event Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
+  surveyItem: { draftKey: "surveyItemWordsDraft", approvedKey: "surveyItemWords", title: "Satisfaction Survey by Phone: Item Question", help: "Shown on the Marketing page: the questions staff read to the customer after the event. Staff see the survey form only once every question is approved.", page: "/admin/owner-settings/new-plan-words" },
 } as const;
 export type DraftWordsId = keyof typeof DRAFT_WORDS;
 
@@ -52,6 +55,7 @@ export const NEW_PLAN_WORD_GROUPS = {
   eventPlan: ["heading", "body", "button", "done", "error"],
   pickupSheet: ["title", "intro", "agree", "signature", "printedName", "date"],
   docView: ["guests", "eventType", "sender"],
+  survey: ["service", "experience", "item"],
 } as const;
 export type NewPlanWordGroup = keyof typeof NEW_PLAN_WORD_GROUPS;
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);

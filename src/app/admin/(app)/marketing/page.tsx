@@ -34,6 +34,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   const tags = L.campaignFiltersOn(st) ? await (await import("@/lib/customer-profile")).allTags() : [];
   const rules = L.upsellRules(st);
   const survey = L.customerSurveyOn(st) ? await L.surveys() : null;
+  const surveyWords = survey ? (await import("@/lib/draft-words")).approvedWords("survey", st) : null; // Admin deep audit Dec 4: only approved questions are read to customers
   const refs = L.referralRewardsOn(st) ? await L.referrals() : [];
   const reward = Math.max(0, Number(st.referralRewardDollars) || 0);
   return (
@@ -83,18 +84,24 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
       {survey && (
         <section className="card p-4 text-sm" data-customer-survey>
           <h2 className="text-lg font-extrabold">Satisfaction Survey by Phone</h2>
-          <p className="mb-2 text-muted">Read the questions to the customer after the event and write down the answers (draft questions, wait for Abraham&apos;s OK). Nothing is sent.</p>
+          {!surveyWords ? (
+            <p className="mb-2 font-semibold" role="status" data-survey-waiting>The survey questions wait for Abraham&apos;s approval on Settings, New Plan Words. Do not read the drafts to customers yet.</p>
+          ) : (
+          <>
+          <p className="mb-2 text-muted">Read the questions to the customer after the event and write down the answers. Nothing is sent.</p>
           <form action={surveyAnswerAction} className="grid gap-2 sm:grid-cols-2">
             <label className="block"><span className="label">Order Number</span><input name="orderNumber" inputMode="numeric" required className="input" /></label>
-            {L.SURVEY_QUESTIONS_DRAFT.map((q) => (
-              <label key={q.key} className="block"><span className="label">{q.text}</span>
-                <select name={q.key} required className="input" defaultValue=""><option value="" disabled>Choose</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+            {L.SURVEY_KEYS.map((k) => (
+              <label key={k} className="block"><span className="label">{surveyWords[k]}</span>
+                <select name={k} required className="input" defaultValue=""><option value="" disabled>Choose</option>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n}</option>)}</select>
               </label>
             ))}
             <label className="block sm:col-span-2"><span className="label">Comment</span><input name="comment" maxLength={500} className="input" /></label>
             <button className="btn-dark sm:col-span-2" type="submit">Save Answers</button>
           </form>
-          <p className="mt-3">Averages: {L.SURVEY_QUESTIONS_DRAFT.map((q) => `${q.key === "item" ? "Item" : q.key === "service" ? "Service" : "Experience"} ${survey.averages[q.key] ?? "none yet"}`).join(" · ")}</p>
+          </>
+          )}
+          <p className="mt-3">Averages: {L.SURVEY_KEYS.map((k) => `${k === "item" ? "Item" : k === "service" ? "Service" : "Experience"} ${survey.averages[k] ?? "none yet"}`).join(" · ")}</p>
           <ul className="mt-2 space-y-1">
             {survey.rows.slice(0, 50).map((r) => (
               <li key={r.id}><Link className="text-navy underline" href={orderPath(r.orderId!)}>Order number {orderNumber(r.orderId!)}</Link>: service {String(r.data.service)}, experience {String(r.data.experience)}, item {String(r.data.item)}{r.data.comment ? `, "${String(r.data.comment)}"` : ""} · {dualDateTime(r.createdAt)}</li>
