@@ -1527,6 +1527,18 @@ const EXACT: Record<string, Spec> = {
   key7NoBoatLine: { mode: "edit", label: "Key 7: Delivery Line Without the Extra Boat Charge", group: "Phone: menus", type: "bool" }, // Dec 4 question
   key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question
   oceanPriceChangeLine: { mode: "edit", label: "Ocean Balls: Say the New Price When the Balloon Is Removed", group: "Phone: menus", type: "bool" }, // Dec 4 question
+  phoneOrderStatus: { mode: "edit", label: "Order Status by Caller Number", group: "Phone: menus", type: "bool" }, // P-A
+  phoneOrderStatusKey: { mode: "edit", label: "Order Status: Main Menu Key", group: "Phone: menus", type: "choice", choices: ["5", "#"] }, // P-A
+  phoneOrderStatusRecentDays: { mode: "edit", label: "Order Status: Days a Past Order Still Counts", group: "Phone: menus", type: "number", min: 0, max: 30 }, // P-A
+  phoneCallbackOffer: { mode: "edit", label: "Call Back Offer Instead of Waiting on Hold", group: "Phone: ringing", type: "bool" }, // P-B
+  phoneCallbackOfferSeconds: { mode: "edit", label: "Call Back Offer: Seconds of Waiting Before It Plays", group: "Phone: ringing", type: "number", min: 30, max: 900 }, // P-B
+  phoneCallbackLines: { mode: "edit", label: "Call Back Offer: Lines That Offer It", group: "Phone: ringing", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^[0-9]$/.test(x)) ? null : "Type line numbers (0 to 9) separated by commas.") }, // P-B
+  phoneTextPhotoTerms: { mode: "edit", label: "Photo of the Item by Text", group: "Phone: booking", type: "bool" }, // P-C
+  phonePhotoScreens: { mode: "edit", label: "Photo by Text: Item Screens That Offer It", group: "Phone: booking", type: "choice", choices: ["both", "balloon", "product"] }, // P-C
+  phonePhotoKey: { mode: "edit", label: "Photo by Text: Key", group: "Phone: booking", type: "choice", choices: ["3", "4", "5", "6", "7", "8", "9"] }, // P-C
+  phoneMissedCallText: { mode: "edit", label: "Missed-Call Text", group: "Phone: menus", type: "bool" }, // P-D
+  phoneMissedCallTextWhen: { mode: "edit", label: "Missed-Call Text: When", group: "Phone: menus", type: "choice", choices: ["both", "hangup", "after_hours"] }, // P-D
+  phoneMissedCallTextLink: { mode: "edit", label: "Missed-Call Text: Link", group: "Phone: menus", type: "choice", choices: ["book", "home"] }, // P-D
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15

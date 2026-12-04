@@ -1913,6 +1913,18 @@ export const SETTING_DEFAULTS = {
   key7NoBoatLine: false, // Dec 4 question: key 7 with no extra-boat charge plays the draft line without the boat amount, once approved
   key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
   oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
+  phoneOrderStatus: false, // P-A (Abraham approved Dec 4, 2026, 11:00 AM ET): order status by caller number (off; draft lines)
+  phoneOrderStatusKey: "5", // P-A: the main menu key for the order status offer (5 or pound; proposed to Hark)
+  phoneOrderStatusRecentDays: "3", // P-A: orders this many days back still count as recent (0 to 30)
+  phoneCallbackOffer: false, // P-B (Abraham approved Dec 4, 2026): call back offer instead of waiting on hold (off; draft lines)
+  phoneCallbackOfferSeconds: "120", // P-B: seconds of waiting before the offer (30 to 900)
+  phoneCallbackLines: "4", // P-B: the staff lines that offer it (4 = customer service)
+  phoneTextPhotoTerms: false, // P-C (Abraham approved Dec 4, 2026): a photo of the item by text on the item screens (off; draft lines). The Terms by text is already built (Terms step, key 1)
+  phonePhotoScreens: "both", // P-C: which item screens offer it: both, balloon (balloon details), product (other items)
+  phonePhotoKey: "3", // P-C: the key (3 to 9; 0, 1, 2 and star are used on those screens)
+  phoneMissedCallText: false, // P-D (Abraham approved Dec 4, 2026): one text after a missed call (off; draft words; A2P: only numbers with order-text consent)
+  phoneMissedCallTextWhen: "both", // P-D: both, hangup (hung up before a menu choice) or after_hours (called while closed)
+  phoneMissedCallTextLink: "book", // P-D: the link in the text: book (the booking page) or home (the home page)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)

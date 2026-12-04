@@ -937,6 +937,10 @@ export const ALSO_KEY_STEPS: Record<string, { screen: string; what: string }> = 
   "id-other-got": { screen: "menu", what: "P36: key 5 caller check (off), from another phone: the order's phone number or the house number typed." },
   "box18-choice": { screen: "date-ask", what: "Box 18: book the item on this date, add the next day, or choose another date (when the item is already chosen)." },
   "nearest-choice": { screen: "nearest-date", what: "The item is taken: choose one of the nearest free days." },
+  // P-B (Dec 4, 2026, off): the call back offer while waiting for staff rung from the main menu
+  "cb-which-choice": { screen: "menu", what: "P-B call back (off until Abraham approves the words): 1 the number calling, 2 another number." },
+  "cb-heard": { screen: "menu", what: "P-B call back (off): the other number typed on the keypad." },
+  "cb-confirm": { screen: "menu", what: "P-B call back (off): 1 the number is right, 2 type it again." },
   "balloon-extra-choice": { screen: "balloon", what: "PH-11: the short added balloons screen (off by default), one key for each balloon set." },
   "hall-heard": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the first letters of the hall name typed." },
   "hall-pick-choice": { screen: "addr-lookup", what: "PH-28: key 4 (off by default), the hall found: 1 correct, 2 try again, or one key for each hall." },

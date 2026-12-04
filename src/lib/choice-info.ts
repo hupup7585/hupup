@@ -750,6 +750,33 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     operator: { label: "Ring Customer Service", note: "The caller is put through to customer service; the order stays on hold." },
     text: { label: "Offer a Text Instead", note: "The payment link is offered by text instead." },
   },
+  phoneOrderStatusKey: {
+    "5": { label: "Key 5", note: "A caller with an order hears the order status on key 5; a caller with no order gets key 5 as today." },
+    "#": { label: "Pound", note: "The pound key, only while no added extensions use it; otherwise the offer is not played." },
+  },
+  phonePhotoScreens: {
+    both: { label: "Both Item Screens", note: "The jumping balloon details screen and the other item screens." },
+    balloon: { label: "Jumping Balloons Only", note: "Only the jumping balloon details screen." },
+    product: { label: "Other Items Only", note: "Only the other item screens." },
+  },
+  phonePhotoKey: {
+    "3": { label: "Key 3", note: "Key 3 on the item screen offers the photo by text, only while the screen does not use key 3." },
+    "4": { label: "Key 4", note: "Key 4 on the item screen offers the photo by text, only while the screen does not use key 4." },
+    "5": { label: "Key 5", note: "Key 5 on the item screen offers the photo by text, only while the screen does not use key 5." },
+    "6": { label: "Key 6", note: "Key 6 on the item screen offers the photo by text, only while the screen does not use key 6." },
+    "7": { label: "Key 7", note: "Key 7 on the item screen offers the photo by text, only while the screen does not use key 7." },
+    "8": { label: "Key 8", note: "Key 8 on the item screen offers the photo by text, only while the screen does not use key 8." },
+    "9": { label: "Key 9", note: "Key 9 on the item screen offers the photo by text, only while the screen does not use key 9." },
+  },
+  phoneMissedCallTextWhen: {
+    both: { label: "Both", note: "A caller who hung up before choosing, and a call while the office was closed." },
+    hangup: { label: "Hung up Before Choosing", note: "Only a caller who hung up before choosing anything in the main menu." },
+    after_hours: { label: "Office Closed", note: "Only a call that came in while the office was closed." },
+  },
+  phoneMissedCallTextLink: {
+    book: { label: "Booking Page", note: "The link opens the booking page." },
+    home: { label: "Home Page", note: "The link opens the home page." },
+  },
   termsLinkFailGo: {
     menu: { label: "Main Menu, as Today", note: "The went wrong line, then the main menu." },
     terms: { label: "Back to the Terms Step", note: "The went wrong, please try again line (waiting for words), then the Terms step again. Until the line is approved: the main menu." },

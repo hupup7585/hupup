@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (499; money or costs: 17)
+## Switches That Start Off (498; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -73,7 +73,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
 - [ ] cardApprovedShowPaid: Abraham's words (Dec 2, 2026): "Card Approved means Paid, but not confirmed in Sola." When on, the payment line of a Card Approved order on the staff screens says "Paid (Card Approved)" instead of "Card approved · waitin
 - [ ] cardApprovedVerifyRef: Payments deep check (Dec 2, 2026) item 3. When on, a customer coming back from Sola's card page is marked Card Approved (items held longer) only when Sola itself knows that Sola reference, approved, for this booking's in
-- [ ] cardHoldOn: Abraham's ideas #4 (Dec 4, 2026). A damage deposit held on the customer's card (Sola authorization only: no money moves) and released after pickup.
 - [ ] careBlockOverdue: With care reminders on: a unit whose inspection is overdue is not given to new bookings (another free unit is used; if none, the usual not-enough-units email).
 - [ ] careRemindersOn: Shows the care log on Equipment Units: last cleaned, last inspected, rentals since, next inspection, repairs and the item's Books expenses, with a yellow Inspection Due on the unit and its Deliveries stop.
 - [ ] cashPerOrderOn: Payments item A85. Staff may leave cash off one order's payment page.
@@ -173,7 +172,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] emailCcOn: Adds a Copy To box to the emails staff write in the Admin inbox (new emails and replies), for up to five more addresses. Each address is checked and every copy is written in the activity log.
 - [ ] emailDnsCheckOn: System Status reads the public records of the email domain and shows whether SPF, DKIM and DMARC are set. These tell Gmail, Outlook and others that our emails really come from us, so they land in the inbox and not in spa
 - [ ] emailReadReceiptsOn: Resend can tell us when an email is opened or a link in it is clicked (free; it is also turned on in Resend, under the domain's open and click tracking). With this on, those notices are kept and System Status lists the l
-- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. A temporary bounce (a full mailbo
+- [ ] emailSkipBadAddresses: When an email bounces (the address does not exist or is full) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. Sign-in codes always g
 - [ ] emergencyPauseSends: An emergency stop: while on, the system sends no text and no email at all (order texts, reminders, campaigns, receipts, alerts), for a wrong campaign or a job sending by mistake. Sign-in codes still go so you can always 
 - [ ] equipmentDetailsOn: Whether Catalog items have an Equipment Details box (for example capacity, blower, anchoring, footprint, power), with the names kept in Equipment Detail Names. The details show on the item in Catalog and on the driver's 
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
@@ -299,15 +298,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] payLinkOwnMethodsOn: Off (as before): the payment link shows only the card form. On: your own paid-by-hand methods that tick Payment Link show under the heading below, each with its How to pay words. Turning it on is your OK of those words.
 - [ ] payLinkQrOn: Payments phase plan, second step (payment QR code). The order's payment link shown as a QR code for a customer in the office to scan.
 - [ ] payLinkRealOpenOnly: Texting apps (iPhone Messages, Android Messages, WhatsApp) open a payment link by themselves the moment the text arrives, to draw its little preview. Off (now): that counts as the customer opening the link, as today, so 
-- [ ] payLinkSplitOn: Abraham's ideas #3 (Dec 4, 2026). The customer may pay one order with more than one card on the payment link: an amount box for this card, the rest with the next card.
 - [ ] payLinkStarMainMenu: Payments item Y30 (Dec 3, 2026). Where the star key goes in the phone menu that asks how to send the payment link.
 - [ ] payLinkTextFailEmail: Payments deep check (Dec 2, 2026) item 21. When the payment link text cannot go out on the phone line (for example, texting is down), and the customer already has an email on file.
 - [ ] payMethodChangeOn: Payments decision Y45: staff may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid. It is new, so it starts Off.
 - [ ] payMethodChangeOwnerOnly: Payments decision Y45 alternative. Who may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid.
 - [ ] payQrOn: While an order still has money due, its Admin page shows a QR code of that order's own pay link. The customer scans it with their phone camera and lands on the same pay page you would text or email them. The QR is made o
 - [ ] payStartEachTime: Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than th
-- [ ] payTipCustomOn: Whether the customer may type an own tip amount as well.
-- [ ] payTipOn: Abraham's ideas #8 (Dec 4, 2026). The customer may add a tip on the payment link before paying (never preselected).
 - [ ] paymentExceptionsOn: Website-First specification, pages 5 and 7. One read-only list, for the Owner, of the payments that need a look: refunds with no answer, still sending or failed, refunds made but not fully saved, orders paid more or less
 - [ ] paymentPlanLinkPart: With payment plans on, an order with a plan normally still pays its whole balance on the payment link. This switch lets the link ask for the next part only.
 - [ ] paymentPlanOn: Payment plans: the Owner splits an order's total into parts, each with its own date (for example half now and half a week before the event). Payments recorded on the order pay the parts in date order. A plan never charge
@@ -316,13 +312,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] paymentReminderTextsOn (money or costs): Payments item A45. The payment reminder sent as a text as well as the email.
 - [ ] paymentRemindersOn: Complete Rental System items 75 to 79: emails the customer a reminder about the balance still due on an order, before or after the day it is due. Messages only: a reminder never charges a card, cancels an order or takes 
 - [ ] phoneBox18NoKeyBooks: On: when a caller presses no key on the screen that offers to book the item for the date they chose, the item is booked for that date, the same as pressing 1, and the call goes on to the next step. Off (today): the scree
+- [ ] phoneCallbackOffer: P-B (Abraham approved Dec 4, 2026): a caller waiting on hold for a staff person longer than the set time hears "To get a call back instead of waiting, press 1." The caller picks the number (the one they are calling from,
 - [ ] phoneCatsMore: Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live 
 - [ ] phoneCheckoutSmsFirst: Off (default, today): the delivery instructions question (Box 34) comes first, then the order texts question (Box 49). On: the order texts question comes first. The words do not change; star and silence follow the order 
 - [ ] phoneCouponOn: Off (today). On: in the phone cart the caller hears 'To enter a coupon code, press 7', types the code on the keypad and presses pound; a code from the Owner's coupon list (Settings, Coupons) made only of numbers is added
 - [ ] phoneDepositOn: Today a card payment on the phone always charges the whole amount due, even while deposits are on. This switch lets the phone charge only the deposit still missing, the same amount the payment link asks for, so the booki
 - [ ] phoneExtraBalloonsOn: Turn this on to let phone callers add more than 12 balloons.
+- [ ] phoneMissedCallText (money or costs): P-D (Abraham approved Dec 4, 2026): one text after a missed call, with the website booking link and the customer service hours. By our texting rules (consent before texting), it goes only to a number that already agreed 
 - [ ] phoneMutzeRegularWeeks: When on, the phone would offer Mutze Shabbos every Mutze Shabbos (not on a Yom Tov night), at the regular-weeks Mutze Shabbos price, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah.
 - [ ] phoneOfferTakenDaysOnlySingle: Items that are the only one in their category (no other size to offer) get the menu with only the nearest days. Off (the starting value): the same menu as every item, as today.
+- [ ] phoneOrderStatus: P-A (Abraham approved Dec 4, 2026): when the caller's number matches an upcoming or recent order, the main menu offers "For your order status, press 5." It reads the order day, the items, the delivery time window, paid o
 - [ ] phonePayDeclinesBlockOn: Payments deep check (Dec 2, 2026) item 7. Turns on the declines limit: after this many card tries by phone that did not go through from one number in the block window, card by phone is blocked for that number (unlock in 
 - [ ] phonePayMatchByOrder: Payments deep check (Dec 2, 2026) item 5. With hold music on, Sola sees our hotline number, not the caller's, so two callers paying the same amount at the same moment cannot be told apart. If Sola PhonePay accepts an inv
 - [ ] phonePayPinOneTimeUrl: Payments deep check (Dec 2, 2026) item 18. To start a card payment, the phone line sends Sola PhonePay our merchant code, the amount and the order number as key tones. Twilio keeps every answer the line gives, so anyone 
@@ -330,6 +329,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneScreensEditorOn: Puts the Phone screens editor's new controls on the phone line: a pause after a line, and the other new choices as they are added. Changes already made live on Phone screens play either way.
 - [ ] phoneSiteQuestions: Off (today). On: after the delivery instructions and order texts questions, the phone asks where the rental will be set up (grass, hard ground, indoors, not sure) and whether there is power nearby, and writes the answers
 - [ ] phoneStarNowHouseUnit: On the house number and unit steps, star (go back) ends the entry at once. The phone can end a typed entry on one key only, so pound then counts like a digit: after a short house number and pound, the caller waits the ty
+- [ ] phoneTextPhotoTerms (money or costs): P-C (Abraham approved Dec 4, 2026): on the item screens, an item with a photo in the Catalog offers "To get a photo of this item by text, press 3." The caller picks the number with the usual texting steps, and the photo 
 - [ ] phoneWindowFromAdmin: Lets the phone book up to the months or days set in Phone booking window, instead of the fixed three months. Off to start.
 - [ ] photoTypesOn: Before adding a photo at a stop, the driver picks what it shows: Setup, Condition, Damage or Other. The type shows under the photo on Deliveries and is kept with the photo. A photo a phone sends twice with the same uploa
 - [ ] pickupSheetOn: Adds a Print Customer Pickup Sheet link on the order page: a printable sheet for orders the customer collects, with the items, quantities, pickup and return days and times, and a line for the customer's signature.
@@ -348,7 +348,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] pricingOrderSpec71: Whether an order's total is worked out in the order the Complete Rental document sets: the items, a price set by hand, the services, delivery, the added fees, then the offer and each discount staff added, then one sales 
 - [ ] privacyEraseOn: Shows Erase Personal Details on the customer page for the Owner: the name becomes Erased and the date, and the phone, email, address and notes are cleared (also the orders' text number and delivery address). The Owner ty
 - [ ] privacyRequestLogOn: A page for the Owner to log each privacy request (a copy of their details, a correction, removal, or no more messages): who asked, how to reach them, when it came in, when it is due, and when it was done. It only keeps t
-- [ ] problemPhotoRequired: On: a driver must add a photo of the stop before reporting a problem, and before marking a unit Damaged on the pickup checklist (a Missing unit never needs one). Off (today): a note is enough.
 - [ ] problemTypesOn: When a driver reports a problem, they first pick what kind it is: not ready for pickup, item damaged, cannot get in or no one home, injury, or other. Deliveries then lists the open problems from the last 7 days for the o
 - [ ] promoCodesOn: When on, coupon codes saved on the Discounts page are checked against the code a customer gives. Off (today): coupon codes never count. There is no box for customers to type a code yet: its words wait for Abraham.
 - [ ] pullOnlyOn: Lets staff list extra things to bring for an order that are not charged, such as a cooler or extension cords.

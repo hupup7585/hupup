@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1431 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1451 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -148,6 +148,19 @@ Thank you for choosing Hup Up Attractions! |
 | oi_e | Key 5 order info, slot oi_e | and picked up on |
 | oi_f | Key 5 order info, slot oi_f | in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions! |
 | key5_options | Key 5 order info: the options after the order line (approved, Dec 4, 2026) | To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star. |
+| order_status_offer#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the offer in the main menu, piece 1 | For your order status, press |
+| order_status_order#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 1 | Your order for |
+| order_status_order#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 2 | includes |
+| order_status_window#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 1 | Delivery is between |
+| order_status_window#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 2 | and |
+| order_status_window_from#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): a delivery time with no end (Mutze Shabbos), piece 1 | Delivery is from |
+| order_status_paid | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): fully paid | Your order is fully paid. |
+| order_status_owed#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the amount owed, piece 1 | There is a balance of |
+| order_status_owed#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the amount owed, piece 2 | still due. |
+| order_status_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules signed | The safety rules are signed. |
+| order_status_not_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules not signed | The safety rules are not signed yet. |
+| order_status_next_option | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the next order key (only with another order) | To hear your next order, press 3. |
+| order_status_options | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the options | To hear this order again, press 1. To speak with a customer service representative, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |
 | ext_enter_number | Added extensions: type the extension number (draft, waiting for Abraham) | Please enter the extension number, then press pound. |
@@ -364,6 +377,9 @@ Thank you for choosing Hup Up Attractions! |
 | category_item#2 | Item option in a category, piece 2 | press |
 | back_to_menu | Go back option (replaced by the one shared star line, Nov 19) | To go back, press star. |
 | category_empty | Category has no items | Sorry, nothing is available in that section right now. Please check again later. |
+| photo_offer#1 | Photo by text: the offer on the item screen (draft, waiting for Abraham; Admin phoneTextPhotoTerms, P-C Dec 4, 2026), piece 1 | To get a photo of this item by text, press |
+| photo_texted | Photo by text: sent (draft, waiting for Abraham; P-C) | We just texted you the photo. |
+| photo_text_failed | Photo by text: could not be sent (draft, waiting for Abraham; P-C) | We could not text the photo right now. You can see it at hup up attractions dot com. |
 
 ## Checkout
 
@@ -492,6 +508,7 @@ Thank you for choosing Hup Up Attractions! |
 | hall_got#1 | Hall lookup: the hall found, before its address (draft, waiting for Abraham), piece 1 | We found |
 | hall_press#1 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 1 | For |
 | hall_press#2 | Hall lookup: each hall and its key (draft, waiting for Abraham), piece 2 | press |
+| hall_list_intro | Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026) | Here are the halls. |
 | hall_way_name#1 | Hall search (P28): the say-the-name choice (draft, waiting for Abraham), piece 1 | To say the name of the hall, press |
 | hall_way_letters#1 | Hall search (P28): the letters choice (draft, waiting for Abraham), piece 1 | To search by the first letter of the hall name, press |
 | hall_way_list#1 | Hall search (P28): the list of all halls choice (draft, waiting for Abraham), piece 1 | To hear the list of all halls, press |
@@ -882,6 +899,19 @@ To delete and re-record, press 3. |
 | promo_final | Final line | Thanks! We just sent a text. Reply YES within 24 hours to finish signing up. |
 | promo_disclosure | Disclosure line (right after the Final line) | Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text. |
 
+## Ringing staff
+
+| Slot | Line | Exact text |
+|---|---|---|
+| cb_offer | Call back offer while waiting for staff (draft, waiting for Abraham; Admin phoneCallbackOffer, P-B Dec 4, 2026) | To get a call back instead of waiting, press 1. |
+| cb_which | Call back: which number (draft, waiting for Abraham; P-B) | To get the call back at the number you are calling from, press 1. To enter a different number, press 2. |
+| cb_saved | Call back: saved, goodbye (draft, waiting for Abraham; P-B) | Thank you. You keep your place in line, and a customer service representative will call you back as soon as possible. Goodbye. |
+| staff_whisper#1 | Staff hear when they answer (extensions with a number), piece 1 | Call from Hup Up Attractions, extension |
+| staff_whisper#2 | Staff hear when they answer (extensions with a number), piece 2 | . Press 1 to accept, or press 2 to reject. |
+| staff_whisper_caller#1 | Staff hear who is calling, before the extension (draft, waiting for Abraham), piece 1 | Caller |
+| staff_whisper_no_number#1 | Staff hear when they answer (Schools and Corporate, no extension number), piece 1 | Call from Hup Up Attractions, |
+| staff_whisper_no_number#2 | Staff hear when they answer (Schools and Corporate, no extension number), piece 2 | extension. Press 1 to accept, or press 2 to reject. |
+
 ## Pay by keypad
 
 | Slot | Line | Exact text |
@@ -941,16 +971,6 @@ To delete and re-record, press 3. |
 | text_enter | Box 143: enter a different number | Please enter the 10-digit phone number. When you are finished, please press pound. |
 | text_heard#1 | Box 144: read the number back, piece 1 | I have |
 | text_heard#2 | Box 144: read the number back, piece 2 | . If that is correct, press 1. To enter a different number, press 2. |
-
-## Ringing staff
-
-| Slot | Line | Exact text |
-|---|---|---|
-| staff_whisper#1 | Staff hear when they answer (extensions with a number), piece 1 | Call from Hup Up Attractions, extension |
-| staff_whisper#2 | Staff hear when they answer (extensions with a number), piece 2 | . Press 1 to accept, or press 2 to reject. |
-| staff_whisper_caller#1 | Staff hear who is calling, before the extension (draft, waiting for Abraham), piece 1 | Caller |
-| staff_whisper_no_number#1 | Staff hear when they answer (Schools and Corporate, no extension number), piece 1 | Call from Hup Up Attractions, |
-| staff_whisper_no_number#2 | Staff hear when they answer (Schools and Corporate, no extension number), piece 2 | extension. Press 1 to accept, or press 2 to reject. |
 
 ## Texts and emails
 

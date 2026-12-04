@@ -1,3 +1,4 @@
+import { liveHallSlots } from "@/lib/ivr/hall-slots";
 import { UNREACHED_SCREENS } from "@/lib/ivr/unreached.generated";
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
@@ -66,7 +67,7 @@ export default async function ScreensPage({ searchParams }: { searchParams?: Pro
   await requireOwner("/admin/phone/screens");
   const sp = (await searchParams) ?? {};
   const q = String(sp.q ?? "").slice(0, 100);
-  const slots = allSlots(await catalogItems(), {}, await customSlots());
+  const slots = allSlots(await catalogItems(), {}, [...(await customSlots()), ...(await liveHallSlots())]);
   const inUse = new Set((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => r.key));
   const groups = [...new Set(slots.map((s) => s.group))];
   // New plan 3A item 2: extensions in main-menu key order, screens in the order a caller reaches them, and a search

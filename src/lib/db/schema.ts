@@ -409,6 +409,20 @@ export type CallData = {
   hallName?: string;
   /** P36: the order the caller check found (another phone or a house number), and the check passed on this call */
   key5OrderId?: number;
+  /** P-A (Dec 4, 2026): the caller's orders for the order status, nearest first (found at the first main menu play) */
+  orderStatusIds?: number[];
+  /** P-B (Dec 4, 2026): the caller pressed the call back key on hold (leaving the queue for the number steps) */
+  cbLeaving?: string;
+  /** P-B: the last time the call back offer played on hold (it plays again each minute) */
+  cbOfferedAt?: number;
+  /** P-B: a typed call back number waiting for the read-back */
+  cbPhone?: string;
+  /** P-B: the saved call back request (staff dashboard list; doneAt once staff called) */
+  callbackReq?: { phone: string; at: number; since: number; line: string; doneAt?: number; doneBy?: number | null };
+  /** P-C (Dec 4, 2026): the item screen to go back to after the photo text */
+  photoBack?: "balloon" | "product";
+  /** P-D (Dec 4, 2026): the office was closed when the call came in (the missed-call text's after hours case) */
+  closedAtStart?: boolean;
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

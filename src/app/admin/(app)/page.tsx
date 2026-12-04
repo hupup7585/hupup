@@ -25,6 +25,7 @@ import { dualDate } from "@/lib/dual-date";
 import { callAnalytics } from "@/lib/call-analytics";
 import CallsCard from "./CallsCard";
 import StaffCallsCard from "./StaffCallsCard";
+import CallbacksCard from "./CallbacksCard";
 import JourneyCard from "./JourneyCard";
 import VisitsCard from "./VisitsCard";
 import { journeyStats } from "@/lib/call-journey";
@@ -107,6 +108,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const optIn = dashboardCardsOptIn(mine.optIn); // new plan WF-4.1: off until ticked
   const onOpt = (c: OptInCard) => optIn.has(c) && (c !== "moneyProblems" || moneyOk);
   const staffCalls = ((await getSettings()) as { callStatsMore?: unknown }).callStatsMore === true ? await safeSection("staff calls", (await import("@/lib/call-analytics")).staffCallStats(range === "week" ? 7 : range === "year" ? 365 : 30)) : null;
+  // P-B (Admin "phoneCallbackOffer", off): the call back list, shown while the switch is on or anyone is still waiting
+  const cbMod = await import("@/lib/callback-list");
+  const cbRows = await cbMod.callbackList().catch(() => []);
+  const cbShow = ((await getSettings()) as { phoneCallbackOffer?: unknown }).phoneCallbackOffer === true || cbRows.length > 0;
+  const cbPaused = cbShow ? cbMod.callbackPaused((await getSettings()) as unknown as Record<string, unknown>) : false;
   const thisWeek = startOfWeek(today);
   const solaGaps = solaMissing();
   const maxWeek = Math.max(1, ...weeks.map((w) => Math.max(w.phone, w.pos)));
@@ -275,6 +281,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {!on("calls") ? null : calls.ok ? <CallsCard a={calls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="Hotline Calls" reason={calls.reason} />}
       {/* New plan (Rental spec 10.2, #26-28): staff call statistics, Admin "callStatsMore" (off by default) */}
+      {cbShow ? <CallbacksCard rows={cbRows} paused={cbPaused} lineName={(k) => (k === "4" ? "Customer Service" : `Line ${k}`)} /> : null}
       {on("calls") && staffCalls?.ok ? <StaffCallsCard s={staffCalls.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : null}
       <VisitsCard days={range === "week" ? 7 : range === "year" ? 365 : 30} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} />
       {!on("journey") ? null : journey.ok ? <JourneyCard j={journey.value} periodLabel={range === "week" ? "Last 7 days" : range === "year" ? "Last 365 days" : "Last 30 days"} /> : <SectionNotActive title="What Callers Ask For" reason={journey.reason} />}

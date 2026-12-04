@@ -1,3 +1,4 @@
+import { liveHallSlots } from "@/lib/ivr/hall-slots";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
 import { requireOwner } from "@/lib/auth";
@@ -21,7 +22,7 @@ export default async function RecordingsListPage() {
   await requireOwner("/admin/phone/screens/recordings");
   const recs = await db.select().from(schema.promptRecordings).where(eq(schema.promptRecordings.complete, true)).orderBy(desc(schema.promptRecordings.createdAt));
   const inUse = new Map((await db.select({ key: schema.voicePrompts.key, rec: schema.voicePrompts.recordingId }).from(schema.voicePrompts)).filter((r) => r.rec).map((r) => [r.key, r.rec!]));
-  const slots = new Map(allSlots(await catalogItems(), {}, await customSlots()).map((s) => [s.key, s]));
+  const slots = new Map(allSlots(await catalogItems(), {}, [...(await customSlots()), ...(await liveHallSlots())]).map((s) => [s.key, s]));
   const groups = new Map<string, typeof recs>();
   for (const r of recs) {
     const s = slots.get(r.promptKey);

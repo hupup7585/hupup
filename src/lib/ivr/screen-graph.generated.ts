@@ -45,6 +45,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
  },
  "tx-which": {
   "from": [
+   "balloon",
    "catalog",
    "catalog-final",
    "catalog-final-choice",
@@ -55,6 +56,7 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "pay-unconfirmed",
    "paylink",
    "phonepay-go",
+   "product",
    "promo-consent",
    "promo-enter",
    "promo-heard",
@@ -380,7 +382,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "balloons",
    "book",
    "cart",
-   "date"
+   "date",
+   "tx-which"
   ]
  },
  "product": {
@@ -389,7 +392,8 @@ export const SCREEN_GRAPH: Record<string, { from: readonly string[]; next: reado
    "cart",
    "category",
    "date",
-   "menu"
+   "menu",
+   "tx-which"
   ]
  },
  "date": {

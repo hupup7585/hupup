@@ -954,6 +954,7 @@ export const PROMPTS = {
   hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
   hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
   hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
+  hall_list_intro: { group: "Checkout", pending: true, label: "Hall search: before a list of halls (draft, waiting for Abraham; recording slots Dec 4, 2026)", text: "Here are the halls." },
   // P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4. Every line here is a DRAFT
   // (pending) until Abraham approves its exact words; until then the hall search stays as today on the live line.
   hall_way_name: { group: "Checkout", pending: true, label: "Hall search (P28): the say-the-name choice (draft, waiting for Abraham)", text: "To say the name of the hall, press {key}.", vars: ["key"] },
@@ -1039,6 +1040,24 @@ export const PROMPTS = {
   oi_e: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_e", text: "and picked up on" },
   oi_f: { group: "Welcome & main menu", label: "Key 5 order info, slot oi_f", text: "in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions!" },
   key5_options: { group: "Welcome & main menu", label: "Key 5 order info: the options after the order line (approved, Dec 4, 2026)", text: "To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star." },
+  order_status_offer: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the offer in the main menu", text: "For your order status, press {key}.", vars: ["key"] },
+  order_status_order: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items", text: "Your order for {date} includes {items}.", vars: ["date", "items"] },
+  order_status_window: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window", text: "Delivery is between {from} and {to}.", vars: ["from", "to"] },
+  order_status_window_from: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): a delivery time with no end (Mutze Shabbos)", text: "Delivery is from {from}.", vars: ["from"] },
+  order_status_paid: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): fully paid", text: "Your order is fully paid." },
+  order_status_owed: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the amount owed", text: "There is a balance of {balance} still due.", vars: ["balance"] },
+  order_status_signed: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules signed", text: "The safety rules are signed." },
+  order_status_not_signed: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules not signed", text: "The safety rules are not signed yet." },
+  order_status_next_option: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the next order key (only with another order)", text: "To hear your next order, press 3." },
+  order_status_options: { group: "Welcome & main menu", pending: true, label: "Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the options", text: "To hear this order again, press 1. To speak with a customer service representative, press 2. To return to the main menu, press star." },
+  cb_offer: { group: "Ringing staff", pending: true, label: "Call back offer while waiting for staff (draft, waiting for Abraham; Admin phoneCallbackOffer, P-B Dec 4, 2026)", text: "To get a call back instead of waiting, press 1." },
+  cb_which: { group: "Ringing staff", pending: true, label: "Call back: which number (draft, waiting for Abraham; P-B)", text: "To get the call back at the number you are calling from, press 1. To enter a different number, press 2." },
+  cb_saved: { group: "Ringing staff", pending: true, label: "Call back: saved, goodbye (draft, waiting for Abraham; P-B)", text: "Thank you. You keep your place in line, and a customer service representative will call you back as soon as possible. Goodbye." },
+  photo_offer: { group: "Browsing", pending: true, label: "Photo by text: the offer on the item screen (draft, waiting for Abraham; Admin phoneTextPhotoTerms, P-C Dec 4, 2026)", text: "To get a photo of this item by text, press {key}.", vars: ["key"] },
+  photo_texted: { group: "Browsing", pending: true, label: "Photo by text: sent (draft, waiting for Abraham; P-C)", text: "We just texted you the photo." },
+  photo_text_failed: { group: "Browsing", pending: true, label: "Photo by text: could not be sent (draft, waiting for Abraham; P-C)", text: "We could not text the photo right now. You can see it at hup up attractions dot com." },
+  msg_item_photo: { group: "Browsing", pending: true, textOnly: true, label: "Photo by text: the text message with the photo (draft, waiting for Abraham; P-C)", text: "Hup Up Attractions: here is the photo of the {item} you asked for. Reply STOP to opt out.", vars: ["item"] },
+  msg_missed_call: { group: "Welcome & main menu", pending: true, textOnly: true, label: "Missed-call text (draft, waiting for Abraham; Admin phoneMissedCallText, P-D Dec 4, 2026; only to numbers with order-text consent)", text: "Hup Up Attractions: we are sorry we missed your call. You can book online any time at {link}. Our customer service hours: {hours}. Reply STOP to opt out.", vars: ["link", "hours"] },
   main_key8_schools: { group: "Welcome & main menu", pending: true, label: "Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham)", text: "For schools, corporate events and organizations, press 8." },
   // P33 (Abraham through Hark, Dec 3, 2026, 11:25 PM ET): the main-menu words for "How callers reach new extensions"
   // options 2 and 3. EMPTY on purpose: no words are written or recorded until Abraham fills them in and approves them.
@@ -1595,6 +1614,9 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     const gl = sets.find((x) => x.key === "googleLiveVoice");
     cacheSecondsSeen = cacheSecs(sets.find((x) => x.key === "phoneCacheSeconds")?.value ?? 0);
     const items = (await db.select({ id: schema.products.id, name: schema.products.name }).from(schema.products)).map((p) => ({ id: p.id, name: p.name }));
+    // Hall recording slots (Dec 4, 2026): the Directory halls whose name is recorded ("hall:<id>")
+    const hallIds = Object.keys(clips).map((k) => /^hall:(\d+)$/.exec(k)?.[1]).filter((x): x is string => Boolean(x)).map(Number);
+    const halls = hallIds.length ? (await db.select({ id: schema.directoryEntries.id, name: schema.directoryEntries.lastName }).from(schema.directoryEntries).where(inArray(schema.directoryEntries.id, hallIds))) : [];
     // Abraham, Nov 29, 2026, 3:40 PM: lines whose words a changed setting made wrong (src/lib/recording-flags.ts)
     const fl = sets.find((x) => x.key === "recordingFlags");
     let flags: FlagForPlay[] = [];
@@ -1624,7 +1646,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
     // M7 alternative (Dec 3, 2026): what a changing part does when one of its word clips is missing (today: that word
     // in the computer voice)
     const [mc] = await db.select().from(schema.appSettings).where(eq(schema.appSettings.key, "missingClipMode")).limit(1);
-    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, flags, missingClip: missingClipModeOf(mc?.value) });
+    EXTRAS.set(out, { clips, achird: sw?.value === true, googleLive: gl?.value === true && Boolean(process.env.GOOGLE_TTS_API_KEY), items, halls, flags, missingClip: missingClipModeOf(mc?.value) });
     return out;
   } catch (e) {
     console.error("Could not load prompt overrides, using defaults", e);
@@ -1632,7 +1654,7 @@ async function buildPromptOverrides(): Promise<PromptOverrides> {
   }
 }
 
-type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
+type Extras = { clips: Record<string, number>; achird: boolean; googleLive: boolean; items: { id: number; name: string }[]; halls?: { id: number; name: string }[]; flags?: (FlagForPlay & { recorded?: string | null })[]; missingClip?: MissingClipMode };
 
 /**
  * M7 alternative (Owner options, Dec 3, 2026). The decision stays: numbers, letters and street names are recorded as
@@ -1757,7 +1779,7 @@ export function composeMixed(overrides: PromptOverrides, key: PromptKey, vars: R
         if (value.trim()) out.push({ say: value });
         continue;
       }
-      const words = wordSlotsFor(value, x.items);
+      const words = wordSlotsFor(value, x.items, x.halls);
       // M7 alternative: the whole line the usual way when a word clip is missing (Owner's choice; not today's)
       if (words && x.missingClip === "whole_line" && words.some((w) => !clip(w))) return null;
       // Word by word (Abraham, Nov 24, 2026): every word with a recording plays it; only a missing word is said live
@@ -1797,7 +1819,7 @@ export function composeClips(overrides: PromptOverrides, key: PromptKey, vars: R
       urls.push(promptRecordingLink(id));
       continue;
     }
-    const words = wordSlotsFor(String(vars[v[1]] ?? ""), x.items);
+    const words = wordSlotsFor(String(vars[v[1]] ?? ""), x.items, x.halls);
     if (!words) return null;
     for (const w of words) {
       const id = x.clips[w];
@@ -1825,7 +1847,7 @@ export function clipUrls(overrides: PromptOverrides, keys: string[]): string[] |
 export function textPieces(overrides: PromptOverrides, text: string): LinePiece[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
-  const words = wordSlotsFor(text, x.items);
+  const words = wordSlotsFor(text, x.items, x.halls);
   if (!words) return null;
   const out: LinePiece[] = [];
   // M7 alternative: the whole text the usual way when a word clip is missing (Owner's choice; not today's)
@@ -1846,7 +1868,7 @@ export function textPieces(overrides: PromptOverrides, text: string): LinePiece[
 export function liveClips(overrides: PromptOverrides, text: string): string[] | null {
   const x = EXTRAS.get(overrides);
   if (!x) return null;
-  const words = wordSlotsFor(text, x.items);
+  const words = wordSlotsFor(text, x.items, x.halls);
   if (!words) return null;
   const urls: string[] = [];
   for (const w of words) {

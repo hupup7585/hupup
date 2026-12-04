@@ -1,3 +1,4 @@
+import { liveHallSlots } from "@/lib/ivr/hall-slots";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { allSlots, type Slot } from "@/lib/recording-slots";
@@ -57,7 +58,7 @@ async function editedTexts(): Promise<Record<string, string | null>> {
 }
 
 export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; uploads: number; playing: boolean; liveRecordingId: number | null })[]> {
-  const slots = allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]);
+  const slots = allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots()), ...(await liveHallSlots())]);
   const rows = new Map((await db.select().from(schema.recordingSlots)).map((r) => [r.key, r]));
   const recs = await db.select({ key: schema.promptRecordings.promptKey, source: schema.promptRecordings.source, complete: schema.promptRecordings.complete }).from(schema.promptRecordings);
   // Hark's check (Nov 30, 2026, 5:10 PM ET, B3): a recording made before the line's words changed (RERECORD_FROM) is not
@@ -85,11 +86,11 @@ export async function slotsWithStatus(): Promise<(Slot & { status: SlotStatus; u
 
 /** Every slot as Admin lists it now (lines, pieces, words, items, custom and split slots). */
 export async function currentSlots(): Promise<Slot[]> {
-  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]);
+  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots()), ...(await liveHallSlots())]);
 }
 
 export async function findSlot(key: string): Promise<Slot | null> {
-  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots())]).find((s) => s.key === key) ?? null;
+  return allSlots(await catalogItems(), await editedTexts(), [...(await customSlots()), ...(await splitSlots()), ...(await liveHallSlots())]).find((s) => s.key === key) ?? null;
 }
 
 /** Abraham confirms the exact text (with every comma, period and exclamation mark). Owner only (checked by the caller). */

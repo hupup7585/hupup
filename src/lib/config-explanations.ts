@@ -291,6 +291,66 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Removing an item from the cart on the phone.",
     ifChanged: "The next caller who removes a balloon.",
   },
+  phoneOrderStatus: {
+    what: "P-A (Abraham approved Dec 4, 2026): when the caller's number matches an upcoming or recent order, the main menu offers \"For your order status, press 5.\" It reads the order day, the items, the delivery time window, paid or the amount owed, and whether the safety rules are signed. More than one order: the nearest first, then key 3 for the next. On: only once every order status line is approved. Off (today): nothing changes.",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
+  phoneOrderStatusKey: {
+    what: "Which main menu key opens the order status. 5 (to start): key 5 reads the order status for a caller with an order; a caller with no order gets key 5 as today. Pound: only while no added extensions use the pound key.",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
+  phoneOrderStatusRecentDays: {
+    what: "How many days after the rental day an order still counts for the order status (3 to start; 0 = upcoming orders only).",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },  phoneCallbackOffer: {
+    what: "P-B (Abraham approved Dec 4, 2026): a caller waiting on hold for a staff person longer than the set time hears \"To get a call back instead of waiting, press 1.\" The caller picks the number (the one they are calling from, or another, read back), keeps their place, and the call ends. The Dashboard lists the call backs in wait order; staff tap Call Back, then Called. Never on Shabbos or Yom Tov: the list waits. On: only once its lines are approved and the hold music is on. Off (today): nothing changes.",
+    where: "The wait for staff on the hotline, and the Call Backs card on the Dashboard.",
+    ifChanged: "The next caller who waits.",
+  },
+  phoneCallbackOfferSeconds: {
+    what: "How long a caller waits on hold before the call back offer plays (120 seconds to start; 30 to 900). It plays again each minute after that.",
+    where: "The wait for staff on the hotline.",
+    ifChanged: "The next caller who waits.",
+  },
+  phoneCallbackLines: {
+    what: "Which staff lines offer the call back (4 = customer service to start). Type line numbers separated by commas.",
+    where: "The wait for staff on the hotline.",
+    ifChanged: "The next caller who waits.",
+  },  phoneTextPhotoTerms: {
+    what: "P-C (Abraham approved Dec 4, 2026): on the item screens, an item with a photo in the Catalog offers \"To get a photo of this item by text, press 3.\" The caller picks the number with the usual texting steps, and the photo goes as one picture text the caller asked for (never to a number that replied STOP). Each picture text costs money at Twilio. The Terms by text is already on the Terms step (key 1). On: only once its lines are approved. Off (today): nothing changes.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
+  },
+  phonePhotoScreens: {
+    what: "Which item screens offer the photo: both (to start), the jumping balloon details screen only, or the other item screens only.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
+  },
+  phonePhotoKey: {
+    what: "The key for the photo (3 to start). Keys 0, 1, 2 and star already do something on those screens, so 3 to 9 can be chosen.",
+    where: "The item screens when booking on the hotline.",
+    ifChanged: "The next caller who hears an item.",
+  },  phoneMissedCallText: {
+    what: "P-D (Abraham approved Dec 4, 2026): one text after a missed call, with the website booking link and the customer service hours. By our texting rules (consent before texting), it goes only to a number that already agreed to order texts; a caller who never agreed is never texted. At most one per number per day; never on Shabbos or Yom Tov (it waits until it is out); never to a number that replied STOP. Each text costs money at Twilio. On: only once its words are approved. Off (today): no text.",
+    where: "After a hotline call ends.",
+    ifChanged: "The next missed call.",
+  },
+  phoneMissedCallTextWhen: {
+    what: "Which calls count as missed for the text: both (to start), a caller who hung up before choosing anything in the main menu, or a call that came in while the office was closed.",
+    where: "After a hotline call ends.",
+    ifChanged: "The next missed call.",
+  },
+  phoneMissedCallTextLink: {
+    what: "Which page the missed-call text links to: the booking page (to start) or the home page.",
+    where: "The missed-call text.",
+    ifChanged: "The next missed-call text.",
+  },
+
+
+
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",
