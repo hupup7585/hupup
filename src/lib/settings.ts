@@ -986,6 +986,8 @@ export const SETTING_DEFAULTS = {
   afterSaleReferralMessageWordsDraft: "Hup Up Attractions: Thank you for renting with us! When friends book with us, ask them to give your code {code}, so we know you sent them.", // After-sale messages: draft words (never sent until approved)
   afterSaleReferralMessageWords: "", // approved copy (empty = not approved: nothing is sent)
   afterSaleSurveyLink: "", // After-sale messages: the survey link, put where the words say {link}
+  upsellCheckoutLineWordsDraft: "Add the {addon} to go with your {item}?", // A531 draft words: the add-on line before checkout (never shown on the website until approved)
+  upsellCheckoutLineWords: "", // approved copy (empty = not approved)
   docLanguageSpanishApproved: false, // Admin deep audit Dec 4: Abraham's OK for the Spanish quote and invoice headings on the customer's link
   docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */

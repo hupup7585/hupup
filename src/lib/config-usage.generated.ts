@@ -3560,12 +3560,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "afterSaleUpsellMessageWordsDraft": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/after-sale.ts",
-  "lib/draft-words.ts"
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
  ],
  "afterSaleUpsellMessageWords": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/after-sale.ts",
-  "lib/draft-words.ts"
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
  ],
  "afterSaleReferralOn": [
   "app/admin/(app)/owner-settings/after-sale/page.tsx",
@@ -3604,6 +3606,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "afterSaleSurveyLink": [
   "app/admin/(app)/owner-settings/after-sale/page.tsx",
   "lib/after-sale.ts"
+ ],
+ "upsellCheckoutLineWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
+ ],
+ "upsellCheckoutLineWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts",
+  "lib/marketing-extras.ts"
  ],
  "docLanguageSpanishApproved": [
   "app/admin/(app)/owner-settings/new-plan-words/actions.ts",

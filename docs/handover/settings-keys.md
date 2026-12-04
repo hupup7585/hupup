@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1775 keys.
+1777 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1747,6 +1747,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | untaxedItems | Catalog Items With No Sales Tax (Number or Exact Name per Line) | Payments | All Settings |
 | upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
 | upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
+| upsellCheckoutLineWords | Add-On Line Before Checkout (Approved) | Customer words | its own page |
+| upsellCheckoutLineWordsDraft | Add-On Line Before Checkout (Draft) | Customer words | its own page |
 | upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |

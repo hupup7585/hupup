@@ -498,6 +498,8 @@ const EXACT: Record<string, Spec> = {
   afterSaleReferralMessageWordsDraft: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "After-Sale Referral Invitation: Words (Draft)" }),
   afterSaleReferralMessageWords: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "After-Sale Referral Invitation: Words (Approved)" }),
   afterSaleSurveyLink: { mode: "edit", label: "After-Sale Messages: Survey Link (Put {link} in the Words)", group: "Texts and emails", type: "text", rule: (v) => (!v.trim() || /^https:\/\/\S{4,300}$/.test(v.trim()) ? null : "A full link starting with https://, or empty.") },
+  upsellCheckoutLineWordsDraft: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Add-On Line Before Checkout (Draft)" }),
+  upsellCheckoutLineWords: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Add-On Line Before Checkout (Approved)" }),
   docLanguageSpanishApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: Spanish Headings Approved for Customers", type: "bool" }),
   docLanguageFrenchApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: French Headings Approved for Customers", type: "bool" }),
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
