@@ -665,6 +665,7 @@ const EXACT: Record<string, Spec> = {
   pciReminderMonth: { mode: "edit", label: "Yearly Card Security Self-Check: Reminder Month", group: "Payments", type: "choice", choices: ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
   pciSaqNote: { mode: "edit", label: "Card Security Self-Check: Note (Date and Who)", group: "Payments", type: "text", rule: (v) => (v.length <= 500 ? null : "Up to 500 characters.") },
   solaHealthCheck: { mode: "edit", label: "Sola Health Check", group: "Payments", type: "bool" },
+  stripeBackupAlertMinutes: { mode: "edit", label: "Sola Failed Email: Minutes Between Emails", group: "Payments", type: "int", min: 5, max: 240 },
   solaHealthFromHour: { mode: "edit", label: "Sola Health Check: First Hour (Eastern)", group: "Payments", type: "int", min: 0, max: 23 },
   solaHealthToHour: { mode: "edit", label: "Sola Health Check: End Hour (Eastern)", group: "Payments", type: "int", min: 1, max: 24 },
   solaHealthEveryMinutes: { mode: "edit", label: "Sola Health Check: Every How Many Minutes", group: "Payments", type: "int", min: 5, max: 120 },

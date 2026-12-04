@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1931 keys.
+1932 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1744,6 +1744,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | storageRawCopyDays | Storage list: raw info@ copies older than this many days | System | All Settings |
 | storeCreditOn | Store credit (Owner gives it on a weather day; shown on the customer until marked used) | Bookings | All Settings |
 | streetSearchP20 | Street Keypad Search: Approved Lines (P20) | Phone: address | All Settings |
+| stripeBackupAlertMinutes | Sola Failed Email: Minutes Between Emails | Payments | All Settings |
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
