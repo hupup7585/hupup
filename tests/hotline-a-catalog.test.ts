@@ -75,21 +75,21 @@ describe("item 58: the no-pictures alert once an hour, never the same catalog tw
 
 describe("item 56: the failure lines say what really happens", () => {
   afterEach(() => void delete process.env.VERCEL_ENV);
-  it("catalog email failed, live line (new line still waiting): 'head back to the main menu' and it really goes to the main menu", async () => {
+  // Abraham, Dec 3, 2026, 10:39 PM ET: catalog_email_failed approved (1 try again, 2 main menu), on live and preview
+  it("catalog email failed, live: Abraham's line with keys 1 and 2, never the went_wrong line", async () => {
     process.env.VERCEL_ENV = "production";
     h.emailOk = false;
     h.session.data = { catLocal: "john", catDomain: "gmail.com" };
     const xml = await call("catalog-send");
-    expect(said(xml)).toEqual([PROMPTS.went_wrong.text]);
-    expect(redirect(xml)).toBe("menu");
+    expect(said(xml)).toEqual([]);
+    expect(redirect(xml)).toBe("catalog-email-failed");
+    expect(said(await call("catalog-email-failed"))).toEqual([PROMPTS.catalog_email_failed.text]);
+    expect((PROMPTS.catalog_email_failed as { pending?: boolean }).pending).toBeUndefined();
   });
-  it("catalog email failed, preview: the new catalog line (draft) and the catalog choices again", async () => {
+  it("catalog email failed, preview: the same", async () => {
     h.emailOk = false;
     h.session.data = { catLocal: "john", catDomain: "gmail.com" };
-    const xml = await call("catalog-send");
-    expect(said(xml)).toEqual([PROMPTS.catalog_email_failed.text]);
-    expect(redirect(xml)).toBe("catalog");
-    expect(PROMPTS.catalog_email_failed).toMatchObject({ pending: true });
+    expect(redirect(await call("catalog-send"))).toBe("catalog-email-failed");
   });
   it("payment link by email with no order on the call: never 'We could not send the text'; the Owner is emailed to call back", async () => {
     process.env.VERCEL_ENV = "production";

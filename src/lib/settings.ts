@@ -1826,7 +1826,10 @@ export const SETTING_DEFAULTS = {
   deliveryOceanAloneAsBalloon: true, // P14: ocean balls only: the jumping balloon delivery charge; never "0 dollars"
   key7DeliveryFromPieces: true, // P15: key 7 delivery charges from recorded pieces and number clips, current Admin prices
   laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
-  payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  payEmailFailed: "pay_now", // P11 (Abraham, Dec 3, 2026): "pay_now" (on once its tests passed); PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  termsLinkFlowV2: true, // Terms press 1 (Abraham, Dec 3, 2026): one-text request, STOP -> email, START within 24 h -> text once
+  termsLineEmailOrText: false, // Abraham, Dec 3, 2026: the Terms line "by email or text message" stays off until the final Terms are in
+  stoppedLinkByEmail: true, // Abraham, Dec 3, 2026, 11:49 PM ET: a STOP number's link goes to the email on file with no question
   retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)
   ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
   phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"

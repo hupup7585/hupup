@@ -204,7 +204,7 @@ describe("every path", () => {
   it("office closed (after hours, Shabbes, Yom Tov): Abraham's after-hours greeting in every box except key 9", async () => {
     h.open = false;
     const closed = plain(await call("voicemail", {}, "x=4"));
-    expect(closed).toContain("Thank you for calling Hup Up Attractions! Our office is closed right now. Please leave your name, phone number, and a short message after the tone, and we will call you back as soon as we open. To see our rentals anytime, visit hupupattractions.com. Have a wonderful day!"); // approved Nov 13, 2026
+    expect(closed).toContain("Our office is closed right now. Please leave your name, phone number, and your message after the tone, and we will call you back as soon as we open. To see our rentals anytime, send an email to info at hup up attractions dot com, with the word catalog in the subject. Thank you for calling Hup Up Attractions."); // approved Nov 13, 2026
     expect(closed).not.toContain("Our team is assisting other customers right now");
     expect(plain(await call("voicemail", {}, "x=0"))).toContain("Our office is closed right now.");
     expect(plain(await call("voicemail", {}, "x=9"))).toContain(PROMPTS.vm9_greeting.text); // key 9 keeps its own greeting

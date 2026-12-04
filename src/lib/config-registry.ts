@@ -1443,7 +1443,10 @@ const EXACT: Record<string, Spec> = {
   deliveryOceanAloneAsBalloon: { mode: "edit", label: "Ocean Balls Only: Delivery Like a Jumping Balloon", group: "Delivery", type: "bool" }, // P14
   key7DeliveryFromPieces: { mode: "edit", label: "Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces", group: "Phone: ringing", type: "bool" }, // P15
   laserOfferPerItem: { mode: "edit", label: "Laser Add-On Offer per Item (Item Number and key9, another or none)", group: "Phone: offers", type: "json", rule: (v) => checkLaserOfferPerItem(v) }, // PH-05
-  payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07
+  payEmailFailed: { mode: "edit", label: "Payment Link Email Failed: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["pay_now", "today", "silent", "text", "operator", "retry"] }, // PH-06 / PH-07; P11 pay_now
+  termsLinkFlowV2: { mode: "edit", label: "Terms Step Press 1: Text the Link, or Email It to a Number That Replied STOP", group: "Phone: checkout", type: "bool" },
+  termsLineEmailOrText: { mode: "edit", label: "Terms Line Says \"by Email or Text Message\" (on once the final Terms are in)", group: "Phone: checkout", type: "bool" },
+  stoppedLinkByEmail: { mode: "edit", label: "Number That Replied STOP: Send the Link to the Email on File", group: "Phone: checkout", type: "bool" },
   retiredSlots: { mode: "edit", label: "Lines Retired by the Owner", group: "Phone: voice", type: "text", rule: (v) => checkRetiredSlots(v) }, // PH-09
   ringLine2Visible: { mode: "edit", label: "Key 2 Instructions Not Ready: Ring the Instructions Line", group: "Phone: ringing", type: "bool" }, // PH-09
   phoneStarHouseMode: { mode: "edit", label: "Star on the House Number Screen", group: "Phone: address", type: "choice", choices: ["default", "pound", "star", "star_clears"] }, // PH-10

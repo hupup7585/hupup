@@ -444,7 +444,8 @@ export const PROMPTS = {
   // System-wide no key (Abraham, Nov 22, 2026): after 5 seconds, then the same screen again
   no_choice: { group: "Errors & retries", label: "No key pressed (every key menu, after 5 seconds; then the same screen)", text: "We did not get your choice. Please try again." },
   no_input_final: { group: "Errors & retries", label: "Disconnect line (no key after 3 plays of a menu, or 10 minutes idle in a booking)", text: "It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions. Bye for now!" },
-  tech_error: { group: "Errors & retries", label: "Technical problem", text: "Oops, something went wrong on our end. Please call back in a few minutes. Sorry about that!" },
+  // P-TECH (Abraham, Dec 3, 2026, 9:43 PM ET, exact words; Hark uploads the slower recording, Dec 4, 12:00 AM)
+  tech_error: { group: "Errors & retries", label: "Technical problem", text: "Our phone system is having a technical problem right now. Please call us back in a few minutes. We are sorry for the inconvenience, and we are working to make sure this does not happen again." },
   tech_error_paid: { group: "Errors & retries", pending: true, label: "Technical problem after the payment was approved (draft, waiting for Abraham)", text: "Oops, something went wrong on our end, but your payment was approved and your booking is confirmed. Your order number is {number}.", vars: ["number"] }, // PH-30 (c)
   // Hotline A item 40 (Dec 1, 2026): a booking step that failed and stays in booking (cart, categories, box 25):
   // went_wrong says "back to the main menu", which was untrue there. Waits for Abraham's words (silent until approved).
@@ -1074,7 +1075,12 @@ export const PROMPTS = {
     text: "By pressing pound, you agree to our Terms and Conditions. To review them, go to hupupattractions.com/terms. To get the link by text message, press 1. To continue, press pound.",
     pending: true,
   },
-  terms_link_sent: { group: "Checkout", label: "Terms link texted", text: "We just texted you the link to our Terms and Conditions." },
+  // Terms step, press 1 (Abraham, Dec 3, 2026, approved): after the link went out by text or email; pound accepts the
+  // Terms and the booking goes on. Hark uploads the Puck recording to this slot.
+  terms_link_sent: { group: "Checkout", label: "Terms link sent (text or email); pound accepts and continues", text: "Thank you. A link to our Terms and Conditions has been sent to you. Please review it at your convenience. By pressing pound, you agree to our Terms and Conditions. To continue with your booking, press pound." },
+  // Abraham, Dec 3, 2026 (approved): the Terms line with "email or text message"; stays off (Admin
+  // "termsLineEmailOrText") until the final Terms are in
+  terms_notice_v3: { group: "Checkout", label: "Terms notice: email or text message (approved; Admin switch, off until the final Terms are in)", text: "By pressing pound, you agree to our Terms and Conditions. They are available at hup up attractions dot com slash terms. To get the link by email or text message, press 1. To continue, press pound." },
   terms_link_no_text: { group: "Checkout", label: "Can't text the Terms link (no text consent)", text: "We cannot text you, because you did not agree to text messages, but you can read our Terms at hupupattractions.com/terms." },
   terms_required: { group: "Checkout", label: "Terms not accepted", text: "To finish your booking, you need to accept our Terms and Conditions. Please call us back anytime. Goodbye!" },
   link_emailed: { group: "Checkout", label: "Payment link emailed (caller said no to texts; Abraham, Nov 13, 2026)", text: "No problem, we will not text you. We just emailed you a secure payment link. Your party rentals are saved for {minutes} minutes while you pay. After that, they go back into stock, and you will need to book them again.", vars: ["minutes"] },
@@ -1257,7 +1263,8 @@ export const PROMPTS = {
   catalog_text_not_yet: { group: "Catalog (key 8)", label: "Text: the text could not be sent (email instead)", text: "Sorry, we cannot send it by text just yet. Let us send it by email instead." },
   // Hotline A item 56 (Dec 2026): the catalog email could not be sent; back to the key 8 menu (went_wrong says "the main
   // menu"). Waits for Abraham's OK; until then the live line plays went_wrong and really goes to the main menu
-  catalog_email_failed: { group: "Catalog (key 8)", pending: true, label: "Email: the catalog email could not be sent (back to the catalog menu; waits for Abraham's OK)", text: "Sorry, we could not send the email. Let us head back to the catalog menu." },
+  // Abraham, Dec 3, 2026, 10:39 PM ET (his exact words): key 1 starts the catalog email steps over, key 2 the main menu
+  catalog_email_failed: { group: "Catalog (key 8)", label: "Email: the catalog email could not be sent (1 try again, 2 main menu)", text: "Sorry, we could not send you the catalog right now. To try again, press 1. To go back to the main menu, press 2." },
   catalog_email_info: { group: "Catalog (key 8)", label: "Email: send us an empty email (plays once the info@ auto-reply is on)", text: "You can also send us an empty email to info at hup up attractions dot com, with the subject Catalog, and we will send it right back to you." },
   catalog_email_local: { group: "Catalog (key 8)", label: "Email step 1: the first part", text: "Please enter the first part of your email address, up to the at symbol. To say it, wait for the tone, then say it letter by letter. When you are finished, please press pound." },
   // Box 103 (Abraham, Nov 22, 2026; recorded by Hark, 10 percent faster): every time a caller types an email on the keypad
@@ -1290,8 +1297,8 @@ export const PROMPTS = {
   },
   vm_after_hours: {
     group: "Voicemail",
-    label: "After-hours greeting (approved by Abraham, Nov 13, 2026)",
-    text: "Thank you for calling Hup Up Attractions! Our office is closed right now. Please leave your name, phone number, and a short message after the tone, and we will call you back as soon as we open. To see our rentals anytime, visit hupupattractions.com. Have a wonderful day!",
+    label: "After-hours greeting (approved by Abraham, Dec 3, 2026, 11:50 PM ET)",
+    text: "Our office is closed right now. Please leave your name, phone number, and your message after the tone, and we will call you back as soon as we open. To see our rentals anytime, send an email to info at hup up attractions dot com, with the word catalog in the subject. Thank you for calling Hup Up Attractions.",
   },
   vm_rerecord: { group: "Voicemail", label: "Before the tone when re-recording (press 3)", text: "Please re-record your message. When you are finished, please press pound." },
   vm_none_retry: { group: "Voicemail", label: "Nothing was recorded (Abraham)", text: "We did not receive a message. To try again, press 3. Otherwise, you may hang up." },

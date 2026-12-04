@@ -379,18 +379,19 @@ describe("checkout pricing, delivery area and terms (Abram's final decisions)", 
 });
 
 describe("Terms on the phone: text the link (press 1)", () => {
-  it("with text consent: texts the /terms link, then repeats the notice", async () => {
+  // Abraham, Dec 3, 2026 (Admin "termsLinkFlowV2", on): pressing 1 is the request for that one text, with or without
+  // order-text consent; then the approved "has been sent" line (tests/dec03-batch-messages.test.ts has the rest)
+  it("with text consent: texts the /terms link, then the approved sent line", async () => {
     h.session.data.smsConsent = "yes";
     const xml = await call("terms-answer", { Digits: "1" });
     expect(h.sms[0].body).toContain("/terms");
-    expect(xml).toContain("We just texted you the link");
-    expect(xml).toContain("/api/voice/terms");
+    expect(xml).toContain("/api/voice/terms-link-sent");
   });
-  it("without text consent: no text, gives the address instead", async () => {
+  it("without order-text consent: pressing 1 asks for this one text, so it is texted too", async () => {
     h.session.data.smsConsent = "no";
     const xml = await call("terms-answer", { Digits: "1" });
-    expect(h.sms).toEqual([]);
-    expect(xml).toContain("you can read our Terms at hupupattractions.com/terms");
+    expect(h.sms[0].body).toContain("/terms");
+    expect(xml).toContain("/api/voice/terms-link-sent");
   });
   it("payment text links to the review-and-pay page (Terms box), not straight to Sola", async () => {
     h.session.data.smsConsent = "yes";
