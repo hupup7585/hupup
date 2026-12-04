@@ -906,6 +906,9 @@ export const SETTING_DEFAULTS = {
   /** New plan CR-7 (Complete Rental p7, plan item 10): cleaning or turnaround days after pickup hold the unit. Off = today. */
   ownerSummarySections: "orders, money, calls, problems", // Admin idea #2: the parts of the Owner daily summary (the alert is Off)
   ownerSummarySkipQuiet: false, // Admin idea #2: Off = the summary is sent even on a quiet day
+  excelBackupOn: false, // Admin idea #12: all data as one Excel workbook (Owner only; Off)
+  excelBackupVia: "download" as "download" | "email", // Admin idea #12: download, or email to the Owner
+  excelBackupTables: "", // Admin idea #12: empty = every table, or table names separated by commas
   seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
   seasonRules: "", // one rule per line: "item ID: MM-DD to MM-DD", "c:category ID: ...", or one time YYYY-MM-DD
   rentalBuffersOn: false,

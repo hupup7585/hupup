@@ -508,6 +508,9 @@ const EXACT: Record<string, Spec> = {
   accessoryNeeds: { mode: "edit", label: "Accessories Each Item Needs (Item Number: Accessory Item Number and How Many per Unit)", group: "Bookings", type: "text", rule: (v) => accessoryNeedsRule(v) }, // WF-16
   ownerSummarySections: { mode: "edit", label: "Owner Daily Summary: Parts (orders, money, calls, problems)", group: "Owner alerts", type: "text", rule: (v) => sectionsRule(v) }, // Admin idea #2
   ownerSummarySkipQuiet: { mode: "edit", label: "Owner Daily Summary: No Email on a Quiet Day", group: "Owner alerts", type: "bool" },
+  excelBackupOn: { mode: "edit", label: "Excel Backup of All Data (Owner Download)", group: "Owner: backups", type: "bool" }, // Admin idea #12
+  excelBackupVia: { mode: "edit", label: "Excel Backup: How (download or email)", group: "Owner: backups", type: "choice", choices: ["download", "email"] },
+  excelBackupTables: { mode: "edit", label: "Excel Backup: Tables (Empty = All, or Names Separated by Commas)", group: "Owner: backups", type: "text", rule: (v) => (/^[a-z0-9_,\s]*$/i.test(v) ? null : "Table names only (letters, numbers and _), separated by commas.") },
   seasonRulesOn: { mode: "edit", label: "Season Rules: Close Items for the Season", group: "Bookings", type: "bool" }, // Admin idea #10
   seasonRules: { mode: "edit", label: "Season Rules (One per Line: Item ID or c:Category ID, Then MM-DD to MM-DD)", group: "Bookings", type: "text", rule: (v) => seasonRulesRule(v) },
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7

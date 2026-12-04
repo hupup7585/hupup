@@ -3280,6 +3280,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "ownerSummarySkipQuiet": [
   "lib/owner-day-summary.ts"
  ],
+ "excelBackupOn": [
+  "app/admin/(app)/status/page.tsx",
+  "app/api/admin/backup/excel/route.ts",
+  "lib/backup.ts"
+ ],
+ "excelBackupVia": [
+  "app/admin/(app)/status/page.tsx",
+  "app/api/admin/backup/excel/route.ts",
+  "lib/backup.ts"
+ ],
+ "excelBackupTables": [
+  "app/api/admin/backup/excel/route.ts",
+  "lib/backup.ts"
+ ],
  "seasonRulesOn": [
   "app/admin/(app)/owner-settings/season-rules/page.tsx",
   "lib/availability.ts",

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1957 keys.
+1960 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -578,6 +578,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | eventPlanHeadingWords | Quote: Event Planning Form: Heading (Approved) | Customer words | its own page |
 | eventPlanHeadingWordsDraft | Quote: Event Planning Form: Heading (Draft) | Customer words | its own page |
 | everyVoidWaitsForOwner | Every Void Waits for the Owner | Payments | All Settings |
+| excelBackupOn | Excel Backup of All Data (Owner Download) | Owner: backups | All Settings |
+| excelBackupTables | Excel Backup: Tables (Empty = All, or Names Separated by Commas) | Owner: backups | All Settings |
+| excelBackupVia | Excel Backup: How (download or email) | Owner: backups | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
 | extraBalloonsMode | Extra Balloons on the Phone (Past the 12 Recorded) | Phone: booking | All Settings |

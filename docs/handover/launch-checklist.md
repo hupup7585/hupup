@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (502; money or costs: 19)
+## Switches That Start Off (503; money or costs: 19)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -180,6 +180,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] eventFeedOn: Whether a staff app can read the list of changes in time order: orders made, status changes, cancellations, payment status changes, delivery steps, units sent to maintenance, new website inquiries and consent changes. No
 - [ ] eventPlanFormOn: Adds a short form under a quote on the customer's own link where they can send their event details (venue, event type, guest count, surface, power, on-site contact). The details are saved for staff to review in Quote Too
 - [ ] everyVoidWaitsForOwner: Payments question 5 (Website-First page 7: no automatic money movement). Whether the system may void a Sola charge by itself.
+- [ ] excelBackupOn: Whether the Owner can get all the business data as one Excel file (one sheet per table; passwords, codes, secret settings and file contents left out). Off (to start): only the full backup and the Excel reports.
 - [ ] explicitSave: On the Directory sheet, where every cell change saves the moment you leave the cell: when on, your changes wait, marked in yellow, until you press Save Changes (or Discard Changes). Adding or deleting a row still saves a
 - [ ] extraCategoriesOn: Whether an item can also be listed under other categories (a slide under Slides and under Water Rides). The item keeps its one stock and its own Catalog category.
 - [ ] extraUnitStatusesOn: Whether Cleaning and Retired can be chosen as a unit's status on the Equipment Units page, beside Available, In Maintenance, Damaged, Missing and Not Available. Like those, a unit that is Cleaning or Retired is not booke

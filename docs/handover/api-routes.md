@@ -5,6 +5,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | Address | Methods | Caller check |
 | --- | --- | --- |
 | /api/admin/activity/export | GET | staff sign-in |
+| /api/admin/backup/excel | GET | staff sign-in |
 | /api/admin/backup | GET | staff sign-in |
 | /api/admin/backup/stored | GET | staff sign-in |
 | /api/admin/bookings-by-date/export | GET | staff sign-in |

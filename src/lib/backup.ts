@@ -86,6 +86,8 @@ export async function buildBackup(now = new Date()) {
         }
         // Deep check Nov 29 S33: a setting that holds a password, hash, token, secret or PIN (e.g. the API Keys page
         // password hash) is a secret too, though its column is just "value": left out like the secret columns
+        // (Dec 4, 2026) the settings history keeps old values too: a secret setting's history is left out the same way
+        if (t === "config_versions" && SECRET_SETTING.test(String(r.key ?? ""))) { out.value = undefined; out.previous = undefined; }
         if (t === "app_settings" && SECRET_SETTING.test(String(r.key ?? ""))) out.value = undefined;
         return JSON.stringify(out);
       });
@@ -256,3 +258,55 @@ export async function restoreBackup(gz: Buffer | Uint8Array, exec: { execute: ty
   }
   return { restored, skipped };
 }
+
+/**
+ * Admin idea #12 (Abraham, Dec 4, 2026): every table of the business data in one Excel workbook, one sheet per
+ * table, with the same things left out as the full backup (secret columns and settings, sign-in tables, raw emails,
+ * file contents). Switch excelBackupOn (Off). Options: excelBackupVia "download" (to start) or "email" (to the
+ * Owner's own address, free through Resend), and excelBackupTables (empty = every table, or a list of table names).
+ * Excel holds at most 1,048,575 rows per sheet and 32,767 characters per cell: longer is cut and said so.
+ */
+export const EXCEL_MAX_ROWS = 1_048_575;
+export const EXCEL_MAX_CELL = 32_767;
+export const EXCEL_DOWNLOAD_LIMIT = 4_400_000; // a download over this is too big for the website (Vercel's 4.5 MB)
+
+export function excelTables(raw: unknown, all: string[]): string[] {
+  const want = String(raw ?? "").toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const ok = all.filter((t) => !SKIP_TABLES.has(t));
+  return want.length ? ok.filter((t) => want.includes(t)) : ok;
+}
+
+function excelCell(v: unknown): string | number | boolean | Date | null {
+  if (v === null || v === undefined) return null;
+  if (isBytes(v)) return "(file content left out)";
+  if (v instanceof Date || typeof v === "number" || typeof v === "boolean") return v;
+  const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+  return s.length > EXCEL_MAX_CELL ? `${s.slice(0, EXCEL_MAX_CELL - 40)} (cut: too long for one Excel cell)` : s;
+}
+
+export async function buildExcelBackup(tablesSetting: unknown = "") {
+  const { buildXlsx, sheetName } = await import("@/lib/xlsx");
+  const used = new Set<string>();
+  const sheets: import("@/lib/xlsx").Sheet[] = [];
+  const counts: Record<string, number> = {};
+  const cut: string[] = [];
+  for (const t of excelTables(tablesSetting, await publicTables())) {
+    const rows: Record<string, unknown>[] = [];
+    for await (const page of tablePages(t)) {
+      for (const r of page) {
+        if (rows.length >= EXCEL_MAX_ROWS) break;
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(r)) if (!SECRET_COLUMN.test(k)) out[k] = v;
+        if ((t === "app_settings" || t === "config_versions") && SECRET_SETTING.test(String(r.key ?? ""))) { out.value = "(secret left out)"; if (t === "config_versions") out.previous = "(secret left out)"; }
+        rows.push(out);
+      }
+      if (rows.length >= EXCEL_MAX_ROWS) { cut.push(t); break; }
+    }
+    const header = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+    sheets.push({ name: sheetName(t, used), header: header.length ? header : ["(no rows)"], rows: rows.map((r) => header.map((h) => excelCell(r[h]))) });
+    counts[t] = rows.length;
+  }
+  return { xlsx: buildXlsx(sheets), counts, cut };
+}
+
+export const excelBackupFileName = (now = new Date()) => `hup-up-attractions-all-data-${now.toISOString().slice(0, 10)}.xlsx`;
