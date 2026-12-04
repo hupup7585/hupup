@@ -1,6 +1,7 @@
 import { htmlToText } from "@/lib/inbox-format";
 import PostalMime from "postal-mime";
 import { and, asc, desc, eq, ilike, isNull, or, sql } from "drizzle-orm";
+import { isDbId } from "@/lib/db-id";
 import { db, schema } from "@/lib/db";
 import { likeContains } from "@/lib/filter-params";
 import { config } from "@/lib/config";
@@ -241,6 +242,7 @@ export async function listInbox(q?: string, limit = 200) {
 }
 
 export async function getInboxEmail(id: number) {
+  if (!isDbId(id)) return null; // Admin deep audit (Dec 4, 2026): a bad number in the address is "not found", not a database error
   const [email] = await db.select().from(schema.inboxEmails).where(eq(schema.inboxEmails.id, id)).limit(1);
   if (!email) return null;
   const files = await db.select().from(schema.inboxFiles).where(eq(schema.inboxFiles.emailId, id)).orderBy(asc(schema.inboxFiles.id));
