@@ -2958,6 +2958,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
  ],
+ "solaHealthFromHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthToHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthEveryMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
  "solaDownAutoLinkOnly": [
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-daily.ts",

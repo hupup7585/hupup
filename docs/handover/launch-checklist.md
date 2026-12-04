@@ -452,7 +452,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] smsTestOnly: Sends customer texts only to the test numbers below.
 - [ ] softphoneOn (money or costs): Off (today). On: a phone bar on Calls on the Line lets the people Click-to-Call: Who May Call allows call any US or Canada number from the browser, with a headset or the computer's microphone; the customer sees the busin
 - [ ] solaDownAutoLinkOnly: Payments deep check (Dec 2, 2026) item 20. What the phone line does while the Sola health check has marked Sola down.
-- [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov).
+- [ ] solaHealthCheck: Payments deep check (Dec 2, 2026) item 20. Today a Sola outage is found on a caller's card try. With this on, one small Sola report call is made every 15 minutes from 8 AM to 10 PM Eastern (never on Shabbos or Yom Tov); 
 - [ ] solaHealthDown: Payments deep check (Dec 2, 2026) item 20. Set by the Sola health check: on after 3 failed checks in a row, off after the next good one.
 - [ ] solaListenOn (money or costs): Uses the listening helper that hangs up the Sola call a moment after Sola stops talking (the pause is set below). Twilio Media Streams cost about $0.0044 a minute, about 1 cent per payment call (accepted by Abraham, Dec 
 - [ ] solaPhonePayOwnerNumberOnly: Payments open question PA-28 (Dec 2, 2026). Who may pay by card on the phone (Sola PhonePay). The Only test calls box on the Sola PhonePay page already chooses between every caller (unticked, live today) and the test num
