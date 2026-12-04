@@ -7032,7 +7032,10 @@ const handlers: Record<string, Handler> = {
       // balls line, press 1 for the sizes still free that day; none left: the booking goes on without ocean balls
       if (((await getSettings()) as Record<string, unknown>).oceanTakenLineOn !== false) {
         await track(ctx.callSid, "step", `Ocean balls taken a moment ago: ${pick.name}`, { productId: pick.id, date }).catch(() => undefined);
-        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) return next();
+        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) {
+          sp(vr, ctx, "just_booked", { item: pick.name }); // phone audit (Dec 4, 2026): the approved line, never silence
+          return next();
+        }
         return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
       }
       sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
@@ -11189,7 +11192,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   if (session?.data?.dayOrderIds?.length || session?.orderId) {
     const { keepCartHeld } = await import("@/lib/orders");
     const keyPressed = Boolean(ctx.body.Digits || (ctx.body.SpeechResult || "").trim());
-    await keepCartHeld([...new Set([...(session.data?.dayOrderIds ?? []), ...(session.orderId ? [session.orderId] : [])])], { keyPressed }).catch((e) => console.error("[keep cart held]", e));
+    await keepCartHeld([...new Set([...(session.data?.dayOrderIds ?? []), ...(session.orderId ? [session.orderId] : [])])], { keyPressed, waitingForStaff: ctx.action === "staff-hold" }).catch((e) => console.error("[keep cart held]", e));
   }
   // Abraham's idle rule inside a booking: remember when the caller last pressed a key (or said something)
   let current = session;
