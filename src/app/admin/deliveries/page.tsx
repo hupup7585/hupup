@@ -135,6 +135,10 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const sigWords = sigLib.signatureMode(sigSt) !== "off" ? sigLib.signatureWords(sigSt) : null;
   const signedIds = new Set<number>();
   if (sigWords) for (const id of ids) if (await sigLib.hasSignature(id)) signedIds.add(id);
+  // delivery idea #3 (signatureAtPickup, Off): the same box on pickup stops, under the pickup words
+  const pickupSigWords = sigLib.signatureMode(sigSt, "pickup") !== "off" ? sigLib.signatureWords(sigSt, "pickup") : null;
+  const pickupSignedIds = new Set<number>();
+  if (pickupSigWords) for (const id of ids) if (await sigLib.hasSignature(id, "pickup")) pickupSignedIds.add(id);
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
   const customers = custIds.length ? await db.select().from(schema.customers).where(inArray(schema.customers.id, custIds)) : [];
   // New plan WF-8-2/8-6 (audit, Dec 3): while vehiclesOn is on, a helper also sees the stops they help on (read only)
@@ -459,6 +463,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     <p className="mt-2 text-sm font-semibold text-muted" data-helper-stop>You Are the Helper on This Stop (the driver marks it done)</p>
                   ) : (
                     <>
+                      {pickupSigWords && stop === "pickup" && <SignaturePad orderId={o.id} words={pickupSigWords} signed={pickupSignedIds.has(o.id)} stop="pickup" />}
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                       <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} runningLate={runningLate} />
                       {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}

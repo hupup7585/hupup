@@ -543,6 +543,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     optional: { label: "Optional", note: "The driver may ask for a signature." },
     required: { label: "Required", note: "A signature is needed before Delivered." },
   },
+  signatureAtPickup: {
+    off: { label: "Off", note: "No customer signature at pickup (today)." },
+    optional: { label: "Optional", note: "The driver may ask for a signature at pickup." },
+    required: { label: "Required", note: "A signature is needed before Picked Up." },
+  },
   reviewChannel: {
     text: { label: "Text", note: "The review request goes by text." },
     email: { label: "Email", note: "The review request goes by email." },

@@ -38,8 +38,9 @@ export async function markStopDone(staff: DeliveryStaff, orderId: number, stop: 
   const onlyFor = String(dst.deliveryPhotoDrivers ?? "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
   const photoPerson = !onlyFor.length || onlyFor.includes(String(staff.name ?? "").trim().toLowerCase()) || (staff.userId !== null && onlyFor.includes(String(staff.userId)));
   // Deep check A-19: the customer's signature before Delivered, when the Owner set it to required (words approved)
-  if (stop === "delivery") {
-    const block = await (await import("@/lib/delivery-signature")).signatureBlock(orderId, dst);
+  // delivery idea #3 (signatureAtPickup, Off): the same before Picked Up, under the pickup words
+  {
+    const block = await (await import("@/lib/delivery-signature")).signatureBlock(orderId, dst, stop);
     if (block) return { ok: false, message: block };
   }
   if ((need === true || String(need) === "true") && photoStop && photoPerson) {

@@ -19,6 +19,7 @@ export const METHOD_WORDS: Record<string, string> = {
   staff_email: "Accepted by email",
   staff_in_person: "Accepted in person",
   delivery_signature: "Signed on delivery",
+  pickup_signature: "Signed at pickup", // delivery idea #3 (signatureAtPickup, Off)
 };
 
 /** Long lines cut at spaces to fit the page. */

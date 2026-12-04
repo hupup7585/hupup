@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { signatureAction } from "./actions";
 
 /** Deep check A-19: the customer signs with a finger on the driver's phone, under the Owner's approved words. */
-export default function SignaturePad({ orderId, words, signed }: { orderId: number; words: string; signed: boolean }) {
+export default function SignaturePad({ orderId, words, signed, stop = "delivery" }: { orderId: number; words: string; signed: boolean; stop?: "delivery" | "pickup" }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const [name, setName] = useState("");
@@ -34,12 +34,13 @@ export default function SignaturePad({ orderId, words, signed }: { orderId: numb
       const blob = await new Promise<Blob | null>((ok) => ref.current?.toBlob(ok, "image/png"));
       const fd = new FormData();
       fd.set("orderId", String(orderId));
+      fd.set("stop", stop);
       fd.set("name", name);
       if (blob) fd.set("signature", blob, "signature.png");
       setMsg(await signatureAction(fd));
     });
   return (
-    <details className="no-print mt-2 rounded-xl border border-line p-3" data-signature-pad open={!signed}>
+    <details className="no-print mt-2 rounded-xl border border-line p-3" data-signature-pad={stop} open={!signed}>
       <summary className="cursor-pointer font-bold">Customer Signature{signed ? " (Signed)" : ""}</summary>
       <p className="mt-2 text-sm" data-signature-words>{words}</p>
       <input className="input mt-2" placeholder="Customer's name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Customer's name" />

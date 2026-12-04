@@ -4638,6 +4638,20 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "signatureWordsApproved": [
   "lib/delivery-signature.ts"
  ],
+ "signatureAtPickup": [
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/choice-info.ts",
+  "lib/delivery-signature.ts",
+  "lib/delivery-stop-steps.ts",
+  "lib/signed-copy.ts"
+ ],
+ "signatureWordsPickupDraft": [
+  "lib/delivery-signature.ts"
+ ],
+ "signatureWordsPickupApproved": [
+  "lib/delivery-signature.ts"
+ ],
  "reviewAskOn": [
   "lib/review-requests.ts"
  ],

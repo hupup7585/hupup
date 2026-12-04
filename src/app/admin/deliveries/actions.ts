@@ -132,22 +132,24 @@ export async function stageAction(orderId: number, stop: "delivery" | "pickup", 
   return r;
 }
 
-/** Deep check A-19: the customer's signature on a delivery stop (only when the Owner turned it on and approved the words). */
+/** Deep check A-19: the customer's signature on a delivery stop (only when the Owner turned it on and approved the words).
+ *  Delivery idea #3: also on a pickup stop (signatureAtPickup, Off), under the pickup words. */
 export async function signatureAction(form: FormData): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   const orderId = Number(form.get("orderId"));
+  const stop = form.get("stop") === "pickup" ? "pickup" : "delivery";
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
-  if (staff.role === "delivery" && !isMyStop(full.order, "delivery", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
   const sig = await import("@/lib/delivery-signature");
-  const words = sig.signatureWords(st);
-  if (sig.signatureMode(st) === "off" || !words) return { ok: false, message: "Signatures are off (or their words are not approved yet)." };
+  const words = sig.signatureWords(st, stop);
+  if (sig.signatureMode(st, stop) === "off" || !words) return { ok: false, message: "Signatures are off (or their words are not approved yet)." };
   const file = form.get("signature") as Blob | null;
   if (!file) return { ok: false, message: "Ask the customer to sign in the box." };
   try {
-    await sig.saveSignature(orderId, String(form.get("name") ?? ""), new Uint8Array(await file.arrayBuffer()), words, { userId: staff.userId, name: staff.name ?? null });
+    await sig.saveSignature(orderId, String(form.get("name") ?? ""), new Uint8Array(await file.arrayBuffer()), words, { userId: staff.userId, name: staff.name ?? null }, stop);
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }

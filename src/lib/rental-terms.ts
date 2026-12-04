@@ -40,7 +40,7 @@ export type AcceptanceInput = {
   phone?: string | null;
   termsVersion: string;
   termsText: string;
-  method: "web_checkbox" | "web_continue" | "phone_hash" | "staff_read" | "staff_phone" | "staff_text" | "staff_email" | "staff_in_person" | "delivery_signature";
+  method: "web_checkbox" | "web_continue" | "phone_hash" | "staff_read" | "staff_phone" | "staff_text" | "staff_email" | "staff_in_person" | "delivery_signature" | "pickup_signature";
   acceptanceStatement: string;
   amountCents?: number | null;
   ip?: string | null;

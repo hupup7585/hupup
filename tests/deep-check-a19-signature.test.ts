@@ -48,7 +48,7 @@ describe("A-19: customer signature at delivery", () => {
     expect(await signatureBlock(oid, on)).toBeNull();
   });
   it("Delivered checks it; the pad shows only with approved words", () => {
-    expect(readFileSync("src/lib/delivery-stop-steps.ts", "utf8")).toContain('(await import("@/lib/delivery-signature")).signatureBlock(orderId, dst)');
+    expect(readFileSync("src/lib/delivery-stop-steps.ts", "utf8")).toContain('(await import("@/lib/delivery-signature")).signatureBlock(orderId, dst, stop)'); // delivery idea #3: the stop (delivery or pickup)
     expect(readFileSync("src/app/admin/deliveries/page.tsx", "utf8")).toContain('{sigWords && stop === "delivery" && <SignaturePad');
   });
 });

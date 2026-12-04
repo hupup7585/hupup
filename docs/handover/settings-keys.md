@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1955 keys.
+1958 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1398,8 +1398,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | shortLinksOn | Promotions: Our Own Short Links | Texts and promotions | All Settings |
 | shortNoticeAlertHours | Short-Notice Booking Text: Hours Ahead (0 = Off) | Phone: call log | All Settings |
 | signatureAtDelivery | Deliveries: customer signature on the driver's phone (off, optional, required before Delivered) | Delivery | All Settings |
+| signatureAtPickup | Deliveries: Customer Signature at Pickup (Off, Optional, Required Before Picked Up) | Delivery | All Settings |
 | signatureWordsApproved | Deliveries: signature words approved (only then is the signature box shown) | Customer words | All Settings |
 | signatureWordsDraft | Deliveries: the words the customer signs under (draft) | Customer words | All Settings |
+| signatureWordsPickupApproved | Deliveries: Pickup Signature Words Approved (Only Then Is the Box Shown) | Customer words | All Settings |
+| signatureWordsPickupDraft | Deliveries: the Words the Customer Signs Under at Pickup (Draft) | Customer words | All Settings |
 | signDocsOn | Documents to Sign | Orders | All Settings |
 | signedCopyPdfOn | Order page: Signed Terms with a PDF copy of each acceptance | Payments | All Settings |
 | signInCodeEmailSubject | Sign-in: subject of the emailed code (blank = today's; keep {code}) | Sign-in | All Settings |

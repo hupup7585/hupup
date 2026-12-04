@@ -1287,6 +1287,9 @@ export const SETTING_DEFAULTS = {
   signatureAtDelivery: "off", // A-19: off (today), optional, or required before Delivered
   signatureWordsDraft: "", // A-19: the words the customer signs under (draft until approved)
   signatureWordsApproved: false, // A-19: the Owner approved those words
+  signatureAtPickup: "off", // delivery idea #3 (Dec 4, 2026): off (today), optional, or required before Picked Up
+  signatureWordsPickupDraft: "I confirm that the rental items were picked up today.", // delivery idea #3: DRAFT pickup signature words (not shown until approved)
+  signatureWordsPickupApproved: false, // delivery idea #3: the Owner approved the pickup words
   reviewAskOn: false, // A-20: ask for a review after pickup (off = never)
   reviewLink: "", // A-20: the Google review link, put where the words say {link}
   reviewWordsDraft: "", // A-20: the request's words (draft until approved)

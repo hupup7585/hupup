@@ -14,7 +14,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] Feature switches (below)
 - [ ] Launch date
 
-## Customer Words Waiting for a Yes (9)
+## Customer Words Waiting for a Yes (10)
 
 - [ ] contractEmailWordsApproved: WF-166: the Owner approved the subject and words above.
 - [ ] damageWaiverWordsApproved: A848: the Owner approved the waiver words.
@@ -23,6 +23,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] quoteWordsApproved: Tick once you approve the quote email subject and words above; only then can a quote be emailed.
 - [ ] reviewWordsApproved: Abraham approved the review request words above.
 - [ ] signatureWordsApproved: Abraham approved the signature words above.
+- [ ] signatureWordsPickupApproved: Abraham approved the pickup signature words above.
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
