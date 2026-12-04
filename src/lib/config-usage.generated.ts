@@ -8741,6 +8741,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteCouponFieldOn": [
   "app/quote/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],

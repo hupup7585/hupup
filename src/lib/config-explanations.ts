@@ -4731,7 +4731,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Shown from the next page. Every change is in the history and Undo puts back the setting before.",
   },
   deliveryOnTheWayText: {
-    what: "When On, {link} in your on-the-way text (the template picked in onTheWayAutoTemplate) becomes a private link to a simple page that says the driver is on the way and the expected arrival (the order's delivery time). The link is signed and stops working after delivery or after 18 hours. Only customers who agreed to order texts get it; STOP always wins; never on Shabbos or Yom Tov. On the live site the page and link wait until every page line in deliveryTrackWords is yours. Cost: one Twilio text per order (the text already sent today; the link adds no new text).",
+    what: "When On, {link} in your on-the-way text (the template picked for the automatic on-the-way text) becomes a private link to a simple page that says the driver is on the way and the expected arrival (the order's delivery time). The link is signed and stops working after delivery or after 18 hours. Only customers who agreed to order texts get it; STOP always wins; never on Shabbos or Yom Tov. On the live site the page and link wait until every line of the on-the-way page words is yours. Cost: one Twilio text per order (the text already sent today; the link adds no new text).",
     where: "The automatic on-the-way text and the page /track/<order> it links to.",
     ifChanged: "Used from the next stop marked Out for Delivery. Every change is in the history and Undo puts back the setting before.",
   },
@@ -4741,7 +4741,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
   },
   deliveryTrackLocationOn: {
-    what: "When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. The driver taps Share My Location on the Deliveries screen while the stop is Out for Delivery (the phone asks first); the page links a free OpenStreetMap map of a point from the last 15 minutes. Free.",
+    what: "When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. The driver taps Share My Location on the Deliveries screen while the stop is Out for Delivery (the phone asks first); the page links a free Open Street Map map of a point from the last 15 minutes. Free.",
     where: "The private on-the-way page.",
     ifChanged: "Used from the next page view. Every change is in the history and Undo puts back the setting before.",
   },
@@ -4811,7 +4811,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Shown from the next page view.",
   },
   siteGiftCardsOn: {
-    what: "When On (with Gift Cards on), the page /gift-cards sells gift cards in your amounts. The buyer pays on the Sola card page like any order (invoice GC-number); the card is issued only after Sola approves exactly that amount, and the code is sent with your own words. Costs: Sola's usual card fee per sale (as on every card payment); a text with the code costs one Twilio text (email is free). Waits for Payments to pass Sola's notice for GC- invoices to the website (giftCardSaleFromSola).",
+    what: "When On (with Gift Cards on), the page /gift-cards sells gift cards in your amounts. The buyer pays on the Sola card page like any order (invoice GC-number); the card is issued only after Sola approves exactly that amount, and the code is sent with your own words. Costs: Sola's usual card fee per sale (as on every card payment); a text with the code costs one Twilio text (email is free). Waits for Payments to pass Sola's notice for GC- invoices to the website.",
     where: "The page /gift-cards, Sola, the 3-hourly job.",
     ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
   },
@@ -4981,12 +4981,12 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Shown from the next page view.",
   },
   siteInvoicePdfOn: {
-    what: "When On, the customer's invoice page (opened from the signed link) has a button that downloads the invoice as a PDF, made from the same words as the printed page. Free.",
+    what: "When On, the customer's invoice page (opened from the signed link) has a button that downloads the invoice as a printable file, made from the same words as the printed page. Free.",
     where: "The customer invoice page.",
     ifChanged: "Shown from the next page view.",
   },
   siteInvoicePdfLabel: {
-    what: "Your words for the button. Empty: the draft (Download as PDF) on previews; no button on the live site.",
+    what: "Your words for the button. Empty: the draft words for the download button on previews; no button on the live site.",
     where: "The customer invoice page.",
     ifChanged: "Shown from the next page view.",
   },

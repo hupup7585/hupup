@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Ideas list Website #14 (siteZoneMapOn, Off)
 export const metadata = { title: "Delivery Area · Hup Up Attractions", description: null, robots: { index: false, follow: true } };
 
-/** Ideas list Website #14: the delivery area map and, optionally, fees by town. Off: not found, as today. Never Middletown. */
+/** Ideas list Website #14: the delivery area map and, optionally, fees by town. Off: not found, as today. One town is never shown (site rule). */
 export default async function DeliveryAreaPage() {
   const s = (await getSettings()) as unknown as Record<string, unknown>;
   const W = await import("@/lib/web-ideas-2");
