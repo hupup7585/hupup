@@ -191,7 +191,7 @@ Thank you for choosing Hup Up Attractions! |
 | order_status_pay_option | Order status: pay the amount owed now (draft, waiting for Abraham; Admin phonePayBalance, idea #7 Dec 4, 2026) | To pay the amount owed now, press 4. |
 | rs_option | Order status: move the order to another date (draft, waiting for Abraham; Admin phoneReschedule, idea #5 Dec 4, 2026, needs Abraham's approval) | To move this order to another date, press 6. |
 | rs_enter | Move the order: type the new date (draft, idea #5) | Please enter the new date, with the month and the day. For example, for December sixth, press 1 2 0 6. |
-| rs_free#1 | Move the order: the date is free (draft, idea #5), piece 1 | is available for your whole order. To move your order to |
+| rs_free#1 | Move the order: the date is free (draft, idea #5), piece 1 | That date is available for your whole order. To move your order to |
 | rs_free#2 | Move the order: the date is free (draft, idea #5), piece 2 | press 1. To choose another date, press 2. To go back, press star. |
 | rs_not_free#1 | Move the order: the date is not free (draft, idea #5), piece 1 | is not available for your whole order. Please choose another date. |
 | rs_requested#1 | Move the order: request taken, staff confirm (draft, idea #5), piece 1 | Thank you. We received your request to move your order to |
