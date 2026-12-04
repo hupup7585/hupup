@@ -27,6 +27,7 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 | After-sale survey, add-on suggestion and referral messages | Admin | New Plan Words |
 | Add-on line before checkout | Admin | New Plan Words |
 | Changed delivery time message and email subject | Books | New Plan Words |
+| Invoice by Text (draft: "Hup Up Attractions: your invoice {number} is ready: {link}"); the Send Invoice by Text button shows only once approved | Books | New Plan Words |
 | Named payment terms on invoices ("Terms: Net 30", "Due on receipt") | Books | Document Words Approved |
 | Cancelled booking invoice words, Rental terms line, phone card payment name | Books | Document Words Approved |
 | Event info, "Prepared by", Spanish and French documents | Books | Document Words Approved |
@@ -43,6 +44,12 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
   phone blocked for a number after too many tries, and (b) "we could not confirm your payment" (a charge may have gone
   through; the caller is offered the link by text). Should either also end with "Please try again later." and "Bye
   for now!"? Today: no change. For (b), "try again later" could lead to a second charge.
+- **Mailchimp** (Admin A540): may customers who agreed to promotions be uploaded to Mailchimp? Built Off
+  (`mailchimpExportOn`): an Owner-only CSV download, nothing sent, no Mailchimp key.
+- **Phone words that don't match the system** (Phone Line, need new words, no fix without them): (1) key 4 on P8
+  (confirm_existing): the recording never says "press 1", so key 4 never clears the cart; (2) key 7 says ocean balls
+  have free delivery while the P14 charge applies; (3) key 7 would say "0 dollars for each extra boat" if that charge is
+  turned off.
 - **Staff time clock**: should every staff member clock themselves in (drivers and helpers too)?
 - **Commissions and contractor split** (Books A622, A623): turn on?
 - **Security deposits** (Payments CR-B169): are they used?
