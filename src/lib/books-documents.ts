@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -168,6 +169,7 @@ export async function saveDocFields(invoiceId: number, text: string, userId: num
   const { BooksError, bookAudit } = await import("@/lib/books");
   const { booksOptionNow } = await import("@/lib/books-options");
   if ((await booksOptionNow("booksDocCustomFields")) === "") throw new BooksError("Document custom fields are off. Books Options, Document Custom Fields, turns them on.");
+  if (!isDbId(invoiceId)) throw new BooksError("Document not found.");
   const p = parseFieldLines(text);
   if (p.error) throw new BooksError(p.error);
   const [doc] = await db.select({ id: schema.bookInvoices.id }).from(schema.bookInvoices).where(eq(schema.bookInvoices.id, invoiceId));

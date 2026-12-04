@@ -88,7 +88,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
               const cur = (picked.tag ?? "") === t;
               return (
                 <li key={t || "*"}>
-                  <a href={t ? `?f=${encodeURIComponent(t)}` : "?"} aria-current={cur ? "true" : undefined} className={cur ? "inline-block rounded-full bg-hu-deep px-4 py-1.5 font-bold text-white" : "inline-block rounded-full border-2 border-hu-deep px-4 py-1.5 font-bold hover:bg-hu-tint"}>{titleCase(label)}</a>
+                  <a href={browse.filterHref(t, tools ? { q, sort, view } : {})} aria-current={cur ? "true" : undefined} className={cur ? "inline-block rounded-full bg-hu-deep px-4 py-1.5 font-bold text-white" : "inline-block rounded-full border-2 border-hu-deep px-4 py-1.5 font-bold hover:bg-hu-tint"}>{titleCase(label)}</a>
                 </li>
               );
             })}

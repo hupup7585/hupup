@@ -186,7 +186,7 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
       ))}
       {newer.length > 0 && <div className="mt-3">{newer.map(folded)}</div>}
       <div id="reply">
-        <ReplyForm emailId={email.id} to={await replyAddressFor(email)} active={repliesActive()} draftId={replyDraft?.id} initialBody={replyDraft?.body} />
+        <ReplyForm ccOn={(await import("@/lib/msg-extras")).emailCcOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)} emailId={email.id} to={await replyAddressFor(email)} active={repliesActive()} draftId={replyDraft?.id} initialBody={replyDraft?.body} />
       </div>
     </MailShell>
   );

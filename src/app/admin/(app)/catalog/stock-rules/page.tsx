@@ -60,7 +60,7 @@ export default async function StockRulesPage({ searchParams }: { searchParams: P
         <p className="mb-2 text-muted">A package is booked only when every item in it is free. They count only while Packages Count the Items in Them is on in All Settings ({s.packagesOn === true ? "on" : "off"} now). A package cannot contain another package.</p>
         {[...packages].map(([pkg, list]) => (
           <div key={pkg} className="mb-2">
-            <p className="font-semibold">{nameOf(pkg)}</p>
+            <p className="font-semibold">{nameOf(pkg)}{s.packageLinkOn === true && <> <a className="text-xs font-normal text-navy underline" href={`/admin/pos?package=${pkg}`} data-package-link>New Booking with This Package</a></>}</p>
             <ul className="ml-4 space-y-1">
               {[...list].map(([item, units]) => (
                 <li key={item} className="flex flex-wrap items-center gap-2">

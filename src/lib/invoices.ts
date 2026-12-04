@@ -241,6 +241,7 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       else offerOff += shown - total;
     }
   }
+  const poLine = (await import("@/lib/po-number")).poInvoiceLine((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>, (o as { poNumber?: string | null }).poNumber);
   return createDoc(
     {
       kind,
@@ -257,7 +258,13 @@ export async function docFromBooking(orderId: number, kind: DocKind, userId: num
       // than the order's)
       discountCents: offerOff,
       // Mutze Shabbes price (Nov 28, 2026): the invoice names it, e.g. "Mutze Shabbes price (75% of one-day price)"
-      ...(offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? { notes: writtenShabbos(`${BREAKDOWN_LABELS.discount}: ${o.offerNote}`) } : {}),
+      // Payments A74 (Dec 3, 2026): the customer's PO number on the invoice, only while PO Number on Orders is On and its
+      // label words are approved (poInvoiceLine is null otherwise: as today)
+      ...((): { notes?: string } => {
+        const mutze = offerOff > 0 && /^Mutze Shabbes price \(/.test(o.offerNote ?? "") ? writtenShabbos(`${BREAKDOWN_LABELS.discount}: ${o.offerNote}`) : "";
+        const notes = [mutze, poLine].filter(Boolean).join("\n");
+        return notes ? { notes } : {};
+      })(),
       taxCents: o.taxCents,
       // Tax exempt order (Abraham, Nov 26 / Nov 29, 2026): the invoice says so, with the exempt organization number
       taxExempt: Boolean((o as { taxExempt?: boolean }).taxExempt) || (o.taxCents === 0 && o.subtotalCents > 0),

@@ -95,3 +95,31 @@ describe("A622, A623, A633: staff money reports (Owner only, reports only)", () 
     expect(k.rows).toEqual([{ item: "Castle", costCents: 13000 }]);
   });
 });
+
+import { readFileSync } from "node:fs";
+
+describe("A620: staff clock themselves (Books Options, Off to start)", () => {
+  it("off: only Books staff; on (with the time clock on): My Time Clock shows the person's own shift", async () => {
+    await set("booksTimeClockSelf", "");
+    expect(await P.selfClockOn()).toBe(false);
+    await set("booksTimeClockSelf", "on");
+    expect(await P.selfClockOn()).toBe(true);
+    await set("booksTimeClock", "");
+    expect(await P.selfClockOn()).toBe(false);
+    await set("booksTimeClock", "on");
+    const [u] = await db.insert(schema.adminUsers).values({ name: "Yossi", phone: "+18455550441", role: "delivery" }).returning();
+    const at = new Date();
+    await P.clock(u.id, "in", u.id, at);
+    const n = await P.myShiftNow(u.id, at);
+    expect(n.open?.staffId).toBe(u.id);
+    expect(n.onBreak).toBe(false);
+    await P.clock(u.id, "breakStart", u.id, at);
+    expect((await P.myShiftNow(u.id, at)).onBreak).toBe(true);
+    await P.clock(u.id, "out", u.id, at);
+    expect((await P.myShiftNow(u.id, at)).open).toBeNull();
+    // the page's action clocks only the signed-in person, never an id from the form
+    const src = readFileSync("src/app/admin/clock/actions.ts", "utf8");
+    expect(src).toMatch(/P\.clock\(me\.userId,/);
+    expect(src).not.toMatch(/staffId/);
+  });
+});

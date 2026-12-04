@@ -45,7 +45,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | TWILIO_API_KEY_SECRET | lib/softphone.ts |
 | TWILIO_API_KEY_SID | lib/softphone.ts |
 | TWILIO_AUTH_TOKEN | lib/config.ts, lib/http, lib/speech-to-text.ts, lib/twilio-client.ts, lib/vm-audio.ts, lib/voicemail.ts |
-| TWILIO_MESSAGING_SERVICE_SID | lib/catalog-send.ts, lib/sms.ts |
+| TWILIO_MESSAGING_SERVICE_SID | app/admin, lib/catalog-send.ts, lib/sms.ts |
 | TWILIO_PAY_ACCOUNT_SID | lib/stripe-pay-voice.ts |
 | TWILIO_PAY_AUTH_TOKEN | app/api |
 | TWILIO_PAY_SIP_PASSWORD | lib/ivr |

@@ -20,7 +20,7 @@ export function isNoop(v: unknown): boolean {
 
 export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { tries?: number; waitMs?: number } = {}): Promise<T | null> {
   // Item 70 (Dec 2, 2026): a job the Owner turned off in System status > Jobs does not run (locked jobs always run)
-  const { isJobOff, jobSettings, jobFailureEmails } = await import("@/lib/job-settings");
+  const { isJobOff, jobSettings } = await import("@/lib/job-settings");
   const st = await jobSettings();
   if (isJobOff(name, st)) return null;
   // Decided item O23: a job set to run every N hours waits until N hours after its last run (blank = every run)
@@ -31,6 +31,11 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
       ON CONFLICT (key) DO UPDATE SET updated_at = now() WHERE app_settings.updated_at < now() - make_interval(hours => ${every}::int) RETURNING key`);
     if (!claimed.rows.length) return null;
   }
+  // new plan CR-3.2-4 (jobGuardOn, Off): one run at a time, and Stopped after repeated failures until Run Again
+  return (await import("@/lib/job-guard")).guarded(name, st, () => runJobNow(name, fn, opts, st));
+}
+
+async function runJobNow<T>(name: string, fn: () => Promise<T>, opts: { tries?: number; waitMs?: number }, st: Record<string, unknown>): Promise<T | null> {
   const tries = opts.tries ?? JOB_TRIES;
   const wait = opts.waitMs ?? 2000;
   // Neon free plan (Nov 26, 2026): a run that did nothing (first try, no error) writes no row in the job history
@@ -63,7 +68,7 @@ export async function runJob<T>(name: string, fn: () => Promise<T>, opts: { trie
     .limit(1)
     .catch(() => []);
   // item 70: who is emailed is the Owner's choice (blank = the Owner's email); each goes through Owner alerts (item 37)
-  for (const to of earlier.length ? [] : jobFailureEmails(st, config.adminEmail()))
+  for (const to of earlier.length ? [] : (await import("@/lib/job-settings")).jobFailureEmails(st, config.adminEmail()))
     await (await import("@/lib/owner-alert-routes")).ownerAlertEmail("job_failed", to, `Hup Up Attractions: the job "${name}" failed`, `The job "${name}" failed ${tries} times.\n\nLast error: ${lastError}\n\nIt will try again on its next run. Further failures today are not emailed again. Details are in Admin > System status.\n${config.baseUrl()}/admin/status`).catch(() => null);
   return null;
 }

@@ -51,7 +51,7 @@ export default async function NewEmailPage({ searchParams }: { searchParams: Pro
   const catalog = pdf ? { fileName: pdf.fileName, ...catalogEmailTemplate(await getSettings()) } : null;
   return (
     <MailShell>
-      <ReplyForm ccOn={((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).emailCcOn === true} catalog={catalog} active={repliesActive()} draftId={init.draftId} initialTo={init.to} initialSubject={init.subject} initialBody={init.body} forwardOf={init.forwardOf} forwardFiles={init.forwardFiles} />
+      <ReplyForm ccOn={(await import("@/lib/msg-extras")).emailCcOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)} catalog={catalog} active={repliesActive()} draftId={init.draftId} initialTo={init.to} initialSubject={init.subject} initialBody={init.body} forwardOf={init.forwardOf} forwardFiles={init.forwardFiles} />
     </MailShell>
   );
 }

@@ -213,7 +213,7 @@ describe("WF-38: a Delivery login gets no prices, balances or payment details", 
       ["task", async () => (await import("@/app/admin/tasks/[id]/page")).default({ params: Promise.resolve({ id: String(taskId) }), searchParams: Promise.resolve({}) })],
       ...["tasks", "time"].map((report): [string, () => Promise<unknown>] => [`print ${report}`, async () => (await import("@/app/admin/tasks/print/page")).default({ searchParams: Promise.resolve({ report }) })]),
       ["my settings", async () => (await import("@/app/admin/my-settings/page")).default({ searchParams: Promise.resolve({}) })],
-      ["reports", async () => (await import("@/app/admin/(app)/reports/page")).default()],
+      ["reports", async () => (await import("@/app/admin/(app)/reports/page")).default({})],
     ];
     for (const [name, page] of pages) {
       const out: string[] = [];

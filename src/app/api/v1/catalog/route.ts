@@ -21,9 +21,10 @@ export async function GET() {
   const shown = (t: string) => !/\bmiddletown\b/i.test(t); // Middletown is served but never shown publicly (as the website pages)
   const cats = (await db.select(publicCategoryColumns).from(schema.categories).where(eq(schema.categories.active, true)).orderBy(asc(schema.categories.sortOrder), asc(schema.categories.name))).filter((c) => shown(`${c.name} ${c.description ?? ""}`));
   const ids = new Set(cats.map((c) => c.id));
+  const staffOnly = await (await import("@/lib/catalog-more")).staffOnlyIds(s); // new plan A238 (catStaffOnlyOn Off = none)
   const items = (
     await db.select(publicItemColumns).from(schema.products).where(and(eq(schema.products.active, true), isNull(schema.products.trashedAt))).orderBy(asc(schema.products.sortOrder), asc(schema.products.name))
-  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && shown(`${i.name} ${i.description ?? ""}`) && shownOnWebsite(s, i.name)); // coverage A238
+  ).filter((i) => i.categoryId !== null && ids.has(i.categoryId) && !staffOnly.has(i.id) && shown(`${i.name} ${i.description ?? ""}`) && shownOnWebsite(s, i.name)); // A238: both the Staff Only mark (catStaffOnlyOn) and the hidden names list
   return Response.json(
     {
       version: 1,

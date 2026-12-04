@@ -1,4 +1,6 @@
+import LinkedCustomersBox from "./LinkedCustomersBox";
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
+import ProfileBox from "./ProfileBox";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +34,7 @@ type Event = { at: Date; kind: string; text: string; href?: string };
 /** One customer: details (editable), bookings, and a timeline of texts, calls and voicemails. */
 import { callOutcomeName } from "@/lib/call-outcomes";
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lk?: string; lks?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
   const id = Number((await params).id);
@@ -101,6 +103,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         types: cc.customerTypes(ccSettings.customerTypes),
         type: (await db.select({ t: schema.customers.customerType }).from(schema.customers).where(eq(schema.customers.id, c.id)).limit(1))[0]?.t ?? "",
         actions: await import("./contact-actions"),
+        texts: (await import("@/lib/second-phone")).secondPhoneTextsOn(ccSettings), // A43 (Off)
       }
     : null;
   const legalCopy = merges.mergedIn.length &&(await (await import("@/lib/duplicate-customers")).mergeConsentChoice()) === "show" ? await (await import("@/lib/duplicate-customers")).mergedLegalRecords(merges.mergedIn).catch(() => []) : [];
@@ -138,6 +141,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </div>
       )}
+      {/* new plan (Abraham's list, Dec 3, 2026): Profile box, each part behind its own switch (all Off) */}
+      <ProfileBox customerId={c.id} role={staff.role} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} />
+      {/* new plan A480 (customerLinksOn, Off): linked customers (same family or business) */}
+      <LinkedCustomersBox customerId={c.id} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} sp={((await searchParams) ?? {}) as { lk?: string; lks?: string }} />
       {contactsBox && (
         <section id="contacts" className="card mt-3 p-3 text-sm" data-customer-contacts>
           <h2 className="font-bold">Contacts</h2>
@@ -162,6 +169,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
                   <span className="font-semibold">{cc.CONTACT_KIND_LABEL[k.kind as keyof typeof cc.CONTACT_KIND_LABEL] ?? k.kind}:</span>
                   <span>{k.kind === "phone" ? formatPhone(k.value) : k.value}</span>
                   {k.label && <span className="text-slate-500">({k.label})</span>}
+                  {k.kind === "phone" && contactsBox.texts && <Link className="text-xs font-semibold text-navy underline" href={`/admin/messages?p=${encodeURIComponent(k.value)}`} data-second-phone-texts>Texts</Link>}
                   <form action={contactsBox.actions.removeContactAction}>
                     <input type="hidden" name="customerId" value={c.id} />
                     <input type="hidden" name="contactId" value={k.id} />

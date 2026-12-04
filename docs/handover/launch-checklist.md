@@ -27,7 +27,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] upsellWordsApproved: A530: the Owner approved the words above.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (327; money or costs: 12)
+## Switches That Start Off (448; money or costs: 13)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -42,6 +42,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] askBeforeMoveCustomer: On Edit Order, when the new phone number belongs to another customer, whether staff are asked first: move the booking to that customer, or keep it on the current customer and change only the phone on the order.
 - [ ] askBeforeRevive: When an order that was cancelled automatically (its hold ended) is paid in full in cash, it goes to Needs staff attention with a note, and staff confirm it themselves.
 - [ ] authAppOn: Lets the Owner and the Secretary sign in with the 6-digit code from an authenticator app on their phone (Google Authenticator, Microsoft Authenticator or Authy) instead of a texted or emailed code. Each person sets it up
+- [ ] autoCheckInMarkOn: Adds a Run Check-in button on the Check-in After the Event page that marks each listed order Picked Up, with a reason in its status history.
+- [ ] autoCheckInOn: Adds a Check-in After the Event page for the Owner: orders still marked Delivered whose pickup day passed more than the set number of days ago.
 - [ ] autoFeesOn: Adds each added fee marked Every Order, or Bookings Between Two Dates (for a booking in those dates), to a new booking by itself, as a line with the fee's name and amount. Off to start.
 - [ ] automationListOn: CR-B33 / CR-B148: one read-only page with every scheduled job: how often it runs, on or off, who is emailed when it fails, its last run, and its runs, failures, extra tries and last error over the last 7 days.
 - [ ] backupCheckOn: Right after each backup is made, the system opens the file again and checks that every table has exactly the rows it wrote. If not, the backup is not sent, the job shows the problem, and it is listed in System Status.
@@ -50,30 +52,46 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] blockPickupDay: Whether the day an item is picked up also counts as booked. Off (the starting value, today, Abraham's rule of Nov 24): an item is out on its event day and every day before its pickup day; the pickup day itself is free fo
 - [ ] bookingsRangeOn: Adds a To date on Bookings by Date, so staff can see every day from one date to another (up to 31 days) one after the other, with Print and Download CSV buttons.
 - [ ] bridgeVoidUnderGuard: The Sola void tool reached with the admin key (no person signs in) gives a Sola charge back. Today it works even while the Money Guard in Books Options is on, because the guard only lets an Owner who is signed in move mo
+- [ ] browserAlertsOn: While an Admin page is open and in use, the browser checks once a minute and shows a pop-up for each new website order or inquiry. The checks stop 20 minutes after the last use of the page, so the free database plan can 
 - [ ] budgetAlertsOn: Once a month for each step, an email when the database reaches 50%, 75% or 90% of its free 1 GB, when this month's emails reach that share of Resend's free 3,000, and (when a text budget is set) when this month's estimat
 - [ ] bugReportOn: Every staff member (drivers too) can open Report a Problem (/admin/report-problem) and write what went wrong. Each report goes in System Status's problems list and the Activity log, and the Owner gets an email. Up to 10 
 - [ ] bulkOrderTextsOn (money or costs): A38 / CR-B90: the Owner sends one order text to every order in a date range (deliveries, pickups or both), such as a weather or safety notice. The Owner types the words each time and gives a reason and a kind (safety, we
+- [ ] calendarConflictsOn: Marks a Calendar box dark with Over by and the number when more units are out that day than you own.
+- [ ] calendarJobsOn: Shows coloured counts under each Calendar day: deliveries going out, returns coming back, one-day rentals and multi-day rentals.
 - [ ] calendarMonthView: The calendar in New Booking shows a whole month (from the Sunday before the 1st, six weeks), and the double arrows move a month, instead of this week on top with the next weeks below it.
+- [ ] calendarRevenueOn: Shows each day's booked sales under the day on the Calendar (the rental items, before delivery and extras, like the Dashboard chart).
 - [ ] calendarStaffOn: A787: the assigned driver's stops also go to that person's own Google calendar: the Google email on their staff record (Admin > Staff), which they share with the service account.
 - [ ] calendarSyncOn: CR-B133 / A786: every live order's delivery and pickup as events on the company Google calendar, updated when the order changes and removed when it is cancelled or left out. Free (Google Calendar). Needs a Google service
 - [ ] callRecording: Records calls. Every caller would hear the recording notice first.
 - [ ] callStatsMore: Off (today): the dashboard shows the Hotline Calls card only. On: a Staff Calls card too, with calls that rang staff, calls answered, calls hung up while ringing, the average answer time (from the first ring to the staff
 - [ ] callTranscriptionOn (money or costs): Off (today). On, and only while call recording is on: each finished call recording is typed up by the same Google speech-to-text the voicemails use, and the words show on the call in the Call Log. The typed words are rem
 - [ ] callerPopup: Off (today): no live call page. On: the page Calls on the Line (address /admin/phone/live, linked from the Call Log) lists the hotline calls happening now, each with the saved customer whose phone matches the number call
+- [ ] campaignFiltersOn: On the Marketing page, choose customers who already signed up for promotions by event dates, items rented and customer tags, and see how many and who they are. A preview list only; sending stays with the approved campaig
 - [ ] campaignLinksOn: Campaigns > Links: build a link to one of our pages with UTM tags (Source, Medium, Campaign) so visits show which flyer, text or email they came from, get a QR code to print, and save a short link like hupupattractions.c
 - [ ] cardApprovedCountsPaid: Payments item Y38 (Dec 3, 2026). Shown to the Owner only. Whether an order marked Card Approved (Sola said approved, not in Sola's records yet) counts as paid in the balance shown.
 - [ ] cardApprovedShowPaid: Abraham's words (Dec 2, 2026): "Card Approved means Paid, but not confirmed in Sola." When on, the payment line of a Card Approved order on the staff screens says "Paid (Card Approved)" instead of "Card approved · waitin
 - [ ] cardApprovedVerifyRef: Payments deep check (Dec 2, 2026) item 3. When on, a customer coming back from Sola's card page is marked Card Approved (items held longer) only when Sola itself knows that Sola reference, approved, for this booking's in
 - [ ] careBlockOverdue: With care reminders on: a unit whose inspection is overdue is not given to new bookings (another free unit is used; if none, the usual not-enough-units email).
 - [ ] careRemindersOn: Shows the care log on Equipment Units: last cleaned, last inspected, rentals since, next inspection, repairs and the item's Books expenses, with a yellow Inspection Due on the unit and its Deliveries stop.
+- [ ] cashPerOrderOn: Payments item A85. Staff may leave cash off one order's payment page.
+- [ ] catBadgesOn: Adds a Badge box to each item's More Item Details, for a short badge such as New or Popular, or the Owner's own words.
+- [ ] catCollectionsOn: Lets the Owner make named hand-picked sets of items, for example Summer Favorites, and lists them on the Item Tools page.
+- [ ] catExportOn: Adds a Download Item List button on the Item Tools page: a spreadsheet file with each item's name, category, price, quantity, on or off, and photo link.
+- [ ] catGiftCardOn: Adds a Gift Card Item tick to each item's More Item Details on the Item Tools page, to record that the item is a gift card for sale.
+- [ ] catParentsOn: Lets the Owner choose a parent for each category on the Item Tools page, so categories can be grouped as main categories with sub-categories under them, and shows Admin's categories grouped that way.
+- [ ] catPhotoCropOn: Adds a photo focus point (across and down, in percent) and a zoom to each item's More Item Details, with a small preview of the item's photo cut that way. The photo file itself is never changed.
+- [ ] catStaffOnlyOn: Adds a Staff Only tick to each item's More Item Details. An item marked Staff Only is left out of the website's item pages, category pages, the sitemap, the catalog feed for the future apps and the online booking preview
+- [ ] catVideoOn: Adds a Video Link box to each item's More Item Details on the Item Tools page, for a YouTube or other video of the item.
 - [ ] catalogDraftsOn: Whether an item's Edit form in Catalog also has Save as Draft. A draft keeps what was typed without changing the live item; Catalog shows what the draft would change, with Publish Draft (puts it live with the same checks
 - [ ] catalogHistoryOn: Whether Catalog shows a Change History list: the last 40 changes to items and categories (price, units owned, on or off, name, category, list order, phone key) with who and when. Put Back returns a price, units owned, on
 - [ ] catalogPhotoBgRemoveOn (money or costs): Sends each item or category photo you upload in the Catalog to remove.bg and keeps the photo without its background. remove.bg is a paid service you would sign up for yourself: about $9 a month for 40 photos (one credit 
 - [ ] chargeCardAnyAmountOn: Payments decision Y42 alternative. Whether the Owner may charge a card with Charge Card Now for more than the balance due.
 - [ ] chargeCardOwnerOnly: Payments decision Y42 alternative. Who may use Charge Card Now.
+- [ ] chartShareOn: Adds Download buttons under the Dashboard charts, to save the numbers as a spreadsheet file and send it on.
 - [ ] checkUploadsOn: Right after each recording is uploaded, the app checks that the file reads as a whole MP3 or WAV recording and that its length makes sense (at least a fifth of a second, at most 10 minutes). A file that fails is kept, no
 - [ ] clickToCallOn (money or costs): Off (today). On: the Owner can press Call on Calls on the Line; the phone company rings the Owner's chosen staff phone first and, once answered, calls the customer, who sees the business's callback number (Business Numbe
 - [ ] closedGreetingSaysDate: On Shabbos and Yom Tov the closed greeting says the day we open again ("Sunday at 7:45 PM"). On, it also says the date ("Sunday, December sixth, at 7:45 PM"). The words with the date are a draft: the live line uses them 
+- [ ] combinedBillingOn: Payments items A102, A103 and the Complete Rental System page 9. One statement of a customer's open balances across all their orders, with each invoice number.
 - [ ] configCompareOn: Adds Compare with Now to each older version in a setting's History: the old and the live words side by side, word by word (red only in the old version, green only now).
 - [ ] configDetailedView: Adds two lines under every setting in All Settings: the setting's own name (as the developers call it) and the screens and files that read it.
 - [ ] configSecretaryReadOnly: Lets the Secretary open All Settings from their menu (All Settings (View Only)) to look at every setting. They cannot save, publish, undo or reset anything there.
@@ -84,17 +102,29 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] correctPaymentAskOwner: Payments decision Y46 alternative. Whether the Secretary may correct a recorded payment amount once the Owner approves it.
 - [ ] couponsOn: Whether Add Discount on an order (the order page and Edit Order) shows a Coupon Code field. Staff type a code from your list below, and the discount amount comes from the list, so it is the same for everyone.
 - [ ] customServicePricesTick: Whether typing a service amount on an order (Add Service with your own amount, or changing or removing one) needs the Change Prices tick on Staff > Roles.
+- [ ] customerBlockOn: The Owner can block a customer with a reason. New Booking then refuses that customer's phone number for staff and shows the reason; the Owner can still book. Nothing is sent to the customer.
+- [ ] customerChecklistOn: Tick boxes on each customer from the Owner's list below (for example: signed form received), and a filter on the Customers list for a ticked box.
 - [ ] customerContactsOn: Whether each customer page has a Contacts box where staff add more phone numbers, emails, addresses and people allowed to act for the customer, and choose the customer's type (for example School or Family). Search also f
+- [ ] customerFieldsOn: Adds the Owner's own fields (named in the list below) to each customer, such as a school name or a gate code.
 - [ ] customerFromTextOn: A text conversation with a number that has no customer name shows "Save as Customer" (name, and an email if known). A number that already has a customer only gets an empty name or email filled in; nothing is overwritten.
+- [ ] customerIdNoteOn: A short note that staff checked the customer's identity card (for example: driver license seen, Dec 3). Only words are kept, never a picture or the card number. This waits for Abraham's decision.
+- [ ] customerImportOn: Adds an Import Customers page where staff paste rows from a spreadsheet (name, phone, email, address) to add many customers at once.
+- [ ] customerLastContactOn: Shows on each customer the last time we texted them, and the last thing they did (a booking, a call or a text).
+- [ ] customerLinksOn: Adds a Linked Customers box on the customer page, to link two customer records with a relation, for example Same Family or Same Business, and see the linked customers.
 - [ ] customerNoteOn: Whether the order page has a Note for the Customer box, kept apart from the order notes (which always stay staff only). What staff type there shows on the customer's pay page exactly as typed, with no other words added.
 - [ ] customerPriceListsOn: Whether a customer's own item prices in the list below are used: the customer is found by the phone number on the booking. Laser tag and paddle boats keep their own prices. It is the item's price, so the rest of the pric
+- [ ] customerReferralOn: A box on each customer for who or what sent them to us (a person, a school, an advertisement).
+- [ ] customerSurveyOn: Adds the draft survey questions (service, experience and the item, 1 to 5, and a comment) to the Marketing page, where staff write down the answers a customer gives by phone after the event.
+- [ ] customerTagsOn: Staff can give each customer short tags (for example school, repeat, large events) and filter the Customers list by a tag.
 - [ ] customerTimelineOn: Whether the Timeline on a customer's page also lists their orders (made and each status change), Bookkeeping invoices and quotes, emails from them and their website inquiries, with the texts, calls and voicemails, newest
 - [ ] dailyPaymentsExport: Payments deep check (Dec 2, 2026) item 24. Each night, yesterday's card tries, refunds, book entries and Sola payment notices are saved as CSV files on our free Cloudflare storage, kept 30 days, so a database restore nev
 - [ ] dailySolaReconcile: Payments deep check (Dec 2, 2026) item 22. Each morning, an email to the Owner comparing yesterday's approved Sola sales with the payments recorded here (orders, the books and phone tries), with every difference listed.
+- [ ] damageWaiverGiveBackOn: Payments item A108. The Owner may give back an order's damage waiver as a discount of the same amount.
 - [ ] damageWaiverOn: A848: an optional damage waiver a customer could add to an order (a percent of the rental subtotal, covering accidental damage up to a set amount). Money, so it waits for the Owner: only the rules and the amount are buil
 - [ ] dashboardFiltersOn: Whether the Dashboard has filters beside the week, month and year buttons: item category, who placed the booking, how it came in (phone, in person or website), its status and its delivery area. They narrow the sales numb
 - [ ] dashboardJobHealth: A card on the Dashboard (Owner) with every scheduled job's last run in the last 7 days: when it ran, whether it worked, and the error if it failed. Failed jobs and jobs that have not run for over 6 hours are listed first
 - [ ] dashboardPerUser: When on, the Cards Shown box at the bottom of the Dashboard saves the choice for the person who pressed Save only, so each person who may open the Dashboard keeps their own cards. Someone who has not saved their own sees
+- [ ] dashboardRolePresetsOn: Gives each role a ready set of Dashboard cards from the list below. Someone who saved their own cards keeps theirs.
 - [ ] deadLetterListOn: WF-34 / CR-B18 / CR-B143: one list on System Status of background work that gave up after its retries: held emails that failed every try (with Try Again), texts that failed or were not delivered in the last 7 days, and j
 - [ ] deliveryDistanceBandsOn (money or costs): A delivery price by distance from our address (for example 0 to 5 miles $10). It is kept off: working out a distance needs a paid map service (Google Maps). The free map services the app uses only find where an address i
 - [ ] deliveryExtraItemOn (money or costs): "Add $5 for each extra item" for all items (Abraham, Nov 27, 2026): off by default. On: every item after the first in the same order adds the extra item amount to its one delivery charge.
@@ -103,13 +133,24 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] deliveryPhotoRequired: When on, the driver (or staff) must add a photo of the stop with Add photo before pressing Delivered or Picked up.
 - [ ] deliveryPromoOn (money or costs): Turns on the free-delivery offer: Kiryas Joel free and the nearby towns $10.00 between the start and end dates below. The farther area keeps its price.
 - [ ] deliveryPromoWaivesExtraItem: When on, while the free delivery promo runs, the extra item amount is not charged. Off (today): the promo works as before.
+- [ ] deliveryReportOn: Adds a Delivery Report on Reports: deliveries and pickups done, on time, late and not done, jobs per person, stops per driver, and problems reported, for the dates you choose.
 - [ ] deliveryRulesOn: When on, your ZIP and town delivery rules (the list below) are checked first for every address. The first rule that fits gives the booking's whole delivery charge, exactly as you set it. Off (today): the delivery charge 
 - [ ] deliveryRulesOnly: Only matters while ZIP and Town Delivery Rules is on. It decides what happens to an address that fits none of your rules.
 - [ ] deliveryTaxFree: When on, delivery charges have no sales tax; only the rentals and taxable services are taxed. Off (today): delivery is taxed with the rentals.
 - [ ] deliveryTwoZoneOceanFree: Only matters while One Two-Zone Delivery Fee for Every Booking is on. It decides whether a booking with only ocean balls still has free delivery.
 - [ ] deliveryTwoZoneOnly: When on, every booking pays one delivery fee by zone: the Kiryas Joel price or the Nearby Towns price set in Delivery settings, whatever items are on it. Off (today): the delivery charge follows the item rules (bounce ho
 - [ ] depositBalanceByLink: After a deposit, the order is confirmed and the rest is still due. Today the payment link only takes payment for an order still waiting for payment, so the rest cannot be paid by the link. This switch lets the customer p
+- [ ] depositPerItemOn: Payments item A57. Lets the deposit be each item's own deposit amount (set on the item), added up for the order.
+- [ ] depositPerOrderOn: Payments item A61. The Owner may type a different deposit for one order.
 - [ ] directoryFuzzyOn: When a name typed in New Booking finds nobody in the directory, it also suggests names one letter off (two for longer names), closest first: for example "Glick" or "Gluk" finds Gluck. House numbers and phone numbers are 
+- [ ] docHideLineDetailOn: Leaves out the small line under each item name (its date, or the second day note) on invoices, quotes and credit notes.
+- [ ] docHidePriceQtyOn: Leaves the Quantity and Price columns out of invoices, quotes and credit notes; each line still shows its amount.
+- [ ] docItemPhotosOn: Shows each line's item photo (from the Catalog) on the printed quote and the customer's quote page.
+- [ ] docMarksOn: Lets the Owner mark key words in document templates and in the published Terms text: two stars on each side make words bold, and two equal signs on each side highlight them.
+- [ ] docShowEventOn: Shows the guest count and event type from the order's event details on invoices and quotes made from a booking.
+- [ ] docShowSenderOn: Shows the order's sales rep on invoices and quotes (when Sales Rep on Each Order is on and one is chosen), or else the staff member who made the document.
+- [ ] driverActionIdsOn: Each button press on Deliveries (Out for Delivery, Delivered, Picked Up, a problem, a template text, a photo) carries its own number made on the phone. If the same press reaches the server twice, for example a retry on a
+- [ ] driverPayOn: A pay sheet for the Owner: the pay per stop the Owner enters, times the deliveries and pickups each driver finished in the week. A record only; nobody is paid from it.
 - [ ] duplicatesSuggestOnly: Possible Duplicate Customers shows the groups and which record to keep as a suggestion only, with no Merge buttons; nothing can be merged.
 - [ ] durationPricingOn: Whether the day and season prices in the list below change item prices: a percent of the item's price on a weekday, in a Chanukah or Chol Hamoed week, or between two dates, or a dollar price for one item. Laser tag and p
 - [ ] editAddKeepDeliveryOn: Open question for Abraham (Dec 3, 2026). When Edit Order only adds items to a booking already paid or partly paid (same day, same address, nothing taken off), whether the delivery charge stays what the customer paid, so 
@@ -118,7 +159,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] emailAutoReplyTrustCatalog: When on, the built-in Catalog email reply (subject Catalog) goes only to the senders chosen in "who gets email replies". Off: as today, anyone whose email is really from them.
 - [ ] emailBlastOn: A527: the Owner writes an email newsletter (subject and words, each time) and sends it to customers. Every one is a promotional email with an unsubscribe link and the mailing address; unsubscribed addresses are skipped; 
 - [ ] emailCardCheckOn: CR-B97: the same card-number check texts already have, for every email: 13 to 19 digits that pass the card-number check (in the subject or the words) stop the email. Backups are not checked.
-- [ ] emailCcOn: A508 / CR-B95: CC and BCC boxes on a new email written in Admin > Inbox (up to 10 addresses each, each checked). The copies are kept in the Activity log line of the send. While a test-only email address is set in the set
+- [ ] emailCcOn: Adds a Copy To box to the emails staff write in the Admin inbox (new emails and replies), for up to five more addresses. Each address is checked and every copy is written in the activity log.
 - [ ] emailDnsCheckOn: System Status reads the public records of the email domain and shows whether SPF, DKIM and DMARC are set. These tell Gmail, Outlook and others that our emails really come from us, so they land in the inbox and not in spa
 - [ ] emailReadReceiptsOn: Resend can tell us when an email is opened or a link in it is clicked (free; it is also turned on in Resend, under the domain's open and click tracking). With this on, those notices are kept and System Status lists the l
 - [ ] emailSkipBadAddresses: When an email bounces (the address does not exist or is full) or the customer marks it as spam, Resend tells us. With this on, no more emails go to that address until you clear it in System Status. Sign-in codes always g
@@ -126,6 +167,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] equipmentDetailsOn: Whether Catalog items have an Equipment Details box (for example capacity, blower, anchoring, footprint, power), with the names kept in Equipment Detail Names. The details show on the item in Catalog and on the driver's 
 - [ ] equipmentDetailsPublicOn: Whether an equipment detail the Owner marks Public on a Catalog item (for example its capacity) shows on that item's website page, under the field name used in Catalog. Every detail not marked Public stays internal and n
 - [ ] eventDetailsOn: Whether the order page has an Event Details box: venue name, on-site contact and phone, event type, surface, power access, guest count, and a time window for the crew (Arrive From, Arrive By). They show on the driver's s
+- [ ] eventPlanFormOn: Adds a short form under a quote on the customer's own link where they can send their event details (venue, event type, guest count, surface, power, on-site contact). The details are saved for staff to review in Quote Too
 - [ ] everyVoidWaitsForOwner: Payments question 5 (Website-First page 7: no automatic money movement). Whether the system may void a Sola charge by itself.
 - [ ] explicitSave: On the Directory sheet, where every cell change saves the moment you leave the cell: when on, your changes wait, marked in yellow, until you press Save Changes (or Discard Changes). Adding or deleting a row still saves a
 - [ ] featureRegisterPageOn: Whether the Owner can open the Feature Register page: a read-only list of all 849 features from the checklist at the end of the Complete Rental System specification, each with its status (included, behind a switch, not a
@@ -134,29 +176,44 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] fractionalSpanOn: Whether a closed day booked from the day before to the day after (charged as 1.5 days to start) is also saved as an exact number with two decimals, and its extra charge is worked out in whole hundredths, so 1.5 days alwa
 - [ ] freeDeliveryOverOn: Whether delivery is free when the rentals (the catalog prices of the items) come to at least the amount set below. It is worked out in the one delivery price every channel uses, so the phone line, the payment link and Ne
 - [ ] geoGoogleOn: Off (today): addresses are found with the free Census map first, then the free Open Street Map. On: Google Maps is asked first, when a Google Maps key is saved. Google needs a card on its account and charges past its fre
+- [ ] giftCardPayPageOn: Payments item A97. A box on the payment page where the customer types a gift card code to pay part or all of the balance.
+- [ ] giftCardsOn: Payments items A98, A99 and A215. Gift cards: issue one, look up its balance and uses, and use it on an order.
 - [ ] googleLiveVoice (money or costs): Uses the Google voice for changing parts of phone lines. It costs money, so it stays off.
 - [ ] hallsListOn: Shows the halls on their own in a Halls list on the Directory page: entry number, hall name and address. Halls are still added and changed in the Directory list itself.
 - [ ] handPriceOn: When on, the Owner can set an order's rentals amount by hand on the order page, with a reason that is kept in Activity, and take it back. Delivery and sales tax are still added. Only before any payment; nothing is charge
 - [ ] hangupAutoVoid: Payments item Y37 (Dec 3, 2026). Money setting, for the Owner only. When the one-hour hang-up check finds an approved Sola charge on an order that was released and could not be booked again, whether that charge is voided
 - [ ] helpReplyByApp: Twilio answers the word HELP itself with the words saved in the Twilio Console; Twilio has no way for the app to change those words. When this is on, the app answers HELP with the HELP reply words saved here instead. Bef
 - [ ] helpReplyUsesSiteContact: The phone number and email in the automatic answer to a HELP text. Off (now): the fixed answer, (845) 777-7585 and our public email, exactly as in our texting registration. On: the same sentence with the phone and email 
+- [ ] hideCashInstructions: Payments item A86. Whether cash shows among the ways to pay on the payment link page.
 - [ ] hoursLineFromSchedule: Whether a change on the Hours page is also caught in the whole key 7 recording (the hours and delivery charges in one recording). The customer service hours line is always caught. Off (today): the whole recording keeps i
 - [ ] identityCheckOn: Whether an order opened from the Calls page first asks staff to confirm who is calling. Until they tick Identity Confirmed This Call, the page shows only the order number and whether the caller's number is the customer's
 - [ ] inboxHideOn: On an email in the Inbox, the Owner gets "Hide From Staff": that email (and the rest of its conversation from the same sender) no longer shows for anyone else who can open the Inbox, in the lists, search, the dashboard c
+- [ ] incompleteOrdersOn: Adds an Incomplete Checkouts page: website orders whose hold ran out without a payment, and phone line carts left when the caller hung up, from the last 30 days. Read only.
 - [ ] inquiryTasksOn: Lets staff add a follow-up task or an appointment (a call back or a visit at a date and time) to a website inquiry. It goes into Tasks, assigned to whoever the inquiry is assigned to, and shows under the inquiry. The cus
 - [ ] inspectOnReturnOn: Waiting for Abraham's choice: today a unit is free again the moment it is picked up, so keep this Off until he decides. Whether a unit that came back from a rental (order marked Picked Up) must be marked Inspected before
 - [ ] invoiceLinkExpiredOn: What a customer sees when their invoice link has stopped working. Off (now): the usual page not found. On: the expired-link words below. These are new words: turn on once you approve them.
+- [ ] itemBulkOn: Adds a tick box on each item on the Item Tools page, to move the ticked items to a category, turn them off, or add a tag.
+- [ ] itemDuplicateOn: Adds a Duplicate button for each item on the Item Tools page. The copy has the same details and is named with (Copy).
+- [ ] itemExtrasOn: Adds staff details to each Catalog item on the Item Tools page: tags, your own fields, a sale item mark, a staff photo link (shown on the pull sheet), weight, youngest age, setup steps, an inspection checklist and inside
+- [ ] itemImportOn: Lets the Owner paste rows from Excel or Google Sheets (Name, Category, Price, Quantity) to add many items at once.
+- [ ] itemTotalsOn: Shows totals under the Item Tools list: how many items, how many are on, units owned, and what all units are worth at their price.
 - [ ] itemTypesLocked: Locks Catalog > Item types so no one changes them while the phone line and the prices still go by the item names (New booking and stock already follow the types).
 - [ ] ivrErrorLog: Off (today): not kept. On: any phone step that ended in an error the phone recovered from is kept in the same list on System status.
+- [ ] jobGuardOn: Two safety rules for the timed jobs. A job that is already running is not started a second time (for example when two checks start at the same moment). A job that failed the set number of runs in a row is Stopped: it is 
 - [ ] jobRerunButtons: A Run Again button next to a failed timed job in System Status, so you can run it now instead of waiting for the next run. Only jobs that are safe to run twice have it (each one does only what is due). Pausing a job is a
 - [ ] joinInviteOn: The JOIN invitation by text: one separate text per customer who gets order texts and is not on promotions, inviting them to reply JOIN. Off today.
 - [ ] laserPackHolidayOff: When on, the laser every Nth pack price is not given in Chanukah and Chol Hamoed weeks. Off (today): it stays on those weeks.
+- [ ] leadFlagsOn: Adds a colored attention flag to orders and website inquiries, chosen from the Owner's list of flags. The flag shows in the Orders list and on Website Inquiries.
 - [ ] linkPayVoidPhoneCharges: Decision D30 (Abraham, Nov 29, 2026): when a phone card payment could not be confirmed and the customer then pays by the payment link, the phone charges that could not be confirmed are voided in Sola, so the customer is 
 - [ ] liveRefundsOn: Live refunds: whether the Refund button on an order sends real money back to the customer's card (Stripe phone payments and Sola website payments). Off: only test (sandbox) refunds work. It was set in the code (off) unti
 - [ ] lockLinePricesWhenConfirmed: Whether an order that is confirmed, delivered, picked up or has any payment keeps the prices it was booked at. Off (the starting value, today): the laser and paddle boat prices and the offer are worked out again whenever
+- [ ] loyaltyOn: Payments item A101. Loyalty points for each customer, added for paid orders or by hand.
 - [ ] makeRecordingOn (money or costs): Shows a Make Recording button on each confirmed slot of the Recording text list. The Google voice reads the slot's exact confirmed words in the hotline voice and saves the file on the slot, waiting: the Owner listens to 
+- [ ] messagePauseOn: Adds a Pause Automatic Messages button on each order. While an order is paused, the automatic customer messages for it (your own triggers and the review request) are skipped, and each skip is noted in the activity log. M
 - [ ] mfaRequiredOn: Whether signing in to Admin needs a second step: a 6-digit code from a free authenticator app on the person's phone, after the password, the texted or emailed code or Google. Required for the Owner and for anyone whose r
+- [ ] mileagePayOn: On the pay sheet, the miles each driver logged in the week (Bookkeeping, Mileage, by driver name) times the pay per mile the Owner enters. A record only.
 - [ ] minOrderOn: Whether New Booking refuses an order whose rentals (the catalog prices of the items) come to less than the amount set below; staff see the rentals total and the minimum.
+- [ ] monthlyBillingOn: Payments item A104. A customer's statement for one month of events, for customers billed monthly.
 - [ ] moreDriverStagesOn: Whether drivers get more step buttons on each stop: Accepted, Loaded and Arrived on a delivery; Accepted and Arrived on a pickup, then Back at the Warehouse and Checked After Return once it is picked up. Each is saved wi
 - [ ] newDeviceEmailToStaff: When a staff member's account signs in from a computer or phone it never used before, that staff member also gets an email (at the email saved on their account), so they can tell you if it was not them. On Shabbos and Yo
 - [ ] offerFourthSundayOn: Offer: rent three Sundays and the fourth Sunday is free (delivery is still charged).
@@ -166,15 +223,31 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] officeSendsInvoices: Payments decision Y48 alternative. Whether the Secretary may make and send invoices in Books without Books access.
 - [ ] offlineAwaitingReview: Website-First specification, payments: offline payments awaiting review. A payment recorded by hand by someone who is not the Owner gets a review mark until the Owner checks it.
 - [ ] offlineBankTransferOn: Website-First specification, payments: bank transfers can be recorded as their own way of paying. Today a bank transfer is recorded as Other.
+- [ ] offlineReceiptOn: Payments item A84. An email receipt to the customer when staff record cash, a check or another payment by hand.
 - [ ] orderArchiveOn: Whether the Owner can archive a finished order (cancelled, picked up, or a hold that ended) instead of deleting it. An archived order is hidden from the All Orders list and its download, and keeps everything: its items, 
+- [ ] orderChecklistOn: A short list of to-dos on each order, each with a color (red, yellow, green, blue, gray) and a done tick. Staff only.
+- [ ] orderCoordinatorOn: Staff can give an order a project name (for example: a school's whole summer) and a staff coordinator. The order page then lists the other orders in the same project.
+- [ ] orderDuplicateOn: Adds a Duplicate Order box on each order page. Staff tick which parts to copy (items, customer, delivery address, notes) and New Booking opens already filled in, with the date left empty.
 - [ ] orderEditConflictCheckOn: On Edit Order, whether a save is refused when the order was changed by someone else (another staff member, a payment, a delivery update) after this person opened it.
+- [ ] orderEmailHistoryOn: Shows on each order page a list of the emails sent about this order: the copies kept under Sent that name the order number or went to the customer, and the email notes in the activity log, with what happened to each one.
 - [ ] orderFieldHistoryOn: Whether every change to an order is kept field by field. Off (the starting value, today): only the history lines kept today are saved. On: each change to the event date, pickup date, delivery address, delivery time, cust
+- [ ] orderLostOn: Staff can mark an order or quote that did not go ahead as lost, with a reason (for example: booked elsewhere). The order's status, items and money do not change. It can be undone.
 - [ ] orderStatusRulesOn: Whether an order status change that skips a step is refused. Off (the starting value, today): any status change is accepted. On: only the changes the booking, payment, hold, delivery and pickup steps make are accepted; a
+- [ ] orderTbdOn: Adds two ticks on the order page: Delivery Time to Be Decided and Pickup Time to Be Decided, for orders, often customer pickup orders, whose time is not set yet.
+- [ ] orderTemplatesOn: Lets staff save an order's items as a named template and load it on New Booking with one click.
+- [ ] orderThreadOn: A running list of notes on each order, written by staff to each other, with who wrote it and when. Staff only; never shown to the customer.
+- [ ] orderTipsOn: Payments item A109. A tip line on the order, amount only, with no sales tax.
+- [ ] ordersBulkOn: Adds a tick box on each Orders list row, to add the same team note or to-do to every ticked order, or to show only the ticked orders for printing.
+- [ ] ordersColumnsPickOn: Adds Hide Columns ticks to the Orders list filter, so staff can hide columns they do not need. The Order column always stays.
+- [ ] ordersDueColumnOn: Adds an Amount Due column to the Orders list, worked out the same way as the balance on the order page. A cancelled order shows nothing due.
 - [ ] ordersNoDeleteOn: A safety lock in the database itself: an order can never be deleted, by any screen, script or mistake. Orders are cancelled instead, so their number is never reused and their history stays.
+- [ ] ordersSavedViewsOn: Lets each staff member save the current filters (and hidden columns) under a name and open them again with one click.
+- [ ] ordersTermsFilterOn: Adds a Terms filter to the Orders list: Terms Signed or Terms Not Signed, from the saved Terms records.
 - [ ] outageImportOn: Whether the Owner can open Settings, Paper Order Import, to enter orders that were written on paper while the system was down. Staff paste one order per line; a dry run shows which would be booked, which are taken (the i
 - [ ] overrideReasonRequiredOn: Whether staff must type a reason for every discount (Add Discount on an order, Edit Order and New Booking). Price by hand and tax-exempt already ask for their own reason or certificate.
 - [ ] ownTriggersSendOn: Lets your own triggers (Messages and triggers > Triggers) send by themselves: a trigger that is on, with template words you approved, goes out once per order when its time comes (checked every 3 hours). Off to start.
 - [ ] ownerPastDayBooking: Lets the Owner book a day that is already over (up to 60 days back), for example an order that was missed. Each one is written in the Activity log. The Secretary, the phone and the website still can't.
+- [ ] packageLinkOn: Gives each package on the Stock Rules page a New Booking link that opens New Booking with that package already filled in. Staff can save or share the link with other staff.
 - [ ] packagesOn: Whether a package (one Catalog item with its own price that stands for several items, for example a Party Pack with one maze and two bounce houses) is counted by the items in it. Off (the starting value, today): a packag
 - [ ] packingListOn: Whether Deliveries shows the day's packing list: every item going out on that day's deliveries and coming back on its pickups, added up, with a box to tick. It prints with Print Schedule.
 - [ ] paddlePriceMismatchWarn: When on, the Offers page warns you when a paddle boat's catalog price is not the price the boats are charged (so the website and the charge do not disagree). Off to start.
@@ -182,6 +255,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] paidNeedsApprovalOn (money or costs): Whether a feature that costs money (the paid Google voice, Make Recording, call recording, card payments on the phone, Stripe) can be turned on only after you write the date you approved it in the list below. The code an
 - [ ] paidPendingPage: Payments item Y34 (Dec 3, 2026). The page a customer sees back from the secure card page while Sola's approval is not recorded on the order yet.
 - [ ] paidReceiptPdfOn: After paying, a link on the thank-you page and a file with the confirmation email: a printable file of the receipt (order number, items, delivery and pickup, paid and balance). Off (now): none. The link's words are a dra
+- [ ] parkEventsOn: Marks a delivery on the Calendar list with Park and the park name when its address has a name from the park list.
+- [ ] pastCustomerPromoOn: On the order page and Edit Order, staff see a suggested percent off for a customer with enough past orders. Staff apply it themselves with Add Discount; it is never added by itself.
 - [ ] pauseCalendarSync: CR-B19: hold the Google Calendar sync without changing its settings.
 - [ ] pauseEmails: CR-B19: stop every email (the Resend service) until turned off again. Sign-in codes and backups still go.
 - [ ] pauseTexts: CR-B19: stop every text (the Twilio service) until turned off again. Sign-in and switch codes still go.
@@ -196,10 +271,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] payLinkTextFailEmail: Payments deep check (Dec 2, 2026) item 21. When the payment link text cannot go out on the phone line (for example, texting is down), and the customer already has an email on file.
 - [ ] payMethodChangeOn: Payments decision Y45: staff may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid. It is new, so it starts Off.
 - [ ] payMethodChangeOwnerOnly: Payments decision Y45 alternative. Who may change how a recorded payment was paid (for example from Cash to Check) after the order is confirmed or paid.
+- [ ] payQrOn: While an order still has money due, its Admin page shows a QR code of that order's own pay link. The customer scans it with their phone camera and lands on the same pay page you would text or email them. The QR is made o
 - [ ] payStartEachTime: Off (as before): the hold restarts with the start-paying minutes only the first time the customer starts paying on a link. On: each time they start paying again (for example after closing the page), never shorter than th
 - [ ] paymentExceptionsOn: Website-First specification, pages 5 and 7. One read-only list, for the Owner, of the payments that need a look: refunds with no answer, still sending or failed, refunds made but not fully saved, orders paid more or less
 - [ ] paymentPlanLinkPart: With payment plans on, an order with a plan normally still pays its whole balance on the payment link. This switch lets the link ask for the next part only.
 - [ ] paymentPlanOn: Payment plans: the Owner splits an order's total into parts, each with its own date (for example half now and half a week before the event). Payments recorded on the order pay the parts in date order. A plan never charge
+- [ ] paymentPoliciesOn: Payments items A63, A67, A68, A73 and A60 (Abraham's approved list, December 3, 2026). Named payment policies (a deposit percent or amount, no deposit, or net terms paid after the event) and a standing policy per custome
+- [ ] paymentPolicyPerOrderOn: Payments items A65 and A66. A payment policy chosen for one order, and a new policy made from inside the order.
+- [ ] paymentReminderTextsOn (money or costs): Payments item A45. The payment reminder sent as a text as well as the email.
 - [ ] paymentRemindersOn: Complete Rental System items 75 to 79: emails the customer a reminder about the balance still due on an order, before or after the day it is due. Messages only: a reminder never charges a card, cancels an order or takes 
 - [ ] phoneBox18NoKeyBooks: On: when a caller presses no key on the screen that offers to book the item for the date they chose, the item is booked for that date, the same as pressing 1, and the call goes on to the next step. Off (today): the scree
 - [ ] phoneCatsMore: Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live 
@@ -217,9 +296,13 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneSiteQuestions: Off (today). On: after the delivery instructions and order texts questions, the phone asks where the rental will be set up (grass, hard ground, indoors, not sure) and whether there is power nearby, and writes the answers
 - [ ] phoneStarNowHouseUnit: On the house number and unit steps, star (go back) ends the entry at once. The phone can end a typed entry on one key only, so pound then counts like a digit: after a short house number and pound, the caller waits the ty
 - [ ] phoneWindowFromAdmin: Lets the phone book up to the months or days set in Phone booking window, instead of the fixed three months. Off to start.
+- [ ] photoTypesOn: Before adding a photo at a stop, the driver picks what it shows: Setup, Condition, Damage or Other. The type shows under the photo on Deliveries and is kept with the photo.
+- [ ] pickupSheetOn: Adds a Print Customer Pickup Sheet link on the order page: a printable sheet for orders the customer collects, with the items, quantities, pickup and return days and times, and a line for the customer's signature.
+- [ ] poNumberOn: Payments item A74. A customer's purchase order (PO) number on the order, for schools and organizations.
 - [ ] posAlternativesOn: Whether an item showing 0 available on New Booking gets a Show Other Options button: the next size up and down in the same category that is free that day, and the same item on the nearest free days before and after (the 
 - [ ] posQuotesOn: Whether New Booking has a Save as Quote button. It saves what staff typed and makes a quote in Bookkeeping (a draft, not sent to anyone) with the same lines a booking's invoice gets. Opening a saved quote fills New Booki
 - [ ] posReadBackOn: Whether Book It on New Booking first opens a summary (date, pickup, address, items, total and phone) for staff to read to the customer, with a Confirmed tick that must be ticked before the order is booked.
+- [ ] postEventChargesOn: Payments items CR-B07, CR-B70 and A106 (Complete Rental System pages 9 and 26). Charges after the event (damage, a missing item, cleaning, late return, not ready at pickup) proposed by staff and reviewed by the Owner.
 - [ ] previewNoMoney: Website-First specification, rule 4 and test 15: the preview site must never charge real cards. Today the preview site has its own Sola settings and the same database as the live site, so a payment link or a phone paymen
 - [ ] previewNoRealSends: Keeps the preview site (the test copy of the website and Admin) from sending real texts or emails to anyone. Each one is written to the log and marked as a test instead.
 - [ ] priceHistoryOn: Whether the Owner can set a catalog price that starts on a later day (Catalog, Price History and Scheduled Prices). The history of every price change is kept either way.
@@ -229,14 +312,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] pricingOrderSpec71: Whether an order's total is worked out in the order the Complete Rental document sets: the items, a price set by hand, the services, delivery, the added fees, then the offer and each discount staff added, then one sales 
 - [ ] privacyEraseOn: Shows Erase Personal Details on the customer page for the Owner: the name becomes Erased and the date, and the phone, email, address and notes are cleared (also the orders' text number and delivery address). The Owner ty
 - [ ] privacyRequestLogOn: A page for the Owner to log each privacy request (a copy of their details, a correction, removal, or no more messages): who asked, how to reach them, when it came in, when it is due, and when it was done. It only keeps t
+- [ ] problemTypesOn: When a driver reports a problem, they first pick what kind it is: not ready for pickup, item damaged, cannot get in or no one home, injury, or other. Deliveries then lists the open problems from the last 7 days for the o
 - [ ] promoCodesOn: When on, coupon codes saved on the Discounts page are checked against the code a customer gives. Off (today): coupon codes never count. There is no box for customers to type a code yet: its words wait for Abraham.
+- [ ] pullOnlyOn: Lets staff list extra things to bring for an order that are not charged, such as a cooler or extension cords.
+- [ ] pullSheetOn: Turns on the Pull Sheet page: each day's items to pull for deliveries and to check in from pickups, with a stage for each line, closing a stop when all is pulled, adding up by category, one team member's stops, a downloa
+- [ ] pullSplitMultiples: Lists each unit of an item on its own line on the pull sheet (Castle 1 of 3, Castle 2 of 3, and so on), each with its own stage.
+- [ ] quoteAcceptOnlineOn: Adds an Accept box under a quote on the customer's own link: the customer types their name and presses Accept, and it shows on the quote's timeline in Quote Tools. Staff can turn it off for one quote.
+- [ ] quoteExpiryListOn: Adds a list on the Quote Tools page of every open quote that has an end date still to come, with the end date, soonest first.
+- [ ] quoteHoldsInquiryOn: Lets staff link a website inquiry to a quote, so the quote is marked as holding that inquiry. The link shows on the quote in Quote Tools and on the inquiry in Website Inquiries.
 - [ ] quoteSendOn: Adds an Email Quote box to the calculator's Quote tab: type the customer's email and the quote (each item, the totals) is emailed to them, under your approved words. It only sends the email: no order is made and nothing 
+- [ ] quoteToolsOn: Adds a Quote Tools page for each Books quote: what happened to it (sent, viewed, signed, accepted, declined, expired, turned into an invoice, reminder sent), its end date, optional lines with the total with and without t
 - [ ] reauthOn: Before a refund, a change to roles or staff permissions, or a download of orders, reports, the activity log or the backup, staff type their password (or their personal number code) again on a Confirm It's You page when t
 - [ ] receiptRefLineOn: Books item P2-13: a line at the end of the receipt email after a phone payment with the card payment's transaction number and the balance still due on the booking.
+- [ ] recordFilesOn: Staff can keep files (printable files, pictures, Word or Excel) on an order or a customer, add a file that came with a text to the order, and mark a customer's file to show on every one of their orders. Files are kept in
 - [ ] referralOn: A538: some days after pickup, an invitation to tell friends, with the customer's own code ({code} becomes R and the customer number); rewards are never given automatically. Once per order. Texts go as promotions (promoti
+- [ ] referralRewardsOn: Shows on the Marketing page who referred whom (from Referred By on the customer page) and lets staff mark the Owner's reward as given. A record only; no money moves.
 - [ ] refundReasonRequired: Website-First specification: every refund needs a staff action, a reason, a confirmation and permission. Refund Anytime on the order page already asks for a reason. This switch also asks for it on the refund question aft
 - [ ] rentalBuffersOn: Whether items need cleaning or turnaround days after pickup before they can go out again. Off (the starting value, today): a unit picked up in the morning can go out again the same day. On: a unit picked up on a day stay
 - [ ] requestRefOn: Each problem kept in the error log ends with the reference Vercel gives that request, so Claude or you can find the full details in Vercel's logs. Nothing new is stored and nothing is shown to customers.
+- [ ] returnChecklistOn: At a pickup the driver marks each numbered unit on the order as Returned, Damaged or Missing. Damaged or Missing takes that unit out of service (its future bookings move to another free unit, as on the Units page), repor
 - [ ] reviewAskOn: Sends one review request some days after a booking is picked up: only the approved words, only to customers who agreed to order texts, once per customer in the months set below, never on Shabbos or Yom Tov.
 - [ ] ringAfterHours0: Whether the Operator line (extension 0) still rings staff phones outside office hours. Off means after-hours callers go straight to voicemail.
 - [ ] ringAfterHours2: Whether the Equipment Instructions and Guidance line (extension 2) still rings staff phones outside office hours. Off means after-hours callers go straight to voicemail.
@@ -251,8 +345,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ringShowHotline5: Which number staff phones show when the Rental Issues line (extension 4) rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always the ho
 - [ ] ringShowHotline6: Which number staff phones show when the Delivery and Pickup line (extension 5) rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always 
 - [ ] ringShowHotline8: Which number staff phones show when the Schools, Corporate Events and Organizations line rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it 
+- [ ] routePlannerOn: Adds a Route Planner for each day: the stops on a simple map, a card for each driver with estimated drive and arrival times, an order for every route in one click (by distance or by arrive-by time), locked stops, minutes
+- [ ] salesRepsOn: Adds a Sales Rep box on each order page, where the Owner or Secretary chooses which office staff member owns the order, and a Sales Reps page with each rep's upcoming orders and the website inquiries assigned to them.
 - [ ] savedCardWaitsForSola: Open question for Abraham (card statuses, Dec 2, 2026). When on, a charge to a saved card that Sola approves is Card Approved until it is found in Sola's records (checked right away, then every few minutes), like every o
 - [ ] savedVenuesOn: Whether staff can link an order to one of its customer's saved venues. A venue is one of the addresses saved in the customer's Contacts box, and its label is the venue's name (for example a school's main building and its
+- [ ] scanOn: Adds a Scan page and a Labels page. Each unit gets a printed label with a code that opens it. Staff scan units to load and return an order (with a checklist of what is still missing), set units aside, look a unit up, typ
+- [ ] scheduledTextsOn: Off (today): a text typed in Messages goes at once. On: the reply box has Send Later, a date and time (Eastern time) up to 30 days ahead; the text waits in the conversation as held and goes out by itself at that time (th
+- [ ] screenLabelsOn: Renames words in the Admin menu (menu items and folders), for example Quote to Estimate, using the list in Screen Label Renames.
+- [ ] secondPhoneTextsOn: Off (today): an extra phone saved on a customer (More Contacts) is only stored, and a text from it starts a new customer. On (with More Contacts on): a text from a saved extra phone is filed under that customer, a reply 
+- [ ] securityDepositOn: Payments items A58 and A59 (Complete Rental System page 9, decision 28). A refundable security deposit, separate from the rental price.
+- [ ] serviceToItemOn: Lets the Owner turn a custom line on an order (a service line) into a new Catalog item with the same name and price.
+- [ ] shortLinksOn: Lets the Owner make short links on our own website (our address, then /l/ and a short code) that send the visitor on to a page the Owner chose, and counts the clicks. Free; no outside service.
+- [ ] signDocsOn: Adds a Documents page with contract, waiver, quote and proof templates, a Documents box on each order to make a document from a template, signing in person on the staff screen, paper signing and paper copy received, Owne
 - [ ] signedCopyPdfOn: Whether the order page shows Signed Terms: each time the customer accepted the rental terms (how, when, which version), with a printable file of the exact terms, the fingerprint that proves the wording, and who accepted.
 - [ ] signupConfirmEveryJoin: Sends the sign-up confirmation text each time a number signs up again on the website (W20). Off (now, Abraham's decision): only the first time a number ever signs up.
 - [ ] siteA11yExtrasOn: Two helps for visitors who use a keyboard or a screen reader. A Skip to Main Content link is the first thing the Tab key reaches (hidden until then), so they do not have to go through the whole menu. And the light-grey s
@@ -320,15 +424,25 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] solaListenOn: Uses the listening helper that hangs up the Sola call half a second after Sola stops talking.
 - [ ] solaPhonePayOwnerNumberOnly: Payments open question PA-28 (Dec 2, 2026). Who may pay by card on the phone (Sola PhonePay). The Only test calls box on the Sola PhonePay page already chooses between every caller (unticked, live today) and the test num
 - [ ] solaPhonePayOwnerOnly: Offers pay by card on the phone only to the test numbers below.
+- [ ] solaWaitBeforeDeclineOn: Abraham, December 3, 2026, 3:19 PM ET. After the caller's card call to Sola ends and the first check finds no charge yet, whether the phone waits for Sola before the not-approved line.
+- [ ] splitPaymentOn: Payments item A92. One payment recorded in two to four parts (for example cash and a check).
+- [ ] staffEventReportOn: Lets a worker write a short report after their stop (what happened, and whether there was a problem).
 - [ ] staffHoldMusicOn: On: a caller being put through to a staff member (customer service, operator, problems, delivery, schools and the other lines) hears the "Waiting for staff to answer" songs from the Music page (default: 2 Phone Holding M
 - [ ] staffLastActiveOn: Keeps the time each staff member last used Admin (to the nearest 5 minutes) and shows it on the Staff page, so you can see who is active and spot an account nobody uses.
+- [ ] staffPositionsOn: Lets the office give each team member a position from the Team Positions list (for example Driver, Helper, Lead).
+- [ ] staffSafetyOn: Keeps safety records for each worker (for example Driver License or First Aid), with the date done and the date it runs out, and lists the ones running out within 30 days.
 - [ ] staffSchedulesOn: Turns on staff schedules: the Calendar shows who works each day, Deliveries marks a driver who is off that day, and assigning a stop to someone off saves with a note.
 - [ ] staffSendNowOn: A staff text or info@ email typed during Shabbos or Yom Tov waits and goes out by itself after. When on, the Owner sees Send Now next to each one waiting (in the texts with that customer, and in the Inbox under Scheduled
+- [ ] staffShiftsOn: Lets workers ask to take a stop that has no driver, or offer one of their own stops for a trade that another worker takes. The Owner or the Secretary approves or declines each one.
+- [ ] staffSurveyOn: Lets the Owner or the Secretary rate how an event went (1 to 5) with a note, per order.
+- [ ] staffTimeOffOn: Lets workers ask for time off (first and last day, and a reason). The Owner or the Secretary approves or declines.
+- [ ] staffTrainingOn: Shows the training items from the Team Training List to workers, each with an optional quiz question, and keeps who passed.
 - [ ] stockBlocksOn: Whether the Blocked Dates on the Equipment Units page take units out of stock. The Owner blocks some of an item's units for a range of days (repair, maintenance, private use).
 - [ ] stockBufferOn: Whether the spare units kept back (Equipment Units, Spare Units Kept Back) are taken out of stock. A spare is never booked, in case a unit breaks.
 - [ ] stockViewOn: Whether Equipment Units shows a Stock by Day grid: for each item and each of the next 14 days, how many are free to book, booked, held, blocked or kept back as spares, out of the units owned.
 - [ ] stopOrderOn: Whether the office can set the order of a day's stops by hand on Deliveries, with Up and Down beside each stop. The Google Maps and Waze links follow the order set.
 - [ ] storeCreditOn: Store credit: the Owner gives a customer credit up to what they paid on a weather-day order; it shows on the customer's page until staff mark it used.
+- [ ] sunsetDefaultOn: Shows the sunset time on the event day in the order page's Event Details, and an empty Arrive By starts filled with sunset (less the lead time below).
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
 - [ ] surfaceAccessoriesOn: Whether staff pick the setup surface (grass, concrete or asphalt, indoor, sand, other) on New Booking and Edit Order, and the accessories the surface needs (for example stakes on grass, sandbags on concrete) are added to
 - [ ] surveyOn: A533: some days after pickup, a short message asking how the event went, with the survey link (put {link} in the words). Once per order. Texts only with order-text consent (a recorded yes and no STOP). Never on Shabbos o
@@ -340,15 +454,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] termsLiveOn: Shows the Terms and Conditions page on the live website and its link in the footer. Off (now): the Terms page is preview only, as today. Needs Claude to connect for the pay page's Terms box, New booking and the phone: un
 - [ ] termsLivePayOn: Only with separate Terms switches: the Terms box on the payment page (the customer ticks it before paying). Off (now): no Terms box. Turn the website switch on too, so the Terms link opens.
 - [ ] termsLivePhoneOn: Only with separate Terms switches: the phone line's Terms step before checkout (press pound to accept). Off (now): no Terms step.
+- [ ] textingRegistryCheckOn: Off (today): Campaigns says only whether the texting service is set up. On: each time the Owner opens Campaigns, it asks Twilio for the registered texting campaign (10DLC) and shows its status in plain words, like Approv
 - [ ] thuSunRepriceOn: When on, the Offers page shows the unpaid Thursday to Sunday bookings that still carry the one and a half times price after that offer was turned off, with what each would cost without it, and a button to reprice them. O
+- [ ] timeClockOn: Staff clock in, clock out and take breaks from Admin (drivers from their Deliveries page). The Owner sees the hours each person worked each week. Records only; nobody is paid from it.
+- [ ] trackingLinksOn: Lets the Owner make a link to our website with campaign tags (where it was shared, how, and which campaign) and a square barcode picture of it to print on flyers. Free; nothing is sent.
 - [ ] translationsOn: A838: a Translations page under Settings > Wording, where the Owner writes each customer word in one more language. The same checks as the English words apply. The English words never change.
 - [ ] ttsAlertOn: Sends the Owner one email when the Google voice tally passes the alert percent of 999,000 characters. Off (the starting value, today): no email; the tally is still kept and checked by hand.
 - [ ] ttsDraftWording: Off (as Abraham asked, Dec 2, 2026): a line whose wording he has not approved yet stays silent, as today, and approved lines with no recording play in the live voice (Puck). On: draft wording also plays in the live voice
 - [ ] ttsHealthCheck: Off (today): no check. On: each time the background jobs run (about every 3 hours, 9 AM to 11 PM), Google's voice makes one short word, and System status shows whether it worked.
 - [ ] twilioFallbackCheck: Off (today): no check. On: System status reads the hotline number at Twilio and shows whether a backup address is set for when our server is down. It only reads; nothing is changed at Twilio.
 - [ ] uniformTenMinutePaymentHold: Whether every hold created by a payment step lasts exactly 10 minutes: the phone payment link, the Admin payment link (New booking, Send Payment Link, Charge Card) and a website order's link, whatever the hold minutes se
+- [ ] unitConflictsOn: Shows a Conflicts list at the top of Equipment Units: every booking in the next 60 days that is short of a unit on a day (for example after a booked unit was marked Damaged and no other unit was free), or that sits on a 
 - [ ] unmatchedPhoneChargeReport: Payments deep check (Dec 2, 2026) item 1. Sola PhonePay charges of the last 24 hours (Invoice empty or a phone number) that are not recorded on any order, any phone try, the books or the activity log are emailed to the O
 - [ ] uploadScreenOn: WF-75: a basic check on files uploaded in Admin (Inbox attachments, Books receipts, exemption certificates). It refuses programs, scripts, the standard virus test file, pages or pictures with a script, PDFs that run code
+- [ ] upsellAfterBookingOn: Shows staff, on the Marketing page and the order page, which add-on the Owner's offer rules would suggest after a booking, with the draft words. The words wait for Abraham's OK and are never sent to customers.
+- [ ] upsellAtCheckoutOn: Shows staff, on the Marketing page, which add-on the Owner's offer rules would suggest on the quote or checkout page, with the draft words. The words wait for Abraham's OK; nothing is shown on the website.
 - [ ] upsellOn: A530: some days after a paid order, while the event is at least 3 days away, a message suggesting more rentals for the same event. Once per order. Texts go as promotions (promotional consent, quiet hours, the yearly limi
 - [ ] uptimeAlertsOn: Every 5 minutes the free scheduler on Cloudflare opens the website's health page. If it does not answer twice in a row, you get one email that the website is down, and one more when it is back.
 - [ ] usageDisplayOn: System Status shows how much of the free database (1 GB) is used, in red from 70%, and the 10 largest tables with their size and about how many rows. Read only.
@@ -356,6 +476,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] weatherAlertsOn: Every 3 hours the system reads the free National Weather Service alerts for the business area. When a severe or extreme alert (storm, high wind, flood, winter storm, heat) covers a day with bookings in the next 3 days, y
 - [ ] weatherToolsOn: Shows Weather Day on the Calendar: a day's bookings with Move to Another Day, Credit for Later (with store credit on) and a link to the order page's refund.
 - [ ] webConsentMarketingWebOn: Shows the new promotions box words (above) instead of today's. Off (now): today's words. Turn on only after the new words are approved and published.
+- [ ] workerTipsOn: On the pay sheet, the Owner writes down tips given to a worker (amount, date and a note), and the week totals them. A record only.
 
 ## Final Handover Check (CR-B163)
 
@@ -401,7 +522,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (42)
+### Timed Jobs (43)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -424,6 +545,7 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Scheduled emails
 - [ ] Your own triggers
 - [ ] Review requests
+- [ ] Staff shift reminder texts
 - [ ] Address re-checks
 - [ ] JOIN invitations
 - [ ] Weekly backup by email

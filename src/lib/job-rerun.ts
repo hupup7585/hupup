@@ -41,5 +41,7 @@ export async function rerunJob(name: string, byUserId: number | null): Promise<"
       throw e;
     }
   }, { tries: 1 });
+  // new plan CR-3.2-4 (jobGuardOn, Off): a Stopped job that worked when run by hand starts again
+  if (!failed && (await import("@/lib/job-guard")).jobGuardOn((await getSettings()) as unknown as Record<string, unknown>)) await (await import("@/lib/job-guard")).markRestarted(base, byUserId);
   return failed ? "failed" : "ran";
 }

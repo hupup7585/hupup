@@ -21,13 +21,18 @@ async function shrink(file: File): Promise<Blob> {
 /** `stagesOff` (item 44): stages the Owner turned off in Settings > Statuses hide their buttons. */
 /** `extraStages` (new plan WF-8-7): the extra driver steps for this stop while More Driver Steps is on; none = today. */
 /** `freeText` (decided item A42, Off): a message of their own, sent once the Owner approves it. */
-export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean }) {
+/** New plan EA-13: a fresh id for each button press, so the server does a press sent twice only once (driverActionIdsOn). */
+const pressId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
+
+export default function StopActions({ orderId, phone, stop, done, stage, labels, choices, stagesOff, extraStages, stepsDone, freeText, photoTypes, problemKinds }: { orderId: number; phone: string | null; stop: "delivery" | "pickup"; done: boolean; stage?: string; labels?: Record<string, string>; choices?: { key: string; label: string }[]; stagesOff?: string[]; extraStages?: string[]; stepsDone?: string[]; freeText?: boolean; photoTypes?: Record<string, string>; problemKinds?: Record<string, string> }) {
   const [own, setOwn] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const list = choices ?? Object.entries(DELIVERY_TEMPLATES).map(([key, t]) => ({ key, label: t.label }));
   const first = stop === "delivery" ? "on_the_way" : "pickup_reminder";
   const [tpl, setTpl] = useState<string>(list.some((c) => c.key === first) ? first : (list[0]?.key ?? ""));
   const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [photoType, setPhotoType] = useState<string>("setup"); // new plan CR-12-9 (photoTypesOn, Off)
+  const [problemKind, setProblemKind] = useState<string>("other"); // new plan CR-2-9 (problemTypesOn, Off)
   const [pending, start] = useTransition();
   return (
     <div className="no-print mt-3 space-y-2">
@@ -47,10 +52,15 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
               </option>
             ))}
           </select>
-          <button type="button" className="btn-ghost shrink-0" disabled={pending} onClick={() => start(async () => setMsg(await sendTemplateAction(orderId, tpl)))}>
+          <button type="button" className="btn-ghost shrink-0" disabled={pending} onClick={() => start(async () => setMsg(await sendTemplateAction(orderId, tpl, pressId())))}>
             <MessageSquareText className="h-4 w-4" aria-hidden /> {labels?.sendTemplate ?? "Send template text"}
           </button>
         </div>
+        {photoTypes && (
+          <select aria-label="Photo Type" className="input w-auto" value={photoType} onChange={(e) => setPhotoType(e.target.value)} data-photo-type>
+            {Object.entries(photoTypes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        )}
         <label className={`btn-ghost cursor-pointer ${pending ? "pointer-events-none opacity-60" : ""}`} data-add-photo>
           <Camera className="h-4 w-4" aria-hidden /> {labels?.addPhoto ?? "Add photo"}
           <input
@@ -68,6 +78,8 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
                   form.set("orderId", String(orderId));
                   form.set("stop", stop);
                   form.set("photo", await shrink(f), "photo.jpg");
+                  if (photoTypes) form.set("photoType", photoType);
+                  form.set("actionId", pressId());
                   setMsg(await uploadPhotoAction(form));
                 } catch (err) {
                   setMsg({ ok: false, message: (err as Error).message });
@@ -78,7 +90,7 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
         </label>
       </div>
       {!done && stage !== "out_for_delivery" && stage !== "out_for_pickup" && !stagesOff?.includes(stop === "delivery" ? "out_for_delivery" : "out_for_pickup") && (
-        <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup")))}>
+        <button type="button" className="btn-ghost w-full" data-stage-out disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, stop === "delivery" ? "out_for_delivery" : "out_for_pickup", undefined, pressId())))}>
           <Truck className="h-4 w-4" aria-hidden /> {stop === "delivery" ? (labels?.out_for_delivery ?? "Out for delivery") : (labels?.out_for_pickup ?? "Out for pickup")}
         </button>
       )}
@@ -87,13 +99,13 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
           {extraStages
             .filter((s) => ((s === "returned" || s === "inspected") === done) && s !== stage && !stepsDone?.includes(s))
             .map((s) => (
-              <button key={s} type="button" className="btn-ghost flex-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, s as never)))} data-extra-stage={s}>
+              <button key={s} type="button" className="btn-ghost flex-1 text-sm" disabled={pending} onClick={() => start(async () => setMsg(await stageAction(orderId, stop, s as never, undefined, pressId())))} data-extra-stage={s}>
                 {labels?.[s] ?? s}
               </button>
             ))}
         </div>
       )}
-      <button type="button" className="btn-dark w-full" disabled={pending || done} onClick={() => start(async () => setMsg(await markDoneAction(orderId, stop)))}>
+      <button type="button" className="btn-dark w-full" disabled={pending || done} onClick={() => start(async () => setMsg(await markDoneAction(orderId, stop, pressId())))}>
         <CheckCircle2 className="h-4 w-4" aria-hidden /> {done ? (stop === "delivery" ? (labels?.delivered ?? "Delivered") : (labels?.picked_up ?? "Picked up")) : stop === "delivery" ? (labels?.markDelivered ?? "Mark delivered") : (labels?.markPickedUp ?? "Mark picked up")}
       </button>
       {problem === null ? (
@@ -102,8 +114,13 @@ export default function StopActions({ orderId, phone, stop, done, stage, labels,
         </button>
       ) : (
         <div className="space-y-2">
+          {problemKinds && (
+            <select aria-label="Kind of Problem" className="input" value={problemKind} onChange={(e) => setProblemKind(e.target.value)} data-problem-kind>
+              {Object.entries(problemKinds).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          )}
           <textarea aria-label="What is the problem" className="input" rows={2} value={problem} onChange={(e) => setProblem(e.target.value)} placeholder={labels?.problemHint ?? "What happened? For example: no one home, wrong address, item damaged"} />
-          <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem); setMsg(r); if (r.ok) setProblem(null); }))}>
+          <button type="button" className="btn-dark w-full" disabled={pending} onClick={() => (!problem.trim() ? setMsg({ ok: false, message: "Type what went wrong first." }) : start(async () => { const r = await stageAction(orderId, stop, "problem", problem, pressId(), problemKinds ? problemKind : undefined); setMsg(r); if (r.ok) setProblem(null); }))}>
             {labels?.sendToOffice ?? "Send to the office"}
           </button>
         </div>

@@ -350,7 +350,7 @@ export const REPLY_SIGNATURE = "Hup Up Attractions";
  * Reply from info@ (Resend; hupupattractions.com is verified there). Signed "Hup Up Attractions". Kept with its
  * attachments whether it was sent or not.
  */
-export async function sendReply(input: { emailId: number; body: string; fileIds: number[]; userId: number | null; bodyHtml?: string | null }) {
+export async function sendReply(input: { emailId: number; body: string; fileIds: number[]; userId: number | null; bodyHtml?: string | null; cc?: string[] }) {
   const found = await getInboxEmail(input.emailId);
   if (!found) throw new Error("Email not found.");
   const body = input.body.trim();
@@ -362,11 +362,13 @@ export async function sendReply(input: { emailId: number; body: string; fileIds:
   const text = body + linkText; // the logo and signature are added to every email (src/lib/email-brand.ts)
   const headers = e.messageId ? { "In-Reply-To": e.messageId, References: e.messageId } : undefined;
   const to = await replyAddressFor(e); // deep check C5: the email's Reply-To, like Gmail
-  const res = await sendEmail(to, subject, text, files.map((f) => ({ filename: f.file.fileName, content: f.data.toString("base64") })), { headers, record: false, bodyHtml: htmlWithLinks(input.bodyHtml, linkText) });
+  const res = await sendEmail(to, subject, text, files.map((f) => ({ filename: f.file.fileName, content: f.data.toString("base64") })), { headers, record: false, bodyHtml: htmlWithLinks(input.bodyHtml, linkText), ...(input.cc?.length ? { cc: input.cc } : {}) });
   const [reply] = await db
     .insert(schema.inboxReplies)
     .values({ emailId: e.id, toAddress: to, subject, body: text, sent: res.sent, error: res.sent ? null : (res.error ?? "not sent"), userId: input.userId })
     .returning();
+  // record: A508 copies are written down by recordCc (staff_entries "msg_cc" and auditLog "inbox.cc")
+  if (input.cc?.length) await (await import("@/lib/msg-extras")).recordCc(reply.id, input.cc, input.userId);
   for (const id of [...files.map((f) => f.file.id), ...linked]) await db.update(schema.inboxFiles).set({ replyId: reply.id }).where(eq(schema.inboxFiles.id, id));
   if (!e.readAt) await setRead(e.id, true);
   return reply;
@@ -375,7 +377,7 @@ export async function sendReply(input: { emailId: number; body: string; fileIds:
 export const validAddress = (a: string) => /^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]{2,}$/.test(a.trim());
 
 /** A new email written in Admin (Owner), from info@, signed "Hup Up Attractions", attachments up to 18 MB in all. */
-export async function sendNewEmail(input: { to: string; subject: string; body: string; fileIds: number[]; userId: number | null; forwardOf?: number | null; attachCatalog?: boolean; bodyHtml?: string | null; cc?: string[]; bcc?: string[] }) {
+export async function sendNewEmail(input: { to: string; subject: string; body: string; fileIds: number[]; userId: number | null; forwardOf?: number | null; attachCatalog?: boolean; bodyHtml?: string | null; cc?: string[] }) {
   const to = input.to.trim();
   if (!validAddress(to)) throw new Error("Enter one email address to send to.");
   const subject = input.subject.trim();
@@ -405,11 +407,13 @@ export async function sendNewEmail(input: { to: string; subject: string; body: s
   if (files.reduce((n, f) => n + f.data.length, 0) + forwarded.reduce((n, f) => n + Buffer.byteLength(f.content, "base64"), 0) > INBOX_FILE_MAX_BYTES)
     throw new Error(`Attachments, with the forwarded ones, can be up to ${INBOX_FILE_MAX_LABEL} in all.`);
   const text = body + linkText; // the logo and signature are added to every email (src/lib/email-brand.ts)
-  const res = await sendEmail(to, subject, text, [...files.map((f) => ({ filename: f.file.fileName, content: f.data.toString("base64") })), ...forwarded], { record: false, noThanks: Boolean(input.attachCatalog), bodyHtml: htmlWithLinks(input.bodyHtml, linkText), button, cc: input.cc, bcc: input.bcc });
+  const res = await sendEmail(to, subject, text, [...files.map((f) => ({ filename: f.file.fileName, content: f.data.toString("base64") })), ...forwarded], { record: false, noThanks: Boolean(input.attachCatalog), bodyHtml: htmlWithLinks(input.bodyHtml, linkText), button, ...(input.cc?.length ? { cc: input.cc } : {}) });
   const [sent] = await db
     .insert(schema.inboxReplies)
     .values({ emailId: null, toAddress: to, subject, body: text, sent: res.sent, error: res.sent ? null : (res.error ?? "not sent"), userId: input.userId })
     .returning();
+  // record: A508 copies are written down by recordCc (staff_entries "msg_cc" and auditLog "inbox.cc")
+  if (input.cc?.length) await (await import("@/lib/msg-extras")).recordCc(sent.id, input.cc, input.userId);
   for (const id of [...files.map((f) => f.file.id), ...linked]) await db.update(schema.inboxFiles).set({ replyId: sent.id }).where(eq(schema.inboxFiles.id, id));
   return sent;
 }
@@ -605,11 +609,4 @@ function htmlWithLinks(html: string | null | undefined, linkText: string): strin
   if (!html?.trim()) return null;
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return linkText.trim() ? `${html}<br><br>${esc(linkText.trim()).replace(/\n/g, "<br>")}` : html;
-}
-
-/** A508 / CR-B95: the CC or BCC box: addresses split by commas or spaces, each checked; up to 10. null = a bad address. */
-export function copyList(v: string | null | undefined): string[] | null {
-  const parts = String(v ?? "").split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
-  if (parts.length > 10 || !parts.every(validAddress)) return null;
-  return [...new Set(parts.map((x) => x.toLowerCase()))];
 }

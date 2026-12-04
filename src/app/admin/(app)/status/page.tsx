@@ -352,6 +352,31 @@ export default async function StatusPage({ searchParams }: { searchParams?: Prom
       })()}
       <section className="card mb-5 p-5" data-job-runs>
         <h2 className="mb-1 text-lg font-bold">Timed Jobs</h2>
+        {await (async () => {
+          // new plan CR-3.2-4 (jobGuardOn, Off): jobs Stopped after repeated failures; Run Again starts them again
+          const st = (await statusSettings()) as unknown as Record<string, unknown>;
+          const stopped = await (await import("@/lib/job-guard")).stoppedJobs(st).catch(() => [] as string[]);
+          if (!stopped.length) return null;
+          return (
+            <div className="mb-3 rounded-lg border-2 border-[#C83A2F] p-3 text-sm" data-jobs-stopped>
+              <p className="font-semibold">Stopped After Repeated Failures</p>
+              <p className="text-muted">These jobs are skipped until they are run again by hand and work.{rerunOn ? "" : " Turn on Run Again buttons in All Settings to run them."}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {stopped.map((b) => (
+                  <li key={b}>
+                    {b}
+                    {rerunOn && b in RERUNNABLE && (
+                      <form action={rerunJobAction} className="ml-2 inline" data-rerun-stopped>
+                        <input type="hidden" name="job" value={b} />
+                        <button className="btn-ghost text-xs">Run Again</button>
+                      </form>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
         <p className="mb-3 text-sm text-muted">Each job runs every 3 hours (some also run while the system is in use, and the address re-checks and held texts run when they are due). If one fails, it tries again up to 3 times, and you are emailed if it still fails.</p>
         {jobs.length === 0 ? (
           <p className="text-sm text-muted">No runs yet. The first run is within 3 hours.</p>

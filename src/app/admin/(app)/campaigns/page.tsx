@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { requireStaff } from "@/lib/auth";
+import TextingRegistryCard from "./TextingRegistryCard";
 import { CAMPAIGNS_NOT_ACTIVE, campaignMessage, campaignRecipients, campaignsCanSend, eligibleOf, listCampaigns, promoSignups, segments } from "@/lib/campaigns";
 import { PROMOS_PER_YEAR } from "@/lib/sms-consent-copy";
 import { JOIN_INVITE_MAX, JOIN_INVITE_ON, joinInviteTemplate, joinInviteText } from "@/lib/join-invite";
@@ -52,10 +53,14 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         <p className="text-muted">{word("campaigns.intro", { max: PROMOS_PER_YEAR })}</p>
         {owner && liveSettings.campaignLinksOn === true && <Link href="/admin/campaigns/links" className="mt-1 inline-block text-sm font-semibold underline" data-campaign-links>Campaign Links and QR Codes</Link>}
         {owner && liveSettings.emailBlastOn === true && <Link href="/admin/campaigns/email" className="ml-4 mt-1 inline-block text-sm font-semibold underline" data-email-blast>Email Newsletter</Link>}
+        {/* New plan A513 A528 A530 A531 A533 A538 A539 (each Off by default): links to the Marketing and Links pages */}
+        {(await import("@/lib/marketing-extras")).anyMarketingOn(liveSettings as unknown as Record<string, unknown>) && <p className="mt-1 text-sm" data-marketing-link><a className="font-semibold text-navy underline" href="/admin/marketing">Open the Marketing Page</a></p>}
+        {staff.role === "owner" && (["shortLinksOn", "trackingLinksOn"] as const).some((k) => (liveSettings as unknown as Record<string, unknown>)[k] === true) && <p className="mt-1 text-sm" data-links-link><a className="font-semibold text-navy underline" href="/admin/links">Open the Links Page</a></p>}
       </div>
       {!canSend && (
         <p data-not-active="campaigns" className="rounded-xl bg-[#FFF8E1] px-4 py-3 text-sm text-[#5C4600]"><b>{CAMPAIGNS_NOT_ACTIVE}</b><span className="block">You can write and approve campaigns now; sending starts once texting is approved.</span></p>
       )}
+      {owner && <TextingRegistryCard />}
       {sp.msg && <p className="rounded-xl bg-[#E3F8EF] px-4 py-3 text-sm font-semibold text-[#13895C]" role="status">{sp.msg}</p>}
       {sp.err && <p className="rounded-xl bg-[#FFE6E4] px-4 py-3 text-sm font-semibold text-[#C83A2F]" role="alert">{sp.err}</p>}
 

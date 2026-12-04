@@ -1,4 +1,7 @@
 import CalculatorButton from "@/components/Calculator";
+import MyTeamBox from "./MyTeamBox";
+import { PROBLEM_KINDS } from "@/lib/problem-kinds";
+import { PHOTO_TYPES as PHOTO_TYPE_LABEL } from "@/lib/delivery-photos";
 import { driverNotes, toDeliver } from "@/lib/delivery-stops";
 import Link from "next/link";
 import { isValidISO } from "@/lib/dates";
@@ -18,10 +21,12 @@ import { logoutAction } from "../login/actions";
 import { moveStopAction } from "./actions";
 import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
+import ReturnChecklist from "./ReturnChecklist";
 import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
 import CertificateMissing from "@/components/CertificateMissing";
 import DualDate from "@/components/DualDate";
+import { dualDateTime } from "@/lib/dual-date";
 import { rentalTimes } from "@/lib/rental-days";
 import { driverOf, isMyStop } from "@/lib/drivers";
 import { EXTRA_STAGES, STAGE_LABEL, stagesFor } from "@/lib/delivery-stages";
@@ -38,12 +43,14 @@ import { surfaceStopLine } from "@/lib/surface-rules";
 /** The driver buttons in the Owner's words (Settings > Wording, Driver screen buttons). */
 const driverButtonNames = () => Object.fromEntries(["call", "sendTemplate", "addPhoto", "markDelivered", "markPickedUp", "reportProblem", "problemHint", "sendToOffice"].map((k) => [k, word(`driver.${k}`)]));
 
-export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string }> }) {
+export default async function DeliveriesPage({ searchParams }: { searchParams: Promise<{ d?: string; from?: string; tm?: string; tms?: string; tc?: string; tcs?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the task names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   // decided item A42 (Off): drivers' own messages, sent after the Owner's OK
   const ftLib = await import("@/lib/delivery-free-text");
   const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
+  const photoTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true; // new plan CR-12-9
+  const problemTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).problemTypesOn === true; // new plan CR-2-9
   const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
@@ -72,10 +79,18 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         .where(inArray(schema.orderItems.orderId, ids))
     : [];
   const stages = await stagesFor(ids);
+  // new plan CR-12-7 (returnChecklistOn, Off): each pickup's units for the return checklist, and the last one saved
+  const RC = await import("@/lib/return-checklist");
+  const returnChecklist = new Map<number, { units: Awaited<ReturnType<typeof RC.unitsOnOrder>>; saved: Record<string, string> | null }>();
+  if (RC.returnChecklistOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>))
+    for (const o of rows.filter((x) => x.pickupDate === day)) {
+      const units = await RC.unitsOnOrder(o.id);
+      if (units.length) returnChecklist.set(o.id, { units, saved: await RC.lastReturnCheck(o.id) });
+    }
   const driverList = await (await import("@/lib/message-templates")).driverChoices(); // new plan item 33 (Dec 2, 2026)
   // Address check (Abraham, Nov 27, 2026): red "Address not confirmed yet" (or the problem) on the stop
   const addrMarks = await (await import("@/lib/address-checks")).addressMarks(ids);
-  const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
+  const photos = ids.length ? await db.select({ id: schema.deliveryPhotos.id, orderId: schema.deliveryPhotos.orderId, stop: schema.deliveryPhotos.stop, photoType: schema.deliveryPhotos.photoType }).from(schema.deliveryPhotos).where(inArray(schema.deliveryPhotos.orderId, ids)) : [];
   // Recorded delivery notes (decision 13 part 3, Nov 30, 2026, 10:44 PM ET): the caller's words on the stop; the audio
   // for office staff (a Delivery login cannot open voicemail audio)
   const { deliveryInstructionsFor } = await import("@/lib/voicemail");
@@ -211,6 +226,27 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
         />
         {startsAt && <p className="mb-3 text-base font-bold text-navy" data-route-start>Route Starts at {startsAt}</p>}
         <MyTasksCard staff={staff} />
+        {/* new plan CR-2-9 + EA-12 (problemTypesOn, Off): problems the drivers reported (office only; injury words Owner only) */}
+        {problemTypesOn && staff.role !== "delivery" && (await (async () => {
+          const PK = await import("@/lib/problem-kinds");
+          const list = await PK.openProblems(staff.role).catch(() => []);
+          if (!list.length) return null;
+          return (
+            <section className="card mb-5 p-4" data-open-problems aria-label="Problems reported">
+              <h2 className="text-lg font-extrabold">Problems Reported ({list.length})</h2>
+              <p className="text-sm text-muted">Stops whose last update is a problem, from the last 7 days. Nothing is charged by itself; any charge is your choice on the order.</p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {list.map((p) => (
+                  <li key={`${p.orderId}-${p.stop}`} data-open-problem={p.kind ?? "other"}>
+                    <a className="font-semibold underline" href={`/admin/orders/${p.orderId}`}>Order number {orderNumber(p.orderId)}</a> · {p.stop === "delivery" ? "delivery" : "pickup"} · {dualDateTime(p.at)}
+                    {" · "}
+                    {p.note ?? "Injury report (the Owner sees the details)"}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })())}
         {/* decided item A42 (Off): drivers' own messages waiting for the Owner's OK */}
         {staff.role === "owner" && freeWaiting.length > 0 && (
           <section className="card mb-5 p-4" data-free-text-waiting aria-label="Messages waiting for your OK">
@@ -230,6 +266,27 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
             </ul>
           </section>
         )}
+        {/* New plan A615 A619 A627 A630 (Dec 3, 2026): the worker's own requests box; nothing while every switch is Off */}
+        {staff.role !== "delivery" && (await import("@/lib/staff-extras")).anyStaffExtrasOn((await getSettings()) as unknown as Record<string, unknown>) && (
+          <p className="no-print mb-3 text-sm" data-team-link><a className="font-semibold text-navy underline" href="/admin/team">Open the Team Page (Requests, Safety, Surveys, Reports)</a></p>
+        )}
+        {/* New plan A620 A624 A625 A626 (each Off by default): links to the Time Clock and the Owner's Pay Sheets */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).timeClockOn === true && <p className="no-print mb-3 text-sm" data-time-clock-link><a className="font-semibold text-navy underline" href="/admin/time-clock">Open the Time Clock</a></p>}
+        {staff.role === "owner" && (await import("@/lib/worker-time-pay")).anyPaySheetOn((await getSettings()) as unknown as Record<string, unknown>) && <p className="no-print mb-3 text-sm" data-pay-sheets-link><a className="font-semibold text-navy underline" href="/admin/pay-sheets">Open the Pay Sheets</a></p>}
+        {/* New plan A620 (timeClockOn, Off): the worker's own time clock; nothing while Off */}
+        {((await getSettings()) as unknown as Record<string, unknown>).timeClockOn === true && (await (async () => {
+          const TimeClockBox = (await import("@/components/staff/TimeClockBox")).default;
+          return <TimeClockBox userId={staff.userId ?? null} msg={(await import("@/lib/url-message")).trustedMsg(sp.tc, sp.tcs)} />;
+        })())}
+        <MyTeamBox st={(await getSettings()) as unknown as Record<string, unknown>} userId={staff.userId ?? null} rows={rows} day={day} sp={sp} />
+        {/* New plan pull sheet (Dec 3, 2026): a link to the Pull Sheet for this day, while pullSheetOn is on (Off = none) */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).pullSheetOn === true && (
+          <p className="no-print mb-3 text-sm" data-pull-sheet-link><a className="font-semibold text-navy underline" href={`/admin/pull-sheet?d=${day}`}>Open the Pull Sheet for This Day</a></p>
+        )}
+        {/* New plan routing (Dec 3, 2026): a link to the Route Planner while routePlannerOn is on (Off = none) */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).routePlannerOn === true && <p className="no-print mb-3 text-sm" data-route-planner-link><a className="font-semibold text-navy underline" href={`/admin/route-planner?d=${day}`}>Open the Route Planner for This Day</a></p>}
+        {/* New plan scanning (Dec 3, 2026): a link to Scan while scanOn is on (Off = none) */}
+        {((await getSettings()) as unknown as Record<string, unknown>).scanOn === true && <p className="no-print mb-3 text-sm" data-scan-link><a className="font-semibold text-navy underline" href="/admin/scan">Scan to Load or Return</a></p>}
         {/* New plan WF-8-4 / WF-10-1 (Website-First p.8, Dec 3, 2026): the day's packing list, while the switch is on */}
         {packingOn && packing.out.length + packing.back.length > 0 && (
           <section className="card mb-5 p-4" data-packing-list aria-label="Packing list">
@@ -370,6 +427,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                           <a key={p.id} href={`/api/admin/photos/${p.id}`} target="_blank" rel="noreferrer">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={`/api/admin/photos/${p.id}`} alt={`${stop === "delivery" ? "Delivery" : "Pickup"} photo for order ${o.id}`} className="h-20 w-20 rounded-lg border border-line object-cover" loading="lazy" />
+                            {p.photoType && <span className="block text-center text-xs text-muted" data-photo-type-label>{PHOTO_TYPE_LABEL[p.photoType as keyof typeof PHOTO_TYPE_LABEL] ?? ""}</span>}
                           </a>
                         ))}
                     </div>
@@ -379,7 +437,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
+                      {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
                     </>
                   )}
                   {(() => {
