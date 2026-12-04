@@ -79,6 +79,16 @@ describe("P5 (Abraham, Dec 3, 2026): Sola approved but our save failed", () => {
     expect(h.emails.some((e) => /approved by Sola but not saved/.test(e))).toBe(false);
   });
 
+  it("audit: a try that belongs to another order never plays the approved line here", async () => {
+    h.saveFails = true;
+    h.emails = [];
+    const [other] = await db.insert(schema.orders).values({ status: "PENDING_PAYMENT", channel: "PHONE", eventDate: "2026-12-21", pickupDate: "2026-12-21", subtotalCents: 9000, totalCents: 9000 }).returning();
+    const [t] = await db.insert(schema.phonepayAttempts).values({ callSid: "CAp5", orderId: other.id, amountCents: 9000, solaSeen: "approved" }).returning();
+    const x = await call("phonepay-done", `o=${orderId}&a=${t.id}`).catch(() => "");
+    expect(said(x).join(" ")).not.toContain("Your payment was approved");
+    expect(h.emails.some((e) => /approved by Sola but not saved/.test(e))).toBe(false);
+  });
+
   it("both places that check a try use it (the paid step and the wait for Sola's record)", () => {
     const f = readFileSync("src/lib/ivr/flow.ts", "utf8");
     expect(f.match(/return approvedButNotSaved\(ctx, vr, o, a, e\);/g)?.length).toBe(2);
