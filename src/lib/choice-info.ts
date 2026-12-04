@@ -809,6 +809,14 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
     google_then_twilio: { label: "Google, Then Twilio", note: "Google until this month's free minutes are used, then Twilio for the rest of the month." },
   },
+  hallLetterMethod: {
+    one_press: { label: "One Press per Letter", note: "Key 2 is A, B or C; a second key narrows the list." },
+    multi_tap: { label: "Multi-Tap", note: "Key 2 once is A, twice is B, three times is C." },
+  },
+  callerIdCheck: {
+    none: { label: "None", note: "Key 5 plays the caller's order as today." },
+    house: { label: "House Number Check", note: "The caller types the house number first; from another phone, the order phone number or the house number. Waits for approved words." },
+  },
   lookupHallKey: {
     off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },
     speech: { label: "Say the Hall Name", note: "The caller says the name, hears it read back and presses 1, once the words are approved." },

@@ -753,6 +753,20 @@ export const PROMPTS = {
   pound_done: { group: "Checkout", label: "Shared - When you are done, press pound", text: "When you are done, press pound." },
   // The street step (Abraham, Nov 24, 2026, final): search the street by voice or keypad in the zip's street list
   addr_street_menu: { group: "Checkout", label: "Address street step - voice or keypad search", text: "To search for the street name by voice, press 1. To search it with your keypad, press 2." },
+  // P20 (Abraham, Dec 3, 2026, 11:57 to 11:58 PM ET, approved, exact; Hark recorded each in Puck): the street keypad
+  // search. A row is street_row_for, the street name in the Puck voice, then street_row_press_N.
+  street_search_start: { group: "Checkout", label: "Street keypad search (P20): the first four letters", text: "Please enter the first four letters of the street name, then press pound." },
+  street_row_for: { group: "Checkout", label: "Street keypad search (P20): start of a street row (piece before the street name)", text: "For" },
+  street_row_press_1: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 1 (piece after the street name)", text: "press one." },
+  street_row_press_2: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 2 (piece after the street name)", text: "press two." },
+  street_row_press_3: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 3 (piece after the street name)", text: "press three." },
+  street_row_press_4: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 4 (piece after the street name)", text: "press four." },
+  street_row_press_5: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 5 (piece after the street name)", text: "press five." },
+  street_row_press_6: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 6 (piece after the street name)", text: "press six." },
+  street_row_press_7: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 7 (piece after the street name)", text: "press seven." },
+  street_row_press_8: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 8 (piece after the street name)", text: "press eight." },
+  street_row_press_9: { group: "Checkout", label: "Street keypad search (P20): end of a street row, key 9 (piece after the street name)", text: "press nine." },
+  street_search_none_found: { group: "Checkout", label: "Street keypad search (P20): no street found (1 = letters again, 2 = by voice)", text: "We could not find a street that starts with those letters. To try again, press 1. To search by voice, press 2." },
   street_keys_intro: { group: "Checkout", label: "Street keypad search - first four letters (draft)", text: "Please enter the first four letters of the street name, then press pound.", pending: true },
   street_pick_item: { group: "Checkout", label: "Street keypad search - one of several streets (draft)", text: "For {street}, press {key}.", vars: ["street", "key"], pending: true },
   street_none: { group: "Checkout", label: "Street keypad search - no street found (draft)", text: "We could not find a street that starts with those letters. To try again, press 1. To search by voice, press 2.", pending: true },
@@ -924,11 +938,27 @@ export const PROMPTS = {
   consent_stopped_number: { group: "Text message consent", label: "Number replied STOP before, with the texting number from Admin (draft for Abraham; plays only when the texting number changes)", text: "This number has opted out of our messages. To get messages again, text the word START to {number}.", vars: ["number"], pending: true },
   consent_stopped: { group: "Text message consent", label: "Number replied STOP before", text: "This number has opted out of our messages. To get messages again, text the word START to 8 4 5 4 1 5 7 5 8 5." }, // approved Nov 24, 2026, 8:38 PM (one recording)
   // Lookup screen 1, key 4 (Abraham, Nov 25, 2026: approved and recorded); NOT on the menu yet, what it does is pending
+  // P36 (Abraham, Dec 3, 2026, 11:16 PM to 11:23 PM ET): the caller identity check before an existing order is heard.
+  // DRAFTS (pending) until Abraham approves the exact words; Admin "callerIdCheck" stays on none (today) until then.
+  id_house_enter: { group: "Welcome & main menu", pending: true, label: "Caller check (P36): the house number of the order (draft, waiting for Abraham)", text: "Please enter the house number of the delivery address, then press pound." },
+  id_other_enter: { group: "Welcome & main menu", pending: true, label: "Caller check (P36): another phone, the order phone number or the house number (draft, waiting for Abraham)", text: "To find your order, please enter the phone number used for the order, or the house number of the delivery address, then press pound." },
+  id_phone_needed: { group: "Welcome & main menu", pending: true, label: "Caller check (P36): a house number with several orders, the phone number instead (draft, waiting for Abraham)", text: "Please enter the phone number used for the order, then press pound." },
+  id_not_found: { group: "Welcome & main menu", pending: true, label: "Caller check (P36): no order found (draft, waiting for Abraham)", text: "Sorry, we could not find your order." },
   lookup_hall: { group: "Checkout", label: "Lookup screen 1: key 4 hall line (not on the menu yet)", text: "To find an address for a hall, press 4." },
   hall_say: { group: "Checkout", pending: true, label: "Hall lookup: say the name (draft, waiting for Abraham)", text: "Please say the name of the hall." }, // PH-28 (b)
   hall_letters: { group: "Checkout", pending: true, label: "Hall lookup: type the first letters (draft, waiting for Abraham)", text: "Please use the keypad to type the first letters of the hall name, then press pound." }, // PH-28 (d)
   hall_got: { group: "Checkout", pending: true, label: "Hall lookup: the hall found, before its address (draft, waiting for Abraham)", text: "We found {hall}.", vars: ["hall"] }, // PH-28
   hall_press: { group: "Checkout", pending: true, label: "Hall lookup: each hall and its key (draft, waiting for Abraham)", text: "For {hall}, press {key}.", vars: ["hall", "key"] }, // PH-28 (c)
+  // P28 (Abraham, Dec 3, 2026, 11:32 PM to 11:45 PM ET): the hall search ways after key 4. Every line here is a DRAFT
+  // (pending) until Abraham approves its exact words; until then the hall search stays as today on the live line.
+  hall_way_name: { group: "Checkout", pending: true, label: "Hall search (P28): the say-the-name choice (draft, waiting for Abraham)", text: "To say the name of the hall, press {key}.", vars: ["key"] },
+  hall_way_letters: { group: "Checkout", pending: true, label: "Hall search (P28): the letters choice (draft, waiting for Abraham)", text: "To search by the first letter of the hall name, press {key}.", vars: ["key"] },
+  hall_way_list: { group: "Checkout", pending: true, label: "Hall search (P28): the list of all halls choice (draft, waiting for Abraham)", text: "To hear the list of all halls, press {key}.", vars: ["key"] },
+  hall_way_phone: { group: "Checkout", pending: true, label: "Hall search (P28): the hall phone number choice (draft, waiting for Abraham)", text: "To search by the phone number of the hall, press {key}.", vars: ["key"] },
+  hall_letter_one: { group: "Checkout", pending: true, label: "Hall search (P28): one press per letter (draft, waiting for Abraham)", text: "Please press the key with the first letter of the hall name." },
+  hall_letter_tap: { group: "Checkout", pending: true, label: "Hall search (P28): letters by multi-tap (draft, waiting for Abraham)", text: "Please type the first letter of the hall name. Press a key once for its first letter, twice for its second letter, and so on." },
+  hall_letter_next: { group: "Checkout", pending: true, label: "Hall search (P28): more than nine halls, the next letter (draft, waiting for Abraham)", text: "Please type the next letter of the hall name." },
+  hall_phone_enter: { group: "Checkout", pending: true, label: "Hall search (P28): type the hall phone number (draft, waiting for Abraham)", text: "Please enter the phone number of the hall, then press pound." },
   hall_none: { group: "Checkout", pending: true, label: "Hall lookup: no hall found (draft, waiting for Abraham)", text: "Sorry, we could not find that hall." }, // PH-28
   dir_same_none: { group: "Checkout", pending: true, label: "Two households at one address: none of these (draft, waiting for Abraham)", text: "If none of these is you, press {key}.", vars: ["key"] }, // PH-29
   consent_marketing_yes: { group: "Text message consent", label: "Signed up for promotional texts", text: "Thank you, you are signed up for promotional texts. We just texted you a confirmation." },
