@@ -2215,6 +2215,7 @@ export const SETTING_DEFAULTS = {
   phoneSiteQuestions: false, // New plan F12 (RS 10.3): the surface and power questions before the total; off, and silent until Abraham approves the words
   phonePayLinkMode: "send", // New plan F6 (WF p.1, RS p.3): "send" = the payment link (today); "staff_confirm" = staff call back first (draft line)
   phoneSayChanukahDay: false, // P43 (decided Nov 21, never built): on = a Chanukah date is read with its day; off until Abraham confirms, since the slots approved word for word on Nov 25-26 read the date only
+  phoneBox18CheckFirst: false, // Dec 4 (Admin's question for Abraham): an item that is not free that date (taken, or closed by a season rule) skips Box 18 and goes straight to the item taken screen; off = today (Box 18 first, then item taken after key 1)
   phoneBox18NoKeyBooks: false, // P18 alternative: no key on Box 18 (book, next day, other date) books the item for that date, as key 1; off = asks again
   phoneKey9Mode: "voicemail", // P8 alternative: "voicemail" (today, the feedback box 24/7) or "ring_in_hours" (office open: rings customer service; closed: the feedback box)
   transferLineSilentLines: "", // P22 alternative: line numbers (0, 4, 5, 6, 8 ...) that ring without the connecting line first; empty = every line says it (today)

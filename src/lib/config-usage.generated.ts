@@ -7956,6 +7956,9 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneSayChanukahDay": [
   "lib/ivr/flow.ts"
  ],
+ "phoneBox18CheckFirst": [
+  "lib/ivr/flow.ts"
+ ],
  "phoneBox18NoKeyBooks": [
   "lib/ivr/flow.ts"
  ],

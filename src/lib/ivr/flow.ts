@@ -6494,6 +6494,12 @@ const handlers: Record<string, Handler> = {
     // Box 18 (Abraham, Nov 22, 2026): the item is known: book it, add the next day too, or another date
     const prod = p ? await getProduct(Number(p)) : null;
     if (prod) {
+      // Dec 4 (Admin "phoneBox18CheckFirst", off): an item not free that date (taken, or closed by a season rule) goes
+      // straight to the item taken screen, never "To book the item for that date" first
+      if ((fmSettings as Record<string, unknown>).phoneBox18CheckFirst === true && (await checkBookable(prod.id, prod.quantity, date, db, keptPickup(ctx, date))) <= 0) {
+        await track(ctx.callSid, "unavailable", `${prod.name} not available on ${spokenDate(date)}`, { item: prod.name, productId: prod.id, date });
+        return back(vr, "booked", { p: prod.id, d: date });
+      }
       const two = await secondDay(prod, date, ctx);
       const ts = thuSunPhoneOn(ctx, await thuSunWeekendOn()) ? await thuSunOffer(prod, date) : null; // Thursday to Sunday (A31 / #16)
       const g = keypad(vr, url("box18-choice", { p, d: date, t: two ? 1 : 0, ...(ts ? { w: 1 } : {}) }));

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-2028 keys.
+2029 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1038,6 +1038,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneBookAheadMonths | Phone booking window: months ahead | Bookings | its own page |
 | phoneBookEarliestDays | Phone booking window: earliest day (days from today) | Bookings | its own page |
 | phoneBookWindowByCategory | Phone booking window for each category | Bookings | its own page |
+| phoneBox18CheckFirst | Box 18: Check the Item Is Free First | Phone: bookings | All Settings |
 | phoneBox18NoKeyBooks | Box 18: No Key Books the Date | Phone: bookings | All Settings |
 | phoneCacheSeconds | Phone Recordings: Seconds to Keep the Loaded List (0 = Off) | Phone: timing | All Settings |
 | phoneCallbackLines | Call Back Offer: Lines That Offer It | Phone: ringing | All Settings |

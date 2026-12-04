@@ -993,6 +993,7 @@ const EXACT: Record<string, Spec> = {
   phoneSiteQuestions: { mode: "edit", label: "Site Questions Before the Total (Surface and Power)", group: "Phone: checkout", type: "bool" }, // new plan F12
   phonePayLinkMode: { mode: "edit", label: "Phone Orders: Payment Link or Staff Call Back First", group: "Phone: checkout", type: "choice", choices: ["send", "staff_confirm"] }, // new plan F6
   phoneSayChanukahDay: { mode: "edit", label: "Dates on Chanukah: Say the Day of Chanukah", group: "Phone: voice", type: "bool" }, // P43
+  phoneBox18CheckFirst: { mode: "edit", label: "Box 18: Check the Item Is Free First", group: "Phone: bookings", type: "bool" }, // Dec 4
   phoneBox18NoKeyBooks: { mode: "edit", label: "Box 18: No Key Books the Date", group: "Phone: bookings", type: "bool" }, // P18
   phoneKey9Mode: { mode: "edit", label: "Main Menu Key 9: Feedback and Comments", group: "Phone: menus", type: "choice", choices: ["voicemail", "ring_in_hours"] }, // P8
   transferLineSilentLines: { mode: "edit", label: "Lines That Ring with No Connecting Line", group: "Phone: ringing", type: "list", rule: (v) => (v.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean).every((x) => SILENT_LINE_KEYS.includes(x)) ? null : "Line numbers only: 0, 2, 4, 5, 6 or 8, one per line. Main menu key 3 rings line 4, key 4 rings line 5 and key 5 rings line 6.") }, // P22 (audit: only lines that ring)
