@@ -1556,6 +1556,7 @@ const EXACT: Record<string, Spec> = {
   solaListenSteps: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: payment steps it listens on" }),
   solaListenMaxMinutes: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: longest time it listens (minutes)", type: "int" }),
   solaListenPauseMs: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: pause after Sola stops talking (ms)", type: "int" }),
+  unconfirmedTryAgainEnding: page("/admin/phone/phonepay", "Payments", { label: "Payment not confirmed: also end with try again later and Bye for now", type: "bool" }),
   solaListenKeyGraceHours: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: hours the old key still works", type: "int" }),
   solaListenKeyDays: page("/admin/phone/phonepay", "Payments", { label: "Sola listening helper: change the key every (days)", type: "int" }),
   solaWordsOn: page("/admin/phone/phonepay", "Payments", { label: "Sola word listener", type: "bool" }),
