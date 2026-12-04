@@ -1421,7 +1421,11 @@ async function p29Next(callerSid: string, k: RingKey, i: number) {
   if (s?.data?.staffBridged || s?.data?.callerLeftQueue || s?.data?.staffQueueDone) return;
   const settings = await getSettings();
   const count = ringableTargets(ringListFor(settings, k, s?.data?.ringFirst), s?.fromNumber).length;
-  if (i + 1 < count && (await lineRingsNowFor(k, settings)) && (await startStaffLegs(callerSid, k, i + 1, settings))) return;
+  // Phone audit (Dec 4, 2026): a phone that cannot be rung (a bad number) is skipped; the next one is tried, and
+  // voicemail only once no phone is left
+  if (i + 1 < count && (await lineRingsNowFor(k, settings))) {
+    for (let j = i + 1; j < count; j++) if (await startStaffLegs(callerSid, k, j, settings, true)) return;
+  }
   await updateSession(callerSid, { data: { missed: "no_answer" } });
   const { getTwilio } = await import("@/lib/twilio-client");
   await getTwilio()?.calls(callerSid).update({ url: url("voicemail", { x: k }), method: "POST" }).catch((e) => console.error("[staff hold] voicemail", e));
@@ -1435,7 +1439,9 @@ async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
   const at = Number((s?.data as { p29At?: number } | undefined)?.p29At ?? Date.now());
   const count = ringableTargets(ringListFor(settings as never, k, s?.data?.ringFirst), s?.fromNumber).length;
   const last = i + 1 >= count;
-  const wait = at + tv.timerStaffP29Ring * 1000 + (last ? 0 : tv.timerStaffP29Gap * 1000) - Date.now();
+  // Phone audit (Dec 4, 2026): a phone that answered past its ring time (the announcement and press-1 waits) still gets
+  // the full gap before the next phone
+  const wait = Math.max(at + tv.timerStaffP29Ring * 1000, Date.now()) + (last ? 0 : tv.timerStaffP29Gap * 1000) - Date.now();
   if (wait <= 0) return p29Next(callerSid, k, i);
   const { runLater } = await import("@/lib/speech-to-text");
   runLater(async () => {
@@ -1446,7 +1452,7 @@ async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
 
 /** Ring step i of line k for a caller waiting in the staff queue: one REST call per number (all of them at once in
  *  "ring all" mode). Returns false when nothing could be started (then the usual direct ring is used). */
-async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings: Awaited<ReturnType<typeof getSettings>>, p29Opt?: boolean): Promise<boolean> {
   const { getTwilio } = await import("@/lib/twilio-client");
   const client = getTwilio();
   const from = process.env.TWILIO_PHONE_NUMBER;
@@ -1456,7 +1462,9 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
-  const p29 = staffWaitP29On(settings as Record<string, unknown>);
+  // Phone audit (Dec 4, 2026): P29 is decided once per call, on the hold-music path only (a line without hold music
+  // keeps its ringing; turning the switch on or off mid-call does not change a call already waiting)
+  const p29 = p29Opt ?? Boolean((s?.data as { p29Mode?: boolean } | undefined)?.p29Mode);
   if (p29 && i >= targets.length) return false;
   // P29: one staff phone at a time, in the staff order, each for the Admin seconds
   const ring = p29 ? [{ ...targets[i], ringSeconds: timerValues(settings as Record<string, unknown>).timerStaffP29Ring }] : ringStepPhones(list.mode, targets, i, false);
@@ -1483,19 +1491,30 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   // Deep check 06:00 M42 (Nov 27, 2026): the new round's legs are saved under the row lock, never from the copy read
   // before ringing, and a leg that already ended while the calls were being placed (a wrong number fails in a second)
   // is left out; when every leg of the round already ended, the next round starts here (it never stalls)
+  let gone = false;
   const live = await db.transaction(async (tx) => {
-    const r = await tx.execute(sql`SELECT data FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
-    const data = ((r.rows[0] as { data?: CallData } | undefined)?.data ?? {}) as CallData;
+    const r = await tx.execute(sql`SELECT data, status FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
+    const row = r.rows[0] as { data?: CallData; status?: string } | undefined;
+    const data = (row?.data ?? {}) as CallData;
+    // Phone audit (Dec 4, 2026): the caller hung up while these phones were being called: they are stopped at once
+    if (data.callerLeftQueue || data.staffQueueDone || row?.status === "completed") {
+      gone = true;
+      return [] as string[];
+    }
     const ended = new Set(data.endedLegs ?? []);
     const keep = legs.filter((x) => !ended.has(x));
     const { staffBridged: _b, ...rest } = data;
-    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), p29Mode: p29, ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
     return keep;
   });
+  if (gone) {
+    for (const sid of legs) await client.calls(sid).update({ status: "completed" }).catch(() => undefined);
+    return true; // nothing more to do for a caller who left
+  }
   if (s.data) {
     s.data.staffLegs = live;
     delete s.data.staffBridged;
-    if (p29) Object.assign(s.data, { p29I: i, p29At: Date.now() });
+    Object.assign(s.data, { p29Mode: p29 }, p29 ? { p29I: i, p29At: Date.now() } : {});
   }
   if (!live.length) await (p29 ? p29AfterLeg(callerSid, k, i) : nextStaffRound(callerSid, k, i));
   return true;
@@ -1565,7 +1584,7 @@ async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: s
     return legs.includes(legSid) ? legs.length - 1 : -1;
   });
   if (left !== 0) return;
-  if (staffWaitP29On((await getSettings()) as Record<string, unknown>)) return p29AfterLeg(callerSid, k, i);
+  if ((s.data as { p29Mode?: boolean } | undefined)?.p29Mode) return p29AfterLeg(callerSid, k, i);
   await nextStaffRound(callerSid, k, i);
 }
 
@@ -9943,7 +9962,12 @@ const handlers: Record<string, Handler> = {
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
     // queue with the "Waiting for staff" songs; staff phones are called from the hotline number
     if (settings.staffHoldMusicOn && holdMusicLine(settings, k) && (await staffHoldReady())) {
-      if (await startStaffLegs(ctx.callSid, k, 0, settings)) {
+      const p29 = staffWaitP29On(settings as Record<string, unknown>);
+      // P29: the first phone that can be rung (a bad number is skipped); the music from the first second
+      let started = false;
+      const n = p29 ? ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length : 1;
+      for (let j = 0; j < n && !started; j++) started = await startStaffLegs(ctx.callSid, k, j, settings, p29);
+      if (started) {
         vr.enqueue({ waitUrl: url("staff-hold", { k }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
         return vr;
       }
@@ -9951,7 +9975,7 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 21: "ring all" with several phones and no hold music. In one Dial, the first phone that answers
     // stops every other phone, so a staff phone's own voicemail answering ended the ring for everyone. Each phone is
     // called on its own instead (the staff-call path); the caller hears the usual ringing while waiting
-    if (list.mode === "simultaneous" && ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length > 1 && (await startStaffLegs(ctx.callSid, k, 0, settings))) {
+    if (list.mode === "simultaneous" && ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length > 1 && (await startStaffLegs(ctx.callSid, k, 0, settings, false))) {
       vr.enqueue({ waitUrl: url("staff-hold", { k, rb: 1 }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
       return vr;
     }
@@ -10025,7 +10049,7 @@ const handlers: Record<string, Handler> = {
     // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
     const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
-    const p29 = staffWaitP29On(settings as Record<string, unknown>);
+    const p29 = Boolean((ctx.session?.data as { p29Mode?: boolean } | undefined)?.p29Mode);
     const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds), p29 ? tv.timerStaffP29Ring + tv.timerStaffP29Gap : 0) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
     const most = perRound * Math.max(1, p29 ? list.targets.length : ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
