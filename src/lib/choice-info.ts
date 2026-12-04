@@ -176,6 +176,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phonePayBalance: {
+    off: { label: "Off", note: "The order status only reads the amount owed (today)." },
+    order_status: { label: "Key 4 in the Order Status", note: "An order still waiting for payment can be paid now with the usual card steps (Sola's fee per payment; key 0 there gets the payment link)." },
+  },
   phoneTestCallMode: {
     off: { label: "Off", note: "Every call as today." },
     on: { label: "On for Test Numbers", note: "Calls from the test numbers never place an order or charge, and send no alerts or texts." },

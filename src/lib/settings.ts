@@ -1065,6 +1065,8 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #7 (Dec 4, 2026): pay an order still waiting for payment from the order status: "off" (today) or "order_status" (key 4). */
+  phonePayBalance: "off",
   /** Idea #15 (Dec 4, 2026): test call mode: "off" (today) or "on" for the numbers below. */
   phoneTestCallMode: "off",
   /** Idea #15: the Owner's test numbers, one a line. */

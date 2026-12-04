@@ -2495,6 +2495,14 @@ async function callSpokenAnswer(ctx: Ctx, id: number) {
 /** Spoken letters for the catalog email: hints so Google hears single letters and the symbol words. */
 const CATALOG_LETTER_HINTS = "a b c d e f g h i j k l m n o p q r s t u v w x y z dot underscore dash".split(" ");
 
+/** Idea #7 (Admin "phonePayBalance" order_status, off): this order is still waiting for payment and can be paid now. */
+async function payBalanceLive(ctx: Ctx, orderId: number): Promise<boolean> {
+  const sx = (await getSettings()) as Record<string, unknown>;
+  if (String(sx.phonePayBalance ?? "off") !== "order_status" || promptWaiting(ctx.prompts, "order_status_pay_option")) return false;
+  const group = await getPaymentGroup(orderId).catch(() => null);
+  return Boolean(group && group.due > 0 && !group.paid);
+}
+
 /** Key 7's ending: with idea #4 on (Admin "phoneZipCheck" key7) and its lines approved, the ZIP check offer first. */
 async function hoursEnd(vr: VR, ctx: Ctx) {
   shortPause(vr);
@@ -4800,7 +4808,10 @@ const handlers: Record<string, Handler> = {
       return back(vr, "menu");
     }
     await track(ctx.callSid, "step", `Order status: order ${f.orderId}`, { i }, "order-status");
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, t0: Date.now() }), method: "POST" });
+    // Idea #7 (Admin "phonePayBalance", off): an order still waiting for payment can be paid now on key 4 (the usual
+    // card payment steps, with the payment link on 0 as at checkout)
+    const p = (await payBalanceLive(ctx, f.orderId)) ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, t0: Date.now() }), method: "POST" });
     sp(g, ctx, "order_status_order", { date: spokenDate(f.eventDate), items: itemsAnd(f.items) });
     if (f.window?.to) sp(g, ctx, "order_status_window", { from: f.window.from, to: f.window.to });
     else if (f.window) sp(g, ctx, "order_status_window_from", { from: f.window.from });
@@ -4809,15 +4820,18 @@ const handlers: Record<string, Handler> = {
     sp(g, ctx, f.signed ? "order_status_signed" : "order_status_not_signed");
     halfPause(g);
     if (i + 1 < ids.length) sp(g, ctx, "order_status_next_option");
+    if (p) sp(g, ctx, "order_status_pay_option");
     sp(g, ctx, "order_status_options");
-    return repeatMenu(vr, ctx, "order-status-options", { i }, true);
+    return repeatMenu(vr, ctx, "order-status-options", { i, p }, true);
   },
 
   /** P-A: the options again (after a wrong key or no key). */
   "order-status-options"(ctx, vr) {
     const i = Math.max(0, Number(ctx.query.get("i") || 0));
-    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    const p = ctx.query.get("p") === "1" ? 1 : undefined;
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, p, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
     if (i + 1 < (ctx.session?.data.orderStatusIds ?? []).length) sp(g, ctx, "order_status_next_option");
+    if (p) sp(g, ctx, "order_status_pay_option");
     sp(g, ctx, "order_status_options");
     return repeatMenu(vr, ctx, "order-status-options", { i }, true);
   },
@@ -4832,8 +4846,17 @@ const handlers: Record<string, Handler> = {
     if (d === "2") return back(vr, "ring", { k: "4" }); // customer service, as main menu key 3
     if (d === "3" && more) return back(vr, "order-status", { i: i + 1 });
     if (d === "*") return back(vr, "menu");
+    // Idea #7: key 4 pays an order still waiting for payment (checked again now: paid or changed = the order again)
+    if (d === "4" && ctx.query.get("p") === "1") {
+      const id = (ctx.session?.data.orderStatusIds ?? [])[i];
+      if (id && (await payBalanceLive(ctx, id))) {
+        await track(ctx.callSid, "step", `Order status: pay now (order ${id})`, { o: id }, "order-status-choice");
+        return back(vr, "phonepay-go", { o: id });
+      }
+      return back(vr, "order-status", { i });
+    }
     sp(vr, ctx, "not_valid");
-    return back(vr, "order-status-options", { i });
+    return back(vr, "order-status-options", { i, p: ctx.query.get("p") === "1" ? 1 : undefined });
   },
 
   /** P23: the order line at once (no menu before it), then the approved options. */
