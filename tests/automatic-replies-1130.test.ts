@@ -22,7 +22,7 @@ import { db, schema } from "@/lib/db";
 import { handleInboundSms } from "@/lib/sms-inbound";
 import { checkAutoReply, saveAutoReply, setAutoReplyOn, type AutoReplyInput } from "@/lib/sms-auto-replies";
 import { fileEmail } from "@/lib/inbox";
-import { automaticSender, handleEmailAutoReply } from "@/lib/email-auto-replies";
+import { automaticSender, handleEmailAutoReply, LOOP_CAP } from "@/lib/email-auto-replies";
 
 process.env.ADMIN_EMAIL = "owner@example.com";
 process.env.AUTH_SECRET = "test-secret";
@@ -108,6 +108,17 @@ describe("Automatic Replies", () => {
     expect(subjectHas("Can I book Sunday?", "BOOK")).toBe(true);
     expect(subjectHas("Price list please", "PRICELIST")).toBe(true);
     expect(subjectHas("RE: Tent rental", "TENT")).toBe(true);
+  });
+
+  it("audit Dec 4 (Other): with no repeat window every email is answered, up to LOOP_CAP an hour per sender (a reply loop stops)", async () => {
+    const r = await saveAutoReply(null, { ...base, channel: "email", keywords: "LOOPTEST", reply: "Thank you.", repeatAmount: 0, repeatUnit: "days" }, null, "Owner");
+    await setAutoReplyOn(r.id!, true, null, "Owner");
+    const reasons: string[] = [];
+    for (let i = 0; i < LOOP_CAP + 2; i++) reasons.push((await handleEmailAutoReply({ from: "bot@example.org", subject: "Re: looptest", now: new Date(WEEKDAY_NOON.getTime() + i * 60_000) })).reason);
+    expect(reasons.filter((x) => x === "sent")).toHaveLength(LOOP_CAP);
+    expect(reasons.slice(LOOP_CAP)).toEqual(["repeat", "repeat"]);
+    expect((await handleEmailAutoReply({ from: "bot@example.org", subject: "looptest", now: new Date(WEEKDAY_NOON.getTime() + 2 * 3_600_000) })).reason).toBe("sent"); // an hour later
+    expect((await handleEmailAutoReply({ from: "person@example.org", subject: "looptest", now: new Date(WEEKDAY_NOON.getTime() + 10 * 60_000) })).reason).toBe("sent"); // another sender
   });
 
   it("only one 'any email' reply at a time", async () => {
