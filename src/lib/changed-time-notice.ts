@@ -66,9 +66,11 @@ export async function notifyChangedTime(orderId: number, time: string, mode: str
   if (bookingLock(opts.now ?? new Date()).locked) return { done: "held", message: "Shabbos or Yom Tov: nothing is sent now. Send it after.", words };
   const [c] = o.customerId ? await db.select().from(schema.customers).where(eq(schema.customers.id, o.customerId)) : [];
   if (mode === "text") {
-    if (!c?.phone) return { done: "blocked", message: "No phone number on this order." };
+    // BK-02 (Dec 4, 2026): like every other order text, to the order's text number, else the customer's phone
+    const to = o.textPhone || c?.phone;
+    if (!to) return { done: "blocked", message: "No phone number on this order." };
     const { sendSms } = await import("@/lib/notify");
-    const r = await sendSms(c.phone, words, { kind: "transactional", event: "changed_time", orderId, customerId: c.id, userId });
+    const r = await sendSms(to, words, { kind: "transactional", event: "changed_time", orderId, customerId: c?.id ?? null, userId });
     await audit("order.changed_time_sent", { via: "text", sent: r.sent, blocked: r.blocked ?? null });
     return r.sent ? { done: "sent", message: "Texted.", words } : { done: "blocked", message: r.blocked === "opted_out" ? "This number replied STOP; not texted." : r.error || "Not texted.", words };
   }
