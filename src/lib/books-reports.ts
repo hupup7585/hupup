@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { bookKindName, bookMethodName } from "@/lib/bookkeeping-tab-names";
 import { todayISO } from "@/lib/dates";
+import { localISO } from "@/lib/jewish-calendar";
 import { KIND_LABEL, REPLACES_BUILT_IN, agingBucket, countyFor, openBills, ownerCountyTowns, openInvoices, salesTaxPeriods, solaFee, type EntryKind } from "@/lib/books";
 import type { Sheet } from "@/lib/xlsx";
 import { getSettings } from "@/lib/settings";
@@ -858,7 +859,7 @@ export async function taxExemptSales(from: string, to: string) {
   const rows = entries.filter((e) => { const o = e.orderId ? byId.get(e.orderId) : undefined; return !(o && !o.tax_exempt && Number(o.tax_cents) === 0 && Number(o.subtotal_cents) > 0); }).map((e) => {
     const o = e.orderId ? byId.get(e.orderId) : undefined;
     const sign = e.kind === "refund" ? -1 : 1;
-    const sent = o?.exempt_form_sent_at ? new Date(o.exempt_form_sent_at as string).toISOString().slice(0, 10) : null;
+    const sent = o?.exempt_form_sent_at ? localISO(new Date(o.exempt_form_sent_at as string)) : null; // the New York day (was the UTC day: an evening send showed the next day)
     return {
       date: e.entryDate,
       entryId: e.id,
