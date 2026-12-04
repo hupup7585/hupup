@@ -78,7 +78,7 @@ beforeAll(async () => {
 });
 
 
-const A = (day: string) => `Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, ${day} night, at`;
+const A = (day: string) => `Yom Tov is starting soon, so we cannot finish your booking right now. We will save your items until one hour after Yom Tov, ${day === "Saturday" ? "Mutze Shabbes" : `${day} night`}, at`; // Saturday night is Mutze Shabbes (Abraham, Nov 30, 2026)
 const B = "Please call us back right after Yom Tov to finish your order. Thank you for calling Hup Up Attractions, and a good Yom Tov.";
 import { yomTovSavedUntil } from "@/lib/closing-line";
 
@@ -121,7 +121,7 @@ describe("P18: the Yom Tov cut-off line with the real weekday and time", () => {
     expect(said(xml)).toBe(`${A("Tuesday")} ${clock(until)}. ${B}`);
   });
 
-  it("Yom Tov ending Friday into Shabbos (Pesach 2027, Thursday, Friday, Shabbos): \"Saturday night\" (Mutze Shabbos)", async () => {
+  it("Yom Tov ending Friday into Shabbos (Pesach 2027, Thursday, Friday, Shabbos): Mutze Shabbes, never \"Saturday night\"", async () => {
     const st = (await getSettings()) as never;
     const until = new Date(shabbesEndsAt("2027-04-24", st)!.getTime() + 60 * 60_000);
     const { xml } = await cutoffCall("2027-04-21", "CAp18d");

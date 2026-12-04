@@ -13,6 +13,17 @@ export const MAX_WORDS = 6;
 /** One short label per phone step (every handler in src/lib/ivr/flow.ts). */
 export const SHORT_STEP: Record<string, string> = {
   incoming: "Call started",
+  "key5-info": "Upcoming order info heard",
+  "key5-options": "Order info options",
+  "key5-choice": "Order info choice",
+  "it2-choice": "Item taken menu choice",
+  "it2-size": "Other sizes offered",
+  "it2-size-choice": "Other size chosen",
+  "it2-dates": "Other dates offered",
+  "it2-dates-choice": "Other date chosen",
+  "it2-date": "Asked for another date",
+  "it2-move": "Move cart offered",
+  "it2-move-choice": "Move cart choice",
   "record-start": "Recording notice played",
   menu: "Main menu",
   "menu-choice": "Main menu",

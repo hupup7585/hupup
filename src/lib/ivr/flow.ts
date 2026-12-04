@@ -4284,12 +4284,10 @@ const handlers: Record<string, Handler> = {
       // rentals. The lines keep their ring lists, voicemail boxes and names (stored as lines 5 and 6).
       case "4":
         return back(vr, "ring", { k: "5" });
-      case "5": {
-        // P23 (Admin "key5OrderInfo", on by Abraham's Dec 3 rule once its tests passed): the caller's nearest upcoming
-        // order first; no order, a hidden number or the switch off: line 6 rings as today
-        if ((await getSettings()).key5OrderInfo === true && (await key5Order(ctx))) return back(vr, "key5-info");
+      // P23 (Admin "key5OrderInfo", on by Abraham's Dec 3 rule once its tests passed): the caller's nearest upcoming
+      // order first; no order, a hidden number or the switch off: line 6 rings as today
+      case "5": if ((await getSettings()).key5OrderInfo === true && (await key5Order(ctx))) return back(vr, "key5-info");
         return back(vr, "ring", { k: "6" });
-      }
       case "6":
         return back(vr, "learn");
       case "0":
