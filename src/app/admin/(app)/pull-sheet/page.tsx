@@ -9,6 +9,7 @@ import { db, schema } from "@/lib/db";
 import DualDate from "@/components/DualDate";
 import { orderPath } from "@/lib/order-path";
 import { setClosedAction, setStageAction } from "./actions";
+import { orderNumber } from "@/lib/order-number";
 
 export const metadata = { title: "Pull Sheet · Admin" };
 
@@ -80,7 +81,7 @@ export default async function PullSheetPage({ searchParams }: { searchParams: Pr
         <section key={`${s.orderId}-${s.kind}`} className={`card mb-4 p-4 text-sm ${s.closed ? "opacity-70" : ""}`} data-pull-stop={`${s.orderId}-${s.kind}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-extrabold">
-              <Link className="text-navy underline" href={orderPath(s.orderId)}>Order number {s.orderId}</Link> · {s.kind === "delivery" ? "Going Out" : "Coming Back"}
+              <Link className="text-navy underline" href={orderPath(s.orderId)}>Order number {orderNumber(s.orderId)}</Link> · {s.kind === "delivery" ? "Going Out" : "Coming Back"}
               {s.time ? ` · ${s.time}` : ""}
               {s.customer ? ` · ${s.customer}` : ""}
               {s.driverId ? ` · ${teamName.get(s.driverId) ?? ""}` : ""}
@@ -116,7 +117,7 @@ export default async function PullSheetPage({ searchParams }: { searchParams: Pr
         <section className="card mb-4 p-4 text-sm" data-on-the-truck>
           <h2 className="text-lg font-extrabold">Already on the Truck</h2>
           <p className="text-muted">Going out and at the last stage ({stages.at(-1)}), and pickups already picked up.</p>
-          <ul>{truck.map((t, i) => <li key={i}>{t.qty} × {t.name} (Order number {t.orderId})</li>)}</ul>
+          <ul>{truck.map((t, i) => <li key={i}>{t.qty} × {t.name} (Order number {orderNumber(t.orderId)})</li>)}</ul>
         </section>
       )}
       <section className="card no-print mb-4 p-4 text-sm" data-fulfillment-report>

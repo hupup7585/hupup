@@ -113,3 +113,10 @@ describe("9A item 11: the phone cart hold", () => {
     expect(configDef("timerCartKeepAfterHangup")!.rule!("0")).toBeNull();
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("cartHoldP30" as never, false as never); // P30 (Dec 3, 2026): this test checks the behavior before it
+});

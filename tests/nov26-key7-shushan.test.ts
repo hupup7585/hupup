@@ -28,6 +28,7 @@ const KEY7 = "Our customer service is open Sunday through Thursday, from 11 AM t
 const R3C = "Our customer service is open Sunday through Thursday, from 11 AM to 2 PM, and at night from 7:30 PM to 10:30 PM.";
 
 beforeAll(async () => {
+  await (await import("@/lib/settings")).saveSetting("key7DeliveryFromPieces" as never, false as never); // key 7 before P15 (Dec 3, 2026); P15 has its own test
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   await call("incoming");
 });

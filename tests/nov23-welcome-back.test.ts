@@ -98,3 +98,10 @@ describe("welcome back plays only after a call that ended with an item in the ca
     expect(await nextCallHearsWelcomeBack(from)).toBe(false);
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("cartKey4Mode" as never, "now" as never); // P8 (Dec 3, 2026): this test checks the behavior before it
+});

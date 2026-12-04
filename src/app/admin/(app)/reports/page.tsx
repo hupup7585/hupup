@@ -7,6 +7,7 @@ import { REPORT_COLUMNS, customReports } from "@/lib/custom-reports";
 import { shownStatuses } from "@/lib/status-lists";
 import { statusName } from "@/components/StatusBadge";
 import CustomReportsEditor from "./CustomReportsEditor";
+import { orderNumber } from "@/lib/order-number";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Reports · Hup Up Attractions", robots: { index: false } };
@@ -79,7 +80,7 @@ export default async function ReportsPage(props: { searchParams?: Promise<{ from
               </div>
               <div>
                 <h3 className="font-bold">Problems Reported ({r.problems.length})</h3>
-                <ul className="text-sm">{r.problems.slice(0, 30).map((x, i) => <li key={i}>Order number {x.orderId}, {dualDateTime(x.at)}{x.note ? `: ${x.note}` : ""}</li>)}</ul>
+                <ul className="text-sm">{r.problems.slice(0, 30).map((x, i) => <li key={i}>Order number {orderNumber(x.orderId)}, {dualDateTime(x.at)}{x.note ? `: ${x.note}` : ""}</li>)}</ul>
               </div>
             </div>
             <p className="mt-3 text-xs text-muted">Not kept yet, so not on this report: {CR.NOT_RECORDED.join(", ")}. This report only reads the records; nobody can change them here.</p>

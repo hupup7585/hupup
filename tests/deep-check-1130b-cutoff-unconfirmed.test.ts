@@ -85,3 +85,10 @@ describe("deep check 11:58 B2: keepCartHeld never shortens a hold", () => {
     expect(t).toBeLessThan(Date.now() + 16 * 60_000);
   });
 });
+
+// Abraham's Dec 3, 2026 phone batch changed the starting value; this file checks the behavior before it
+import { beforeAll as batchBefore } from "vitest";
+batchBefore(async () => {
+  const { saveSetting } = await import("@/lib/settings");
+  await saveSetting("cartHoldP30" as never, false as never); // P30 (Dec 3, 2026): this test checks the behavior before it
+});

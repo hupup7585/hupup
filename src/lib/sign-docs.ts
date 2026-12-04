@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { DocField, DocSection } from "@/lib/db/schema";
 import { marksToHtml } from "@/lib/doc-marks";
+import { orderNumber } from "@/lib/order-number";
 
 /**
  * New plan, Abraham's list of Dec 3, 2026, 2:52 PM ET (Admin, documents): WF-168 CR-B107 CR-B108 CR-B125 A388 A389 A390
@@ -136,7 +137,7 @@ export async function renderFor(t: typeof schema.docTemplates.$inferSelect, orde
   const fill = (s: string) =>
     s
       .replaceAll("{{customer}}", c?.name ?? "")
-      .replaceAll("{{order}}", o ? `Order number ${o.id}` : "")
+      .replaceAll("{{order}}", o ? `Order number ${orderNumber(o.id)}` : "")
       .replaceAll("{{event_date}}", o && !opt.hideDates ? o.eventDate : "")
       .replaceAll("{{pickup_date}}", o && !opt.hideDates ? o.pickupDate : "")
       .replaceAll("{{address}}", o?.deliveryAddress ?? "")

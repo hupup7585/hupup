@@ -9,7 +9,7 @@ import { allSlots } from "../src/lib/recording-slots";
 const slots = allSlots();
 const groups = new Map<string, typeof slots>();
 for (const s of slots) groups.set(s.group, [...(groups.get(s.group) ?? []), s]);
-let out = `# Hotline recording text list\n\n${slots.length} slots, plus one per rental name (on the Admin page). Hark records a slot in Achird only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.\n`;
+let out = `# Hotline recording text list\n\n${slots.length} slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.\n`;
 for (const [g, list] of groups) {
   out += `\n## ${g}\n\n| Slot | Line | Exact text |\n|---|---|---|\n`;
   for (const s of list) out += `| ${s.key} | ${s.label.replace(/\|/g, "/")} | ${s.text.replace(/\|/g, "/")} |\n`;

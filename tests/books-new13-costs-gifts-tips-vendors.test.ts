@@ -166,3 +166,12 @@ describe("A833, A835: vendor contracts and email templates", () => {
     expect(await V.listTemplates()).toEqual([]);
   });
 });
+
+describe("A100 audit: the New York day in summer time", () => {
+  it("a card issued at 12:30 AM on a July morning counts on that day, not the evening before", async () => {
+    await db.insert(schema.giftCards).values({ code: "SUMM-ERTI-ME01", initialCents: 700, balanceCents: 700, createdAt: new Date("2027-07-02T04:30:00Z") } as never);
+    const july1 = await G.giftCardBalance("2027-07-01");
+    const july2 = await G.giftCardBalance("2027-07-02");
+    expect(july2.soldCents - july1.soldCents).toBe(700);
+  });
+});

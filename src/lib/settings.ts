@@ -582,7 +582,8 @@ export const SETTING_DEFAULTS = {
   // Music (Abraham, Nov 17, 2026): the songs (ids, in order) for each place; empty = no music there
   musicStaffWait: "",
   /** Abraham, Nov 27, 2026, 1:20 AM: hold music while staff are rung (staff phones then show the hotline number) */
-  staffHoldMusicOn: false,
+  staffHoldMusicOn: true, // P29 (Abraham, Dec 3, 2026): on once the staff wait rules passed their tests
+  staffWaitP29: true, // P29: music at once, one staff phone at a time (Admin timers), then voicemail; off = the waits before
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
   /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */
@@ -1811,15 +1812,32 @@ export const SETTING_DEFAULTS = {
   reopenNameAfterYomTov: "weekday", // deep check Dec 2 item 10: "weekday" (today) or "mutzeYomTov"
   closedGreetingFallback: "menu", // deep check Dec 2 item 9: "menu" (today) or "voicemail"
   callEventsKeepDays: "0", // deep check Dec 2 item 30: 0 = keep call events forever (today)
+  deliveryOnlyTotal: true, // Abraham, Dec 3, 2026, 11:10 PM ET: the phone says only the one delivery charge for the order; off = the per-item lines before
+  itemTakenMenuV2: true, // Item taken menu v2 (Abraham, Dec 3, 2026, 10:50 PM ET): Screens 1 to 4, on once its tests passed (his Dec 3 rule); Off = the menu before v2
+  key5OrderInfo: true, // P23: main menu key 5 says the caller's nearest upcoming order first (words approved Dec 3, 10:57 PM; on once its tests passed); Off = rings line 6 as today
   mainKey8Action: "catalog", // PH-01: "catalog" (today), "schools", "submenu" (both once their line is approved) or "operator"
-  cartKey4Mode: "now", // PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
+  cartKey4Mode: "confirm_existing", // P8 (Abraham, Dec 3, 2026, 9:02 PM ET; on once its tests passed): the recorded clear_cart_confirm, then 1 clears
+  // PH-02 choices before P8: "now", PH-02: "now" (today), "confirm", "confirm_timed" or "remove_list" (each once its line is approved)
   cartClearConfirmSeconds: "5", // PH-02 (c): seconds with no key before the cart is kept
-  smsConsentWrongKeys: "0", // PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
+  smsConsentWrongKeys: "3", // P9 (Abraham, Dec 3, 2026): 3 wrong keys in a row = no texts, on to Box 56 (was 0 = no limit)
+  // PH-03 before P9: PH-03: wrong keys allowed on the order texts question (0 = no limit, today)
   smsConsentWrongThen: "no_texts", // PH-03: then "no_texts", "operator" or "no_choice_once"
   resumeTakenMeanwhile: "skip", // PH-04: "skip" (today), "name", "one_line" (once its line is approved) or "offer"
   laserOfferMode: "name", // PH-05: "name" (today), "item_type", "per_item" or "warn"
+  // Batch Dec 3, 2026 (Abraham, 9:02 to 9:30 PM ET; Hark sent 11:53 PM): each on once its tests passed (Dec 3 rule)
+  laserPackSizeOn: true, // P10: the key 9 offer by each laser item's pack size (Admin laserPackSizes; blank = from the name)
+  laserPackSizes: "{}", // P10: {"item number": pack size}; any whole number; 6 and 4 have key 9 lines
+  oceanTakenLineOn: true, // P13: ocean balls taken a moment before confirming: ocean_taken (press 1 = the sizes left)
+  oceanAlonePriceOn: true, // ocean balls booked with no jumping balloon on the day: the price when booked alone
+  oceanAlonePrices: "200 | 20\n500 | 30\n700 | 40", // balls | dollars, the price when booked alone
+  mazeOnlyNoPacks: true, // maze alone ("Inflatable maze only"): the extra laser packs stay only with a maze with guns
+  deliveryOceanAloneAsBalloon: true, // P14: ocean balls only: the jumping balloon delivery charge; never "0 dollars"
+  key7DeliveryFromPieces: true, // P15: key 7 delivery charges from recorded pieces and number clips, current Admin prices
   laserOfferPerItem: "{}", // PH-05: {"item number": "key9" | "another" | "none"}
-  payEmailFailed: "today", // PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  payEmailFailed: "pay_now", // P11 (Abraham, Dec 3, 2026): "pay_now" (on once its tests passed); PH-06 / PH-07: "today", "silent", "text", "operator" or "retry"
+  termsLinkFlowV2: true, // Terms press 1 (Abraham, Dec 3, 2026): one-text request, STOP -> email, START within 24 h -> text once
+  termsLineEmailOrText: false, // Abraham, Dec 3, 2026: the Terms line "by email or text message" stays off until the final Terms are in
+  stoppedLinkByEmail: true, // Abraham, Dec 3, 2026, 11:49 PM ET: a STOP number's link goes to the email on file with no question
   retiredSlots: "", // PH-09: lines waiting for words that the Owner retired (never played; empty = none, today)
   ringLine2Visible: false, // PH-09: key 2 instructions not ready ring the instructions line (2) instead of customer service
   phoneStarHouseMode: "default", // PH-10: "default" (the item 44 switch, off = today), "pound", "star" or "star_clears"
@@ -1827,12 +1845,17 @@ export const SETTING_DEFAULTS = {
   extraBalloonsMode: "list", // PH-11: "list" (today, item 47), "off", "describe" or "free_list"
   phoneCatsMoreKey: "9", // PH-12: the categories menu key for more categories ("9" today, or "8")
   phoneAddAnotherCats: "", // PH-12: category numbers whose items offer "To add another, press 1." (empty = none, today)
+  newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
+  resumeTakenEach: true, // P12 (Abraham, Dec 3, 2026, 9:16 PM ET): welcome back plays the item-taken screen for each taken item
+  cartHoldP30: true, // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): 25-minute hold renewed only by keys, warnings at 20 and 24 minutes, released at hang-up
+  catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)
   checkoutOrderMode: "fixed", // PH-16: "fixed" (today), "movable" (Box 34 and Box 49) or "full" (also the Terms)
   checkoutStepOrder: "directions, sms, terms", // PH-16: the Owner's order (used only with "movable" or "full")
   phoneOfferTakenPerCategory: "", // PH-17: {"category id": "sizes" | "dates" | "days_only"}; blank = the order above (today)
   phoneOfferTakenDaysOnlySingle: false, // PH-17: items with no other size get the nearest-days-only menu (off = today)
+  thuSunWeekendWords: true, // P21 (Abraham, Dec 3, 2026, 10:59 PM ET): Box 18 key 4 says the weekend special line; on once its tests passed. Off = the line before
   phoneThuSunOn: true, // PH-18: Thursday to Sunday on the phone follows the Offers switch (today); off = not by phone
   unpaidExitGoodbye: "thanks_bye", // PH-19: "thanks_bye" (today), "silent", "disconnect" or "offer_link"
   catalogGotKeys: "today", // PH-20: "today" (pound, 1, 2), "confirm_ending" (1, 2, 3 once approved) or "custom" (the words' keys)
@@ -1843,6 +1866,10 @@ export const SETTING_DEFAULTS = {
   staffHoldMusicLines: "all", // PH-25 (d): with hold music on, the lines that use it: "all" (today) or ring line keys, e.g. "4, 0"
   staffWhisperCaller: "off", // PH-25 (b): staff hear who is calling before press 1: "off" (today), "number" or "name_number"
   cutoffRules: "one", // PH-27: "one" (today: payments close with the closing line) or "both" (also the older cut-off before candle lighting)
+  streetSearchP20: true, // P20 (Dec 3, 2026): the approved street keypad lines (on once their tests passed)
+  hallSearchWays: "", // P28: the hall search ways after key 4, in order, e.g. "name, letters, list, phone"; empty = today
+  hallLetterMethod: "one_press", // P28: "one_press" (key 2 = A, B or C) or "multi_tap" (2 once = A, twice = B)
+  callerIdCheck: "none", // P36: "none" (today) or "house" (the house number check before an existing order is heard)
   lookupHallKey: "off", // PH-28: lookup screen 1 key 4 for a hall: "off" (today), "speech", "list", "letters" or "cs"
   hallsListOn: false, // decided item A21: halls stay in the Directory (the decision); On = a Halls list on the Directory page
   lookupHallIds: "", // PH-28: the Directory entry numbers that are halls (empty = entries with no first name and no phone)
@@ -2028,6 +2055,7 @@ export const SETTING_DEFAULTS = {
   phoneCouponKey: "7", // A175: the cart key that starts the coupon entry (5, 6, 7, 8 or 0; 1 to 4 and 9 are taken)
   callTranscriptionOn: false, // A24 (RS A-checklist p.23): type up call recordings with speech-to-text (needs call recording on); costs money per minute, Off
   onTheWayAutoTemplate: "", // A46 (RS A-checklist p.24): the Owner's own template (custom.cN) texted once when a delivery is marked Out for Delivery; empty = by hand only (today)
+  yomTovCutoffLine: "closing", // P18 (Abraham Dec 3, 2026): "closing" = the Yom Tov closing line (Dec 1, today); "saved" = the Yom Tov cut-off line with the real weekday and time
   speechRecognition: "twilio", // Abraham Dec 3, 2026, 8:34 PM: who types up a speaking step: "twilio" (today, default until he picks), "google", "google_then_twilio"
   googleSpeechFreeMinutes: "60", // Google free minutes a month (mode google_then_twilio); our own count, starts again on the 1st
   googleSpeechTimeoutSeconds: "3", // wait for Google's words before the step goes on with Twilio's
@@ -2396,6 +2424,23 @@ type Tx = Pick<typeof db, "select" | "insert" | "update">;
  * The value really stored for a setting (or its default), with no fallbacks filled in from the server (Hark's review
  * M6: a blank forward phone must not be recorded as the server's phone number).
  */
+/**
+ * Whether a setting's current value is the one a history row saved (Admin deep audit, Dec 4, 2026): a list setting
+ * (Discounts, Offers) is kept as the list but its history as the list's text, maybe spaced differently, so text that
+ * reads as JSON is compared by what it holds. Used by both Undo buttons.
+ */
+export function sameSettingValue(a: unknown, b: unknown): boolean {
+  const asJson = (v: unknown) => {
+    if (typeof v !== "string") return JSON.stringify(v ?? null);
+    try {
+      return JSON.stringify(JSON.parse(v));
+    } catch {
+      return JSON.stringify(v);
+    }
+  };
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null) || (a != null && b != null && typeof a !== "object" && typeof b !== "object" && String(a) === String(b)) || asJson(a) === asJson(b);
+}
+
 export async function rawSetting(key: string, tx: Tx = db): Promise<unknown> {
   const [row] = await tx.select({ value: schema.appSettings.value }).from(schema.appSettings).where(eq(schema.appSettings.key, key)).limit(1);
   // customer words (words.<id>): their original text when never changed (Nov 28, 2026)

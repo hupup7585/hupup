@@ -8,6 +8,7 @@ import { orderPath } from "@/lib/order-path";
 import { staffToday } from "@/lib/mutze-night";
 import { dualDateTime } from "@/lib/dual-date";
 import { decideAction, positionAction, safetyAction, surveyAction } from "./actions";
+import { orderNumber } from "@/lib/order-number";
 
 export const metadata = { title: "Team · Admin" };
 
@@ -37,8 +38,8 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     e.kind === "time_off"
       ? `${name(e.userId)} asks for time off ${e.data.from} to ${e.data.to}${e.data.reason ? ` (${e.data.reason})` : ""}`
       : e.kind === "shift_take"
-        ? `${name(e.userId)} asks to take the ${e.data.stop} of Order number ${e.orderId}`
-        : `${name(e.userId)} offers the ${e.data.stop} of Order number ${e.orderId}${e.data.takenBy ? `, taken by ${name(Number(e.data.takenBy))}` : ", nobody has taken it yet"}`;
+        ? `${name(e.userId)} asks to take the ${e.data.stop} of Order number ${e.orderId ? orderNumber(e.orderId) : ""}`
+        : `${name(e.userId)} offers the ${e.data.stop} of Order number ${e.orderId ? orderNumber(e.orderId) : ""}${e.data.takenBy ? `, taken by ${name(Number(e.data.takenBy))}` : ", nobody has taken it yet"}`;
   return (
     <div className="w-full">
       <h1 className="mb-4 text-2xl font-black sm:text-3xl">Team</h1>
@@ -112,14 +113,14 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
             <label className="block grow"><span className="label">Note</span><input name="note" maxLength={500} className="input" /></label>
             <button className="btn-ghost" type="submit">Save Survey</button>
           </form>
-          <ul className="mt-2">{surveys.slice(0, 50).map((e) => <li key={e.id}><Link className="text-navy underline" href={orderPath(Number(e.orderId))}>Order number {e.orderId}</Link>: {String(e.data.rating)} of 5{e.data.note ? `, ${e.data.note}` : ""}</li>)}</ul>
+          <ul className="mt-2">{surveys.slice(0, 50).map((e) => <li key={e.id}><Link className="text-navy underline" href={orderPath(Number(e.orderId))}>Order number {e.orderId ? orderNumber(Number(e.orderId)) : ""}</Link>: {String(e.data.rating)} of 5{e.data.note ? `, ${e.data.note}` : ""}</li>)}</ul>
         </section>
       )}
       {L.staffEventReportOn(st) && (
         <section className="card mb-4 p-4 text-sm" data-team-reports>
           <h2 className="text-lg font-extrabold">Event Reports</h2>
           {reports.length === 0 && <p className="text-muted">No reports yet. Workers write them from Deliveries.</p>}
-          <ul className="space-y-1">{reports.slice(0, 50).map((e) => <li key={e.id}><Link className="text-navy underline" href={orderPath(Number(e.orderId))}>Order number {e.orderId}</Link>, {name(e.userId)}{e.data.problem ? " (problem)" : ""}: {String(e.data.text)}</li>)}</ul>
+          <ul className="space-y-1">{reports.slice(0, 50).map((e) => <li key={e.id}><Link className="text-navy underline" href={orderPath(Number(e.orderId))}>Order number {e.orderId ? orderNumber(Number(e.orderId)) : ""}</Link>, {name(e.userId)}{e.data.problem ? " (problem)" : ""}: {String(e.data.text)}</li>)}</ul>
         </section>
       )}
     </div>

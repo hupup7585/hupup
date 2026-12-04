@@ -26,7 +26,8 @@ export const isGiftSale = (e: { category: string | null; kind: string }) => (e.c
  */
 export async function giftCardBalance(asOf: string) {
   const { eq } = await import("drizzle-orm");
-  const end = new Date(`${asOf}T23:59:59.999-05:00`); // end of the New York day (EST; a DST day is off by one hour at most)
+  const { endOfDayEastern } = await import("@/lib/staff-access");
+  const end = new Date(endOfDayEastern(asOf).getTime() + 999); // the end of the New York day, summer time included
   const cards = (await db.select().from(schema.giftCards)).filter((g) => g.createdAt <= end);
   const uses = (await db.select().from(schema.giftCardUses)).filter((u) => u.createdAt <= end);
   const voidedAt = new Map<string, Date>();

@@ -32,6 +32,7 @@ const gatherTo = (xml: string) => xml.match(/<Gather[^>]*action="([^"]+)"/)?.[1]
 let castle = 0;
 let n = 0;
 beforeAll(async () => {
+  await (await import("@/lib/settings")).saveSetting("staffWaitP29" as never, false as never); // the staff waits before P29 (Dec 3, 2026); P29 has its own test
   vi.useFakeTimers({ toFake: ["Date"] });
   process.env.PUBLIC_BASE_URL = "https://hupup.example";
   const [c] = await db.insert(schema.categories).values({ name: "Bounce Houses", sortOrder: 1 }).returning();

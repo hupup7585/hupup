@@ -14,6 +14,13 @@ export function retentionYears(raw: string): number | null {
   return Number.isInteger(n) && n >= 3 && n <= 30 ? n : null;
 }
 
+/** Books audit (Dec 4, 2026): midnight New York time, summer time included (was fixed at -05:00, one hour off in summer). */
+async function startOfDayEastern(day: string): Promise<Date> {
+  const { endOfDayEastern } = await import("@/lib/staff-access");
+  const { addDaysISO } = await import("@/lib/jewish-calendar");
+  return new Date(endOfDayEastern(addDaysISO(day, -1)).getTime() + 1000);
+}
+
 export async function filesPastRetention(today: string) {
   const years = retentionYears(await (await import("@/lib/books-options")).booksOptionNow("booksRetentionYears"));
   if (!years) return null;
@@ -21,7 +28,7 @@ export async function filesPastRetention(today: string) {
   const rows = await db
     .select({ id: schema.bookFiles.id, name: schema.bookFiles.name, contentType: schema.bookFiles.contentType, sizeBytes: schema.bookFiles.sizeBytes, createdAt: schema.bookFiles.createdAt })
     .from(schema.bookFiles)
-    .where(lt(schema.bookFiles.createdAt, new Date(`${cutoff}T00:00:00-05:00`)))
+    .where(lt(schema.bookFiles.createdAt, await startOfDayEastern(cutoff)))
     .orderBy(schema.bookFiles.createdAt);
   return { years, cutoff, rows };
 }

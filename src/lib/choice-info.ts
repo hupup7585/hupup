@@ -190,7 +190,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   voiceSwitchMode: {
     puck_until_all: { label: "Puck Until All Recorded", note: "As today: Puck for anything not yet recorded." },
     achird_fixed_puck_live: { label: "Recordings, Puck for Changing Parts", note: "Recordings for fixed lines; Puck says names, prices, dates." },
-    achird_everywhere: { label: "Achird Everywhere", note: "Needs the paid Google voice already on; refused otherwise." },
+    achird_everywhere: { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; this answer is refused." },
   },
   payYomTovIntoShabbosNotice: {
     yomtov: { label: "Yom Tov Notice", note: "The Yom Tov closed notice (today)." },
@@ -704,7 +704,8 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     operator: { label: "Catalog, and the Schools Staff Ring with Key 0", note: "Key 8 stays the catalog; the schools staff are added to the operator's ring list." },
   },
   cartKey4Mode: {
-    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once, as today." },
+    confirm_existing: { label: "Ask First with the Recorded Warning", note: "Key 4 plays the recorded warning; 1 clears the cart, any other key, star or no key keeps it (Abraham, Dec 3, 2026)." },
+    now: { label: "Clear Right Away", note: "The warning plays and the cart is cleared at once (before Dec 3, 2026)." },
     confirm: { label: "Ask First", note: "Key 4 asks the caller to press 1 to confirm, once the line is approved." },
     confirm_timed: { label: "Ask First, with a Time Limit", note: "As Ask First; with no key in the seconds set below, the cart is kept." },
     remove_list: { label: "Show the Remove List", note: "Key 4 opens the list to remove one item, with a remove-all choice." },
@@ -727,6 +728,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     warn: { label: "As Today, and Warn Me", note: "As today, and System Status lists the laser items with no gun count." },
   },
   payEmailFailed: {
+    pay_now: { label: "Order on Hold, Pay Now", note: "Abraham's approved line: the order is saved and on hold; key 1 pays now with the automated payment system." },
     today: { label: "As Today", note: "The lines waiting for your words play once approved; until then nothing is said." },
     silent: { label: "Say Nothing", note: "No line about the failed email." },
     text: { label: "Offer a Text Instead", note: "The link is offered by text instead." },
@@ -742,6 +744,11 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   phoneCatsMoreKey: {
     "9": { label: "Key 9", note: "More categories is on key 9, as today." },
     "8": { label: "Key 8", note: "More categories is on key 8, once its line is approved." },
+  },
+  newExtReach: {
+    operator: { label: "Operator Only", note: "Callers ask the operator, who transfers them. The main menu is unchanged, as today." },
+    menu_key: { label: "New Main-Menu Key for Extensions", note: "Blocked: needs approved main-menu words." },
+    typed: { label: "Caller Types the Extension Number", note: "Blocked: needs approved main-menu words." },
   },
   extReachedBy: {
     none: { label: "Not Reachable", note: "Added extensions are not on any menu, as today." },
@@ -793,10 +800,22 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     one: { label: "One Rule, the Closing Line", note: "Bookings and payments close with the closing line, as today." },
     both: { label: "Two Rules", note: "Payments and pay links also close at the older cut-off before candle lighting, whichever is first." },
   },
+  yomTovCutoffLine: {
+    closing: { label: "Closing Line (Today)", note: "The Yom Tov closing line: reserved until two hours after Yom Tov, key 1 for a payment link." },
+    saved: { label: "Items Saved (Real Weekday and Time)", note: "The Yom Tov cut-off line approved Dec 3: saved until one hour after Yom Tov, with the real weekday and time; the call ends." },
+  },
   speechRecognition: {
     twilio: { label: "Twilio (Today)", note: "Twilio types up what the caller says, as today." },
     google: { label: "Google Only", note: "Google types up every speaking step; Twilio's words are the backup if Google fails." },
     google_then_twilio: { label: "Google, Then Twilio", note: "Google until this month's free minutes are used, then Twilio for the rest of the month." },
+  },
+  hallLetterMethod: {
+    one_press: { label: "One Press per Letter", note: "Key 2 is A, B or C; a second key narrows the list." },
+    multi_tap: { label: "Multi-Tap", note: "Key 2 once is A, twice is B, three times is C." },
+  },
+  callerIdCheck: {
+    none: { label: "None", note: "Key 5 plays the caller's order as today." },
+    house: { label: "House Number Check", note: "The caller types the house number first; from another phone, the order phone number or the house number. Waits for approved words." },
   },
   lookupHallKey: {
     off: { label: "Off", note: "Key 4 is not on the lookup menu, as today." },
@@ -891,7 +910,7 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
   },
   nameVoice: {
     "en-US-Chirp3-HD-Puck": { label: "Puck", note: "The hotline's voice for names and live lines." },
-    "en-US-Chirp3-HD-Achird": { label: "Achird", note: "Another Google voice for names and live lines." },
+    "en-US-Chirp3-HD-Achird": { label: "Achird: Not Used (Abraham, Dec 3)", note: "The hotline voice is Puck forever; a saved Achird plays as Puck." },
   },
   payLegJoinMode: {
     poll: { label: "Check Every Second", note: "The card payment call checks every second whether the hold line ended." },
