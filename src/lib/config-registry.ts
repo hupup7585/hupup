@@ -100,6 +100,7 @@ import { checkJobEveryHours } from "@/lib/job-settings";
 import { checkSectionBreaks } from "@/lib/section-breaks";
 import { checkCoupons } from "@/lib/coupons";
 import { methodRulesRule } from "@/lib/delivery-method-rules";
+import { checkLateMinutes } from "@/lib/running-late-rules";
 import { checkCustomerPrices, checkDurationRules } from "@/lib/rule-types/line-prices";
 import { checkWaiverPercent } from "@/lib/rule-types/damage-waiver";
 import { checkRateRules } from "@/lib/rule-types/rate-rules";
@@ -1057,6 +1058,11 @@ const EXACT: Record<string, Spec> = {
   problemTypesOn: { mode: "edit", label: "Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other)", group: "Delivery", type: "bool" }, // new plan CR-2-9
   payQrOn: { mode: "edit", label: "Orders: Pay Link QR Code on the Order Page", group: "Orders", type: "bool" }, // new plan CR-8-2
   returnChecklistOn: { mode: "edit", label: "Deliveries: Return Checklist at Pickup (Returned, Damaged, Missing)", group: "Delivery", type: "bool" }, // new plan CR-12-7
+  runningLateButton: { mode: "edit", label: "Deliveries: Running Late Button (Empty = Off)", group: "Delivery", type: "text", rule: (v) => (!v.trim() || v.trim() === "delay" || /^custom\.c\d{1,12}$/.test(v.trim()) ? null : "Leave it empty (off), type delay (the approved Delivery Delay words), or a driver template's code from Messages and Triggers > Templates (like custom.c4).") }, // delivery idea #5
+  runningLateMinutes: { mode: "edit", label: "Deliveries: Running Late Minute Choices", group: "Delivery", type: "text", rule: (v) => checkLateMinutes(v) }, // delivery idea #5
+  runningLateChannel: { mode: "edit", label: "Deliveries: Running Late Sent By (Text, Email or Both)", group: "Delivery", type: "choice", choices: ["text", "email", "both"] }, // delivery idea #5
+  runningLateMaxPerStop: { mode: "edit", label: "Deliveries: Running Late Sends per Stop per Day", group: "Delivery", type: "choice", choices: ["1", "2", "3", "4", "5"] }, // delivery idea #5
+  runningLateWho: { mode: "edit", label: "Deliveries: Who Can Send Running Late (All or Office)", group: "Delivery", type: "choice", choices: ["all", "office"] }, // delivery idea #5
   orderCoordinatorOn: { mode: "edit", label: "Orders: Project Name and Coordinator Across Many Orders", group: "Orders", type: "bool", }, // new plan A314
   leadFlagsOn: { mode: "edit", label: "Orders: Attention Flags", group: "Orders", type: "bool", }, // new plan A323
   leadFlagList: { mode: "edit", label: "Orders: Attention Flag Names and Colors, One a Line", group: "Orders", type: "list", rule: (v) => (String(v).split("\n").some((t) => t.trim().length > 60 || /[<>]/.test(t)) ? "One a line, up to 60 letters each, without < or >." : null), }, // new plan A323

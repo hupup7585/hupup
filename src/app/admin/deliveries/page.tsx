@@ -56,6 +56,8 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const freeTextOn = ftLib.deliveryFreeTextOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>);
   const photoTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true; // new plan CR-12-9
   const problemTypesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).problemTypesOn === true; // new plan CR-2-9
+  // delivery idea #5 (runningLateButton, empty = Off): the one-tap Running Late button and its minute choices
+  const runningLate = (await (await import("@/lib/running-late")).runningLateButton((await getSettings()) as unknown as Record<string, unknown>, staff.role)) ?? undefined;
   const freeWaiting = freeTextOn && staff.role === "owner" ? await ftLib.waitingFreeTexts() : [];
   const sp = await searchParams;
   // A real date only (Deliveries bug 2, Nov 24, 2026: 2026-13-45 used to crash the page); anything else is today
@@ -445,7 +447,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                   ) : (
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
-                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
+                      <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} runningLate={runningLate} />
                       {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
                     </>
                   )}

@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1938 keys.
+1943 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1319,6 +1319,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
 | routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| runningLateButton | Deliveries: Running Late Button (Empty = Off) | Delivery | All Settings |
+| runningLateChannel | Deliveries: Running Late Sent By (Text, Email or Both) | Delivery | All Settings |
+| runningLateMaxPerStop | Deliveries: Running Late Sends per Stop per Day | Delivery | All Settings |
+| runningLateMinutes | Deliveries: Running Late Minute Choices | Delivery | All Settings |
+| runningLateWho | Deliveries: Who Can Send Running Late (All or Office) | Delivery | All Settings |
 | salesItemsOn | Sales Items Take From Supplies Stock | Bookings | All Settings |
 | salesItemSupplies | Sales Items and Their Supply (One per Line) | Bookings | All Settings |
 | salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |

@@ -208,6 +208,24 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/deliveries/page.tsx",
   "lib/return-checklist.ts"
  ],
+ "runningLateButton": [
+  "app/admin/deliveries/StopActions.tsx",
+  "app/admin/deliveries/actions.ts",
+  "app/admin/deliveries/page.tsx",
+  "lib/running-late.ts"
+ ],
+ "runningLateMinutes": [
+  "lib/running-late.ts"
+ ],
+ "runningLateChannel": [
+  "lib/running-late.ts"
+ ],
+ "runningLateMaxPerStop": [
+  "lib/running-late.ts"
+ ],
+ "runningLateWho": [
+  "lib/running-late.ts"
+ ],
  "orderCoordinatorOn": [
   "app/admin/(app)/orders/[id]/OrderExtrasBox.tsx",
   "app/admin/(app)/orders/[id]/extras-actions.ts",
