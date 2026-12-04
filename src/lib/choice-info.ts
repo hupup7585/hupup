@@ -520,6 +520,21 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     email: { label: "Email", note: "The review request goes by email." },
     both: { label: "Both", note: "The review request goes by text and email." },
   },
+  afterSaleSurveyChannel: {
+    email: { label: "Email", note: "The survey message goes by email." },
+    text: { label: "Text", note: "The survey message goes by text." },
+    both: { label: "Both", note: "The survey message goes by email and text." },
+  },
+  afterSaleUpsellChannel: {
+    email: { label: "Email", note: "The add-on suggestion goes by email." },
+    text: { label: "Text", note: "The add-on suggestion goes by text." },
+    both: { label: "Both", note: "The add-on suggestion goes by email and text." },
+  },
+  afterSaleReferralChannel: {
+    email: { label: "Email", note: "The referral invitation goes by email." },
+    text: { label: "Text", note: "The referral invitation goes by text." },
+    both: { label: "Both", note: "The referral invitation goes by email and text." },
+  },
   closeAreasField: {
     show: { label: "Show", note: "The unused Close-by Areas box shows, labelled Not used now." },
     hide: { label: "Hide", note: "The unused box is hidden." },

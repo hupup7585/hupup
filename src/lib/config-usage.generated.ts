@@ -3499,6 +3499,112 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
  ],
+ "afterSaleSurveyOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleSurveyDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleSurveyChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleSurveySubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveySubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleUpsellDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleUpsellChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleUpsellSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleUpsellMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralOn": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleReferralDaysAfter": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
+ "afterSaleReferralChannel": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts",
+  "lib/choice-info.ts",
+  "lib/setting-choices.ts"
+ ],
+ "afterSaleReferralSubjectWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralSubjectWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleReferralMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/after-sale.ts",
+  "lib/draft-words.ts"
+ ],
+ "afterSaleSurveyLink": [
+  "app/admin/(app)/owner-settings/after-sale/page.tsx",
+  "lib/after-sale.ts"
+ ],
  "docLanguageSpanishApproved": [
   "app/admin/(app)/owner-settings/new-plan-words/actions.ts",
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
