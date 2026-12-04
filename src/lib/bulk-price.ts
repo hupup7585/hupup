@@ -53,11 +53,16 @@ export async function scheduleBulk(st: Record<string, unknown>, b: BulkInput, us
   const rows = await bulkPreview(b);
   if (!rows.length) return { ok: false, message: "No price would change." };
   const { schedulePrice } = await import("@/lib/product-prices");
+  // deep audit: a second press (double tap, Back and send again) must not schedule the same price twice
+  const open = await db.select({ productId: schema.productPrices.productId, priceCents: schema.productPrices.priceCents }).from(schema.productPrices).where(and(eq(schema.productPrices.effectiveFrom, b.effectiveFrom), isNull(schema.productPrices.appliedAt), isNull(schema.productPrices.cancelledAt)));
+  const already = new Set(open.map((o) => `${o.productId}:${o.priceCents}`));
   let count = 0;
   for (const r of rows) {
+    if (already.has(`${r.productId}:${r.toCents}`)) continue;
     const x = await schedulePrice({ productId: r.productId, priceCents: r.toCents, effectiveFrom: b.effectiveFrom, reason: b.reason }, userId);
     if (x.ok) count++;
   }
+  if (!count) return { ok: false, message: "These prices were already scheduled for that day." };
   await db.insert(schema.auditLog).values({ userId, action: "catalog.bulk_price_scheduled", entityType: "product", entityId: b.categoryId > 0 ? `category:${b.categoryId}` : "all", after: { ...b, count } });
   return { ok: true, count };
 }

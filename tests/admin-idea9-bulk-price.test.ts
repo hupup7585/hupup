@@ -70,6 +70,8 @@ describe("Admin idea #9: bulk price change", () => {
     expect((await bulkPreview({ categoryId: cat, mode: "percent", value: 10, round: "dollar" })).map((r) => [r.name, r.toCents])).toEqual([["Castle", 16500], ["Slide", 24300]]);
     const r = await scheduleBulk(await st(), { categoryId: cat, mode: "percent", value: 10, round: "dollar", effectiveFrom: later, reason: "Season" }, 1);
     expect(r).toEqual({ ok: true, count: 2 });
+    // a second press schedules nothing twice
+    expect(await scheduleBulk(await st(), { categoryId: cat, mode: "percent", value: 10, round: "dollar", effectiveFrom: later, reason: "Season" }, 1)).toEqual({ ok: false, message: "These prices were already scheduled for that day." });
     const up = await upcomingPrices();
     expect(up.map((u) => u.productId).sort()).toEqual([castle, slide].sort());
     expect((await db.select().from(schema.products).where(eq(schema.products.id, castle)))[0].priceCents).toBe(15000);
