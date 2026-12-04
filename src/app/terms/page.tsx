@@ -28,7 +28,7 @@ export default async function Terms() {
   if (own.blocks) {
     return (
       <LegalPage title="TERMS AND CONDITIONS" updated={own.date ?? "November 2026"}>
-        <LegalText blocks={own.blocks} />
+        <LegalText blocks={own.blocks} marks={(await import("@/lib/doc-marks")).docMarksOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)} />
       </LegalPage>
     );
   }

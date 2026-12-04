@@ -1,6 +1,6 @@
 # Database Dictionary
 
-Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 120 tables. "Required" means the column can never be empty.
+Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). 130 tables. "Required" means the column can never be empty.
 
 ## action_claims
 
@@ -590,6 +590,21 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | turned_off_at | timestamp with time zone |  |  |  |
 
+## customer_profiles
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| customer_id (key) | integer | yes |  |  |
+| tags | jsonb | yes | '[]' |  |
+| custom | jsonb | yes | '{}' |  |
+| referred_by | text |  |  |  |
+| blocked_at | timestamp with time zone |  |  |  |
+| blocked_reason | text |  |  |  |
+| blocked_by | integer |  |  |  |
+| id_on_file | text |  |  |  |
+| checklist | jsonb | yes | '{}' |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
 ## customers
 
 | Column | Type | Required | Default | Links to |
@@ -636,6 +651,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | taken_by | integer |  |  |  |
 | taken_by_name | text |  |  |  |
 | created_at | timestamp with time zone | yes | now() |  |
+| photo_type | text |  |  |  |
 
 ## directory_entries
 
@@ -656,6 +672,34 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | yiddish_last_name | text | yes | '' |  |
 | yiddish_first_name | text | yes | '' |  |
 | sort_order | double precision |  |  |  |
+
+## doc_templates
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('doc_templates_id_seq') |  |
+| kind | text | yes |  |  |
+| name | text | yes |  |  |
+| sections | jsonb | yes | '[]' |  |
+| fields | jsonb | yes | '[]' |  |
+| options | jsonb | yes | '{}' |  |
+| version | integer | yes | 1 |  |
+| link_token | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
+
+## driver_action_ids
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| action_id (key) | text | yes |  |  |
+| user_id | integer |  |  |  |
+| order_id | integer | yes |  |  |
+| kind | text | yes |  |  |
+| result | jsonb |  |  |  |
+| at | timestamp with time zone | yes | now() |  |
 
 ## email_events
 
@@ -885,6 +929,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | kind | text | yes | 'sent' |  |
 
+## item_extras
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| product_id (key) | integer | yes |  |  |
+| tags | jsonb | yes | '[]' |  |
+| custom | jsonb | yes | '{}' |  |
+| sales_only | boolean | yes | false |  |
+| staff_photo_url | text |  |  |  |
+| weight_lbs | integer |  |  |  |
+| min_age | integer |  |  |  |
+| setup_steps | text |  |  |  |
+| inside_notes | text |  |  |  |
+| inspection | text |  |  |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
 ## job_runs
 
 | Column | Type | Required | Default | Links to |
@@ -1054,6 +1114,22 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | created_at | timestamp with time zone | yes | now() |  |
 | updated_at | timestamp with time zone | yes | now() |  |
 
+## order_extras
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| order_id (key) | integer | yes |  |  |
+| coordinator_id | integer |  |  |  |
+| project | text |  |  |  |
+| lost_at | timestamp with time zone |  |  |  |
+| lost_reason | text |  |  |  |
+| checklist | jsonb | yes | '[]' |  |
+| archived_at | timestamp with time zone |  |  |  |
+| archived_by | integer |  |  |  |
+| off_invoice_lines | jsonb | yes | '[]' |  |
+| hide_group | jsonb | yes | '{}' |  |
+| updated_at | timestamp with time zone | yes | now() |  |
+
 ## order_items
 
 | Column | Type | Required | Default | Links to |
@@ -1064,6 +1140,16 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | qty | integer | yes |  |  |
 | unit_price_cents | integer | yes |  |  |
 | price_rule | jsonb |  |  |  |
+
+## order_notes_thread
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('order_notes_thread_id_seq') |  |
+| order_id | integer | yes |  |  |
+| user_id | integer |  |  |  |
+| body | text | yes |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## order_refunds
 
@@ -1108,6 +1194,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | at | timestamp with time zone | yes | now() |  |
 | user_id | integer |  |  |  |
 | reason | text |  |  |  |
+
+## order_templates
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('order_templates_id_seq') |  |
+| name | text | yes |  |  |
+| items | jsonb | yes | '{}' |  |
+| notes | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
 
 ## orders
 
@@ -1380,6 +1478,24 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | approved_by | integer |  |  |  |
 | approved_at | timestamp with time zone |  |  |  |
 
+## record_files
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('record_files_id_seq') |  |
+| entity_type | text | yes |  |  |
+| entity_id | integer | yes |  |  |
+| r2_key | text | yes |  |  |
+| name | text | yes |  |  |
+| content_type | text |  |  |  |
+| size_bytes | integer |  |  |  |
+| reuse | boolean | yes | false |  |
+| source | text | yes | 'upload' |  |
+| uploaded_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| removed_at | timestamp with time zone |  |  |  |
+| removed_by | integer |  |  |  |
+
 ## recording_slots
 
 | Column | Type | Required | Default | Links to |
@@ -1459,6 +1575,33 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | device_id | integer |  |  |  |
 | new_device | boolean | yes | false |  |
 | alert_pending | boolean | yes | false |  |
+
+## signed_docs
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('signed_docs_id_seq') |  |
+| template_id | integer | yes |  |  |
+| template_version | integer | yes |  |  |
+| order_id | integer |  |  |  |
+| kind | text | yes |  |  |
+| title | text | yes |  |  |
+| sections | jsonb | yes | '[]' |  |
+| fields | jsonb | yes | '[]' |  |
+| content_hash | text | yes |  |  |
+| token | text | yes |  |  |
+| status | text | yes | 'waiting' |  |
+| signer_name | text |  |  |  |
+| signer_data | jsonb | yes | '{}' |  |
+| signed_at | timestamp with time zone |  |  |  |
+| signed_how | text |  |  |  |
+| countersigned_by | integer |  |  |  |
+| countersigned_at | timestamp with time zone |  |  |  |
+| paper_received_at | timestamp with time zone |  |  |  |
+| paper_note | text |  |  |  |
+| created_by | integer |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
+| voided_at | timestamp with time zone |  |  |  |
 
 ## site_visit_days
 
@@ -1607,6 +1750,20 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | last_used_at | timestamp with time zone |  |  |  |
 | revoked_at | timestamp with time zone |  |  |  |
 | revoked_by | integer |  |  |  |
+
+## staff_entries
+
+| Column | Type | Required | Default | Links to |
+| --- | --- | --- | --- | --- |
+| id (key) | integer | yes | nextval('staff_entries_id_seq') |  |
+| kind | text | yes |  |  |
+| user_id | integer |  |  |  |
+| order_id | integer |  |  |  |
+| data | jsonb | yes | '{}' |  |
+| status | text | yes | 'open' |  |
+| decided_by | integer |  |  |  |
+| decided_at | timestamp with time zone |  |  |  |
+| created_at | timestamp with time zone | yes | now() |  |
 
 ## staff_rates
 

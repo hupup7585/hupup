@@ -81,7 +81,7 @@ async function refusal(o: OrderRow, c: CustomerRow, st: St): Promise<string | nu
   // the payment link opens the pay form only for an order waiting for payment: never send a link that cannot be used
   // audit (Dec 3, 2026): with Balance by Link on (B-20, Off to start), a confirmed day whose deposit was paid can pay its
   // balance on the link, so that link is usable and the reminder may carry it
-  if (approvedReminder(st).words.includes("{link}") && o.status !== "PENDING_PAYMENT" && !(await balanceLinkWorks(o, st))) return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
+  if ((approvedReminder(st).words.includes("{link}") || reminderTextWords(st).includes("{link}")) && o.status !== "PENDING_PAYMENT" && !(await balanceLinkWorks(o, st))) return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
   return null;
 }
 
@@ -100,7 +100,7 @@ async function deliver(o: OrderRow, c: NonNullable<CustomerRow>, st: St, opts: {
   const due = await dueFor(o, st);
   const dueDay = due.dueDay;
   const { payPageLink } = await import("@/lib/rental-terms");
-  const v = { order: orderNumber(o.id), balanceCents: due.cents, date: writtenDay(dueDay), link: a.words.includes("{link}") ? payPageLink(o.id) : "" };
+  const v = { order: orderNumber(o.id), balanceCents: due.cents, date: writtenDay(dueDay), link: a.words.includes("{link}") || reminderTextWords(st).includes("{link}") ? payPageLink(o.id) : "" };
   const to = c.email!.trim();
   const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
   const r = await sendOrHoldInvoiceEmail({ to, subject: fillReminder(a.subject, v), body: fillReminder(a.words, v), userId: opts.userId, now: opts.now });

@@ -13,8 +13,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/books/files-backup | GET | staff sign-in |
 | /api/admin/books/month-end | GET | staff sign-in |
 | /api/admin/books/year-end | GET | staff sign-in |
+| /api/admin/catalog-export | GET | staff sign-in |
 | /api/admin/catalog-pdf/[id] | GET | staff sign-in |
 | /api/admin/catalog-photo/[id] | GET | staff sign-in |
+| /api/admin/chart-data | GET | staff sign-in |
 | /api/admin/consent-evidence | GET | staff sign-in |
 | /api/admin/customers/[id]/export | GET | staff sign-in |
 | /api/admin/directory/export | GET | staff sign-in |
@@ -23,10 +25,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/inquiry-photo | GET | staff sign-in |
 | /api/admin/message-files/[id] | GET | staff sign-in |
 | /api/admin/music/[id] | GET | staff sign-in |
+| /api/admin/new-alerts | GET | staff sign-in |
 | /api/admin/order-changes/[id] | GET | staff sign-in |
+| /api/admin/order-docs/[orderId] | GET | staff sign-in |
 | /api/admin/orders.csv | GET | staff sign-in |
 | /api/admin/photos/[id] | GET | staff sign-in |
 | /api/admin/promo-pictures/[id]/original | GET | staff sign-in |
+| /api/admin/pull-sheet | GET | staff sign-in |
+| /api/admin/record-files/[id] | GET | staff sign-in |
 | /api/admin/softphone-token | POST | staff sign-in |
 | /api/admin/sola/transactions | GET | API key header |
 | /api/admin/sola/void | POST | API key header |

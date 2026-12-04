@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -17,8 +18,18 @@ import { db, schema } from "@/lib/db";
 const SHIFT = "time_shift";
 const ACTIVE = ["CONFIRMED", "DELIVERED", "PICKED_UP"] as const; // as the business reports (books-business-reports LIVE)
 
-const opt = async (k: "booksTimeClock" | "booksStaffItemCost" | "booksCommissions" | "booksContractorSplit") => (await import("@/lib/books-options")).booksOptionNow(k);
+const opt = async (k: "booksTimeClock" | "booksStaffItemCost" | "booksCommissions" | "booksContractorSplit" | "booksTimeClockSelf") => (await import("@/lib/books-options")).booksOptionNow(k);
 export const timeClockOn = async () => (await opt("booksTimeClock")) === "on";
+/** Every staff member clocks themselves (only themselves) on My Time Clock, while the time clock is on. Off: Books staff only. */
+export const selfClockOn = async () => (await timeClockOn()) && (await opt("booksTimeClockSelf")) === "on";
+
+/** A staff member's own shift today (open or the last one), for My Time Clock. */
+export async function myShiftNow(staffId: number, now = new Date()) {
+  const mine = (await shifts(nyDate(now), nyDate(now), now)).filter((x) => x.staffId === staffId);
+  const open = mine.find((x) => x.open) ?? null;
+  const onBreak = !!open && open.breaks.length > 0 && open.breaks[open.breaks.length - 1].to === null;
+  return { open, onBreak, today: mine };
+}
 
 type Break = { from: string; to: string | null };
 type ShiftDetails = { staffId: string; clockIn: string; clockOut?: string; breaks?: string };
@@ -49,6 +60,7 @@ const nyDate = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/N
 export async function clock(staffId: number, what: "in" | "breakStart" | "breakEnd" | "out", userId: number | null, now = new Date()) {
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (!(await timeClockOn())) throw new BooksError("The time clock is off. Books Options, Time Clock, turns it on.");
+  if (!isDbId(staffId)) throw new BooksError("Staff member not found.");
   const [u] = await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name }).from(schema.adminUsers).where(eq(schema.adminUsers.id, staffId));
   if (!u) throw new BooksError("Staff member not found.");
   const open = await openShift(staffId);
@@ -86,6 +98,7 @@ export async function fixShift(id: number, o: { clockIn: string; clockOut: strin
   const { BooksError, bookAudit } = await import("@/lib/books");
   if (s.role !== "owner") throw new BooksError("Only the Owner can fix a shift.");
   if (!o.reason.trim()) throw new BooksError("Say why the shift is fixed.");
+  if (!isDbId(id)) throw new BooksError("Shift not found.");
   const [r] = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.kind, SHIFT)));
   if (!r) throw new BooksError("Shift not found.");
   const a = Date.parse(o.clockIn);

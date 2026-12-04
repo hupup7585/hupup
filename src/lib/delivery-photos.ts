@@ -14,7 +14,12 @@ export function photoKind(head: Uint8Array): "image/jpeg" | "image/png" | "image
   return null;
 }
 
-export async function saveDeliveryPhoto(orderId: number, stop: "delivery" | "pickup", data: Uint8Array, by: { userId: number | null; name: string | null }) {
+/** New plan CR-12-9 (photoTypesOn, Off): what a photo shows. */
+export const PHOTO_TYPES = { setup: "Setup", condition: "Condition", damage: "Damage", other: "Other" } as const;
+export type PhotoType = keyof typeof PHOTO_TYPES;
+export const photoTypeOf = (v: unknown): PhotoType | null => (typeof v === "string" && Object.hasOwn(PHOTO_TYPES, v) ? (v as PhotoType) : null);
+
+export async function saveDeliveryPhoto(orderId: number, stop: "delivery" | "pickup", data: Uint8Array, by: { userId: number | null; name: string | null }, photoType: PhotoType | null = null) {
   if (!data.length || data.length > PHOTO_MAX_BYTES) throw new Error("Keep each photo under 4 MB.");
   const kind = photoKind(data.subarray(0, 16));
   if (!kind) throw new Error("That file isn't a photo (JPEG, PNG or WebP).");
@@ -25,7 +30,7 @@ export async function saveDeliveryPhoto(orderId: number, stop: "delivery" | "pic
   await r2Put(key, data, kind);
   const [row] = await db
     .insert(schema.deliveryPhotos)
-    .values({ orderId, stop, storageKey: key, contentType: kind, sizeBytes: data.length, takenBy: by.userId, takenByName: by.name })
+    .values({ orderId, stop, storageKey: key, contentType: kind, sizeBytes: data.length, takenBy: by.userId, takenByName: by.name, photoType })
     .returning();
   // A warning before anything could cost money: once, when the total first passes 8 GB
   if (used < R2_WARN_BYTES && used + data.length >= R2_WARN_BYTES && config.adminEmail())

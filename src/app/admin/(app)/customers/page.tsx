@@ -14,11 +14,11 @@ type Row = { id: number; name: string | null; phone: string; email: string | nul
 /** Customer records (Owner and Secretary). No customer login exists anywhere. */
 import { word, loadWords } from "@/lib/customer-words";
 
-export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; tag?: string; tick?: string }> }) {
   await loadWords(); // the column names in the Owner's words (Settings > Wording)
   const me = await requireStaff(["owner", "secretary"]);
   const owner = me.role === "owner";
-  const { q } = await searchParams;
+  const { q, tag, tick } = await searchParams;
   const like = q?.trim() ? likeContains(q) : null; // Admin bug 1: % and _ are searched as typed
   // A phone number however it is typed (Nov 24, 2026). Nov 25, 2026: matched at the start of the number, the start of
   // the 7-digit local part, or the last 4 (never the middle), on the customer's phone and any number on their orders;
@@ -39,6 +39,16 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       ) x
       ORDER BY ${digits ? sql`${phoneRankSql(sql`x.matched_phone`, digits)}, ` : sql``}x.created_at DESC LIMIT 300`)
   ).rows as Row[];
+  // new plan A468 / A483 (customerTagsOn, customerChecklistOn; Off): filter by a tag or a ticked checklist item
+  const CP = await import("@/lib/customer-profile");
+  const cpSt = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const tagOn = CP.customerTagsOn(cpSt);
+  const tickOn = CP.customerChecklistOn(cpSt) && CP.checklistItems(cpSt).length > 0;
+  const tagF = tagOn && tag ? tag.slice(0, 30) : "";
+  const tickF = tickOn && tick ? tick.slice(0, 60) : "";
+  const keep = tagF || tickF ? new Set(await CP.customersMatching({ tag: tagF || undefined, tick: tickF || undefined })) : null;
+  const shown = keep ? rows.filter((r) => keep.has(Number(r.id))) : rows;
+  const tagList = tagOn ? await CP.allTags() : [];
   // The same number in the directory list (Owner): shown with the household, so it is clear what matched
   // Settings plan step 4: the Owner's switch "Customers: show directory matches" (on at first)
   const dirOn = String((await (await import("@/lib/settings")).getSettings()).customersDirectoryMatchesOn) !== "false";
@@ -57,11 +67,28 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             <Link href="/admin/customers/directory" className="text-sm font-bold text-navy" data-directory-link>
               Directory List
             </Link>
+            {cpSt.customerImportOn === true && (
+              <Link href="/admin/customers/import" className="text-sm font-bold text-navy" data-customer-import-link>
+                Import Customers
+              </Link>
+            )}
           </div>
         )}
       </div>
       <form className="card mb-5 flex gap-2 p-4">
         <input name="q" defaultValue={q} placeholder="Name, phone, email or address" className="input" />
+        {tagOn && (
+          <select name="tag" defaultValue={tagF} className="input w-auto" aria-label="Filter by Tag" data-filter-tag>
+            <option value="">Any Tag</option>
+            {tagList.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        )}
+        {tickOn && (
+          <select name="tick" defaultValue={tickF} className="input w-auto" aria-label="Filter by Checklist" data-filter-tick>
+            <option value="">Any Checklist</option>
+            {CP.checklistItems(cpSt).map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        )}
         <button className="btn-dark">Search</button>
       </form>
       <div className="card overflow-x-auto p-4">
@@ -73,7 +100,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             </tr>
           </thead>
           <tbody>
-            {rows.map((c) => (
+            {shown.map((c) => (
               <tr key={c.id} className="border-t border-line">
                 <td className="py-2.5 font-semibold"><Link className="hover:underline" href={`/admin/customers/${c.id}`}>{c.name || "Unknown caller"}</Link>{c.is_test && <span data-test-entry className="ml-2 rounded-full bg-bg px-2 py-0.5 text-xs font-bold text-muted ring-1 ring-line">Test entry</span>}</td>
                 <td>
@@ -86,7 +113,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
                 <td>{c.sms_opt_out ? <span className="font-semibold text-[#C83A2F]">Replied STOP</span> : c.marketing_opt_in ? "Promos: yes" : ""}</td>
               </tr>
             ))}
-            {!rows.length && (
+            {!shown.length && (
               <tr><td colSpan={6} className="py-6 text-center text-muted">No customers found.</td></tr>
             )}
           </tbody>

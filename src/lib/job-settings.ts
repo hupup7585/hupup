@@ -29,6 +29,7 @@ export const JOB_LIST = [
   { name: "Scheduled emails", locked: "" },
   { name: "Your own triggers", locked: "" }, // deep check A-23
   { name: "Review requests", locked: "" }, // deep check A-20
+  { name: "Staff shift reminder texts", locked: "" }, // A47 (Off unless Minutes Before is set)
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
   { name: "Weekly backup by email", locked: "" },

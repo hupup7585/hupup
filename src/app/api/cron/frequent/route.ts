@@ -54,6 +54,7 @@ export async function GET(req: Request) {
     // Q24 (Abraham, Dec 2, 2026): Sola checks 5, 10 and 60 minutes after a caller hung up during a phone card payment
     // Payments deep check Dec 2 items 19, 20, 22, 24: the Sola health check (every 15 minutes) and the daily payment
     // checks, only while one of them is switched on (a small file says when; the database sleeps otherwise)
+    if (await wakeDue("shift-reminders")) out.shiftReminders = await runJob("Staff shift reminder texts (when due)", async () => (await import("@/lib/shift-reminders")).runShiftReminders()); // A47 (Off)
     if (await wakeDue("payments-daily")) out.paymentsDaily = await runJob("Payment checks (when due)", async () => (await import("@/lib/payments-daily")).runPaymentsDaily());
     if (await wakeDue("phone-hangup-checks")) out.hangupChecks = await runJob("Phone hang-up checks (when due)", async () => (await import("@/lib/hangup-checks")).runHangupChecks());
     if (await recheckDue()) {
@@ -103,6 +104,7 @@ export async function GET(req: Request) {
   await runJob("Your own triggers (every 3 hours)", async () => (await import("@/lib/own-triggers")).runOwnTriggers());
   // deep check A-20: review requests after pickup (only while "Ask for a review after pickup" is on; Off = nothing)
   await runJob("Review requests (every 3 hours)", async () => (await import("@/lib/review-requests")).runReviewRequests());
+  await runJob("Staff shift reminder texts (every 3 hours)", async () => (await import("@/lib/shift-reminders")).runShiftReminders()); // A47: sets the next wake (Off = nothing)
   await runJob("New-device alerts held for Shabbos (every 3 hours)", async () => (await import("@/lib/known-devices")).sendPendingDeviceAlerts());
   // Schedule send in the Admin Inbox (Abraham, Nov 19, 2026)
   const scheduledEmails = await runJob("Scheduled emails (every 3 hours)", () => sendScheduledEmails());
