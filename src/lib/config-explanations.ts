@@ -305,7 +305,22 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     what: "How many days after the rental day an order still counts for the order status (3 to start; 0 = upcoming orders only).",
     where: "The main menu on the hotline.",
     ifChanged: "The next call uses it.",
+  },  phoneCallbackOffer: {
+    what: "P-B (Abraham approved Dec 4, 2026): a caller waiting on hold for a staff person longer than the set time hears \"To get a call back instead of waiting, press 1.\" The caller picks the number (the one they are calling from, or another, read back), keeps their place, and the call ends. The Dashboard lists the call backs in wait order; staff tap Call Back, then Called. Never on Shabbos or Yom Tov: the list waits. On: only once its lines are approved and the hold music is on. Off (today): nothing changes.",
+    where: "The wait for staff on the hotline, and the Call Backs card on the Dashboard.",
+    ifChanged: "The next caller who waits.",
   },
+  phoneCallbackOfferSeconds: {
+    what: "How long a caller waits on hold before the call back offer plays (120 seconds to start; 30 to 900). It plays again each minute after that.",
+    where: "The wait for staff on the hotline.",
+    ifChanged: "The next caller who waits.",
+  },
+  phoneCallbackLines: {
+    what: "Which staff lines offer the call back (4 = customer service to start). Type line numbers separated by commas.",
+    where: "The wait for staff on the hotline.",
+    ifChanged: "The next caller who waits.",
+  },
+
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",

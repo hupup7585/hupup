@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (493; money or costs: 17)
+## Switches That Start Off (495; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -311,6 +311,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] paymentReminderTextsOn (money or costs): Payments item A45. The payment reminder sent as a text as well as the email.
 - [ ] paymentRemindersOn: Complete Rental System items 75 to 79: emails the customer a reminder about the balance still due on an order, before or after the day it is due. Messages only: a reminder never charges a card, cancels an order or takes 
 - [ ] phoneBox18NoKeyBooks: On: when a caller presses no key on the screen that offers to book the item for the date they chose, the item is booked for that date, the same as pressing 1, and the call goes on to the next step. Off (today): the scree
+- [ ] phoneCallbackOffer: P-B (Abraham approved Dec 4, 2026): a caller waiting on hold for a staff person longer than the set time hears "To get a call back instead of waiting, press 1." The caller picks the number (the one they are calling from,
 - [ ] phoneCatsMore: Key 9 on the phone's categories menu lists the active categories that have no phone key from 1 to 7, up to nine. Off by default, as today. Its two lines are new words waiting for Abraham; until he approves them the live 
 - [ ] phoneCheckoutSmsFirst: Off (default, today): the delivery instructions question (Box 34) comes first, then the order texts question (Box 49). On: the order texts question comes first. The words do not change; star and silence follow the order 
 - [ ] phoneCouponOn: Off (today). On: in the phone cart the caller hears 'To enter a coupon code, press 7', types the code on the keypad and presses pound; a code from the Owner's coupon list (Settings, Coupons) made only of numbers is added
@@ -318,6 +319,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] phoneExtraBalloonsOn: Turn this on to let phone callers add more than 12 balloons.
 - [ ] phoneMutzeRegularWeeks: When on, the phone would offer Mutze Shabbos every Mutze Shabbos (not on a Yom Tov night), at the regular-weeks Mutze Shabbos price, with the same delivery after Shabbos and Sunday 9:00 AM pickup as Chanukah.
 - [ ] phoneOfferTakenDaysOnlySingle: Items that are the only one in their category (no other size to offer) get the menu with only the nearest days. Off (the starting value): the same menu as every item, as today.
+- [ ] phoneOrderStatus: P-A (Abraham approved Dec 4, 2026): when the caller's number matches an upcoming or recent order, the main menu offers "For your order status, press 5." It reads the order day, the items, the delivery time window, paid o
 - [ ] phonePayDeclinesBlockOn: Payments deep check (Dec 2, 2026) item 7. Turns on the declines limit: after this many card tries by phone that did not go through from one number in the block window, card by phone is blocked for that number (unlock in 
 - [ ] phonePayMatchByOrder: Payments deep check (Dec 2, 2026) item 5. With hold music on, Sola sees our hotline number, not the caller's, so two callers paying the same amount at the same moment cannot be told apart. If Sola PhonePay accepts an inv
 - [ ] phonePayPinOneTimeUrl: Payments deep check (Dec 2, 2026) item 18. To start a card payment, the phone line sends Sola PhonePay our merchant code, the amount and the order number as key tones. Twilio keeps every answer the line gives, so anyone 

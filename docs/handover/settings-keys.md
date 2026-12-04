@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1942 keys.
+1945 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1003,6 +1003,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneBookWindowByCategory | Phone booking window for each category | Bookings | its own page |
 | phoneBox18NoKeyBooks | Box 18: No Key Books the Date | Phone: bookings | All Settings |
 | phoneCacheSeconds | Phone Recordings: Seconds to Keep the Loaded List (0 = Off) | Phone: timing | All Settings |
+| phoneCallbackLines | Call Back Offer: Lines That Offer It | Phone: ringing | All Settings |
+| phoneCallbackOffer | Call Back Offer Instead of Waiting on Hold | Phone: ringing | All Settings |
+| phoneCallbackOfferSeconds | Call Back Offer: Seconds of Waiting Before It Plays | Phone: ringing | All Settings |
 | phoneCardOptionNoKey | Card payment offer (box 140), no key: the card or the payment link | Phone: timing | All Settings |
 | phoneCardProvider | Card payment service on the phone | Payments | its own page |
 | phoneCardStopMinutes | Phone card payments: minutes before the Shabbos cut-off with no new card payment | Payments | All Settings |

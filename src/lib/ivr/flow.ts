@@ -114,6 +114,7 @@ import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished,
 import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
+import { CALLBACK_LINES, callbackLines, callbackOfferSeconds } from "@/lib/callback-list";
 import { ORDER_STATUS_LINES, callerStatusOrderIds, orderStatusFacts, orderStatusKey, spokenKey } from "@/lib/ivr/order-status";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
@@ -2600,6 +2601,17 @@ function itemsAnd(items: { qty: number; name: string }[]) {
   for (const i of items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
   const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
   return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+}
+
+/** P-B: the call back is saved with the time the wait started (the caller keeps their place), then goodbye. */
+async function callbackSave(ctx: Ctx, vr: VR, phone: string, k: string) {
+  const d = ctx.session?.data;
+  const since = Number(d?.firstRingAt ?? d?.ringStart ?? Date.now());
+  await updateSession(ctx.callSid, { outcome: "forwarded", data: { cbLeaving: undefined, cbPhone: undefined, missed: undefined, callbackReq: { phone, at: Date.now(), since, line: k } } }, ctx.session);
+  await track(ctx.callSid, "step", `Call back saved for ${last4(phone)}`, { line: k }, "cb-saved");
+  sp(vr, ctx, "cb_saved");
+  vr.hangup();
+  return vr;
 }
 
 /**
@@ -10195,6 +10207,17 @@ const handlers: Record<string, Handler> = {
       const lastPhone = d?.p29I !== undefined && d.p29I + 1 >= p29Phones(ctx.session?.data, settings, k, ctx.session?.fromNumber ?? ctx.from).length;
       if (d?.p29At && d.p29I !== undefined && !d.staffLegs?.length && Date.now() - d.p29At > (tv.timerStaffP29Ring + (lastPhone ? 0 : tv.timerStaffP29Gap) + 5) * 1000) await p29Next(ctx.callSid, k, d.p29I).catch(() => undefined);
     }
+    // P-B (Admin "phoneCallbackOffer", off): after the set wait, "To get a call back instead of waiting, press 1." (again
+    // each minute); key 1 leaves the queue for the number steps, keeping the caller's place in the call back list
+    const sx = settings as Record<string, unknown>;
+    const waited = Number(ctx.body.QueueTime ?? 0);
+    if (sx.phoneCallbackOffer === true && CALLBACK_LINES.every((key) => !promptWaiting(ctx.prompts, key)) && callbackLines(sx).includes(k) && waited >= callbackOfferSeconds(sx) && Date.now() - Number(ctx.session?.data.cbOfferedAt ?? 0) >= 60_000) {
+      await updateSession(ctx.callSid, { data: { cbOfferedAt: Date.now() } }, ctx.session);
+      await track(ctx.callSid, "step", "Waiting for staff: call back offer", { waited }, "staff-hold");
+      const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: 4, action: url("cb-key", { k }), method: "POST" });
+      sp(g, ctx, "cb_offer");
+      return vr; // no key: Twilio asks for the wait music again
+    }
     if ((!p29 && ctx.query.get("rb") === "1") || Number(ctx.body.QueueTime ?? 0) < ringFirst) {
       // item 21: no hold music chosen for this wait: the usual US ringing (2 s on, 4 s off), as while a phone rings
       for (let sec = 0; sec < 6; sec++) vr.play(`${config.baseUrl()}/audio/${sec < 2 ? "ring-on-1s" : "ring-off-1s"}.wav`);
@@ -10218,8 +10241,86 @@ const handlers: Record<string, Handler> = {
       vr.hangup();
       return vr;
     }
+    // P-B: the caller pressed 1 for a call back: the number steps (never the voicemail)
+    if (result === "leave" && ctx.session?.data.cbLeaving) return back(vr, "cb-which", { k });
     await updateSession(ctx.callSid, { data: { missed: "no_answer" } }, ctx.session);
     return back(vr, "voicemail", { x: k });
+  },
+
+  /** P-B: a key during the call back offer: 1 leaves the queue (the number steps next); any other key, the wait goes on. */
+  async "cb-key"(ctx, vr) {
+    const k = (RING_KEYS as readonly string[]).includes(ctx.query.get("k") ?? "") ? (ctx.query.get("k") as RingKey) : "4";
+    await track(ctx.callSid, "step", ctx.body.Digits === "1" ? "Waiting for staff: call back chosen" : "Waiting for staff: not a call back key", { key: ctx.body.Digits ?? "" }, "cb-key");
+    if (ctx.body.Digits !== "1") return back(vr, "staff-hold", { k });
+    await updateSession(ctx.callSid, { data: { cbLeaving: k } }, ctx.session);
+    vr.leave(); // the queue's end step (staff-queue-exit) sends the caller to cb-which
+    return vr;
+  },
+
+  /** P-B: which number to call back: the calling number (1) or another (2); a hidden number types one. */
+  "cb-which"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    if (!usPhone(ctx.session?.fromNumber ?? ctx.from)) return back(vr, "cb-enter", { k });
+    const g = keypad(vr, url("cb-which-choice", { k }));
+    sp(g, ctx, "cb_which");
+    return repeatMenu(vr, ctx, "cb-which", { k });
+  },
+
+  async "cb-which-choice"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    const d = ctx.body.Digits;
+    if (d === "1") {
+      const to = usPhone(ctx.session?.fromNumber ?? ctx.from);
+      return to ? callbackSave(ctx, vr, to, k) : back(vr, "cb-enter", { k });
+    }
+    if (d === "2") return back(vr, "cb-enter", { k });
+    if (d === "*") return back(vr, "ring", { k }); // star: back to waiting (the ringing starts again)
+    sp(vr, ctx, "not_valid");
+    return back(vr, "cb-which", { k });
+  },
+
+  /** P-B: the approved shared number steps (box 143 and 144): type the number, then the read-back. */
+  "cb-enter"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    const t = ctx.query.get("t") ?? undefined;
+    const g = keypad(vr, url("cb-heard", { k, t }), { numDigits: 11, timeout: T(vr, "timerPhoneDigits"), ...STAR_NOW });
+    sp(g, ctx, "text_enter");
+    return repeatMenu(vr, ctx, "cb-enter", { k, t });
+  },
+
+  async "cb-heard"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    const digits = ctx.body.Digits || "";
+    if (digits.includes("*")) return usPhone(ctx.session?.fromNumber ?? ctx.from) ? back(vr, "cb-which", { k }) : back(vr, "ring", { k });
+    const e164 = tenDigitNumber(digits);
+    if (!e164) {
+      sp(vr, ctx, "not_valid");
+      const t = Number(ctx.query.get("t") || 0) + 1;
+      if (t >= T(vr, "timerTypedNumberTries")) return back(vr, "ring", { k }); // three wrong numbers: back to waiting
+      return back(vr, "cb-enter", { k, t });
+    }
+    await updateSession(ctx.callSid, { data: { cbPhone: e164 } }, ctx.session);
+    return back(vr, "cb-heard-again", { k });
+  },
+
+  "cb-heard-again"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    const n = ctx.session?.data.cbPhone;
+    if (!n) return back(vr, "cb-enter", { k });
+    const g = keypad(vr, url("cb-confirm", { k }));
+    sp(g, ctx, "text_heard", { number: readBack(n) });
+    return repeatMenu(vr, ctx, "cb-heard-again", { k });
+  },
+
+  async "cb-confirm"(ctx, vr) {
+    const k = ctx.query.get("k") ?? "4";
+    const d = ctx.body.Digits;
+    const to = ctx.session?.data.cbPhone;
+    if (d === "1" && to) return callbackSave(ctx, vr, to, k);
+    if (d === "2") return back(vr, "cb-enter", { k });
+    if (d === "*") return back(vr, "cb-which", { k });
+    sp(vr, ctx, "not_valid");
+    return back(vr, "cb-heard-again", { k });
   },
 
   /** A staff phone answered a held call: the announcement (press 1 to take it), or straight through without it. */

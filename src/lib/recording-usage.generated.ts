@@ -512,6 +512,18 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  "cats_more_item": [
   "lib/ivr/flow.ts"
  ],
+ "cb_offer": [
+  "lib/callback-list.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "cb_saved": [
+  "lib/callback-list.ts",
+  "lib/ivr/flow.ts"
+ ],
+ "cb_which": [
+  "lib/callback-list.ts",
+  "lib/ivr/flow.ts"
+ ],
  "checkout_includes": [
   "lib/ivr/flow.ts"
  ],

@@ -6689,6 +6689,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "phoneOrderStatusRecentDays": [
   "lib/ivr/order-status.ts"
  ],
+ "phoneCallbackOffer": [
+  "app/admin/(app)/CallbacksCard.tsx",
+  "app/admin/(app)/page.tsx",
+  "lib/callback-list.ts",
+  "lib/ivr/flow.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneCallbackOfferSeconds": [
+  "lib/callback-list.ts"
+ ],
+ "phoneCallbackLines": [
+  "lib/callback-list.ts"
+ ],
  "catsKey0Cart": [
   "lib/ivr/flow.ts"
  ],

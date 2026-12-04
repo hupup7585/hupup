@@ -1865,6 +1865,9 @@ export const SETTING_DEFAULTS = {
   phoneOrderStatus: false, // P-A (Abraham approved Dec 4, 2026, 11:00 AM ET): order status by caller number (off; draft lines)
   phoneOrderStatusKey: "5", // P-A: the main menu key for the order status offer (5 or pound; proposed to Hark)
   phoneOrderStatusRecentDays: "3", // P-A: orders this many days back still count as recent (0 to 30)
+  phoneCallbackOffer: false, // P-B (Abraham approved Dec 4, 2026): call back offer instead of waiting on hold (off; draft lines)
+  phoneCallbackOfferSeconds: "120", // P-B: seconds of waiting before the offer (30 to 900)
+  phoneCallbackLines: "4", // P-B: the staff lines that offer it (4 = customer service)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)

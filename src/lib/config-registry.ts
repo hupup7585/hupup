@@ -1481,6 +1481,9 @@ const EXACT: Record<string, Spec> = {
   phoneOrderStatus: { mode: "edit", label: "Order Status by Caller Number", group: "Phone: menus", type: "bool" }, // P-A
   phoneOrderStatusKey: { mode: "edit", label: "Order Status: Main Menu Key", group: "Phone: menus", type: "choice", choices: ["5", "#"] }, // P-A
   phoneOrderStatusRecentDays: { mode: "edit", label: "Order Status: Days a Past Order Still Counts", group: "Phone: menus", type: "number", min: 0, max: 30 }, // P-A
+  phoneCallbackOffer: { mode: "edit", label: "Call Back Offer Instead of Waiting on Hold", group: "Phone: ringing", type: "bool" }, // P-B
+  phoneCallbackOfferSeconds: { mode: "edit", label: "Call Back Offer: Seconds of Waiting Before It Plays", group: "Phone: ringing", type: "number", min: 30, max: 900 }, // P-B
+  phoneCallbackLines: { mode: "edit", label: "Call Back Offer: Lines That Offer It", group: "Phone: ringing", type: "text", rule: (v) => (v.split(/[\s,]+/).filter(Boolean).every((x) => /^[0-9]$/.test(x)) ? null : "Type line numbers (0 to 9) separated by commas.") }, // P-B
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15

@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1444 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1447 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -894,6 +894,14 @@ To delete and re-record, press 3. |
 | promo_bad | Step 3: not 10 digits | Sorry, that number did not work. Please try again. |
 | promo_final | Final line | Thanks! We just sent a text. Reply YES within 24 hours to finish signing up. |
 | promo_disclosure | Disclosure line (right after the Final line) | Message and data rates may apply, and you are signed up only after you reply YES to our confirmation text. |
+
+## Staff wait and call back
+
+| Slot | Line | Exact text |
+|---|---|---|
+| cb_offer | Call back offer while waiting for staff (draft, waiting for Abraham; Admin phoneCallbackOffer, P-B Dec 4, 2026) | To get a call back instead of waiting, press 1. |
+| cb_which | Call back: which number (draft, waiting for Abraham; P-B) | To get the call back at the number you are calling from, press 1. To enter a different number, press 2. |
+| cb_saved | Call back: saved, goodbye (draft, waiting for Abraham; P-B) | Thank you. You keep your place in line, and a customer service representative will call you back as soon as possible. Goodbye. |
 
 ## Pay by keypad
 
