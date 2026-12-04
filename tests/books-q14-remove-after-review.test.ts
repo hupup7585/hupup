@@ -41,3 +41,19 @@ describe("Q14: remove old Books files after review", () => {
     expect(readFileSync("src/app/admin/(app)/bookkeeping/files/[id]/route.ts", "utf8")).toContain("status: 410");
   });
 });
+
+describe("Books audit Dec 4: an old file still needed inside the years kept is never removed", () => {
+  it("an old exempt certificate reused on a new booking is listed as still needed and refused", async () => {
+    const { filesPastRetention } = await import("@/lib/books-retention");
+    const { orderNumber } = await import("@/lib/order-number");
+    const [cert] = await db.insert(schema.bookFiles).values({ name: "st119-2017.pdf", contentType: "application/pdf", sizeBytes: 4, data: Buffer.from("%PDF"), createdAt: new Date("2017-03-01T12:00:00Z") }).returning();
+    const [o] = await db.insert(schema.orders).values({ status: "CONFIRMED", channel: "PHONE", eventDate: "2026-12-20", pickupDate: "2026-12-21", subtotalCents: 100, totalCents: 100, taxExempt: true, exemptFileId: cert.id } as never).returning();
+    await saveSetting("booksRetentionYears", "7");
+    await saveSetting("booksRetentionRemove", "afterReview");
+    const row = (await filesPastRetention(today))!.rows.find((r) => r.id === cert.id)!;
+    expect(row.stillNeeded).toBe(`Order ${orderNumber(o.id)}`);
+    await expect(go(cert.id)).rejects.toThrow(/still needed by Order/);
+    expect((await db.select().from(schema.bookFiles)).find((r) => r.id === cert.id)!.sizeBytes).toBe(4);
+  });
+});
+

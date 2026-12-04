@@ -1250,10 +1250,11 @@ export async function recheckHolds(orderIds: number[]): Promise<{ orderId: numbe
 }
 
 /** Keeps every day of the caller's cart held while they keep going (Audit C2): only holds still active are renewed. */
-export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: boolean } = {}) {
+export async function keepCartHeld(orderIds: number[], opts: { keyPressed?: boolean; waitingForStaff?: boolean } = {}) {
   if (!orderIds.length) return;
-  // P30: only a key press starts the hold minutes again (a step with no key leaves the hold as it is)
-  if (!opts.keyPressed && (await cartHoldP30On())) return;
+  // P30: only a key press starts the hold minutes again (a step with no key leaves the hold as it is). Phone audit
+  // (Dec 4, 2026): a caller waiting on hold music for staff cannot press keys, so that wait keeps the cart too
+  if (!opts.keyPressed && !opts.waitingForStaff && (await cartHoldP30On())) return;
   const holdMinutes = await phoneHoldMinutes(); // read before any transaction (item 11)
   // Box 30 (Abraham, Nov 24, 2026): while the caller presses keys the cart never runs out, so a key press renews the
   // hold even if its time just passed (as long as it was not released yet); any other step renews only active holds

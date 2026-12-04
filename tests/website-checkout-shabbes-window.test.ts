@@ -70,7 +70,7 @@ describe("website checkout: shkiah to Rabbeinu Tam", () => {
       }
     }
     expect(checked).toBeGreaterThan(1000);
-  });
+  }, 120_000); // a two-year scan: about 42 s under full-suite load (Main, Dec 4), so its own limit
   // The pay page and its closed notice are the main phone session's files (phone work board, Nov 29, 2026): whether
   // they use this window is its call, so no pay page check here (Abraham's Shabbes words are on live).
 });

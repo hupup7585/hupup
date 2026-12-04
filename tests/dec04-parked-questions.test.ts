@@ -80,10 +80,20 @@ describe("Dec 4 parked questions: off by default, drafts until approved", () => 
     await set("deliveryOceanAloneAsBalloon", true);
   });
 
+  it("P11 with no card payment on the call: as today by default; operator and text use existing steps", () => {
+    expect((SETTING_DEFAULTS as Record<string, unknown>).payNowNoCardGo).toBe("today");
+    expect(REGISTRY).toContain(`  payNowNoCardGo: { mode: "edit"`);
+    expect(FLOW).toMatch(/if \(alt === "operator"\) return back\(vr, "ring", \{ k: "4" \}\);/);
+    expect(FLOW).toMatch(/if \(alt === "text"\) return back\(vr, "tx-which", \{ p: "pay", o \}\);/);
+  });
+
   it("the Terms link failure, the street search and the ocean price lines check their switch and their approved words", () => {
     expect(FLOW).toMatch(/termsLinkFailGo === "terms" && !promptWaiting\(ctx\.prompts, "went_wrong_try"\)/);
     expect(FLOW).toMatch(/streetMoreLettersLine === true && !promptWaiting\(ctx\.prompts, "street_search_more_letters"\)/);
     expect(FLOW).toMatch(/oceanPriceChangeLine !== true \|\| promptWaiting\(ctx\.prompts, "ocean_price_changed"\)/);
     expect(FLOW.match(/termsLinkFailed\(ctx, vr, n\)/g)?.length).toBe(3);
+    // phone audit (Dec 4, 2026): the Terms step only once per call; ocean balls by their category kind, never the name
+    expect(FLOW).toMatch(/!\(ctx\.session\?\.data as \{ termsFailRetried\?: boolean \} \| undefined\)\?\.termsFailRetried/);
+    expect(FLOW).toMatch(/categoryKind\(\{ id: r\.catId, name: r\.cat \}, types\) === "ocean_balls"/);
   });
 });
