@@ -102,6 +102,18 @@ describe("document options", () => {
     expect(html).toContain("Hup Up Attractions Inc.");
     expect(html).toContain("The Rental For All Your Occasions");
     expect(Object.keys(DOC_TRANSLATIONS.fr).sort()).toEqual(Object.keys(DOC_TRANSLATIONS.es).sort());
+    // French: chosen but not approved shows English; approved shows French, the business name stays
+    await set("booksDocLanguage", "fr");
+    expect((await docView(doc)).lang).toBe("");
+    await set("booksDocWordsApproved", "event, sender, es, fr");
+    const f = await docView(doc);
+    expect(f.lang).toBe("fr");
+    const fhtml = await render(f);
+    expect(fhtml).toContain("Facture");
+    expect(fhtml).toContain("Facturer à");
+    expect(fhtml).toContain("Hup Up Attractions Inc.");
+    await set("booksDocLanguage", "");
+    expect((await docView(doc)).lang).toBe("");
     expect(parseApproved("event, xx").error).toMatch(/Not known: xx/);
   });
 });
