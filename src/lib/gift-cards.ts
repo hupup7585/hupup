@@ -82,14 +82,23 @@ export async function takeFromGiftCard(code: string, orderId: number, cents: num
   });
 }
 
-/** Puts a use back (the order's payment was refused): a line with the opposite amount, never a delete. */
-export async function putBackGiftCardUse(useId: number, why: string, by: By): Promise<void> {
-  await db.transaction(async (tx) => {
+/**
+ * Puts a use back (the order's payment was refused): a line with the opposite amount, never a delete.
+ * Payments audit (Dec 4, 2026): a use is put back once only (a second call, e.g. a retry, changes nothing; the put-back
+ * line names its use), and the put-back is in the Activity log like every other gift card change.
+ */
+export const putBackNote = (useId: number, why: string) => `Put back (use ${useId}): ${why.slice(0, 200)}`;
+export async function putBackGiftCardUse(useId: number, why: string, by: By): Promise<boolean> {
+  return db.transaction(async (tx) => {
     const [u] = await tx.select().from(schema.giftCardUses).where(eq(schema.giftCardUses.id, useId)).limit(1);
-    if (!u || u.cents <= 0) return;
+    if (!u || u.cents <= 0) return false;
     await tx.execute(sql`SELECT id FROM gift_cards WHERE id = ${u.giftCardId} FOR UPDATE`);
+    const done = await tx.execute(sql`SELECT 1 FROM gift_card_uses WHERE gift_card_id = ${u.giftCardId} AND note LIKE ${`Put back (use ${useId}):%`} LIMIT 1`);
+    if (done.rows.length) return false;
     await tx.execute(sql`UPDATE gift_cards SET balance_cents = balance_cents + ${u.cents} WHERE id = ${u.giftCardId}`);
-    await tx.insert(schema.giftCardUses).values({ giftCardId: u.giftCardId, orderId: u.orderId, cents: -u.cents, note: `Put back: ${why.slice(0, 200)}`, byUser: by.userId });
+    await tx.insert(schema.giftCardUses).values({ giftCardId: u.giftCardId, orderId: u.orderId, cents: -u.cents, note: putBackNote(useId, why), byUser: by.userId });
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.put_back", entityType: "gift_card", entityId: String(u.giftCardId), after: { useId, orderId: u.orderId, cents: u.cents, why: why.slice(0, 200), by: by.name } });
+    return true;
   });
 }
 
@@ -97,10 +106,16 @@ export async function putBackGiftCardUse(useId: number, why: string, by: By): Pr
 export async function voidGiftCard(code: string, reason: string, by: By): Promise<{ ok: boolean; message: string }> {
   const why = reason.trim().slice(0, 300);
   if (!why) return { ok: false, message: "Say why the gift card is voided." };
-  const [g] = await db.select().from(schema.giftCards).where(eq(schema.giftCards.code, cleanCode(code))).limit(1);
-  if (!g) return { ok: false, message: "No gift card has this code." };
-  if (g.status !== "active") return { ok: false, message: "This gift card is already voided." };
-  await db.update(schema.giftCards).set({ status: "voided", note: `${g.note ? `${g.note} | ` : ""}Voided: ${why}` }).where(eq(schema.giftCards.id, g.id));
-  await db.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.voided", entityType: "gift_card", entityId: String(g.id), after: { code: g.code, balanceCents: g.balanceCents, reason: why, by: by.name } });
-  return { ok: true, message: `Gift card ${g.code} voided (${usd(g.balanceCents)} was left). Nothing was refunded.` };
+  // Payments audit (Dec 4, 2026): under the card's lock, like a use, so a use at the same moment is never missed in
+  // the balance the log and the message show
+  return db.transaction(async (tx) => {
+    const c = cleanCode(code);
+    await tx.execute(sql`SELECT id FROM gift_cards WHERE code = ${c} FOR UPDATE`);
+    const [g] = await tx.select().from(schema.giftCards).where(eq(schema.giftCards.code, c)).limit(1);
+    if (!g) return { ok: false, message: "No gift card has this code." };
+    if (g.status !== "active") return { ok: false, message: "This gift card is already voided." };
+    await tx.update(schema.giftCards).set({ status: "voided", note: `${g.note ? `${g.note} | ` : ""}Voided: ${why}` }).where(eq(schema.giftCards.id, g.id));
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "gift_card.voided", entityType: "gift_card", entityId: String(g.id), after: { code: g.code, balanceCents: g.balanceCents, reason: why, by: by.name } });
+    return { ok: true, message: `Gift card ${g.code} voided (${usd(g.balanceCents)} was left). Nothing was refunded.` };
+  });
 }
