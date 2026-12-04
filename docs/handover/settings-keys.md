@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1854 keys.
+1892 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -23,6 +23,28 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | adminIpAllowList | Admin: the Secretary may use Admin only from these internet addresses (one per line; blank = anywhere) | System | All Settings |
 | adminLinkHoldMinutes | Payment Link Hold: Admin New Booking (Minutes) | Payments | All Settings |
 | afterLastTry | After the Last Card Try on the Phone | Payments | All Settings |
+| afterSaleReferralChannel | After-Sale Messages: Referral Invitation: by Email, Text or Both | Texts and emails | All Settings |
+| afterSaleReferralDaysAfter | After-Sale Messages: Referral Invitation: Days After Pickup | Texts and emails | All Settings |
+| afterSaleReferralMessageWords | After-Sale Referral Invitation: Words (Approved) | Customer words | its own page |
+| afterSaleReferralMessageWordsDraft | After-Sale Referral Invitation: Words (Draft) | Customer words | its own page |
+| afterSaleReferralOn | After-Sale Messages: Send the Referral Invitation | Texts and emails | All Settings |
+| afterSaleReferralSubjectWords | After-Sale Referral Invitation: Email Subject (Approved) | Customer words | its own page |
+| afterSaleReferralSubjectWordsDraft | After-Sale Referral Invitation: Email Subject (Draft) | Customer words | its own page |
+| afterSaleSurveyChannel | After-Sale Messages: Survey Message: by Email, Text or Both | Texts and emails | All Settings |
+| afterSaleSurveyDaysAfter | After-Sale Messages: Survey Message: Days After Pickup | Texts and emails | All Settings |
+| afterSaleSurveyLink | After-Sale Messages: Survey Link (Put {link} in the Words) | Texts and emails | All Settings |
+| afterSaleSurveyMessageWords | After-Sale Survey Message: Words (Approved) | Customer words | its own page |
+| afterSaleSurveyMessageWordsDraft | After-Sale Survey Message: Words (Draft) | Customer words | its own page |
+| afterSaleSurveyOn | After-Sale Messages: Send the Survey Message | Texts and emails | All Settings |
+| afterSaleSurveySubjectWords | After-Sale Survey Message: Email Subject (Approved) | Customer words | its own page |
+| afterSaleSurveySubjectWordsDraft | After-Sale Survey Message: Email Subject (Draft) | Customer words | its own page |
+| afterSaleUpsellChannel | After-Sale Messages: Add-On Suggestion: by Email, Text or Both | Texts and emails | All Settings |
+| afterSaleUpsellDaysAfter | After-Sale Messages: Add-On Suggestion: Days After the Booking | Texts and emails | All Settings |
+| afterSaleUpsellMessageWords | After-Sale Add-On Suggestion: Words (Approved) | Customer words | its own page |
+| afterSaleUpsellMessageWordsDraft | After-Sale Add-On Suggestion: Words (Draft) | Customer words | its own page |
+| afterSaleUpsellOn | After-Sale Messages: Send the Add-On Suggestion | Texts and emails | All Settings |
+| afterSaleUpsellSubjectWords | After-Sale Add-On Suggestion: Email Subject (Approved) | Customer words | its own page |
+| afterSaleUpsellSubjectWordsDraft | After-Sale Add-On Suggestion: Email Subject (Draft) | Customer words | its own page |
 | alertNamesFirstFirst | Names in Alerts First Name First | Texts and emails | All Settings |
 | allowLetsInPrompts | Allow "Let's" in Phone Lines | Phone: voice | All Settings |
 | amendmentPdfOn | Order page: Changes After Booking with a PDF of every Edit Order change | Payments | All Settings |
@@ -302,6 +324,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | catPhotoCropOn | Item Tools: Photo Focus Point and Zoom | Catalog | All Settings |
 | catStaffOnlyOn | Item Tools: Staff Only Items Hidden From the Website | Catalog | All Settings |
 | catVideoOn | Item Tools: Video Link per Item | Catalog | All Settings |
+| changedTimeSubjectWords | Changed delivery time email subject (approved) | Settings | its own page |
+| changedTimeSubjectWordsDraft | Changed delivery time email subject (draft) | Settings | its own page |
+| changedTimeTextWords | Changed delivery time message (approved) | Settings | its own page |
+| changedTimeTextWordsDraft | Changed delivery time message (draft) | Settings | its own page |
 | chargeCardAnyAmountOn | Charge Card Now: Any Amount (Owner Only) | Payments | All Settings |
 | chargeCardOwnerOnly | Charge Card Now: Owner Only | Payments | All Settings |
 | chartShareOn | Dashboard: Download Charts | Dashboard | All Settings |
@@ -1621,7 +1647,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaFeePercent | Sola Fee Percent | Bookkeeping | its own page |
 | solaHealthCheck | Sola Health Check Every 15 Minutes | Payments | All Settings |
 | solaHealthDown | Sola Health Down | Payments | not changeable |
+| solaListenKeyDays | Sola listening helper: change the key every (days) | Payments | its own page |
+| solaListenMaxMinutes | Sola listening helper: longest time it listens (minutes) | Payments | its own page |
 | solaListenOn | Sola listening helper | Payments | its own page |
+| solaListenPauseMs | Sola listening helper: pause after Sola stops talking (ms) | Payments | its own page |
+| solaListenSteps | Sola listening helper: payment steps it listens on | Payments | its own page |
 | solaPhonePayBackup | Sola Phone Pay Backup | Payments | its own page |
 | solaPhonePayCustomCapCents | Sola Phone Pay Custom Cap Cents | Payments | its own page |
 | solaPhonePayCustomDigits | Sola Phone Pay Custom Digits | Payments | its own page |
@@ -1633,6 +1663,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaSweepLookbackDays | Hourly Sola Check: Days It Looks Back | Payments | All Settings |
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
+| solaWordsApproved | Sola word listener: approved words | Payments | its own page |
+| solaWordsCheckMinutes | Sola word listener: safety check minutes | Payments | its own page |
+| solaWordsDeclined | Sola word listener: declined words | Payments | its own page |
+| solaWordsOn | Sola word listener | Payments | its own page |
+| solaWordsRefPauseMs | Sola word listener: pause after the reference number (ms) | Payments | its own page |
+| solaWordsRefWaitSeconds | Sola word listener: seconds to wait for the reference number | Payments | its own page |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
 | speechRecognition | Speech Recognition | Phone: call log | All Settings |
 | splitPaymentOn | Split Payment | Payments | All Settings |
@@ -1823,6 +1859,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | uploadScreenOn | Uploads: refuse programs, scripts, PDFs that run code and macro files | System | All Settings |
 | upsellAfterBookingOn | Promotions: Add-on Offer After Booking (Draft) | Texts and promotions | All Settings |
 | upsellAtCheckoutOn | Promotions: Add-on Offer Before Checkout (Draft) | Texts and promotions | All Settings |
+| upsellCheckoutLineWords | Add-On Line Before Checkout (Approved) | Customer words | its own page |
+| upsellCheckoutLineWordsDraft | Add-On Line Before Checkout (Draft) | Customer words | its own page |
 | upsellRules | Promotions: Add-on Offer Rules | Texts and promotions | All Settings |
 | uptimeAlertsOn | Email me when the website stops answering (and when it is back) | System | All Settings |
 | usageDisplayOn | System Status: show the database size and the largest tables | System | All Settings |
