@@ -2734,6 +2734,32 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "securityDepositValue": [
   "lib/security-deposits.ts"
  ],
+ "cardHoldOn": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/payments-daily.ts",
+  "lib/sola-notice.ts"
+ ],
+ "cardHoldRelease": [
+  "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/card-hold.ts",
+  "lib/choice-info.ts"
+ ],
+ "cardHoldReleaseDays": [
+  "lib/card-hold.ts"
+ ],
+ "cardHoldWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "cardHoldWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/card-hold.ts",
+  "lib/draft-words.ts"
+ ],
  "poNumberOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
@@ -2769,7 +2795,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "splitPaymentOn": [
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
-  "lib/combined-billing.ts"
+  "lib/combined-billing.ts",
+  "lib/pay-extras.ts"
  ],
  "combinedBillingOn": [
   "app/admin/(app)/payments/more/page.tsx",
@@ -2953,7 +2980,68 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/owner-settings/draft-words-actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
   "lib/draft-words.ts",
+  "lib/pay-extras.ts",
   "lib/payments-parked.ts"
+ ],
+ "payLinkSplitOn": [
+  "app/pay/[orderId]/actions.ts",
+  "lib/orders.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMaxCards": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitMinDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitHoldMinutes": [
+  "lib/pay-extras.ts"
+ ],
+ "payLinkSplitWordsDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "payLinkSplitWords": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipOn": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "app/pay/[orderId]/actions.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipMode": [
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipChoices": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipBase": [
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipCustomOn": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipMaxDollars": [
+  "lib/pay-extras.ts"
+ ],
+ "payTipGoesTo": [
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/choice-info.ts",
+  "lib/pay-extras.ts"
+ ],
+ "payTipHeadingDraft": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "lib/draft-words.ts"
+ ],
+ "payTipHeading": [
+  "app/admin/(app)/owner-settings/draft-words-actions.ts",
+  "app/admin/(app)/payments/more/page.tsx",
+  "lib/draft-words.ts",
+  "lib/pay-extras.ts"
  ],
  "notReadyFeeDollars": [
   "lib/post-event-charges.ts"

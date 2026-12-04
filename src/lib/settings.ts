@@ -756,6 +756,11 @@ export const SETTING_DEFAULTS = {
   securityDepositOn: false, // A58/A59/CR-B65: a refundable security deposit recorded on the order (Off = none)
   securityDepositMethod: "fixed", // A59: fixed | percentOrder | percentItemValue
   securityDepositValue: "", // A59: dollars (fixed) or a whole percent ("" = no suggestion)
+  cardHoldOn: false, // ideas #4 (Dec 4, 2026): damage deposit held on the card (Sola authorization only); Off = none
+  cardHoldRelease: "pickup", // ideas #4: pickup | days | ownerClick
+  cardHoldReleaseDays: "3", // ideas #4: days after the event, for "days"
+  cardHoldWordsDraft: "", // ideas #4: the card page's description (draft)
+  cardHoldWords: "", // ideas #4: approved copy ("" = no description)
   poNumberOn: false, // A74: a PO number on the order and the invoice (Off = none)
   invoicePoLabelDraft: "", // A74: draft invoice PO line
   invoicePoLabel: "", // A74: approved invoice PO line (empty = no line)
@@ -803,6 +808,23 @@ export const SETTING_DEFAULTS = {
   changedTimeSubjectWords: "", // Books BK-02: approved email subject (empty = nothing is sent, today)
   tipLineNameDraft: "", // A109: draft name of the tip line customers see
   tipLineName: "", // A109: approved name (empty = no tip line)
+  // Ideas #3 (Abraham, Dec 4, 2026): the customer pays with several cards on the payment link (Off = one card, as today)
+  payLinkSplitOn: false,
+  payLinkSplitMaxCards: "2", // 2 to 4 cards
+  payLinkSplitMinDollars: "10", // the smallest amount per card
+  payLinkSplitHoldMinutes: "15", // minutes the items stay held after a card's part, for the next card (1 to 60)
+  payLinkSplitWordsDraft: "", // draft words above the amount box
+  payLinkSplitWords: "", // approved words (empty = no box)
+  // Ideas #8 (Abraham, Dec 4, 2026): a tip at checkout on the payment link (Off = none, as today)
+  payTipOn: false,
+  payTipMode: "percent", // percent | dollars
+  payTipChoices: "10,15,20", // up to 5 choices (percents, or dollar amounts)
+  payTipBase: "rentals", // percent of: rentals | total
+  payTipCustomOn: false, // also a box for the customer's own amount
+  payTipMaxDollars: "200", // the largest tip taken
+  payTipGoesTo: "deliveryStaff", // deliveryStaff | bothStaff | business (the tips report)
+  payTipHeadingDraft: "", // draft heading above the tip choices
+  payTipHeading: "", // approved heading (empty = no tip box; the tip line name must be approved too)
   notReadyFeeDollars: "", // CR-B70: the suggested not-ready fee ("" = none)
   refundOwnerAboveDollars: "", // phase plan item 4: refunds above this many dollars are the Owner's only ("" = no limit, today)
   chargeCardAnyAmountOn: false, // Y42: Charge Card Now is capped at the balance due (today)

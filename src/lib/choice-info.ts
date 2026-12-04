@@ -60,6 +60,24 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     balance: { label: "The Whole Balance", note: "As today: the reminder names the whole balance due." },
     deposit: { label: "The Deposit Still Missing", note: "The reminder names the deposit the payment link asks for." },
   },
+  payTipMode: {
+    percent: { label: "Percents", note: "Each choice is a percent of the amount chosen below (for example 10, 15, 20)." },
+    dollars: { label: "Dollar Amounts", note: "Each choice is a fixed dollar amount (for example 10, 20, 30)." },
+  },
+  payTipBase: {
+    rentals: { label: "The Rentals", note: "A percent tip is worked out on the rentals amount." },
+    total: { label: "The Order Total", note: "A percent tip is worked out on the whole order total." },
+  },
+  payTipGoesTo: {
+    deliveryStaff: { label: "The Delivery Staff", note: "The tips report gives each tip to the order's delivery driver." },
+    bothStaff: { label: "Delivery and Pickup Staff", note: "Split evenly between the delivery and pickup drivers (a leftover cent to the first)." },
+    business: { label: "The Business", note: "The business keeps the tip; the report shows no staff." },
+  },
+  cardHoldRelease: {
+    pickup: { label: "After Pickup", note: "The hold is released once the order is picked up (the daily check)." },
+    days: { label: "Days After the Event", note: "Released the set number of days after the event." },
+    ownerClick: { label: "Only When the Owner Clicks", note: "Never released by itself; the Owner clicks Release Hold." },
+  },
   securityDepositMethod: {
     fixed: { label: "A Set Dollar Amount", note: "The Security Deposit Amount, in dollars, on every order." },
     percentOrder: { label: "Percent of the Order", note: "A percent of the order total." },

@@ -25,6 +25,12 @@ export async function processSolaNotice(fields: Record<string, string>): Promise
   // Audit C1 (Nov 24, 2026): only a sale is a payment. A refund, void, auth-only, save or adjust notice for the same
   // invoice is logged and ignored, never counted as new money.
   const command = (field(fields, "xCommand") || "").trim().toLowerCase();
+  // Ideas #4 (Dec 4, 2026, cardHoldOn, Off): a damage deposit card hold (cc:authonly on its own HU-1234-H invoice) is
+  // recorded as the order's security deposit; never a payment. Any other authorization is ignored, as before.
+  if (command === "cc:authonly") {
+    const held = await (await import("@/lib/card-hold")).recordHoldNotice({ command, invoice: field(fields, "xInvoice"), ref: field(fields, "xRefNum"), amount: field(fields, "xAuthAmount") || field(fields, "xAmount"), approved: paymentResultOf(fields) === "approved", last4: last4Of(fields) });
+    if (held) return new Response(`ok (${held})`);
+  }
   if (command && !isSaleCommand(command)) {
     console.log(`[sola webhook] ignored ${command} for ${field(fields, "xInvoice") ?? "(no invoice)"} ref ${field(fields, "xRefNum") ?? ""}`);
     return new Response(`ignored (${command})`);

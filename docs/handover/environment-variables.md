@@ -33,9 +33,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | RESEND_API_KEY | app/api, lib/config.ts, lib/notify.ts |
 | RESEND_WEBHOOK_SECRET | app/admin, app/api |
 | RUN_WHILE_AWAKE_TEST | lib/cron-schedule.ts |
-| SOLA_API_KEY | app/admin, lib/refunds.ts, lib/saved-card.ts |
+| SOLA_API_KEY | app/admin, lib/card-hold.ts, lib/refunds.ts, lib/saved-card.ts |
 | SOLA_LISTEN_KEY | lib/feature-switches.ts |
-| SOLA_PAYMENTSITE_NAME | app/admin, lib/config.ts, lib/sola.ts |
+| SOLA_PAYMENTSITE_NAME | app/admin, lib/card-hold.ts, lib/config.ts, lib/sola.ts |
 | SOLA_PHONEPAY_PIN | app/admin, lib/ivr, lib/stripe-pay-voice.ts |
 | SOLA_WEBHOOK_PIN | app/admin, app/api |
 | STRIPE_DISPUTES_KEY | app/admin |
