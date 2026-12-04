@@ -1848,6 +1848,10 @@ export const SETTING_DEFAULTS = {
   newExtReach: "operator", // P33: "operator" (today), "menu_key" or "typed"; 2 and 3 need approved main-menu words
   resumeTakenEach: true, // P12 (Abraham, Dec 3, 2026, 9:16 PM ET): welcome back plays the item-taken screen for each taken item
   cartHoldP30: true, // P30 (Abraham, Dec 3, 2026, 11:30 PM ET): 25-minute hold renewed only by keys, warnings at 20 and 24 minutes, released at hang-up
+  streetMoreLettersLine: false, // P20 question (Dec 4, 2026): more than nine streets: the draft street_search_more_letters line first (off; words waiting)
+  termsLinkFailGo: "menu", // Terms link could not be sent (Dec 4, 2026 question): "menu" (today, went_wrong) or "terms" (went_wrong_try, the Terms step again; once its words are approved)
+  key7OceanLineP14: false, // P14/P15 question (Dec 4, 2026): key 7 plays the draft delivery_charges_live_p14 (ocean balls alone pay the bounce house charge) once approved
+  oceanPriceChangeLine: false, // Dec 4, 2026 question: after a balloon is removed and the ocean balls price changes, the draft ocean_price_changed line (off; words waiting)
   catsKey0Cart: true, // P32 (Abraham, Dec 3, 2026, 11:27 PM ET): categories key 0 always opens the cart; empty: back to the categories
   extReachedBy: "none", // PH-15: "none" (today: added extensions are not on any menu), "key", "operator" or "submenu"
   extMainKey: "#", // PH-15: the main menu key for added extensions ("#" is the only key the main menu does not use)

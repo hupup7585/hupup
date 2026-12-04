@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1927 keys.
+1931 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -719,6 +719,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | key7CsIntro | Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | key7DeliveryFromPieces | Key 7 Delivery Charges: Current Admin Prices From Recorded Pieces | Phone: ringing | All Settings |
 | key7HoursSource | Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours) | Phone: booking | All Settings |
+| key7OceanLineP14 | Key 7: Delivery Line With Ocean Balls Alone (P14) | Phone: menus | All Settings |
 | key7OfficeIntro | Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none) | Phone: booking | All Settings |
 | keysLockMinutes | API Keys page: minutes it stays locked | Sign-in | All Settings |
 | keysTries | API Keys page: wrong passwords or codes before it locks | Sign-in | All Settings |
@@ -804,6 +805,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | notReadyFeeDollars | Not Ready at Pickup: Suggested Fee | Payments | All Settings |
 | oceanAlonePriceOn | Ocean Balls: Price When Booked Alone | Bookings | All Settings |
 | oceanAlonePrices | Ocean Balls: Price When Booked Alone (Balls and Dollars, One per Line) | Bookings | All Settings |
+| oceanPriceChangeLine | Ocean Balls: Say the New Price When the Balloon Is Removed | Phone: menus | All Settings |
 | oceanSecondDay | Ocean Balls on the Second Day | Offers | All Settings |
 | oceanTakenLineOn | Ocean Balls Taken a Moment Ago: Say the Closest Packs Line | Phone: offers | All Settings |
 | oceanTakenThen | Ocean Balls Taken a Moment Ago: Then | Phone: offers | All Settings |
@@ -1740,6 +1742,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | storagePlaces | Deliveries: storage places, one per line as Name: address (two or more = Start From on Deliveries) | Delivery | All Settings |
 | storageRawCopyDays | Storage list: raw info@ copies older than this many days | System | All Settings |
 | storeCreditOn | Store credit (Owner gives it on a weather day; shown on the customer until marked used) | Bookings | All Settings |
+| streetMoreLettersLine | Street Keypad Search: Line When More Than Nine Streets Match | Phone: address | All Settings |
 | streetSearchP20 | Street Keypad Search: Approved Lines (P20) | Phone: address | All Settings |
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
@@ -1774,6 +1777,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | taxRounding | Sales Tax on a Booking of Several Days: Rounded perDay or perBooking | Payments | All Settings |
 | taxRoundPerBooking | Round sales tax once per booking (all days together) | Bookkeeping | its own page |
 | termsLineEmailOrText | Terms Line Says "by Email or Text Message" (on once the final Terms are in) | Phone: checkout | All Settings |
+| termsLinkFailGo | Terms Link Could Not Be Sent: Where the Caller Goes | Phone: checkout | All Settings |
 | termsLinkFlowV2 | Terms Step Press 1: Text the Link, or Email It to a Number That Replied STOP | Phone: checkout | All Settings |
 | termsLiveBookingOn | Legal pages: Terms question on New booking (separate switches only) | Website: legal pages | All Settings |
 | termsLiveOn | Legal pages: Terms and Conditions on the live website | Website: legal pages | All Settings |
