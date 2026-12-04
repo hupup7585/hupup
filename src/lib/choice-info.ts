@@ -732,6 +732,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     operator: { label: "Ring Customer Service", note: "The caller is put through to customer service; the order stays on hold." },
     text: { label: "Offer a Text Instead", note: "The payment link is offered by text instead." },
   },
+  phoneOrderStatusKey: {
+    "5": { label: "Key 5", note: "A caller with an order hears the order status on key 5; a caller with no order gets key 5 as today." },
+    "#": { label: "Pound", note: "The pound key, only while no added extensions use it; otherwise the offer is not played." },
+  },
   termsLinkFailGo: {
     menu: { label: "Main Menu, as Today", note: "The went wrong line, then the main menu." },
     terms: { label: "Back to the Terms Step", note: "The went wrong, please try again line (waiting for words), then the Terms step again. Until the line is approved: the main menu." },

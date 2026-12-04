@@ -1240,6 +1240,46 @@ export const RECORDING_USAGE: Record<string, string[]> = {
  ],
  "only_some_left": [],
  "operator_unavailable": [],
+ "order_status_next_option": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_not_signed": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_offer": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_options": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_order": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_owed": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_paid": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_signed": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_window": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "order_status_window_from": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts"
+ ],
  "paddle_open": [
   "lib/ivr/flow.ts"
  ],

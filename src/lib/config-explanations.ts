@@ -291,6 +291,21 @@ const RING: Record<string, Explanation> = Object.assign({}, ...["0", "2", "4", "
     where: "Removing an item from the cart on the phone.",
     ifChanged: "The next caller who removes a balloon.",
   },
+  phoneOrderStatus: {
+    what: "P-A (Abraham approved Dec 4, 2026): when the caller's number matches an upcoming or recent order, the main menu offers \"For your order status, press 5.\" It reads the order day, the items, the delivery time window, paid or the amount owed, and whether the safety rules are signed. More than one order: the nearest first, then key 3 for the next. On: only once every order status line is approved. Off (today): nothing changes.",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
+  phoneOrderStatusKey: {
+    what: "Which main menu key opens the order status. 5 (to start): key 5 reads the order status for a caller with an order; a caller with no order gets key 5 as today. Pound: only while no added extensions use the pound key.",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
+  phoneOrderStatusRecentDays: {
+    what: "How many days after the rental day an order still counts for the order status (3 to start; 0 = upcoming orders only).",
+    where: "The main menu on the hotline.",
+    ifChanged: "The next call uses it.",
+  },
   catsKey0Cart: {
     what: "On (Abraham, Dec 3, 2026): key 0 on the categories list always opens the cart. When the cart is empty, the empty cart line plays and the categories list plays again. Off: an empty cart goes back to the bookings menu.",
     where: "The categories list on the hotline.",

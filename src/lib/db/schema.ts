@@ -409,6 +409,8 @@ export type CallData = {
   hallName?: string;
   /** P36: the order the caller check found (another phone or a house number), and the check passed on this call */
   key5OrderId?: number;
+  /** P-A (Dec 4, 2026): the caller's orders for the order status, nearest first (found at the first main menu play) */
+  orderStatusIds?: number[];
   idOk?: boolean;
   /** PH-29: the households at the same address and unit the caller is asked to pick from (Directory entry numbers) */
   dirSame?: number[];

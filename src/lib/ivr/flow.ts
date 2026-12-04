@@ -114,6 +114,7 @@ import { boxById, boxForKey, finalizeCallRecordings, mainBox, recordingFinished,
 import { dndPhones, holdMusicLine, extKeyLive, extraRoute, parseExtraLines, RING_KEYS, ringStepPhones, ringStepsPerRound, extensionNumber, extensionName, lineRingsNow, ringAttempts, ringListFor, staffAnnouncement, type RingKey } from "./routing";
 import { newExtLive } from "./new-ext-reach";
 import { calendarNow } from "@/lib/clock";
+import { ORDER_STATUS_LINES, callerStatusOrderIds, orderStatusFacts, orderStatusKey, spokenKey } from "@/lib/ivr/order-status";
 import { SHABBES_EXTRA_MINUTES, bookingCutoff, bookingLock, erevCandleLighting, isShabbosOrYomTov, localISO, sameDayOpen } from "@/lib/jewish-calendar";
 import { blockedCallerRule, matchBlock, parseBlockList, withheldWords } from "./caller-filter";
 import { BYE_FOR_NOW_KEY, BYE_FULL_RECORDINGS, MENU_COMBOS, PROMPTS, byeLead, byeLeadKey, clipUrls, composeClips, composeMixed, fill, flagPieces, textPieces, type LinePiece, googleLiveOn, liveClips, loadPromptOverrides, promptAudio, promptText, promptWaiting, wholeAtPrice, type PromptKey, type PromptOverrides } from "./prompts";
@@ -2589,11 +2590,28 @@ async function key5Order(ctx: Ctx, opts: { callerOnly?: boolean } = {}): Promise
   const line = balanceCents > 0 ? "key5_order_balance" : "key5_order_paid";
   if (promptWaiting(ctx.prompts, line)) return null;
   // Dec 3, 2026, 10:57 PM ET: "and" before the last item; the balance in dollars and cents
-  const merged = new Map<string, number>();
-  for (const i of full.items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
-  const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
-  const items = names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+  const items = itemsAnd(full.items);
   return { line, balanceCents, orderId: full.order.id, vars: { items, balance: spokenMoney(balanceCents), delivery: spokenDate(full.order.eventDate), pickup: spokenDate(full.order.pickupDate) } };
+}
+
+/** "1 Castle Combo and 2 paddle boats"; three or more: commas and "and" before the last (Dec 3, 2026, 10:57 PM ET). */
+function itemsAnd(items: { qty: number; name: string }[]) {
+  const merged = new Map<string, number>();
+  for (const i of items) merged.set(i.name, (merged.get(i.name) ?? 0) + i.qty);
+  const names = [...merged].map(([name, qty]) => itemPhrase(qty, name));
+  return names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+}
+
+/**
+ * P-A (Abraham approved Dec 4, 2026, 11:00 AM ET): the order status key, or null while it is not live: Admin
+ * "phoneOrderStatus" off, any of its lines still waiting for words, or pound chosen while added extensions use pound.
+ */
+async function orderStatusLive(ctx: Ctx): Promise<"5" | "#" | null> {
+  const s = (await getSettings()) as Record<string, unknown>;
+  if (s.phoneOrderStatus !== true || ORDER_STATUS_LINES.some((k) => promptWaiting(ctx.prompts, k))) return null;
+  const key = orderStatusKey(s);
+  if (key === "#" && (newExtLive(s, ctx.prompts) !== "operator" || extKeyLive(s, (k) => promptWaiting(ctx.prompts, k)))) return null;
+  return key;
 }
 
 /*
@@ -4617,6 +4635,19 @@ const handlers: Record<string, Handler> = {
         halfPause(g);
       }
     }
+    // P-A: "For your order status, press 5." for a caller whose number matches an upcoming or recent order
+    const osKey = await orderStatusLive(ctx);
+    if (osKey) {
+      let ids = ctx.session?.data.orderStatusIds;
+      if (!ids || ctx.query.get("first") === "1") {
+        ids = await callerStatusOrderIds(usPhone(ctx.session?.fromNumber ?? ctx.from), (await getSettings()) as Record<string, unknown>);
+        await updateSession(ctx.callSid, { data: { orderStatusIds: ids } }, ctx.session);
+      }
+      if (ids.length) {
+        sp(g, ctx, "order_status_offer", { key: spokenKey(osKey) });
+        halfPause(g);
+      }
+    }
     spLines(g, ctx, "main_menu");
     // PH-01 (b): with key 8 on the schools line, its approved line plays after the main menu (never while it waits)
     if (String((await getSettings()).mainKey8Action ?? "catalog") === "schools" && !promptWaiting(ctx.prompts, "main_key8_schools")) sp(g, ctx, "main_key8_schools");
@@ -4646,6 +4677,55 @@ const handlers: Record<string, Handler> = {
     if (d === "*") return back(vr, "menu");
     if (d) sp(vr, ctx, "not_valid");
     return back(vr, "key8-menu");
+  },
+
+  /** P-A: one order's status (the nearest first), then the options; key 3 hears the next order. */
+  async "order-status"(ctx, vr) {
+    const s = (await getSettings()) as Record<string, unknown>;
+    const ids = ctx.session?.data.orderStatusIds ?? [];
+    let i = Math.max(0, Number(ctx.query.get("i") || 0));
+    let f: Awaited<ReturnType<typeof orderStatusFacts>> = null;
+    for (; i < ids.length && !f; ) if (!(f = await orderStatusFacts(ids[i], s))) i++;
+    if (!f || !(await orderStatusLive(ctx))) {
+      // the orders changed during the call (or the switch was turned off): the main menu, as after any key
+      await track(ctx.callSid, "step", "Order status: no order to read", {}, "order-status");
+      return back(vr, "menu");
+    }
+    await track(ctx.callSid, "step", `Order status: order ${f.orderId}`, { i }, "order-status");
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, t0: Date.now() }), method: "POST" });
+    sp(g, ctx, "order_status_order", { date: spokenDate(f.eventDate), items: itemsAnd(f.items) });
+    if (f.window?.to) sp(g, ctx, "order_status_window", { from: f.window.from, to: f.window.to });
+    else if (f.window) sp(g, ctx, "order_status_window_from", { from: f.window.from });
+    if (f.balanceCents > 0) sp(g, ctx, "order_status_owed", { balance: spokenMoney(f.balanceCents) });
+    else sp(g, ctx, "order_status_paid");
+    sp(g, ctx, f.signed ? "order_status_signed" : "order_status_not_signed");
+    halfPause(g);
+    if (i + 1 < ids.length) sp(g, ctx, "order_status_next_option");
+    sp(g, ctx, "order_status_options");
+    return repeatMenu(vr, ctx, "order-status-options", { i }, true);
+  },
+
+  /** P-A: the options again (after a wrong key or no key). */
+  "order-status-options"(ctx, vr) {
+    const i = Math.max(0, Number(ctx.query.get("i") || 0));
+    const g = vr.gather({ input: ["dtmf"], numDigits: 1, finishOnKey: "", timeout: T(vr, "timerMenuWait"), action: url("order-status-choice", { i, np: ctx.query.get("np") || undefined, t0: ctx.query.get("t0") || Date.now() }), method: "POST" });
+    if (i + 1 < (ctx.session?.data.orderStatusIds ?? []).length) sp(g, ctx, "order_status_next_option");
+    sp(g, ctx, "order_status_options");
+    return repeatMenu(vr, ctx, "order-status-options", { i }, true);
+  },
+
+  async "order-status-choice"(ctx, vr) {
+    const d = ctx.body.Digits;
+    const i = Math.max(0, Number(ctx.query.get("i") || 0));
+    const more = i + 1 < (ctx.session?.data.orderStatusIds ?? []).length;
+    await track(ctx.callSid, "step", `Order status: ${d === "1" ? "again" : d === "2" ? "customer service" : d === "3" && more ? "next order" : d === "*" ? "back to the main menu" : d ? "not a choice" : "no key"}`, { key: d ?? "" }, "order-status-choice");
+    if (!d) return repeatMenu(vr, ctx, "order-status-options", { i }, true);
+    if (d === "1") return back(vr, "order-status", { i });
+    if (d === "2") return back(vr, "ring", { k: "4" }); // customer service, as main menu key 3
+    if (d === "3" && more) return back(vr, "order-status", { i: i + 1 });
+    if (d === "*") return back(vr, "menu");
+    sp(vr, ctx, "not_valid");
+    return back(vr, "order-status-options", { i });
   },
 
   /** P23: the order line at once (no menu before it), then the approved options. */
@@ -4745,6 +4825,11 @@ const handlers: Record<string, Handler> = {
     if (typed.vr) return typed.vr;
     const d = typed.d;
     if (!d) return menuNoChoice(vr, ctx);
+    // P-A: the order status key, for a caller who heard the offer (an order matched the number)
+    if ((d === "5" || d === "#") && ctx.session?.data.orderStatusIds?.length && (await orderStatusLive(ctx)) === d) {
+      await track(ctx.callSid, "step", `Main menu key ${d}: order status`, { key: d }, "menu-choice");
+      return back(vr, "order-status", { i: 0 });
+    }
     // Call analytics: remember each valid main-menu choice (not shown to callers, nothing spoken)
     if (/^[0-9*]$/.test(d) && ctx.session) {
       await updateSession(ctx.callSid, { data: { menuKeys: [...(ctx.session.data?.menuKeys ?? []), d], ringLine: undefined } }, ctx.session);

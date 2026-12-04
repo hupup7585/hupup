@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1939 keys.
+1942 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1048,6 +1048,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneOfferTakenDaysOnlySingle | Item Taken: Nearest Days Only for Items With No Other Size | Phone: offers | All Settings |
 | phoneOfferTakenOrder | Phone Offer Taken Order | Phone: offers | its own page |
 | phoneOfferTakenPerCategory | Item Taken: Order per Category | Phone: offers | All Settings |
+| phoneOrderStatus | Order Status by Caller Number | Phone: menus | All Settings |
+| phoneOrderStatusKey | Order Status: Main Menu Key | Phone: menus | All Settings |
+| phoneOrderStatusRecentDays | Order Status: Days a Past Order Still Counts | Phone: menus | All Settings |
 | phonePayBlockHours | Phone Pay Block Hours | Payments | its own page |
 | phonePayCallsPerDay | Phone Pay Calls Per Day | Payments | its own page |
 | phonePayChoiceNoKey | Pay by card or payment link choice, no key: the link or the card | Phone: timing | All Settings |

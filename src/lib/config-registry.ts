@@ -1478,6 +1478,9 @@ const EXACT: Record<string, Spec> = {
   key7NoBoatLine: { mode: "edit", label: "Key 7: Delivery Line Without the Extra Boat Charge", group: "Phone: menus", type: "bool" }, // Dec 4 question
   key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question
   oceanPriceChangeLine: { mode: "edit", label: "Ocean Balls: Say the New Price When the Balloon Is Removed", group: "Phone: menus", type: "bool" }, // Dec 4 question
+  phoneOrderStatus: { mode: "edit", label: "Order Status by Caller Number", group: "Phone: menus", type: "bool" }, // P-A
+  phoneOrderStatusKey: { mode: "edit", label: "Order Status: Main Menu Key", group: "Phone: menus", type: "choice", choices: ["5", "#"] }, // P-A
+  phoneOrderStatusRecentDays: { mode: "edit", label: "Order Status: Days a Past Order Still Counts", group: "Phone: menus", type: "number", min: 0, max: 30 }, // P-A
   catsKey0Cart: { mode: "edit", label: "Categories Key 0: Always Open the Cart", group: "Phone: menus", type: "bool" }, // P32
   extReachedBy: { mode: "edit", label: "Added Extensions: Reached By", group: "Phone: ringing", type: "choice", choices: ["none", "key", "operator", "submenu"] }, // PH-15
   extMainKey: { mode: "edit", label: "Added Extensions: Main Menu Key", group: "Phone: ringing", type: "text", rule: (v) => checkExtMainKey(v) }, // PH-15

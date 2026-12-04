@@ -1,6 +1,6 @@
 # Hotline recording text list
 
-1431 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
+1444 slots, plus one per rental name (on the Admin page). Hark records a slot in Puck (the hotline voice forever, Abraham, Dec 3; Achird is not used) only after Abraham confirms its exact text, with every comma, period and exclamation mark. Live status: Admin > Phone > Hotline prompts > Recording text list.
 
 ## Whole menus (one recording each)
 
@@ -148,6 +148,19 @@ Thank you for choosing Hup Up Attractions! |
 | oi_e | Key 5 order info, slot oi_e | and picked up on |
 | oi_f | Key 5 order info, slot oi_f | in the morning. Please make sure it is ready outside on time. Thank you for choosing Hup Up Attractions! |
 | key5_options | Key 5 order info: the options after the order line (approved, Dec 4, 2026) | To hear your order information again, press 1. To speak with a customer service representative about your order, press 2. To return to the main menu, press star. |
+| order_status_offer#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the offer in the main menu, piece 1 | For your order status, press |
+| order_status_order#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 1 | Your order for |
+| order_status_order#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the order day and items, piece 2 | includes |
+| order_status_window#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 1 | Delivery is between |
+| order_status_window#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the delivery time window, piece 2 | and |
+| order_status_window_from#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): a delivery time with no end (Mutze Shabbos), piece 1 | Delivery is from |
+| order_status_paid | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): fully paid | Your order is fully paid. |
+| order_status_owed#1 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the amount owed, piece 1 | There is a balance of |
+| order_status_owed#2 | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the amount owed, piece 2 | still due. |
+| order_status_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules signed | The safety rules are signed. |
+| order_status_not_signed | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): safety rules not signed | The safety rules are not signed yet. |
+| order_status_next_option | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the next order key (only with another order) | To hear your next order, press 3. |
+| order_status_options | Order status (draft, waiting for Abraham; Admin phoneOrderStatus, P-A Dec 4, 2026): the options | To hear this order again, press 1. To speak with a customer service representative, press 2. To return to the main menu, press star. |
 | main_key8_schools | Main menu key 8 on the schools line: the line after the main menu (draft, waiting for Abraham) | For schools, corporate events and organizations, press 8. |
 | ext_main_key | Main menu: pound for the added extensions (draft, waiting for Abraham) | If you know your party's extension, press pound. |
 | ext_enter_number | Added extensions: type the extension number (draft, waiting for Abraham) | Please enter the extension number, then press pound. |

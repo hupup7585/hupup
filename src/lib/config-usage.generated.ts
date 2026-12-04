@@ -6677,6 +6677,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
  ],
+ "phoneOrderStatus": [
+  "lib/ivr/flow.ts",
+  "lib/ivr/order-status.ts",
+  "lib/ivr/prompts.ts"
+ ],
+ "phoneOrderStatusKey": [
+  "lib/choice-info.ts",
+  "lib/ivr/order-status.ts"
+ ],
+ "phoneOrderStatusRecentDays": [
+  "lib/ivr/order-status.ts"
+ ],
  "catsKey0Cart": [
   "lib/ivr/flow.ts"
  ],
