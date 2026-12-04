@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1946 keys.
+1954 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1327,6 +1327,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
 | routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| safetyRulesChannel | Safety rules link: by text, email or both | Website: switches | All Settings |
+| safetyRulesDraw | Safety rules page: drawn signature | Website: switches | All Settings |
+| safetyRulesOnline | Safety rules signed online before delivery (W2; needs Documents on) | Website: switches | All Settings |
+| safetyRulesPageWords | Safety rules page: your words (one 'name: words' per line) | Website: words | All Settings |
+| safetyRulesRemindOn | Safety rules: remind once the day before if not signed | Website: switches | All Settings |
+| safetyRulesRemindWords | Safety rules reminder: your words ({date}, {link}) | Website: words | All Settings |
+| safetyRulesTemplate | Safety rules: the document template number to use (Documents page) | Website: switches | All Settings |
+| safetyRulesWords | Safety rules link: your words ({date}, {link}) | Website: words | All Settings |
 | salesItemsOn | Sales Items Take From Supplies Stock | Bookings | All Settings |
 | salesItemSupplies | Sales Items and Their Supply (One per Line) | Bookings | All Settings |
 | salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |

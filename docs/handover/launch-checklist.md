@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (496; money or costs: 17)
+## Switches That Start Off (498; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -384,6 +384,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] ringShowHotline6: Which number staff phones show when the Delivery and Pickup line (extension 5) rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it is always 
 - [ ] ringShowHotline8: Which number staff phones show when the Schools, Corporate Events and Organizations line rings them: off shows the caller's own number (today); on shows the hotline number. With hold music, or several phones at once, it 
 - [ ] routePlannerOn: Adds a Route Planner for each day: the stops on a simple map, a card for each driver with estimated drive and arrival times, an order for every route in one click (by distance or by arrive-by time), locked stops, minutes
+- [ ] safetyRulesOnline: When On (with Documents on), after an order is confirmed the customer gets a private link to read and sign the safety rules for the items rented: typed full name, a tick to agree, a drawn signature, and the date, time an
+- [ ] safetyRulesRemindOn: When On, and your reminder words are saved, a customer who has not signed gets one reminder the day before the event.
 - [ ] salesItemsOn: Whether a service on the Sales Items list is sold, not rented: adding it to an order takes one unit from its supply on Supplies Stock (with the order number), and removing it from the order puts the unit back. It holds n
 - [ ] salesRepsOn: Adds a Sales Rep box on each order page, where the Owner or Secretary chooses which office staff member owns the order, and a Sales Reps page with each rep's upcoming orders and the website inquiries assigned to them.
 - [ ] savedCardWaitsForSola: Open question for Abraham (card statuses, Dec 2, 2026). When on, a charge to a saved card that Sola approves is Card Approved until it is found in Sola's records (checked right away, then every few minutes), like every o

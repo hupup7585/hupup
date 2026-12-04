@@ -2264,6 +2264,14 @@ export const SETTING_DEFAULTS = {
   rainAlertCustomer: false, // Off (staff only)
   rainAlertChannel: "text", // text
   rainAlertWords: "", // empty = nothing sent (draft waits for Abraham)
+  safetyRulesOnline: false, // Off (today: signed in person only)
+  safetyRulesTemplate: "", // none
+  safetyRulesChannel: "text", // text
+  safetyRulesDraw: "required", // required (as in Abraham's list)
+  safetyRulesWords: "", // empty = nothing sent (draft waits for Abraham)
+  safetyRulesRemindOn: false, // Off
+  safetyRulesRemindWords: "", // empty = no reminder
+  safetyRulesPageWords: "", // draft words on previews only
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

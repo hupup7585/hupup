@@ -4762,6 +4762,46 @@ const OTHER: Record<string, Explanation> = {
     where: "The rain alert text or email.",
     ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
   },
+  safetyRulesOnline: {
+    what: "When On (with Documents on), after an order is confirmed the customer gets a private link to read and sign the safety rules for the items rented: typed full name, a tick to agree, a drawn signature, and the date, time and IP address are kept. The order page and route packet show Signed or Waiting for Signature. Nothing is sent until your own words are saved below. Free (a text costs one Twilio text).",
+    where: "The 3-hourly job, the private page /sign/<link>, the order page.",
+    ifChanged: "Used from the next run. Every change is in the history and Undo puts back the setting before.",
+  },
+  safetyRulesTemplate: {
+    what: "The number of your safety rules template on the Documents page. Write one section per item with [only if: Item name], so each order shows only the rules for what it rents. Empty: nothing is made or sent.",
+    where: "The safety rules document made for each order.",
+    ifChanged: "Used for documents made from the next run; documents already made keep their words.",
+  },
+  safetyRulesChannel: {
+    what: "How the signing link (and the reminder) is sent: text, email or both. Order-text consent only.",
+    where: "The safety rules link.",
+    ifChanged: "Used from the next run.",
+  },
+  safetyRulesDraw: {
+    what: "Whether the signing page asks for a drawn signature: required, optional, or not shown (typed name only).",
+    where: "The signing page.",
+    ifChanged: "Shown from the next page view.",
+  },
+  safetyRulesWords: {
+    what: "Your words for the message with the signing link. {link} is needed; {date} becomes the event day (like Sunday, December sixth). Empty (now): nothing is sent.",
+    where: "The safety rules text or email.",
+    ifChanged: "Used from the next run.",
+  },
+  safetyRulesRemindOn: {
+    what: "When On, and your reminder words are saved, a customer who has not signed gets one reminder the day before the event.",
+    where: "The safety rules reminder.",
+    ifChanged: "Used from the next run.",
+  },
+  safetyRulesRemindWords: {
+    what: "Your words for the one reminder. {link} is needed. Empty (now): no reminder.",
+    where: "The safety rules reminder.",
+    ifChanged: "Used from the next run.",
+  },
+  safetyRulesPageWords: {
+    what: "Your words for the signing page, one per line: heading, intro, name, agree, draw, clear, submit, done, closed ({phone} = our phone number). The live site shows the page only when all are yours; previews show the draft.",
+    where: "The signing page /sign/<link>.",
+    ifChanged: "Shown from the next page view.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

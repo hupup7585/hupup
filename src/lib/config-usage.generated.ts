@@ -493,6 +493,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/route-planner/packet/page.tsx",
   "app/api/admin/order-docs/[orderId]/route.ts",
   "lib/db/schema.ts",
+  "lib/safety-rules.ts",
   "lib/sign-docs.ts"
  ],
  "docMarksOn": [
@@ -8350,6 +8351,40 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "rainAlertWords": [
   "lib/rain-alert.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesOnline": [
+  "app/api/cron/frequent/route.ts",
+  "app/sign/[token]/actions.ts",
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesTemplate": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesChannel": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesDraw": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesWords": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesRemindOn": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesRemindWords": [
+  "lib/safety-rules.ts",
+  "lib/website-preview.ts"
+ ],
+ "safetyRulesPageWords": [
+  "lib/safety-rules.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [
