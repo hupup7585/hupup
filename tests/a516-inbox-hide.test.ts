@@ -28,7 +28,7 @@ describe("A516 hide an email from staff", () => {
     expect(SETTING_DEFAULTS.inboxHideOn).toBe(false);
     expect(readFileSync("src/lib/config-registry.ts", "utf8")).toContain("inboxHideOn:");
     expect(readFileSync("src/lib/config-explanations.ts", "utf8")).toContain("inboxHideOn:");
-    expect(readFileSync("drizzle/0185_inbox_hidden.sql", "utf8")).toMatch(/ADD COLUMN IF NOT EXISTS "hidden_at"/);
+    expect(readFileSync("drizzle/0197_inbox_hidden.sql", "utf8")).toMatch(/ADD COLUMN IF NOT EXISTS "hidden_at"/);
   });
 
   it("Off: staff see every email, even one with a hidden mark", async () => {
