@@ -225,7 +225,8 @@ export async function resolveStepWords(
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const now = deps.now ?? Date.now;
   await stop(input.callSid, input.name).catch(() => undefined);
-  if (input.digits) return { text: input.twilioText, engine: "twilio", fallback: null }; // a key ended the step: nothing to type up
+  // a key ends the step (star = back, 9 = type it): nothing to type up; pound = "done talking", so the words count
+  if (input.digits && input.digits !== "#") return { text: input.twilioText, engine: "twilio", fallback: null };
   const field = `${STREAM_FIELD}${input.name}`;
   const end = now() + deps.timeoutMs;
   let row: { id: number; status: string; text: string | null; durationSec: number | null } | undefined;

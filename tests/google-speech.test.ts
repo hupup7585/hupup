@@ -167,6 +167,12 @@ describe("every speaking step", () => {
     expect(flow.match(/input: (opts\.dtmf \? )?\["speech"/g)?.length).toBe(2); // speech() and the catalog letters
   });
 
+  it("pound ends a spoken answer: Google's words are used (Twilio's partial words were the only ones before)", async () => {
+    await mode("google");
+    const name = streamOf(await call("ask", {}, "f=street"))!;
+    expect(redirect(await call("heard", { Digits: "#" }, `f=street&gs=${name}`))).toBe("addr-street-rb?m=v");
+  });
+
   it("a key ends the step: the stream stops and the key works as today", async () => {
     await mode("google");
     const name = streamOf(await call("ask", {}, "f=street"))!;
