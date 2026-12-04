@@ -2,17 +2,17 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 
 /* A527: email newsletter (emailBlastOn, Off). */
-const h = vi.hoisted(() => ({ emails: [] as { to: string; promo?: boolean }[] }));
+const h = vi.hoisted(() => ({ emails: [] as { to: string; promo?: boolean }[], onSend: null as null | (() => Promise<void>) }));
 vi.mock("@/lib/db", async () => {
   const { createMemoryDb } = await import("./helpers/memory-db");
   const m = await createMemoryDb();
   return { db: m.db, schema: m.schema };
 });
-vi.mock("@/lib/notify", () => ({ sendEmail: async (to: string, _s: string, _t: string, _a: unknown, o: { promo?: boolean } = {}) => (h.emails.push({ to, promo: o.promo }), { sent: true }) }));
+vi.mock("@/lib/notify", () => ({ sendEmail: async (to: string, _s: string, _t: string, _a: unknown, o: { promo?: boolean } = {}) => (h.emails.push({ to, promo: o.promo }), await h.onSend?.(), { sent: true }) }));
 
 import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS, clearSettingsCache, saveSetting } from "@/lib/settings";
-import { BLAST_ERRORS, blastAudience, sendBlast } from "@/lib/email-blast";
+import { BLAST_ERRORS, blastAudience, getBlast, sendBlast } from "@/lib/email-blast";
 
 const set = async (k: string, v: unknown) => (await saveSetting(k as never, v as never), clearSettingsCache());
 beforeAll(async () => {
@@ -58,5 +58,20 @@ describe("email newsletter", () => {
   });
   it("Owner only", () => {
     expect(readFileSync("src/app/admin/(app)/campaigns/email/actions.ts", "utf8")).toContain('s.role !== "owner"');
+  });
+  it("audit (Dec 4): progress is kept after each email, so a run cut short never emails anyone twice", async () => {
+    const seen: number[] = [];
+    let id = "";
+    h.onSend = async () => {
+      const rows = await db.select().from(schema.appSettings);
+      const b = rows.map((r) => r.value as { subject?: string; sent?: string[] }).find((v) => v?.subject === "Chanukah");
+      seen.push(b?.sent?.length ?? 0);
+    };
+    await set("emailBlastPerDay", "3000");
+    const r = await sendBlast({ subject: "Chanukah", body: "Lights" }, { userId: 1 }, WED);
+    h.onSend = null;
+    id = (r as { id: string }).id;
+    expect(seen).toEqual([0, 1]); // the first address was saved before the second email went
+    expect((await getBlast(id))?.sent).toHaveLength(2);
   });
 });

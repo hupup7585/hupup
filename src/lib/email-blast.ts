@@ -70,6 +70,7 @@ export async function sendBlast(input: { id?: string; subject?: string; body?: s
     const r = await sendEmail(to, b.subject, b.body, [], { promo: true }).catch(() => ({ sent: false }));
     b.sent.push(to); // tried once: never twice, even if it failed (an unsubscribed address stays skipped)
     if (r.sent) sent++;
+    await saveBlast(b); // audit (Dec 4, 2026): kept after each email, so a run cut short (time limit) never emails anyone twice
   }
   await saveBlast(b);
   await db.insert(schema.auditLog).values({ userId: by.userId, action: "email_blast.sent", entityType: "email_blast", entityId: b.id, after: { subject: b.subject, sent, tried: Math.min(room, todo.length), audience: st.emailBlastAudience ?? "promo_consent" } });
