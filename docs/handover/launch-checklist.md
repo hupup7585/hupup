@@ -59,7 +59,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] budgetAlertsOn: Once a month for each step, an email when the database reaches 50%, 75% or 90% of its free 1 GB, when this month's emails reach that share of Resend's free 3,000, and (when a text budget is set) when this month's estimat
 - [ ] bugReportOn: Every staff member (drivers too) can open Report a Problem (/admin/report-problem) and write what went wrong. Each report goes in System Status's problems list and the Activity log, and the Owner gets an email. Up to 10 
 - [ ] bulkOrderTextsOn (money or costs): A38 / CR-B90: the Owner sends one order text to every order in a date range (deliveries, pickups or both), such as a weather or safety notice. The Owner types the words each time and gives a reason and a kind (safety, we
-- [ ] bulkPriceChangeOn: Whether Catalog can schedule a price change for a whole category or every item at once: up or down by a percent or a dollar amount, starting on a later day. Works only while Scheduled Price Changes (priceHistoryOn) is on
+- [ ] bulkPriceChangeOn: Whether Catalog can schedule a price change for a whole category or every item at once: up or down by a percent or a dollar amount, starting on a later day. Works only while Scheduled Price Changes is on. Off (the starti
 - [ ] calendarConflictsOn: Marks a Calendar box dark with Over by and the number when more units are out that day than you own.
 - [ ] calendarJobsOn: Shows coloured counts under each Calendar day: deliveries going out, returns coming back, one-day rentals and multi-day rentals.
 - [ ] calendarMonthView: The calendar in New Booking shows a whole month (from the Sunday before the 1st, six weeks), and the double arrows move a month, instead of this week on top with the next weeks below it.
@@ -498,7 +498,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] streetMoreLettersLine: Open question for Abraham (Dec 4, 2026): when more than nine streets start with the letters typed, should a line ask for more letters? On: the draft line street_search_more_letters plays first, once its words are approve
 - [ ] studioEmailApproveOn: Sends Abraham an email (free Resend account) with a clip's exact words and a link to confirm them. Each link works once, for 7 days, and only for the Owner signed in. Confirming the words never puts a recording on the ph
 - [ ] studioEmailUseButtonOn: Adds a Use This One link to the approval email for a clip already saved into a slot: the Owner can put it on the phone line from the email (signed in, one time, 7 days).
-- [ ] studioPhoneRecordOn (money or costs): Lets the Owner record a slot by calling the studio phone number, entering the Owner's PIN and the slot number, and speaking. The recording is saved in the studio as a new file (Not in a Slot Yet). It costs money: Twilio 
+- [ ] studioPhoneRecordOn (money or costs): Lets the Owner record a slot by calling the studio phone number, entering the Owner's secret code and the slot number, and speaking. The recording is saved in the studio as a new file (Not in a Slot Yet). It costs money:
 - [ ] studioScheduleOn: Lets a slot play a different recording on certain days: a date range, Chanukah, Chol Hamoed, summer every year, or days of the week (Eastern time). The rules and a calendar of what plays when are on the Recording Studio'
 - [ ] sunsetDefaultOn: Shows the sunset time on the event day in the order page's Event Details, and an empty Arrive By starts filled with sunset (less the lead time below).
 - [ ] supportAccessOn: Whether the Owner can give a staff account a last day of access (Staff, Time-Limited Access), for a helper or an outside support person.
@@ -585,7 +585,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (45)
+### Timed Jobs (46)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -627,6 +627,7 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] Scheduled Books report emails
 - [ ] Books alerts email
 - [ ] Time-limited staff access
+- [ ] Owner daily summary
 - [ ] Scheduled prices
 - [ ] Erase old call events
 - [ ] Google voice check

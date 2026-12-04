@@ -136,7 +136,7 @@ export default async function RoutePlannerPage({ searchParams }: { searchParams:
                 <form action={routeVehicleAction} className="flex items-center gap-1">{hid({ driverId: d })}<select name="vehicleId" aria-label="Vehicle" className="input py-0 text-xs">{vehicles.filter((v) => v.active).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select><button className="text-navy underline" type="submit">Move Route to Vehicle</button></form>
                 <form action={unscheduleAction}>{hid({ driverId: d, route: "1" })}<button className="text-navy underline" type="submit">Take Whole Route Off</button></form>
                 <a className="text-navy underline" href={`/admin/route-planner/packet?d=${day}&driver=${d}`}>Print Route Packet</a>
-                {G.googleTimesOn(st) && <form action={googleCheckAction}>{hid({ driverId: d })}<button className="text-navy underline" type="submit" title={`Costs ${G.ROUTES_CHECK_COST}`}>Check With Google</button></form>}
+                {G.googleTimesOn(st) && <form action={googleCheckAction}>{hid({ driverId: d })}<button className="text-navy underline" type="submit" title={`Costs ${G.ROUTES_CHECK_COST}`}>Check with Google</button></form>}
               </div>
               {mapVia !== "grid" && (() => {
                 const addrs = r.rows.map((s) => s.address);

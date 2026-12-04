@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import * as S from "@/lib/studio/store";
+import { isDbId } from "@/lib/db-id";
 
 /** Recording Studio (Abraham, Dec 4, 2026): every action is the Owner's and is refused while the switch is off. */
 type R<T = object> = ({ ok: true } & T) | { ok: false; message: string };
@@ -35,13 +36,16 @@ export async function studioChunkAction(form: FormData) {
   return run(async (u) => {
     const file = form.get("data") as Blob | null;
     if (!file) throw new Error("That piece of the file didn't arrive.");
-    const r = await S.saveStudioChunk(Number(form.get("id")), Number(form.get("idx")), new Uint8Array(await file.arrayBuffer()), form.get("last") === "1", u);
+    const fileId = Number(form.get("id"));
+    if (!isDbId(fileId)) throw new Error("That recording is not on the list.");
+    const r = await S.saveStudioChunk(fileId, Number(form.get("idx")), new Uint8Array(await file.arrayBuffer()), form.get("last") === "1", u);
     if (r.complete) refresh();
     return r;
   });
 }
 
 export async function saveToSlotAction(fileId: number, slotKey: string, notPuckOk: boolean) {
+  if (!isDbId(fileId)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async (u) => {
     const r = await S.saveToSlot(fileId, slotKey, u, { notPuckOk });
     refresh();
@@ -59,6 +63,7 @@ export async function useThisOneAction(slotKey: string, recordingId: number) {
 }
 
 export async function restoreVersionAction(id: number) {
+  if (!isDbId(id)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async (u) => {
     const r = await S.restoreVersion(id, u);
     refresh();
@@ -67,12 +72,14 @@ export async function restoreVersionAction(id: number) {
 }
 
 export async function versionHistoryAction(id: number) {
+  if (!isDbId(id)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async () => ({
     versions: (await S.versionHistory(id)).map((v) => ({ id: v.id, name: v.name, note: v.note, createdBy: v.createdBy, createdAt: v.createdAt.toISOString(), deleted: Boolean(v.deletedAt), seconds: v.seconds })),
   }));
 }
 
 export async function deleteStudioFileAction(id: number, confirmations: number) {
+  if (!isDbId(id)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async (u) => {
     const r = await S.deleteStudioFile(id, u, confirmations);
     if ("deleted" in r) refresh();
@@ -81,6 +88,7 @@ export async function deleteStudioFileAction(id: number, confirmations: number) 
 }
 
 export async function approveClipTextAction(id: number) {
+  if (!isDbId(id)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async (u) => {
     await S.approveClipText(id, u);
     refresh();
@@ -97,6 +105,7 @@ export async function saveProjectAction(name: string, data: unknown, id: number 
 }
 
 export async function getProjectAction(id: number) {
+  if (!isDbId(id)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async () => {
     const p = await S.getProject(id);
     if (!p) throw new Error("That project is not there.");
@@ -180,6 +189,7 @@ export async function markHallListBuiltAction(id: string, fingerprint: string) {
 
 /** Item 38: email Abraham the clip's words with a Confirm link (switch studioEmailApproveOn, Off). */
 export async function sendApprovalAction(fileId: number) {
+  if (!isDbId(fileId)) return { ok: false as const, message: "That recording is not on the list." };
   return run(async (u) => {
     const { config } = await import("@/lib/config");
     const r = await (await import("@/lib/studio/email-approve")).sendApprovalEmail(fileId, config.baseUrl(), u);
@@ -189,6 +199,7 @@ export async function sendApprovalAction(fileId: number) {
 
 /** Item 33: what an export holds (the files and the projects); the browser fetches the files and makes the zip. */
 export async function exportListAction(projectId: number | null) {
+  if (projectId !== null && !isDbId(projectId)) return { ok: false as const, message: "That project is not on the list." };
   return run(async () => {
     const files = await S.listStudioFiles();
     const projects = projectId ? [await S.getProject(projectId)].filter((p): p is NonNullable<typeof p> => Boolean(p)) : await Promise.all((await S.listProjects()).map((p) => S.getProject(p.id)));

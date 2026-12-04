@@ -172,7 +172,7 @@ export default async function UnitsPage({ searchParams }: { searchParams: Promis
                 <button className="btn-ghost">Save Care Entry</button>
                 {checklistFor(stl, open.unit.productId).length > 0 && (
                   <fieldset className="sm:col-span-4" data-care-steps>
-                    <legend className="font-semibold">Cleaning Steps (for Cleaned)</legend>
+                    <legend className="font-semibold">Cleaning Steps When Marked Cleaned</legend>
                     {checklistFor(stl, open.unit.productId).map((s) => <label key={s} className="mr-3 inline-flex items-center gap-1"><input type="checkbox" name="step" value={s} /> {s}</label>)}
                   </fieldset>
                 )}

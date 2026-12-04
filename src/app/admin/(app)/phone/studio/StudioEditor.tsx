@@ -498,7 +498,7 @@ export function StudioEditor({ slots, files, projects, open, extras }: Props) {
         {c && (() => { const off = E.loudnessOff(c); return <p className="text-sm" data-loudness-check>Loudness check: {off == null ? "silent" : Math.abs(off) <= 2 ? "right for the phone" : off > 0 ? `too loud by ${off} dB` : `too soft by ${-off} dB`}.</p>; })()}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="grid gap-1">
-            <label className="text-sm font-semibold" htmlFor="st-gain">Louder or Softer (dB)</label>
+            <label className="text-sm font-semibold" htmlFor="st-gain">Louder or Softer (Decibels)</label>
             <input id="st-gain" className="input min-h-12" type="number" min={0.5} max={24} step={0.5} value={gainDb} onChange={(e) => setGainDb(Number(e.target.value))} />
             <div className="flex gap-2"><B on={tools.louder}>Louder</B><B on={tools.softer}>Softer</B></div>
           </div>

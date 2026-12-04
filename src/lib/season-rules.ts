@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { ACTIVE_ORDER_SQL, type Usage, type UsageMap } from "@/lib/availability";
+import { ACTIVE_ORDER_SQL, type Usage, type UsageMap } from "@/lib/services/availability";
 import { addDays } from "@/lib/dates";
 
 /*

@@ -44,6 +44,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
   const stx = liveSettings as unknown as Record<string, unknown>;
   const audience = new Map<number, typeof eligible>();
   if (ext.targetingOn(stx)) for (const c of campaigns) audience.set(c.id, await ext.narrowToTarget(stx, c.id, eligible));
+  const savedTags = ext.parseTargets(stx.campaignTargets); // each campaign's tags, as saved (Admin idea #8)
   const templates = ext.templatesOn(stx) ? ext.parseTemplates(stx.campaignTemplates) : [];
   // plan O43 (Dec 3, 2026): the yearly limit shown is the Admin setting, the same number the send uses
   const yearCap = await (await import("@/lib/promo-limit")).promosPerYear();
@@ -185,7 +186,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
                     {owner && ext.targetingOn(stx) && (c.status === "draft" || c.status === "approved") && (
                       <form action={saveTargetAction} className="flex flex-wrap items-end gap-2" data-campaign-target={c.id}>
                         <input type="hidden" name="id" value={c.id} />
-                        <label className="block text-sm"><span className="label">Send Only to Customers Tagged (Commas; Empty = Everyone Signed Up)</span><input name="tags" className="input" defaultValue={ext.targetOf(stx, c.id).join(", ")} placeholder="school, repeat" /></label>
+                        <label className="block text-sm"><span className="label">Send Only to Customers Tagged (Commas; Empty = Everyone Signed Up)</span><input name="tags" className="input" defaultValue={(savedTags[String(c.id)] ?? []).join(", ")} placeholder="school, repeat" /></label>
                         <button className="btn-ghost">Save Tags</button>
                       </form>
                     )}

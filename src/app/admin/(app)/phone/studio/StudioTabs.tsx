@@ -55,8 +55,8 @@ export function ScheduleEditor({ initial, slots }: { initial: Schedule[]; slots:
             )}
             {s.rule.kind === "summer" && (
               <div className="flex flex-wrap gap-2">
-                <label className="grid gap-1 text-sm font-semibold">From (MM-DD)<input className="input min-h-12 w-28" pattern="\d{2}-\d{2}" value={s.rule.from} onChange={(e) => upd(i, { rule: { ...(s.rule as { kind: "summer"; from: string; to: string }), from: e.target.value } })} /></label>
-                <label className="grid gap-1 text-sm font-semibold">To (MM-DD)<input className="input min-h-12 w-28" pattern="\d{2}-\d{2}" value={s.rule.to} onChange={(e) => upd(i, { rule: { ...(s.rule as { kind: "summer"; from: string; to: string }), to: e.target.value } })} /></label>
+                <label className="grid gap-1 text-sm font-semibold">From (Month-Day, Like 06-15)<input className="input min-h-12 w-28" pattern="\d{2}-\d{2}" value={s.rule.from} onChange={(e) => upd(i, { rule: { ...(s.rule as { kind: "summer"; from: string; to: string }), from: e.target.value } })} /></label>
+                <label className="grid gap-1 text-sm font-semibold">To (Month-Day, Like 09-01)<input className="input min-h-12 w-28" pattern="\d{2}-\d{2}" value={s.rule.to} onChange={(e) => upd(i, { rule: { ...(s.rule as { kind: "summer"; from: string; to: string }), to: e.target.value } })} /></label>
               </div>
             )}
             {s.rule.kind === "weekdays" && (

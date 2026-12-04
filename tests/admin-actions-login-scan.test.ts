@@ -23,7 +23,7 @@ function files(dir: string): string[] {
 }
 function bodies(s: string): Map<string, string> {
   const at: [string, number][] = [];
-  const re = /(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(|(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/g;
+  const re = /(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*(?:<[^>()]*>)?\s*\(|(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>/g;
   for (let m; (m = re.exec(s)); ) at.push([m[1] ?? m[2], m.index]);
   at.sort((a, b) => a[1] - b[1]);
   return new Map(at.map(([n, st], i) => [n, s.slice(st, i + 1 < at.length ? at[i + 1][1] : s.length)]));

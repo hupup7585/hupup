@@ -54,7 +54,7 @@ export default async function StaffSchedulePage({ searchParams }: { searchParams
           <form action={saveScheduleGridAction} className="card mb-4 overflow-x-auto p-4" data-staff-schedule-grid>
             <input type="hidden" name="count" value={names.length} />
             <table className="w-full text-sm">
-              <thead><tr><th className="th text-left">Name</th>{DAYS.map((d) => <th key={d} className="th">{d.slice(0, 3)}</th>)}<th className="th text-left">Days Off (YYYY-MM-DD, Commas)</th></tr></thead>
+              <thead><tr><th className="th text-left">Name</th>{DAYS.map((d) => <th key={d} className="th">{d.slice(0, 3)}</th>)}<th className="th text-left">Days off (Year-Month-Day, Commas)</th></tr></thead>
               <tbody>
                 {names.map((n, i) => {
                   const r = rowOf(n);

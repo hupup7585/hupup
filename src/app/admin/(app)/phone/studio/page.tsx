@@ -267,7 +267,7 @@ async function ScheduleTab() {
   const list = cleanSchedules(st.studioSchedules);
   const byKey = await recordingsByKey();
   const rows = await fullRecordingList();
-  const slots = rows.map((r) => ({ key: r.key, label: r.label, recs: (byKey.get(r.key) ?? []).filter((x) => x.complete && x.source === "upload").map((x) => ({ id: x.id, name: `#${x.id} ${x.fileName}` })) }));
+  const slots = rows.map((r) => ({ key: r.key, label: r.label, recs: (byKey.get(r.key) ?? []).filter((x) => x.complete && x.source === "upload").map((x) => ({ id: x.id, name: `Number ${x.id} ${x.fileName}` })) }));
   const cal = scheduleCalendar(list, todayISO(), 42);
   return (
     <section className="grid gap-4" data-studio-schedule>
@@ -279,7 +279,7 @@ async function ScheduleTab() {
         {cal.map((d) => (
           <div key={d.date} className={`rounded-lg border border-line p-2 text-sm ${d.plays.length ? "bg-line/30" : ""}`}>
             <div className="font-semibold">{new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace("Sat", "Shabbos")}</div>
-            {d.plays.map((p) => <div key={p.slot}>{p.slot}: #{p.recordingId} ({p.rule})</div>)}
+            {d.plays.map((p) => <div key={p.slot}>{p.slot}: recording number {p.recordingId} ({p.rule})</div>)}
           </div>
         ))}
       </div>
@@ -354,7 +354,7 @@ async function PhoneTab() {
       <p className="text-sm">Switch: <strong>{onOff(st.studioPhoneRecordOn)}</strong>. PIN: <strong>{/^\d{4,8}$/.test(String(st.studioPhonePin ?? "")) ? "Set" : "Not Set"}</strong> (both in {settingsLink}; turning it on asks for the safety phrase).</p>
       <p className="text-sm">Cost: {PHONE_RECORD_PRICE} Nothing is bought or turned on here.</p>
       <p className="text-sm">How it works: point a Twilio number at {config.baseUrl()}/api/studio-phone/start, call it, enter the PIN and speak for up to {MAX_SECONDS / 60} minutes. After {PIN_TRIES} wrong PINs the call ends. The recording is saved in Files, Not in a Slot Yet.</p>
-      <h3 className="font-bold">What the Owner Hears (Draft, Waiting for Abraham&rsquo;s OK)</h3>
+      <h3 className="font-bold">What the Owner Hears (Draft, Waiting for AbrahamWaiting for Abraham&rsquo;s OK)rsquo;s Approval)</h3>
       <ul className="list-disc pl-5 text-sm">{Object.values(PHONE_WORDS).map((w) => <li key={w}>{w}</li>)}</ul>
     </section>
   );

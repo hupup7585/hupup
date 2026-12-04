@@ -29,7 +29,7 @@ export function MakeFromText({ samples, puckSpeed, templates, ttsOn, onMade }: {
   const useTemplate = (t: Template | null) => { setTpl(t); setValues(t ? { ...t.samples } : {}); if (t) setText(fillTemplate(t.text, t.samples).text); };
   return (
     <div className="card grid gap-3 p-4" data-make-from-text>
-      <h2 className="text-xl font-black">Make from Text</h2>
+      <h2 className="text-xl font-black">Make From Text</h2>
       {!ttsOn && <p className="text-sm font-semibold">Off: making a clip uses the paid Google voice (Make Recording switch). The checks below still work.</p>}
       {templates.length > 0 && (
         <label className="grid gap-1 text-sm font-semibold">Template
@@ -106,9 +106,10 @@ export function MicRecorder({ onRecorded }: { onRecorded: (bytes: ArrayBuffer, l
   const chunks = useRef<Blob[]>([]);
   useEffect(() => {
     if (!rec) return;
-    const t = setInterval(() => setSecs((s) => s + 1), 1000);
-    return () => clearInterval(t);
-  }, [rec]);
+    // the seconds shown while recording, one step a second (a local clock: nothing is asked of the server)
+    const t = setTimeout(() => setSecs((s) => s + 1), 1000);
+    return () => clearTimeout(t);
+  }, [rec, secs]);
   const startRec = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });

@@ -3339,6 +3339,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/campaigns.ts"
  ],
  "campaignTargets": [
+  "app/admin/(app)/campaigns/page.tsx",
   "lib/campaign-extras-parse.ts",
   "lib/campaign-extras.ts"
  ],

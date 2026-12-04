@@ -104,7 +104,7 @@ export async function sendOwnerDaySummary(now = new Date(), deps: { send?: (to: 
   if (keep.length) {
     const subject = keep.length === 1 ? `Hup Up Attractions: daily summary for ${longDate(keep[0].day)}` : `Hup Up Attractions: daily summary for ${longDate(keep[0].day)} to ${longDate(keep[keep.length - 1].day)}`;
     const body = `${keep.map((f) => factsText(f, sections, orderNumber)).join("\n\n----------\n\n")}\n\n${config.baseUrl()}/admin`;
-    const r = deps.send ? await deps.send(to, subject, body) : await ownerAlertEmail(OWNER_DAY_ALERT as never, to, subject, body);
+    const r = deps.send ? await deps.send(to, subject, body) : await ownerAlertEmail("owner_day_summary", to, subject, body);
     if (!r.sent) return { sent: [] };
     sent = keep.map((f) => f.day);
   }
