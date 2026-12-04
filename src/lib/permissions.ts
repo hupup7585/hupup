@@ -40,6 +40,7 @@ export const SECTIONS: (Perm & { before: Role[] })[] = [
   { key: "/admin/phone/prompts", label: "Hotline Prompts and Recordings", group: "Phone System", before: ["owner"] },
   { key: "/admin/phone/screens", label: "Phone Screens", group: "Phone System", before: ["owner"] },
   { key: "/admin/phone/library", label: "Recording Library", group: "Phone System", before: ["owner"] },
+  { key: "/admin/phone/studio", label: "Recording Studio", group: "Phone System", before: ["owner"] },
   { key: "/admin/phone/menu-order", label: "Menu Order", group: "Phone System", before: ["owner"] },
   { key: "/admin/compliance", label: "Compliance", group: "Phone System", before: ["owner", "secretary"] },
   { key: "/admin/phone/settings", label: "Phone Settings", group: "Phone System", before: ["owner"] },

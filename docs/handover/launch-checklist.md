@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (493; money or costs: 17)
+## Switches That Start Off (494; money or costs: 18)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -359,6 +359,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] recalcTotalsOn: Whether the Owner has a Recalculate Totals button on an order with nothing paid yet. It works out the prices, delivery and sales tax again from today's Catalog, offers and rules, through the same pricing step every booki
 - [ ] receiptRefLineOn: Books item P2-13: a line at the end of the receipt email after a phone payment with the card payment's transaction number and the balance still due on the booking.
 - [ ] recordFilesOn: Staff can keep files (printable files, pictures, Word or Excel) on an order or a customer, add a file that came with a text to the order, and mark a customer's file to show on every one of their orders. Files are kept in
+- [ ] recordingStudio (money or costs): Opens the Recording Studio for the Owner: open a line's recording, a waiting upload or a new file; cut, split, join with gaps, trim, set the level, fade, change the speed without changing the pitch, add background music,
 - [ ] recurringOrdersOn: Whether staff can repeat one order on other dates, every week or every month or on dates they pick. Each repeat is its own order with the same items, customer and address, held until the end time staff choose, so nothing
 - [ ] referralRewardsOn: Shows on the Marketing page who referred whom (from Referred By on the customer page) and lets staff mark the Owner's reward as given. A record only; no money moves.
 - [ ] refundReasonRequired: Website-First specification: every refund needs a staff action, a reason, a confirmation and permission. Refund Anytime on the order page already asks for a reason. This switch also asks for it on the refund question aft

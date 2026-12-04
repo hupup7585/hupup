@@ -3863,11 +3863,19 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/make-recording.ts",
   "lib/switch-guard.ts"
  ],
+ "recordingStudio": [
+  "app/admin/(app)/phone/studio/page.tsx",
+  "app/api/admin/studio/gate.ts",
+  "components/Sidebar.tsx",
+  "lib/db/schema.ts",
+  "lib/studio/store.ts"
+ ],
  "slotVoices": [
   "app/admin/(app)/phone/prompts/slots/page.tsx",
   "lib/config-versions.ts",
   "lib/ivr/flow.ts",
-  "lib/slot-voices.ts"
+  "lib/slot-voices.ts",
+  "lib/studio/full-list.ts"
  ],
  "checkUploadsOn": [
   "lib/audio-check.ts",

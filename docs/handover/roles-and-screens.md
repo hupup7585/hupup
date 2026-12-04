@@ -105,6 +105,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /admin/phone/screens/recordings | yes |  |  |
 | /admin/phone/settings | yes |  |  |
 | /admin/phone/settings/voicemail-boxes | yes |  |  |
+| /admin/phone/studio | yes |  |  |
 | /admin/phone/timing | yes |  |  |
 | /admin/pos | yes | yes |  |
 | /admin/privacy-requests | yes |  |  |

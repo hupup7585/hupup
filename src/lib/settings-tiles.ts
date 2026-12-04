@@ -30,6 +30,7 @@ export const SETTINGS_TILES: SettingsTile[] = [
       ["/admin/phone/pronunciation", "Pronunciation"],
       ["/admin/phone/screens", "Phone screens"],
       ["/admin/phone/library", "Recording library"],
+      ["/admin/phone/studio", "Recording Studio"],
       ["/admin/phone/menu-order", "Menu order"],
       ["/admin/phone/timing", "Phone timing"],
       ["/admin/phone/music", "Music"],

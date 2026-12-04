@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1939 keys.
+1940 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1186,6 +1186,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | recordingAlertEmailOn | Email the Owner When a Recording Needs Changing | Phone: voice | All Settings |
 | recordingFlags | Recordings that need a new recording (automatic) | Phone: voice | not changeable |
 | recordingLinks | Settings spoken inside recordings | Phone: voice | its own page |
+| recordingStudio | Recording Studio | Phone: voice | its own page |
 | recordingValues | The value each recording was made with (automatic) | Phone: voice | not changeable |
 | recurringOrdersOn | Repeat an Order Every Week or Month (Each Repeat Held, Not Charged) | Orders | All Settings |
 | referralRewardDollars | Referral Rewards: Reward in Dollars | Customers | All Settings |

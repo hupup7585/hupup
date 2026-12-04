@@ -1089,6 +1089,7 @@ export const SETTING_DEFAULTS = {
    *  saved waiting for Use This One). Costs money: off, turned on only on the slots page with the safety check.
    *  Off = today: Hark makes every recording outside the app. src/lib/make-recording.ts */
   makeRecordingOn: false,
+  recordingStudio: false, // Recording Studio (Abraham, Dec 4, 2026): Owner's editor for phone recordings; Off until every test passes
   /** M4 alternative (Owner options, Dec 3, 2026): the voice per slot for a line with no recording, as JSON (slot -> puck or
    *  achird; achird only while the paid Google voice is already on). Blank = default for every slot = today. src/lib/slot-voices.ts */
   slotVoices: "",
