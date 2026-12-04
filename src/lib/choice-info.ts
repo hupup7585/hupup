@@ -932,6 +932,12 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     download: { label: "Download", note: "The workbook downloads in the browser (to start; up to about 4.4 MB)." },
     email: { label: "Email", note: "The workbook is emailed to the Owner's own address." },
   },
+  // Admin idea #9 (Dec 4, 2026)
+  bulkPriceRound: {
+    none: { label: "No Rounding", note: "The new price is kept to the cent (the starting value)." },
+    dollar: { label: "Whole Dollar", note: "Each new price is rounded to the nearest whole dollar." },
+    five: { label: "Nearest $5", note: "Each new price is rounded to the nearest five dollars." },
+  },
   // Admin idea #6 (Dec 4, 2026)
   routeMapVia: {
     grid: { label: "Plain Grid", note: "The plain grid of pins, no map service (as today)." },

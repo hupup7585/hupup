@@ -912,6 +912,8 @@ export const SETTING_DEFAULTS = {
   excelBackupVia: "download" as "download" | "email", // Admin idea #12: download, or email to the Owner
   excelBackupTables: "", // Admin idea #12: empty = every table, or table names separated by commas
   seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
+  bulkPriceChangeOn: false, // Admin idea #9 (Dec 4, 2026): change many prices at once on a later day (needs priceHistoryOn); Off = one item at a time
+  bulkPriceRound: "none" as "none" | "dollar" | "five", // Admin idea #9: rounding of the new prices
   campaignTemplatesOn: false, // Admin idea #8 (Dec 4, 2026): Use a Template on Write a Campaign; Off = as today
   campaignTemplates: "", // Admin idea #8: one per line, "Name | offer text" (each campaign still needs Approve Wording)
   campaignTargetingOn: false, // Admin idea #8: send a campaign only to customers with chosen tags; Off = everyone signed up

@@ -517,10 +517,12 @@ const EXACT: Record<string, Spec> = {
   excelBackupTables: { mode: "edit", label: "Excel Backup: Tables (Empty = All, or Names Separated by Commas)", group: "Owner: backups", type: "text", rule: (v) => (/^[a-z0-9_,\s]*$/i.test(v) ? null : "Table names only (letters, numbers and _), separated by commas.") },
   routeMapVia: { mode: "edit", label: "Route Planner Map", group: "Delivery", type: "choice", choices: ["grid", "link", "embed"] }, // Admin idea #6
   routeGoogleTimesOn: { mode: "edit", label: "Route Planner: Check Drive Time With Google (Costs Money)", group: "Delivery", type: "bool" }, // Admin idea #6, paid
-  campaignTemplatesOn: { mode: "edit", label: "Campaigns: Saved Templates", group: "Marketing", type: "bool" }, // Admin idea #8
-  campaignTemplates: { mode: "edit", label: "Campaign Templates (One per Line: Name | Offer Text)", group: "Marketing", type: "text", rule: (v) => templatesRule(v) }, // Admin idea #8
-  campaignTargetingOn: { mode: "edit", label: "Campaigns: Send Only to Customers With Chosen Tags", group: "Marketing", type: "bool" }, // Admin idea #8
-  campaignTargets: page("/admin/campaigns", "Marketing"), // Admin idea #8
+  bulkPriceChangeOn: { mode: "edit", label: "Catalog: Change Many Prices at Once on a Later Day", group: "Catalog", type: "bool" }, // Admin idea #9
+  bulkPriceRound: { mode: "edit", label: "Bulk Price Change: Rounding", group: "Catalog", type: "choice", choices: ["none", "dollar", "five"] }, // Admin idea #9
+  campaignTemplatesOn: { mode: "edit", label: "Campaigns: Saved Templates", group: "Texts and promotions", type: "bool" }, // Admin idea #8
+  campaignTemplates: { mode: "edit", label: "Campaign Templates (One per Line: Name | Offer Text)", group: "Texts and promotions", type: "text", rule: (v) => templatesRule(v) }, // Admin idea #8
+  campaignTargetingOn: { mode: "edit", label: "Campaigns: Send Only to Customers With Chosen Tags", group: "Texts and promotions", type: "bool" }, // Admin idea #8
+  campaignTargets: page("/admin/campaigns", "Texts and promotions"), // Admin idea #8
   cleanOnReturnOn: { mode: "edit", label: "Clean Every Unit After Pickup Before It Is Booked Again", group: "Bookings", type: "bool" }, // Admin idea #4
   careChecklists: { mode: "edit", label: "Cleaning Steps per Item (One per Line: Item ID, Then Steps)", group: "Bookings", type: "text", rule: (v) => careChecklistsRule(v) }, // Admin idea #4
   careChecklistRequired: { mode: "edit", label: "Every Cleaning Step Must Be Ticked", group: "Bookings", type: "bool" }, // Admin idea #4

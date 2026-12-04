@@ -4,7 +4,7 @@ import { asc } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { Category, Product } from "@/lib/db/schema";
 import { formatMoney } from "@/lib/money";
-import { cancelScheduledPriceAction, discardDraftAction, publishDraftAction, restoreCatalogChangeAction, saveProductDraftAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
+import { cancelScheduledPriceAction, discardDraftAction, scheduleBulkPriceAction, publishDraftAction, restoreCatalogChangeAction, saveProductDraftAction, saveCategoryAction, saveProductAction, schedulePriceAction, trashProductAction } from "./actions";
 import { dualDate } from "@/lib/dual-date";
 import PhotoUpload from "./PhotoUpload";
 import { cropShape } from "@/lib/photo-crop";
@@ -134,7 +134,7 @@ function ProductForm({ p, categories, categoryId, menu, draftsOn, detailFields, 
   );
 }
 
-export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function CatalogPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; bpCat?: string; bpMode?: string; bpValue?: string; bpFrom?: string; bpReason?: string }> }) {
   await requireOwner("/admin/catalog"); // Owner only (finances, catalog, hotline prompts)
   const sp = await searchParams;
   const [cats, prods] = await Promise.all([
@@ -148,6 +148,13 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
   const pp = await import("@/lib/product-prices");
   const schedOn = (st as { priceHistoryOn?: unknown }).priceHistoryOn === true;
   if (schedOn) await pp.applyDuePrices().catch(() => 0);
+  // Admin idea #9 (bulkPriceChangeOn, Off): the bulk change form, and its list of new prices before saving
+  const BP = await import("@/lib/bulk-price");
+  const bulkOn = BP.bulkPriceOn(st as unknown as Record<string, unknown>);
+  const bulkIn = { categoryId: Number(sp.bpCat) || 0, mode: (sp.bpMode === "amount" ? "amount" : "percent") as "amount" | "percent", value: Number(String(sp.bpValue ?? "").replace(/[$,%\s]/g, "")), round: BP.bulkRoundOf((st as { bulkPriceRound?: unknown }).bulkPriceRound), effectiveFrom: String(sp.bpFrom ?? ""), reason: String(sp.bpReason ?? "").slice(0, 300) };
+  const bulkAsked = bulkOn && sp.bpValue !== undefined;
+  const bulkProblem = bulkAsked ? BP.bulkProblem(bulkIn) : null;
+  const bulkRows = bulkAsked && !bulkProblem ? await BP.bulkPreview(bulkIn) : [];
   const [upcoming, priceLog] = await Promise.all([schedOn ? pp.upcomingPrices().catch(() => []) : [], pp.recentPriceChanges().catch(() => [])]);
   // the phone's balloon menu as the Owner ordered it (Phone Line 9C item 22), not only the recorded keys
   // New plan WF-3.3-4: Catalog change history with Put Back, only while catalogHistoryOn is on
@@ -319,6 +326,33 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
               <label className="block sm:col-span-3"><span className="label">Reason</span><input name="reason" required className="input" placeholder="New season prices" /></label>
               <button className="btn-dark self-end sm:w-fit">Schedule Price</button>
             </form>
+            {bulkOn && (
+              <div className="mt-5 border-t border-line pt-4" data-bulk-price>
+                <h3 className="font-bold">Change Many Prices at Once</h3>
+                <form method="get" action="/admin/catalog" className="mt-2 grid gap-3 sm:grid-cols-4">
+                  <label className="block sm:col-span-2"><span className="label">Items</span><select name="bpCat" defaultValue={String(bulkIn.categoryId)} className="input"><option value="0">Every Item</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                  <label className="block"><span className="label">Change By</span><select name="bpMode" defaultValue={bulkIn.mode} className="input"><option value="percent">Percent</option><option value="amount">Dollars</option></select></label>
+                  <label className="block"><span className="label">How Much (Minus to Lower)</span><input name="bpValue" inputMode="decimal" required className="input" defaultValue={sp.bpValue ?? ""} placeholder="10" /></label>
+                  <label className="block"><span className="label">Starts On</span><input name="bpFrom" type="date" required className="input" defaultValue={bulkIn.effectiveFrom} /></label>
+                  <label className="block sm:col-span-2"><span className="label">Reason</span><input name="bpReason" required className="input" defaultValue={bulkIn.reason} placeholder="New season prices" /></label>
+                  <button className="btn-ghost self-end sm:w-fit">Show the New Prices</button>
+                </form>
+                {bulkProblem && <p className="mt-2 text-sm font-bold text-coral-dark" role="alert">{bulkProblem}</p>}
+                {bulkAsked && !bulkProblem && (
+                  <div className="mt-3" data-bulk-preview>
+                    {bulkRows.length === 0 ? <p className="text-sm text-muted">No price would change.</p> : (
+                      <>
+                        <ul className="space-y-1 text-sm">{bulkRows.map((r) => <li key={r.productId}><b>{r.name}</b>: {formatMoney(r.fromCents)} → {formatMoney(r.toCents)} from {dualDate(bulkIn.effectiveFrom, "short")}</li>)}</ul>
+                        <form action={scheduleBulkPriceAction} className="mt-2">
+                          <input type="hidden" name="categoryId" value={bulkIn.categoryId} /><input type="hidden" name="mode" value={bulkIn.mode} /><input type="hidden" name="value" value={String(bulkIn.value)} /><input type="hidden" name="effectiveFrom" value={bulkIn.effectiveFrom} /><input type="hidden" name="reason" value={bulkIn.reason} />
+                          <button className="btn-dark">Schedule These {bulkRows.length} Prices</button>
+                        </form>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
         {priceLog.length > 0 && (
