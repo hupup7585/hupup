@@ -1398,11 +1398,12 @@ async function ext33Typed(ctx: Ctx, vr: VR, raw: string | undefined): Promise<{ 
   if (!raw || newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) !== "typed") return { d: raw };
   const d = raw.replace(/#$/, "");
   if (d.length <= 1) return { d };
-  const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
-  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
+  // phone audit (Dec 4, 2026): only an extension with a line to ring; anything else is the first key pressed, as the
+  // main menu takes it today (a fast caller pressing 1 twice still reaches bookings)
+  const n = extraRoute((await getSettings()) as Record<string, unknown>, d) ? d : undefined;
+  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : `Main menu: typed ${d}, not an extension: key ${d[0]}`, { key: d }, "menu-choice");
   if (n) return { vr: back(vr, "ext", { n }), d };
-  sp(vr, ctx, "not_valid");
-  return { vr: back(vr, "menu"), d };
+  return { d: d[0] };
 }
 
 /** P29: once phone i's time (and the gap) is over, phone i + 1, or voicemail after the last. Claimed once per phone. */
@@ -10031,7 +10032,7 @@ const handlers: Record<string, Handler> = {
 
   async "ext33-choice"(ctx, vr) {
     const d = (ctx.body.Digits ?? "").replace(/#$/, "");
-    const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+    const n = d && extraRoute((await getSettings()) as Record<string, unknown>, d) ? d : undefined; // phone audit: only a routed extension
     await track(ctx.callSid, "step", `New extensions key: ${n ? `extension ${n}` : d === "*" ? "back to the main menu" : d ? "not an extension" : "no key"}`, { key: d }, "ext33-choice");
     if (n) return back(vr, "ext", { n });
     // star, or a second miss: the main menu (as the PH-15 extensions step)
