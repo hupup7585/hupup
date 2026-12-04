@@ -1412,7 +1412,7 @@ export const SETTING_DEFAULTS = {
   phonePayBlockHours: "24", // item 61 (Abraham, Dec 2, 2026): hours back the calls with card tries are counted
   phonePaySolaNoResultMinutes: "3", // payments audit (Dec 2, 2026): caller silent on Sola, minutes before we hang up the Sola line (Abraham, Dec 1: about 3)
   phonePayEmailsOff: "",
-  phoneSaysDiscount: true, // payments audit, question 50 parked for Abraham: box 156 tells the caller the discount (as today, Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
+  phoneSaysDiscount: true, // Q50, Abraham's final decision (Dec 3, 2026, 11:03 PM ET): stays On; box 156 tells a caller with a discount (as Nov 19) // item 61: failed-try emails to the Owner turned off (comma list); "" = every one on, as before
   // Chanukah and Chol Hamoed rentals (Abraham, Nov 18, 2026, approved): one price per booking day, picked up the next
   // morning; Friday is one full day, picked up 1 hour after Shabbes; no promos, discounts or offers those weeks.
   holidayPerDayChanukah: true,
