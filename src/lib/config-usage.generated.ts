@@ -549,7 +549,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/quote-tools.ts"
  ],
  "quoteExpiryDays": [
-  "lib/quote-tools.ts"
+  "lib/quote-tools.ts",
+  "lib/web-ideas-4.ts"
  ],
  "quoteExpiryFrom": [
   "app/admin/(app)/quote-tools/page.tsx",
@@ -557,7 +558,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/quote-tools.ts"
  ],
  "quoteReminderDays": [
-  "lib/quote-tools.ts"
+  "lib/quote-tools.ts",
+  "lib/web-ideas-4.ts"
  ],
  "quoteExpiryLineDraft": [
   "lib/quote-tools.ts"
@@ -2707,7 +2709,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/MorePaymentPanel.tsx",
   "app/admin/(app)/payments/more/actions.ts",
   "app/admin/(app)/payments/more/page.tsx",
-  "lib/loyalty.ts"
+  "lib/loyalty.ts",
+  "lib/web-ideas-4.ts"
  ],
  "loyaltyPointsPerDollar": [
   "lib/loyalty.ts"
@@ -4036,7 +4039,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "referralRewardDollars": [
   "app/admin/(app)/marketing/page.tsx",
-  "lib/marketing-extras.ts"
+  "lib/marketing-extras.ts",
+  "lib/web-ideas-4.ts"
  ],
  "customerBlockOn": [
   "app/admin/(app)/customers/[id]/ProfileBox.tsx",
@@ -8341,6 +8345,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "deliveryOnTheWayText": [
   "app/track/[order]/page.tsx",
+  "lib/choice-notes.ts",
   "lib/delivery-track.ts",
   "lib/on-the-way-text.ts",
   "lib/website-preview.ts"
@@ -8354,6 +8359,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/track/[order]/page.tsx",
   "components/delivery/ShareLocation.tsx",
   "components/delivery/share-location-action.ts",
+  "lib/choice-notes.ts",
   "lib/db/schema.ts",
   "lib/delivery-track.ts",
   "lib/website-preview.ts"
@@ -8362,6 +8368,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/RainAlertsCard.tsx",
   "app/admin/(app)/page.tsx",
   "app/api/cron/frequent/route.ts",
+  "lib/choice-notes.ts",
+  "lib/job-settings.ts",
   "lib/rain-alert.ts",
   "lib/website-preview.ts"
  ],
@@ -8370,10 +8378,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "rainAlertCustomer": [
+  "lib/choice-notes.ts",
   "lib/rain-alert.ts",
   "lib/website-preview.ts"
  ],
  "rainAlertChannel": [
+  "lib/choice-notes.ts",
   "lib/rain-alert.ts",
   "lib/website-preview.ts"
  ],
@@ -8384,6 +8394,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "safetyRulesOnline": [
   "app/api/cron/frequent/route.ts",
   "app/sign/[token]/actions.ts",
+  "lib/choice-notes.ts",
+  "lib/job-settings.ts",
   "lib/safety-rules.ts",
   "lib/website-preview.ts"
  ],
@@ -8392,10 +8404,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "safetyRulesChannel": [
+  "lib/choice-notes.ts",
   "lib/safety-rules.ts",
   "lib/website-preview.ts"
  ],
  "safetyRulesDraw": [
+  "lib/choice-notes.ts",
   "lib/safety-rules.ts",
   "lib/website-preview.ts"
  ],
@@ -8404,6 +8418,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "safetyRulesRemindOn": [
+  "lib/choice-notes.ts",
   "lib/safety-rules.ts",
   "lib/website-preview.ts"
  ],
@@ -8418,8 +8433,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteGiftCardsOn": [
   "app/api/cron/frequent/route.ts",
   "app/gift-cards/page.tsx",
+  "lib/choice-notes.ts",
   "lib/db/schema.ts",
   "lib/gift-card-sale.ts",
+  "lib/job-settings.ts",
   "lib/website-preview.ts"
  ],
  "siteGiftCardAmounts": [
@@ -8427,6 +8444,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteGiftCardCustomOn": [
+  "lib/choice-notes.ts",
   "lib/gift-card-sale.ts",
   "lib/website-preview.ts"
  ],
@@ -8439,10 +8457,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteGiftCardSendBy": [
+  "lib/choice-notes.ts",
   "lib/gift-card-sale.ts",
   "lib/website-preview.ts"
  ],
  "siteGiftCardRecipientOn": [
+  "lib/choice-notes.ts",
   "lib/gift-card-sale.ts",
   "lib/website-preview.ts"
  ],
@@ -8459,10 +8479,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteItemCalendarOn": [
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
  "siteItemCalendarMonths": [
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
@@ -8472,10 +8494,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteCompareOn": [
   "app/compare/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
  "siteCompareMax": [
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
@@ -8485,6 +8509,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteSpaceFitOn": [
   "app/space-check/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
@@ -8502,6 +8527,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteItemGalleryOn": [
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
@@ -8510,15 +8536,18 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "siteItemSchemaOn": [
+  "lib/choice-notes.ts",
   "lib/web-ideas.ts",
   "lib/website-preview.ts"
  ],
  "siteZoneMapOn": [
   "app/delivery-area/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
  "siteZoneFeesOn": [
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
@@ -8532,6 +8561,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteGoogleMapOn": [
   "app/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
@@ -8550,10 +8580,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteHolyBannerOn": [
   "app/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
  "siteHolyBannerDays": [
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
@@ -8564,6 +8596,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteInvoicePdfOn": [
   "app/invoice/[id]/page.tsx",
   "app/invoice/[id]/pdf/route.ts",
+  "lib/choice-notes.ts",
   "lib/web-ideas-2.ts",
   "lib/website-preview.ts"
  ],
@@ -8573,10 +8606,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "sitePackagesPageOn": [
   "app/packages/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-3.ts",
   "lib/website-preview.ts"
  ],
  "siteBundleBuilderOn": [
+  "lib/choice-notes.ts",
   "lib/web-ideas-3.ts",
   "lib/website-preview.ts"
  ],
@@ -8592,6 +8627,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "siteQuoteFormOn": [
   "app/quote/actions.ts",
   "app/quote/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-3.ts",
   "lib/website-preview.ts"
  ],
@@ -8601,11 +8637,85 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteOrderLookupOn": [
   "app/order-status/page.tsx",
+  "lib/choice-notes.ts",
   "lib/web-ideas-3.ts",
   "lib/website-preview.ts"
  ],
  "siteOrderLookupWords": [
   "lib/web-ideas-3.ts",
+  "lib/website-preview.ts"
+ ],
+ "quoteAutoRemindOn": [
+  "app/api/cron/frequent/route.ts",
+  "lib/job-settings.ts",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "quoteAutoRemindChannel": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "quoteAutoRemindWords": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReferralOn": [
+  "app/quote/page.tsx",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReferralNewDollars": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteReferralWords": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLoyaltyOn": [
+  "app/packages/page.tsx",
+  "app/quote/page.tsx",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLoyaltyMinOrders": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLoyaltyPercent": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLoyaltyLineOn": [
+  "app/packages/page.tsx",
+  "app/quote/page.tsx",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteLoyaltyWords": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWaitlistOn": [
+  "app/admin/(app)/WaitlistCard.tsx",
+  "app/admin/(app)/page.tsx",
+  "app/api/cron/frequent/route.ts",
+  "app/waitlist/actions.ts",
+  "app/waitlist/page.tsx",
+  "lib/job-settings.ts",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWaitlistNotify": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWaitlistWords": [
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteWaitlistTextWords": [
+  "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [

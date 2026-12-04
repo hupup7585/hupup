@@ -14,10 +14,12 @@ export async function sendQuoteRequest(fd: FormData) {
   const names = (await landingItems()).filter((i) => items.includes(i.slug)).map((i) => i.name);
   const h = await headers();
   const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || null;
+  // #11 referral code and #12 loyalty discount: lines for staff only (switches Off: none)
+  const notes = await (await import("@/lib/web-ideas-4")).requestNotes(s, { referral: g("referral"), phone: g("phone") }).catch(() => [] as string[]);
   const { submitInquiry } = await import("@/lib/inquiries");
   const r = await submitInquiry(
     "contact",
-    { name: g("name"), phone: g("phone"), email: g("email"), eventDate: g("eventDate"), town: g("town"), interest: names.join(", ").slice(0, 200) || "Quote request", message: W.quoteMessage(names, g("guests"), g("budget"), g("message")), trap: g("website") },
+    { name: g("name"), phone: g("phone"), email: g("email"), eventDate: g("eventDate"), town: g("town"), interest: names.join(", ").slice(0, 200) || "Quote request", message: W.quoteMessage(names, g("guests"), g("budget"), [g("message"), ...(notes.length ? ["", "For staff:", ...notes] : [])].join("\n")), trap: g("website") },
     { ip, userAgent: h.get("user-agent"), page: "/quote" },
   );
   const back = new URLSearchParams(items.map((x) => ["i", x]));

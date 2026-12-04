@@ -5030,6 +5030,81 @@ const OTHER: Record<string, Explanation> = {
     where: "The page /order-status.",
     ifChanged: "Shown from the next page view.",
   },
+  quoteAutoRemindOn: {
+    what: "When On, an open quote gets ONE reminder before it ends, sent by itself every 3 hours with your words below (uses Quote Tools: days a quote is good for, and remind days before the end). Never on Shabbos or Yom Tov; texts only with the customer's consent. Cost: about 1 cent a text on Twilio (2 cents for a long one); email free.",
+    where: "Quotes sent from Admin; the Quote Tools list drops a quote once reminded.",
+    ifChanged: "Used from the next page view or the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  quoteAutoRemindChannel: {
+    what: "Text (falls back to email when there is no consent), email, or both.",
+    where: "The automatic quote reminder.",
+    ifChanged: "Used from the next 3-hourly run.",
+  },
+  quoteAutoRemindWords: {
+    what: "Your exact words for the reminder. Nothing is sent until you write them. Draft for you to edit: Hi {name}, this is Hup Up Attractions. Your quote {number} is good until {date}. Reply or call {phone} to book it.",
+    where: "The automatic quote reminder.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteReferralOn: {
+    what: "When On, the Request a Price form has a Referral Code field and a line about it. A real code (R and the customer's number, the code in the after-sale referral text) is written on the request for staff with both discounts below. Staff give the discounts the usual way; the website never charges or changes a price. Free.",
+    where: "The page /quote and Inquiries.",
+    ifChanged: "Used from the next page view or the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteReferralNewDollars: {
+    what: "The discount for the new customer, shown to staff on the request. The friend's reward is Referral Rewards: Reward in Dollars (Customers).",
+    where: "Inquiries (staff only).",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteReferralWords: {
+    what: "One \"name: words\" per line: field, line. Until you write both, previews show the draft and the live site shows nothing.",
+    where: "The page /quote.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteLoyaltyOn: {
+    what: "When On, a price request from a phone with the set number of past rentals or more is marked for staff with the loyalty discount. Matched by phone; nothing is charged or changed. The points ledger (Payments) is separate. Free.",
+    where: "Inquiries (staff only).",
+    ifChanged: "Used from the next page view or the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLoyaltyMinOrders: {
+    what: "How many past rentals (picked up or delivered) make a returning customer, 1 to 20.",
+    where: "Inquiries (staff only).",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteLoyaltyPercent: {
+    what: "The loyalty discount in percent (up to 50). 0: no loyalty discount.",
+    where: "Inquiries; the website line when on.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteLoyaltyLineOn: {
+    what: "When On (with the loyalty discount on), the packages page and the price request form show a line about it.",
+    where: "The pages /packages and /quote.",
+    ifChanged: "Used from the next page view or the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteLoyaltyWords: {
+    what: "One line: line: your words ({percent} is the percent). Until you write it, previews show the draft and the live site shows nothing.",
+    where: "The pages /packages and /quote.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteWaitlistOn: {
+    what: "When On, a rental's calendar has Booked? Join the Waitlist and the page /waitlist takes a name and number for a booked day. Every 3 hours a day that frees up shows on the dashboard for staff to call. Nothing is held or booked. Free for staff only.",
+    where: "The item pages, /waitlist and the dashboard.",
+    ifChanged: "Used from the next page view or the next 3-hourly run. Every change is in the history and Undo puts back the setting before.",
+  },
+  siteWaitlistNotify: {
+    what: "Staff: the dashboard only (free). Customer or both: the visitor also gets your words below, if they ticked the box (about 1 cent a text on Twilio; email free). Never on Shabbos or Yom Tov.",
+    where: "The dashboard and the visitor's phone or email.",
+    ifChanged: "Used from the next 3-hourly run.",
+  },
+  siteWaitlistWords: {
+    what: "One \"name: words\" per line. Until you write every line, previews show the draft and the live site shows nothing.",
+    where: "The page /waitlist and the item pages.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
+  siteWaitlistTextWords: {
+    what: "Your exact words to the visitor. Nothing is sent until you write them. Draft for you to edit: Hi {name}, good news from Hup Up Attractions: the {item} is now free on {date}. Call {phone} to book it.",
+    where: "The visitor's phone or email.",
+    ifChanged: "Used from the next page view or the next 3-hourly run.",
+  },
   siteTranslateOn: {
     what: "Adds Weglot's language button to the website so visitors can read it in another language. Weglot is a paid service you would sign up for yourself: free up to 2,000 words and 1 language (the website has more words, so it would stop translating), Starter $17 a month for 10,000 words. Off (now): English only, as today. It works only once your Weglot project code is typed below.",
     where: "Every public page (never Admin or a customer's private links).",

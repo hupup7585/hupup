@@ -123,6 +123,9 @@ export async function GET(req: Request) {
   await runJob("Safety rules signing links (every 3 hours)", async () => (await import("@/lib/safety-rules")).runSafetyRules());
   // W3 (Website): website gift cards paid at Sola and not issued or sent yet (switch siteGiftCardsOn, Off = none exist)
   await runJob("Website gift cards to issue (every 3 hours)", async () => (await import("@/lib/gift-card-sale")).issuePaidSales());
+  // ideas list Website #9 and #13 (quoteAutoRemindOn, siteWaitlistOn: Off = nothing)
+  await runJob("Quote reminders sent automatically (every 3 hours)", async () => (await import("@/lib/web-ideas-4")).runQuoteReminders());
+  await runJob("Website waitlist (every 3 hours)", async () => (await import("@/lib/web-ideas-4")).runWaitlist());
   // plan O60: budget emails at 50/75/90% (switch budgetAlertsOn, off = today)
   await runJob("Budget alerts (every 3 hours)", async () => (await import("@/lib/budget-alerts")).runBudgetAlerts());
   // A530, A533, A538: survey, add-on suggestion and referral invitation after a sale (each Off; words draft until approved)

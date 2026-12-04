@@ -18,6 +18,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
   const s = (await getSettings()) as unknown as Record<string, unknown>;
   const W = await import("@/lib/web-ideas-3");
   const w = W.packageWords(s);
+  const loyal = (await import("@/lib/web-ideas-4")).loyalWords(s); // #12 (siteLoyaltyOn + siteLoyaltyLineOn, Off)
   if (!w) notFound();
   const items = await landingItems();
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -41,6 +42,7 @@ export default async function PackagesPage({ searchParams }: { searchParams: Pro
       <main id="main-content" className="mx-auto max-w-4xl px-4 py-12 sm:px-6" data-packages>
         <h1 className="text-4xl font-extrabold">{titleCase(w.heading)}</h1>
         <p className="mt-4 text-lg">{w.intro}</p>
+        {loyal && <p className="mt-2" data-loyalty-line>{loyal.line}</p>}
         {ready.length > 0 && (
           <ul className="mt-8 grid gap-4 sm:grid-cols-2" data-ready-packages>
             {ready.map(({ p, inside }) => (

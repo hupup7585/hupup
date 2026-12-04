@@ -59,6 +59,7 @@ export const FIXED_PAGE_TITLES: Record<string, string> = {
   "Party packages page": "Party Packages · Hup Up Attractions",
   "Request a price page": "Request a Price · Hup Up Attractions",
   "Check my order page": "Check My Order · Hup Up Attractions",
+  "Waitlist page": "Join the Waitlist · Hup Up Attractions",
 };
 const cap = (p: string) => p[0].toUpperCase() + p.slice(1);
 /** The setting names: seoHomeTitle, seoHomeDescription, seoPrivacyTitle, ... */

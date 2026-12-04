@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (517; money or costs: 17)
+## Switches That Start Off (522; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -352,6 +352,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] pullSheetOn: Turns on the Pull Sheet page: each day's items to pull for deliveries and to check in from pickups, with a stage for each line, closing a stop when all is pulled, adding up by category, one team member's stops, a downloa
 - [ ] pullSplitMultiples: Lists each unit of an item on its own line on the pull sheet (Castle 1 of 3, Castle 2 of 3, and so on), each with its own stage.
 - [ ] quoteAcceptOnlineOn: Adds an Accept box under a quote on the customer's own link: the customer types their name and presses Accept, and it shows on the quote's timeline in Quote Tools. Staff can turn it off for one quote.
+- [ ] quoteAutoRemindOn: When On, an open quote gets ONE reminder before it ends, sent by itself every 3 hours with your words below (uses Quote Tools: days a quote is good for, and remind days before the end). Never on Shabbos or Yom Tov; texts
 - [ ] quoteExpiryListOn: Adds a list on the Quote Tools page of every open quote that has an end date still to come, with the end date, soonest first.
 - [ ] quoteHoldsInquiryOn: Lets staff link a website inquiry to a quote, so the quote is marked as holding that inquiry. The link shows on the quote in Quote Tools and on the inquiry in Website Inquiries.
 - [ ] quoteSendOn: Adds an Email Quote box to the calculator's Quote tab: type the customer's email and the quote (each item, the totals) is emailed to them, under your approved words. It only sends the email: no order is made and nothing 
@@ -446,6 +447,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteLogoSkyFooter: Shows the logo on a light-blue rounded tile in the website footer, instead of the written name Hup Up Attractions. Off (now): the written name, as today.
 - [ ] siteLogoSkyHeader: Shows the logo on a light-blue rounded tile in the website header. Off (now): the logo straight on the white header, as today.
 - [ ] siteLogoSkyTab: Uses the logo on a light-blue square as the small icon in the browser tab (and when saved to a phone's home screen). Off (now): today's icon.
+- [ ] siteLoyaltyLineOn: When On (with the loyalty discount on), the packages page and the price request form show a line about it.
+- [ ] siteLoyaltyOn: When On, a price request from a phone with the set number of past rentals or more is marked for staff with the loyalty discount. Matched by phone; nothing is charged or changed. The points ledger (Payments) is separate. 
 - [ ] siteMediaLibraryOn: A media library under Website Photos at Admin > Website: each uploaded picture with its title, type, size, width and height, upload date and where it is used (home page, logo, your pages). Pictures are never deleted: Rem
 - [ ] siteMegaMenuOn: Adds one entry to the website menu that opens a list of all your category pages. It shows only while category pages are on. Off (now): today's menu. On the live site it shows only once its label is your words.
 - [ ] siteMotzeiLineOn: Adds the Mutze Shabbos line to Our Hours in Abraham's November 6 format: 2 hours after Shabbos until 11:00 PM in winter, until 12:00 AM in summer (the times from the Hours page) (W9). Off (now): no Mutze Shabbos line, cu
@@ -460,6 +463,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] sitePickupOn: Offers customer pickup with no delivery charge in website checkout (W25), now in the Owner's online booking preview. Off (now). Needs the pickup address below.
 - [ ] sitePortfolioOn: Adds a Past Events page (hupupattractions.com/past-events) with your photos of past parties and events, each with your caption. Off (now): no such page, as today. On the live site it shows only once its title and intro a
 - [ ] siteQuoteFormOn: When On, the page /quote lets a visitor ask for a price: rentals, number of guests, budget, date, town and a message. It arrives in Admin > Inquiries like the contact form (same checks, limits and alerts). A lead only: n
+- [ ] siteReferralOn: When On, the Request a Price form has a Referral Code field and a line about it. A real code (R and the customer's number, the code in the after-sale referral text) is written on the request for staff with both discounts
 - [ ] siteReviewsOn: A What Customers Say section on the home page with the reviews you paste in below (only real reviews, only the ones you mark on). Off (now): no section. On: the section shows where it is in Home page sections, and Google
 - [ ] siteSchemaMapPinOn: Adds the business's map pin (the same location the Shabbos times use) to the details Google reads. Off (now): left out.
 - [ ] siteShowMiddletown: Adds Middletown to the Service Area towns on the website (W7). Off (now): Middletown is served but never shown on the website, the standing rule.
@@ -473,6 +477,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteVisitDetailOn: While Count website visits is on, the same counter also keeps how many views each website page had and which links and buttons were tapped, by where they go (for example phone, /faq). Nothing about who visited is sent or
 - [ ] siteVisitorCityOn: Shows a line above the Service Area for the town the visitor is in, as their internet provider reports it (nothing is saved and there is no cookie). A visitor in a town we serve sees the inArea line with the town's name;
 - [ ] siteVisitsOn: Counts how the website is used, as daily totals only: page views, taps on the phone number, taps on the texting number, and text sign-ups. No cookies, and nothing about who visited is kept. Off (now): nothing is counted.
+- [ ] siteWaitlistOn: When On, a rental's calendar has Booked? Join the Waitlist and the page /waitlist takes a name and number for a booked day. Every 3 hours a day that frees up shows on the dashboard for staff to call. Nothing is held or b
 - [ ] siteZoneFeesOn: When On, the delivery area page also lists your towns and delivery fees (below).
 - [ ] siteZoneMapOn: When On, the page /delivery-area shows your Google delivery map (the same map as Delivery settings, embedded; free, no key). Middletown is never shown.
 - [ ] slowQueryWatchOn: CR-B144: System Status lists the slowest database queries (average time and how often they ran) from Postgres's own statistics. Free. Neon needs it turned on once: CREATE EXTENSION IF NOT EXISTS pg_stat_statements; in th
@@ -590,7 +595,7 @@ Each is listed on Admin > Paid Services with its cost (see services-and-costs.md
 - [ ] Xero: Accounting sync (Complete Rental System A782). Not chosen; files download free today
 - [ ] TaxCloud: Outside sales tax calculation or filing (Complete Rental System A783). Not chosen; the built-in sales tax report is free
 
-### Timed Jobs (45)
+### Timed Jobs (50)
 
 Every automation the system runs; each is on Admin > Automations and Admin > System Status > Jobs, with who is emailed when it fails.
 
@@ -624,6 +629,11 @@ Every automation the system runs; each is on Admin > Automations and Admin > Sys
 - [ ] No email received at info@
 - [ ] Weather alerts on booked days
 - [ ] Wind alerts on booked days
+- [ ] Rain alerts the day before
+- [ ] Safety rules signing links
+- [ ] Website gift cards to issue
+- [ ] Quote reminders sent automatically
+- [ ] Website waitlist
 - [ ] Budget alerts
 - [ ] Google Calendar sync
 - [ ] Problems summary and error log clean-up

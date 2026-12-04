@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-2002 keys.
+2017 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1165,6 +1165,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | quoteAcceptHeadingWords | Quote: Accept Online: Heading (Approved) | Customer words | its own page |
 | quoteAcceptHeadingWordsDraft | Quote: Accept Online: Heading (Draft) | Customer words | its own page |
 | quoteAcceptOnlineOn | Quotes: Customer Can Accept Online | Bookings | All Settings |
+| quoteAutoRemindChannel | Quote reminder: by text, email or both | Website: switches | All Settings |
+| quoteAutoRemindOn | Quote reminder sent automatically (ideas #9) | Website: switches | All Settings |
+| quoteAutoRemindWords | Quote reminder: your words ({name}, {number}, {date}, {phone}) | Website: words | All Settings |
 | quoteExpiryDays | Quote Tools: Days a Quote Stays Open | Bookings | All Settings |
 | quoteExpiryFrom | Quote Tools: Count the Days From | Bookings | All Settings |
 | quoteExpiryLineDraft | Quote Tools: End Date Line (Draft) | Bookings | All Settings |
@@ -1609,6 +1612,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteLogoSource | Website logo: by link (today), by upload, or both (upload first) | Website: business details | All Settings |
 | siteLogoUploaded | Website logo: the uploaded picture (set by Upload Logo at Admin > Website; empty = none) | Website: business details | All Settings |
 | siteLogoUrl | Business details: the logo (a secure link to a picture; empty = today's logo) | Website: business details | All Settings |
+| siteLoyaltyLineOn | Loyalty discount: show a line on the website | Website: switches | All Settings |
+| siteLoyaltyMinOrders | Loyalty discount: past rentals needed | Website: switches | All Settings |
+| siteLoyaltyOn | Loyalty discount for returning customers (ideas #12) | Website: switches | All Settings |
+| siteLoyaltyPercent | Loyalty discount: percent off | Website: switches | All Settings |
+| siteLoyaltyWords | Loyalty discount: website words (line, {percent}) | Website: words | All Settings |
 | siteMediaDetails | Media library details (filled in by Upload Photo) | Website: look | All Settings |
 | siteMediaLibraryOn | Media library at Admin > Website (title, type, size, width and height, upload date, where used) | Website: look | All Settings |
 | siteMegaMenuLabel | Categories menu entry: your words (empty = the draft, preview site only) | Website: pages | All Settings |
@@ -1655,6 +1663,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sitePriceFromWord | Prices: your word before a starting price, such as From (empty = the draft, shown on the preview site only) | Website: pages | All Settings |
 | siteQuoteFormOn | Request a price form for bigger events (ideas #7) | Website: switches | All Settings |
 | siteQuoteWords | Request a price form: your words (one 'name: words' per line) | Website: words | All Settings |
+| siteReferralNewDollars | Referral codes: new customer's discount (dollars) | Website: switches | All Settings |
+| siteReferralOn | Referral codes on the price request form (ideas #11) | Website: switches | All Settings |
+| siteReferralWords | Referral codes: website words (field, line) | Website: words | All Settings |
 | siteRentalsKicker | Our Rentals: small label above the title | Website: home page | All Settings |
 | siteRentalsTitle | Our Rentals: title | Website: home page | All Settings |
 | siteReviews | Reviews: one per line (Name \| stars \| review \| date \| source \| on or off) | Website: reviews | All Settings |
@@ -1707,6 +1718,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteVisitorCityWords | Visitor's town line: your words (inArea with {town}, outArea), one per line as name: words (empty = the draft, preview site only) | Website: pages | All Settings |
 | siteVisitsOn | Count website visits (daily totals, no cookies) | Website: switches | All Settings |
 | siteVisitsPerIpHour | Visit counter: most counts from one internet address in an hour | Website: switches | All Settings |
+| siteWaitlistNotify | Waitlist: who is told when a day frees up | Website: switches | All Settings |
+| siteWaitlistOn | Waitlist for booked dates (ideas #13) | Website: switches | All Settings |
+| siteWaitlistTextWords | Waitlist: your words when a day frees up ({name}, {item}, {date}, {phone}) | Website: words | All Settings |
+| siteWaitlistWords | Waitlist: website words (heading, intro, item, date, name, phone, email, consent, button, link, done, free, error) | Website: words | All Settings |
 | siteWeglotCode | Weglot project code (wg_ and 32 letters or digits; from your own Weglot account) | Website: pages | All Settings |
 | siteWhyList | Home page: Why Choose list (one item per line) | Website: home page | All Settings |
 | siteWhyTitle | Why Choose: title | Website: home page | All Settings |

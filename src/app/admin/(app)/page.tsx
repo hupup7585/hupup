@@ -3,6 +3,7 @@ import TodayOpsCard from "./TodayOpsCard";
 import CertificateMissing from "@/components/CertificateMissing";
 import FailedTextsCard from "./FailedTextsCard";
 import RainAlertsCard from "./RainAlertsCard";
+import WaitlistCard from "./WaitlistCard";
 import PaymentExceptionsCard from "./PaymentExceptionsCard";
 import JobHealthCard from "./JobHealthCard";
 import InboundQuietWarning from "./InboundQuietWarning";
@@ -182,6 +183,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {on("inbox") && <InboxCard role={staff.role} />}
       {on("failedTexts") && <FailedTextsCard />}
       <RainAlertsCard />{/* W5: only while rainAlert is on (Off = nothing shows) */}
+      <WaitlistCard />{/* ideas list #13: only while siteWaitlistOn is on */}
       <PaymentExceptionsCard />{/* Website-First p5: only with Payment Exceptions List On (Off = nothing shows or runs) */}
       {onOpt("inventoryProblems") && <InventoryProblemsCard today={today} />}
       <StockConflictsCard today={today} />{/* Main proof 4, A253-A255 and A335: only while stockConflictListOn or lateReturnsOn is on */}

@@ -41,6 +41,8 @@ export const JOB_LIST = [
   { name: "Rain alerts the day before", locked: "" }, // Website W5 (off by default: rainAlert)
   { name: "Safety rules signing links", locked: "" }, // Website W2 (off by default: safetyRulesOnline)
   { name: "Website gift cards to issue", locked: "" }, // Website W3 (off by default: siteGiftCardsOn)
+  { name: "Quote reminders sent automatically", locked: "" }, // ideas list #9 (off by default: quoteAutoRemindOn)
+  { name: "Website waitlist", locked: "" }, // ideas list #13 (off by default: siteWaitlistOn)
   { name: "Budget alerts", locked: "" }, // plan O60 (off by default: budgetAlertsOn)
   { name: "Google Calendar sync", locked: "" }, // CR-B133, A786-A788 (off by default: calendarSyncOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)

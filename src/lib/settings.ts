@@ -2320,6 +2320,21 @@ export const SETTING_DEFAULTS = {
   siteQuoteWords: "", // draft on previews only
   siteOrderLookupOn: false, // Off (needs Abraham's approval: customer access to records)
   siteOrderLookupWords: "", // draft on previews only
+  quoteAutoRemindOn: false, // Off
+  quoteAutoRemindChannel: "text", // text
+  quoteAutoRemindWords: "", // none = nothing sent
+  siteReferralOn: false, // Off
+  siteReferralNewDollars: "0", // 0 = not set
+  siteReferralWords: "", // empty = draft on previews, none on the live site
+  siteLoyaltyOn: false, // Off
+  siteLoyaltyMinOrders: "2", // 2
+  siteLoyaltyPercent: "0", // 0 = none
+  siteLoyaltyLineOn: false, // Off
+  siteLoyaltyWords: "", // empty = draft on previews, none on the live site
+  siteWaitlistOn: false, // Off
+  siteWaitlistNotify: "staff", // staff
+  siteWaitlistWords: "", // empty = draft on previews, none on the live site
+  siteWaitlistTextWords: "", // none = nothing sent
   siteTranslateOn: false, // new plan: English only (today); Weglot is paid, waiting on Abraham's yes
   siteWeglotCode: "",
   siteInquiryPhotosOn: false, // new plan (D1 #320): the contact form takes no files (today)

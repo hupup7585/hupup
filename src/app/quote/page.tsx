@@ -17,6 +17,9 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
   const W = await import("@/lib/web-ideas-3");
   const w = W.quoteWords(s);
   if (!w) notFound();
+  const X = await import("@/lib/web-ideas-4");
+  const refer = X.referWords(s); // #11 (siteReferralOn, Off)
+  const loyal = X.loyalWords(s); // #12 (siteLoyaltyOn + siteLoyaltyLineOn, Off)
   const sp = await searchParams;
   const picked = (Array.isArray(sp.i) ? sp.i : sp.i ? [sp.i] : []).map(String);
   const m = typeof sp.m === "string" ? sp.m : null;
@@ -33,6 +36,8 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
         ) : (
           <form action={sendQuoteRequest} className="mt-4">
             <p className="text-lg">{w.intro}</p>
+            {refer && <p className="mt-2" data-referral-line>{refer.line}</p>}
+            {loyal && <p className="mt-2" data-loyalty-line>{loyal.line}</p>}
             {m && <p className="mt-4 rounded-xl bg-red-50 p-3 text-red-800" role="alert">{m === "error" || m === "limit" ? w.error : m}</p>}
             <fieldset className="mt-6">
               <legend className="font-bold">{titleCase(w.items)}</legend>
@@ -48,6 +53,7 @@ export default async function QuotePage({ searchParams }: { searchParams: Promis
               <label className="block font-bold">{titleCase(w.name)}<input name="name" required maxLength={80} autoComplete="name" className={field} /></label>
               <label className="block font-bold">{titleCase(w.phone)}<input name="phone" type="tel" required maxLength={20} autoComplete="tel" className={field} /></label>
               <label className="block font-bold sm:col-span-2">{titleCase(w.email)}<input name="email" type="email" maxLength={120} autoComplete="email" className={field} /></label>
+              {refer && <label className="block font-bold sm:col-span-2">{titleCase(refer.field)}<input name="referral" maxLength={20} autoCapitalize="characters" className={field} /></label>}
               <label className="block font-bold sm:col-span-2">{titleCase(w.message)}<textarea name="message" rows={4} maxLength={1500} className={field} /></label>
             </div>
             <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />

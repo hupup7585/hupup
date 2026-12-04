@@ -12,11 +12,11 @@ export async function itemIdeasData(s: Record<string, unknown>, item: Item, pric
   const cal = W.calendarWords(s);
   const grid = cal ? W.monthGrid(W.calendarDays(W.calendarMonths(s))) : [];
   const free: Map<string, "free" | "booked"> = cal ? await W.freeDays(item.id, grid.flatMap((g) => g.weeks.flat()).filter((d): d is string => Boolean(d))) : new Map();
-  return { item, gallery: W.itemGallery(s, item.name), cal, grid, free, cmp: W.compareWords(s), schema: W.productSchema(s, item, price, item.priceCents, (await import("@/lib/config")).config.siteUrl()) };
+  return { item, gallery: W.itemGallery(s, item.name), cal, grid, free, cmp: W.compareWords(s), wait: (await import("@/lib/web-ideas-4")).waitlistWords(s), schema: W.productSchema(s, item, price, item.priceCents, (await import("@/lib/config")).config.siteUrl()) };
 }
 
 export default function ItemIdeas({ d }: { d: Awaited<ReturnType<typeof itemIdeasData>> }) {
-  const { item, gallery, cal, grid, free, cmp, schema } = d;
+  const { item, gallery, cal, grid, free, cmp, wait, schema } = d;
   const monthName = (m: string) => new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
   return (
     <>
@@ -65,6 +65,11 @@ export default function ItemIdeas({ d }: { d: Awaited<ReturnType<typeof itemIdea
             </div>
           ))}
           <p className="mt-3 text-sm opacity-80">{cal.note}</p>
+          {wait && [...free.values()].includes("booked") && (
+            <p className="mt-2" data-waitlist-link>
+              <a className="font-bold underline" href={`/waitlist?p=${item.id}`}>{titleCase(wait.link)}</a>
+            </p>
+          )}
         </section>
       )}
       {cmp && (

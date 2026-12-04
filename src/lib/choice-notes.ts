@@ -336,6 +336,13 @@ export const CHOICE_NOTES: Record<string, Notes> = {
   siteBundleBuilderOn: onOff("Visitors build their own package and see its price from your rules.", "Ready packages only (today)."),
   siteQuoteFormOn: onOff("The Request a Price form sends requests to Inquiries.", "No price request form (today)."),
   siteOrderLookupOn: onOff("Customers see their order's status and date with the order number and phone (needs Abraham's approval).", "No order lookup (today)."),
+  quoteAutoRemindOn: onOff("An open quote gets one reminder before it ends, sent by itself with your words.", "Staff send quote reminders from Quote Tools (today)."),
+  quoteAutoRemindChannel: CH3,
+  siteReferralOn: onOff("The price request form takes a referral code; staff see both discounts.", "No referral code field (today)."),
+  siteLoyaltyOn: onOff("Returning customers are marked on their price request with the loyalty discount.", "No loyalty mark (today)."),
+  siteLoyaltyLineOn: onOff("The packages page and price request form show the loyalty line.", "No loyalty line (today)."),
+  siteWaitlistOn: onOff("Visitors can join a waitlist for a booked day; freed days show on the dashboard.", "No waitlist (today)."),
+  siteWaitlistNotify: { staff: { label: "Staff Only", note: "Freed days show on the dashboard for staff to call (free)." }, customer: { label: "Customer", note: "The visitor gets your words if they ticked the box (about 1 cent a text)." }, both: { label: "Staff and Customer", note: "The dashboard and the visitor both." } },
 };
 
 const RING_KEYS = ["0", "2", "4", "5", "6", "8"];
