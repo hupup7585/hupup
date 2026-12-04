@@ -3,7 +3,8 @@ import { db, schema } from "@/lib/db";
 
 /**
  * New plan CR-20-2 (Complete spec p.17; approved by Abraham Dec 3, 2026, 1:39 PM ET): "Pause automatic messages" on an
- * order. While paused, the automatic customer messages for that order (the Owner's own triggers and the review request)
+ * order. While paused, the automatic customer messages for that order (the Owner's own triggers, the review request and
+ * the automatic on-the-way text)
  * are skipped, and each skip is logged once. Messages staff send by hand are not affected. Behind messagePauseOn
  * (All Settings, Texts and emails, Off): Off = the button is hidden and nothing is skipped, as today.
  * Kept in the activity log: order.messages_paused / order.messages_resumed (the latest one counts).

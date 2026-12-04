@@ -3987,6 +3987,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/message-pause-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/message-pause.ts",
+  "lib/on-the-way-text.ts",
   "lib/own-triggers.ts",
   "lib/review-requests.ts"
  ],
