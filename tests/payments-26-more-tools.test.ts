@@ -168,6 +168,10 @@ describe("A58/A59 security deposit (records only)", () => {
     h.role = "driver";
     expect((await moreAction("securityTake", { orderId: String(orderId), amount: "10", way: "cash" })).ok).toBe(false);
     h.role = "owner";
+    // audit: a double click records one held deposit
+    const two = await Promise.all([1, 2].map(() => moreAction("securityTake", { orderId: String(orderId), amount: "10", way: "cash" })));
+    expect(two.filter((x) => x.ok).length).toBe(1);
+    expect((await db.select().from(schema.securityDeposits).where(eq(schema.securityDeposits.orderId, orderId))).length).toBe(1);
   });
 });
 
