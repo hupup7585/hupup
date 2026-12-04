@@ -44,12 +44,12 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
       <main id="main-content" className="mx-auto max-w-4xl px-4 py-12 sm:px-6" data-collection-page={col.slug}>
         <h1 className="text-4xl font-extrabold">{titleCase(col.name)}</h1>
         <ul className="mt-8 grid gap-6 sm:grid-cols-2" data-collection-items>
-          {items.map((i) => {
+          {items.map((i, n) => {
             const price = priceLine(s, i.priceCents);
             return (
               <li key={i.id} className="relative rounded-2xl border border-hu-deep/10 bg-white p-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.imageUrl && <img src={i.imageUrl} alt={i.name} loading="lazy" className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
+                {i.imageUrl && <img src={i.imageUrl} alt={i.name} loading={n < 2 ? undefined : "lazy"} className="mb-3 aspect-[4/3] w-full rounded-xl object-cover" />}
                 {browse.isSoldOut(so, i.name) && <p data-sold-out className="absolute left-6 top-6 rounded-full bg-hu-deep px-3 py-1 text-sm font-bold text-white">{titleCase(so!.label)}</p>}
                 <h2 className="text-lg font-bold">{links ? <a href={`/rentals/${i.slug}`} className="underline">{titleCase(i.name)}</a> : titleCase(i.name)}</h2>
                 {price !== null && <p className="font-semibold">{price}</p>}
