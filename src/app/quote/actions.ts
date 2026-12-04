@@ -15,7 +15,7 @@ export async function sendQuoteRequest(fd: FormData) {
   const h = await headers();
   const ip = (h.get("x-forwarded-for") || "").split(",")[0].trim() || h.get("x-real-ip") || null;
   // #11 referral code and #12 loyalty discount: lines for staff only (switches Off: none)
-  const notes = await (await import("@/lib/web-ideas-4")).requestNotes(s, { referral: g("referral"), phone: g("phone") }).catch(() => [] as string[]);
+  const notes = await (await import("@/lib/web-ideas-4")).requestNotes(s, { referral: g("referral"), coupon: g("coupon"), phone: g("phone") }).catch(() => [] as string[]);
   const { submitInquiry } = await import("@/lib/inquiries");
   const r = await submitInquiry(
     "contact",

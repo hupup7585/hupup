@@ -12,6 +12,9 @@
  *     staff with both discounts: the new customer's (siteReferralNewDollars) and the friend's reward
  *     (referralRewardDollars, A538, marked as given on the customer page). A line on the form tells visitors about it.
  *     Staff give the discounts the usual way: nothing is charged or changed by the website.
+ * #10 siteCouponFieldOn (needs couponsOn, already built for staff and the phone): the price request form gets a
+ *     "Coupon Code" field. The code is checked against the Owner's coupons (dates; conditions are checked when booking)
+ *     and the result is written for staff only. Staff apply it on the order the usual way. Free.
  * #12 siteLoyaltyOn: a returning customer (siteLoyaltyMinOrders past rentals or more, matched by phone) is marked on
  *     their price request for staff with the loyalty discount (siteLoyaltyPercent). siteLoyaltyLineOn also shows a
  *     line on the packages and request pages. The points ledger (loyaltyOn, Payments A101) is separate and unchanged.
@@ -112,6 +115,9 @@ export async function runQuoteReminders(): Promise<QuoteRemindRun> {
 
 /* ---------- #11 referral codes, #12 loyalty discount: words on the request page ---------- */
 export const DRAFT_REFER_WORDS = { field: "Referral Code (Optional)", line: "Were you sent by a friend? Type their referral code and you both save on your rental." };
+export const DRAFT_COUPON_WORDS = { field: "Coupon Code (Optional)" };
+export const checkCouponWords = (v: string) => checkLines(v, Object.keys(DRAFT_COUPON_WORDS));
+export const couponWords = (s: St, env: Env = process.env) => (on(s.siteCouponFieldOn) && on(s.couponsOn) ? lines(s.siteCouponWords, DRAFT_COUPON_WORDS, env) : null);
 export const DRAFT_LOYAL_WORDS = { line: "Welcome back! Returning customers save {percent}% on their rental." };
 export const checkReferWords = (v: string) => checkLines(v, Object.keys(DRAFT_REFER_WORDS));
 export const checkLoyalWords = (v: string) => checkLines(v, Object.keys(DRAFT_LOYAL_WORDS));
@@ -141,8 +147,13 @@ export async function pastRentals(phoneText: string): Promise<{ customerId: numb
   return { customerId: c.id, count: Number(n?.n ?? 0) };
 }
 /** The lines for staff on a price request: the referral (both discounts) and the loyalty discount. Never shown to the visitor. */
-export async function requestNotes(s: St, input: { referral?: string; phone: string }): Promise<string[]> {
+export async function requestNotes(s: St, input: { referral?: string; coupon?: string; phone: string }, today?: string): Promise<string[]> {
   const out: string[] = [];
+  if (on(s.siteCouponFieldOn) && on(s.couponsOn) && String(input.coupon ?? "").trim()) {
+    const { findCoupon } = await import("@/lib/coupons");
+    const f = findCoupon(s, plain(input.coupon, 30), today ?? (await import("@/lib/dates")).todayISO());
+    out.push(f.ok ? `Coupon ${f.coupon.code}: ${f.coupon.type === "percent" ? `${f.coupon.value}% off` : `$${f.coupon.value} off`}${f.coupon.rules ? " (its conditions are checked when booking)" : ""}. Apply it on the order.` : `Coupon "${plain(input.coupon, 30)}": ${f.message}`);
+  }
   const past = on(s.siteReferralOn) || on(s.siteLoyaltyOn) ? await pastRentals(input.phone).catch(() => null) : null;
   if (on(s.siteReferralOn) && String(input.referral ?? "").trim()) {
     const id = parseReferral(input.referral);

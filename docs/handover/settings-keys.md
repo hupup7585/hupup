@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-2019 keys.
+2021 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1514,6 +1514,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | siteContactTitle | Contact Us: title | Website: home page | All Settings |
 | siteCookieChoicesLabel | Cookie notice: your label for the link under the footer that shows the notice again (empty = no link) | Website: words | All Settings |
 | siteCookieWords | Cookie notice: your words (text, accept, decline), one per line as name: words (empty = nothing shows or loads) | Website: switches | All Settings |
+| siteCouponFieldOn | Coupon code field on the price request form (ideas #10) | Website: switches | All Settings |
+| siteCouponWords | Coupon code field: website words (field) | Website: words | All Settings |
 | siteCustomerServiceLabel | Our Hours: label above customer service's hours | Website: home page | All Settings |
 | siteErrorHeadingOwn | Page not found: your own heading (empty = Abraham's words) | Website: look | All Settings |
 | siteErrorTextOwn | Page not found: your own line before the phone number (empty = Abraham's words) | Website: look | All Settings |

@@ -26,7 +26,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] translationsApproved: A838: the Owner approved the translations.
 - [ ] weatherWordsApproved: Abraham approved the weather day words above.
 
-## Switches That Start Off (523; money or costs: 17)
+## Switches That Start Off (524; money or costs: 17)
 
 - [ ] accessoryStockCheck: Whether accessories that are limited stock count when an item is booked. Off (the starting value, today): only the item itself is counted. On: an item that needs accessories (for example one blower for every bounce house
 - [ ] achirdWholeLine: Builds whole phone lines from recorded pieces (numbers, letters and rental names) whenever every piece is recorded.
@@ -419,6 +419,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] siteCollectionsOn: Adds a page for each collection listed below: a hand-picked group of rentals (for example, summer favorites), at hupupattractions.com/collections/ followed by its address-word. It shows the items' names, photos and price
 - [ ] siteCompareOn: When On (with item pages on), the page /compare shows items side by side: photo, price (only while prices show), size (only while sizes show) and your item details (capacity, age, space, power). Each item page links to i
 - [ ] siteContactButtonOn: A Text Us and a Call Us button that stays in the corner of every website page. They open the phone's own text or call screen with the business number; no chat service and nothing saved. Off (now): no button. On the live 
+- [ ] siteCouponFieldOn: When On (with Coupons on), the Request a Price form has a Coupon Code field. The code is checked against your coupons and the result is written on the request for staff only; staff apply it on the order the usual way. Th
 - [ ] siteFaqDatesOn: Dates for single FAQ questions. Under a question's answer you can write a line like Dates: 2026-12-10 to 2027-01-02 (or to - for no end). Off (now): the dates line is ignored and every question shows. On: a question with
 - [ ] siteFaqOn: A questions and answers page at /faq, with Google's question data, a search box once there are more than 10 questions, and a Call button. Off (now): no page. On: the page shows once there is at least one question below; 
 - [ ] siteFooterHoursAreaOn: The website footer under Contact. Off (now, your decision): phone and email only. On: the footer also shows the office hours and the service area towns, in the same words as the Hours and Service Area sections (no new wo

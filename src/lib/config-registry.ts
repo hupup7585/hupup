@@ -32,6 +32,7 @@ import { checkAvailWords } from "@/lib/availability-info";
 import { checkPartners } from "@/lib/partner-api";
 import { checkPhotoWords } from "@/lib/inquiry-photos";
 import { checkWeglotCode } from "@/lib/site-translate";
+import { checkCouponWords } from "@/lib/web-ideas-4";
 import { checkMessageWords, checkReferWords, checkLoyalWords, checkWaitlistWords } from "@/lib/web-ideas-4";
 import { checkPackageWords, checkBundleRules, checkQuoteWords, checkLookupWords } from "@/lib/web-ideas-3";
 import { checkZoneWords, checkTownFees, checkGoogleWords, checkProfileUrl, checkHolyBanner } from "@/lib/web-ideas-2";
@@ -1873,6 +1874,8 @@ EXACT.siteWaitlistWords = { mode: "edit", label: "Waitlist: website words (headi
 EXACT.siteWaitlistTextWords = { mode: "edit", label: "Waitlist: your words when a day frees up ({name}, {item}, {date}, {phone})", group: "Website: words", type: "text", wording: true, rule: (v) => checkMessageWords(String(v)) };
 EXACT.siteAuditOn = { mode: "edit", label: "Website Check: accessibility, search and speed (ideas #16 and #17)", group: "Website: switches", type: "bool" };
 EXACT.siteAuditSlowMs = { mode: "edit", label: "Website Check: a page is slow over (milliseconds)", group: "Website: switches", type: "text", rule: (v) => (/^\d{3,5}$/.test(String(v).trim()) && Number(v) >= 300 && Number(v) <= 10000 ? null : "Write 300 to 10000.") };
+EXACT.siteCouponFieldOn = { mode: "edit", label: "Coupon code field on the price request form (ideas #10)", group: "Website: switches", type: "bool" };
+EXACT.siteCouponWords = { mode: "edit", label: "Coupon code field: website words (field)", group: "Website: words", type: "text", wording: true, rule: (v) => checkCouponWords(String(v)) };
 EXACT.siteTranslateOn = { mode: "edit", label: "Website translation with Weglot (a paid service: free up to 2,000 words, then from $17 a month; Off = English only, today)", group: "Website: pages", type: "bool" };
 EXACT.siteWeglotCode = { mode: "edit", label: "Weglot project code (wg_ and 32 letters or digits; from your own Weglot account)", group: "Website: pages", type: "text", rule: (v) => checkWeglotCode(String(v)) };
 EXACT.siteInquiryExtraOn = { mode: "edit", label: "Contact form: also ask on-site contact, how many, delivery, surface, power, access, guests and a request-not-booking box (party planner; Off = the short form, today)", group: "Website: inquiry forms", type: "bool" };

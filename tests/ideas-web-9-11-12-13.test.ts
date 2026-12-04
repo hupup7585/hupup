@@ -121,6 +121,19 @@ describe("ideas list: #9 #11 #12 #13", () => {
     expect(await X.requestNotes({ ...h.s, siteLoyaltyPercent: "0" }, { phone: "845-555-0177" })).toEqual([]);
   });
 
+  it("#10 coupon field: needs both switches; a real code is written for staff, a wrong or ended one says why", async () => {
+    expect(SETTING_DEFAULTS.siteCouponFieldOn).toBe(false);
+    expect(X.couponWords({ siteCouponFieldOn: true }, PREVIEW)).toBeNull(); // coupons Off: no field
+    h.s = { siteCouponFieldOn: true, couponsOn: true, couponCodes: "SUMMER10 = 10%\nWELCOME = $25 until 2026-01-31" };
+    expect(X.couponWords(h.s, PREVIEW)).toEqual(X.DRAFT_COUPON_WORDS);
+    expect(X.couponWords(h.s, LIVE)).toBeNull();
+    expect(X.DRAFT_COUPON_WORDS.field).toBe(titleCase(X.DRAFT_COUPON_WORDS.field));
+    expect(await X.requestNotes(h.s, { coupon: " summer10 ", phone: "8455550199" }, "2026-12-04")).toEqual(["Coupon SUMMER10: 10% off. Apply it on the order."]);
+    expect((await X.requestNotes(h.s, { coupon: "WELCOME", phone: "8455550199" }, "2026-12-04"))[0]).toMatch(/^Coupon "WELCOME": The coupon WELCOME ended on 2026-01-31\.$/);
+    expect((await X.requestNotes(h.s, { coupon: "NOPE", phone: "8455550199" }, "2026-12-04"))[0]).toMatch(/There is no coupon NOPE/);
+    expect(await X.requestNotes({ ...h.s, siteCouponFieldOn: false }, { coupon: "SUMMER10", phone: "8455550199" })).toEqual([]);
+  });
+
   it("#13 join only a booked day; once per phone; a freed day shows for staff; the visitor is told only with words, box and choice", async () => {
     h.s = { siteWaitlistOn: true };
     const day = addDays(T, 10);

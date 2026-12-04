@@ -4103,9 +4103,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "couponsOn": [
   "app/admin/(app)/orders/[id]/DiscountPanel.tsx",
+  "app/quote/page.tsx",
   "lib/coupons.ts",
   "lib/ivr/flow.ts",
-  "lib/order-discounts.ts"
+  "lib/order-discounts.ts",
+  "lib/web-ideas-4.ts"
  ],
  "couponCodes": [
   "lib/coupons.ts"
@@ -8735,6 +8737,15 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "siteAuditSlowMs": [
   "lib/site-audit.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCouponFieldOn": [
+  "app/quote/page.tsx",
+  "lib/web-ideas-4.ts",
+  "lib/website-preview.ts"
+ ],
+ "siteCouponWords": [
+  "lib/web-ideas-4.ts",
   "lib/website-preview.ts"
  ],
  "siteTranslateOn": [
