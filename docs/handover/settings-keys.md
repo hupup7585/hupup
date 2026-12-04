@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1713 keys.
+1753 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -449,10 +449,18 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | docHidePriceQtyOn | Invoices and Quotes: Hide Quantity and Price Columns | Payments | All Settings |
 | docItemPhotosOn | Quotes: Item Photos on the Printed Quote | Payments | All Settings |
 | docLanguage | Invoices and Quotes: Language of the Headings | Payments | All Settings |
+| docLanguageFrenchApproved | Quotes and Invoices: French Headings Approved for Customers | Customer words | its own page |
+| docLanguageSpanishApproved | Quotes and Invoices: Spanish Headings Approved for Customers | Customer words | its own page |
 | docMarksOn | Documents: Bold and Highlight Marks | Orders | All Settings |
 | docPrintDetails | Invoices and Quotes: Item Details That Print (One a Line) | Payments | All Settings |
 | docShowEventOn | Invoices and Quotes: Show Guest Count and Event Type | Payments | All Settings |
 | docShowSenderOn | Invoices and Quotes: Show Who Prepared It | Payments | All Settings |
+| docViewEventTypeWords | Quotes and Invoices: Extra Lines: Event Type Label (Approved) | Customer words | its own page |
+| docViewEventTypeWordsDraft | Quotes and Invoices: Extra Lines: Event Type Label (Draft) | Customer words | its own page |
+| docViewGuestsWords | Quotes and Invoices: Extra Lines: Guest Count Label (Approved) | Customer words | its own page |
+| docViewGuestsWordsDraft | Quotes and Invoices: Extra Lines: Guest Count Label (Draft) | Customer words | its own page |
+| docViewSenderWords | Quotes and Invoices: Extra Lines: Sender Label (Approved) | Customer words | its own page |
+| docViewSenderWordsDraft | Quotes and Invoices: Extra Lines: Sender Label (Draft) | Customer words | its own page |
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
@@ -488,7 +496,17 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | errorAfterPaid | Technical Error After a Payment Went Through | Phone: errors | All Settings |
 | eventDayDriverRoute | Event Day: The Driver Rings First | Phone: ringing | All Settings |
 | eventDetailsOn | Orders: event details box (venue, on-site contact and phone, event type, surface, power, guests) | Orders | All Settings |
+| eventPlanBodyWords | Quote: Event Planning Form: Words Above the Form (Approved) | Customer words | its own page |
+| eventPlanBodyWordsDraft | Quote: Event Planning Form: Words Above the Form (Draft) | Customer words | its own page |
+| eventPlanButtonWords | Quote: Event Planning Form: Button (Approved) | Customer words | its own page |
+| eventPlanButtonWordsDraft | Quote: Event Planning Form: Button (Draft) | Customer words | its own page |
+| eventPlanDoneWords | Quote: Event Planning Form: After Sending (Approved) | Customer words | its own page |
+| eventPlanDoneWordsDraft | Quote: Event Planning Form: After Sending (Draft) | Customer words | its own page |
+| eventPlanErrorWords | Quote: Event Planning Form: When Something Is Wrong (Approved) | Customer words | its own page |
+| eventPlanErrorWordsDraft | Quote: Event Planning Form: When Something Is Wrong (Draft) | Customer words | its own page |
 | eventPlanFormOn | Quotes: Event Planning Form on the Customer's Quote | Bookings | All Settings |
+| eventPlanHeadingWords | Quote: Event Planning Form: Heading (Approved) | Customer words | its own page |
+| eventPlanHeadingWordsDraft | Quote: Event Planning Form: Heading (Draft) | Customer words | its own page |
 | everyVoidWaitsForOwner | Every Void Waits for the Owner | Payments | All Settings |
 | explicitSave | Save Button Instead of Saving at Once | System | All Settings |
 | extMainKey | Added Extensions: Main Menu Key | Phone: ringing | All Settings |
@@ -533,8 +551,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | glChartApprovedOn | Gl Chart Approved On | Bookkeeping | its own page |
 | glFiscalYearStartMonth | Gl Fiscal Year Start Month | Bookkeeping | its own page |
 | googleLiveVoice | Google voice for the changing parts | Phone: voice | not changeable |
-| googleSpeechFreeMinutes | Google Free Minutes per Month | Phone: call log | All Settings |
-| googleSpeechTimeoutSeconds | Google Speech: Seconds to Wait Before Twilio's Words | Phone: call log | All Settings |
 | greyLineHome | Grey line under the home page sign-up box (short = today, long) | Website: look | All Settings |
 | greyLinePay | Grey line under the payment page text boxes (short = today, long) | Website: look | All Settings |
 | greyLineTextAlerts | Grey line on the Text Updates page (short = today, long) | Website: look | All Settings |
@@ -966,7 +982,19 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | phoneWrongKeyLine | Wrong key: the line (a slot name, or none) | Phone: timing | All Settings |
 | phoneZipMenu | Zip menu towns on the phone | Phone: address | its own page |
 | photoTypesOn | Deliveries: Ask What Each Photo Shows (Setup, Condition, Damage, Other) | Delivery | All Settings |
+| pickupSheetAgreeWords | Customer Pickup Sheet: Agreement Line (Approved) | Customer words | its own page |
+| pickupSheetAgreeWordsDraft | Customer Pickup Sheet: Agreement Line (Draft) | Customer words | its own page |
+| pickupSheetDateWords | Customer Pickup Sheet: Date Line (Approved) | Customer words | its own page |
+| pickupSheetDateWordsDraft | Customer Pickup Sheet: Date Line (Draft) | Customer words | its own page |
+| pickupSheetIntroWords | Customer Pickup Sheet: Opening Words (Approved) | Customer words | its own page |
+| pickupSheetIntroWordsDraft | Customer Pickup Sheet: Opening Words (Draft) | Customer words | its own page |
 | pickupSheetOn | Orders: Customer Pickup Sheet | Orders | All Settings |
+| pickupSheetPrintedNameWords | Customer Pickup Sheet: Printed Name Line (Approved) | Customer words | its own page |
+| pickupSheetPrintedNameWordsDraft | Customer Pickup Sheet: Printed Name Line (Draft) | Customer words | its own page |
+| pickupSheetSignatureWords | Customer Pickup Sheet: Signature Line (Approved) | Customer words | its own page |
+| pickupSheetSignatureWordsDraft | Customer Pickup Sheet: Signature Line (Draft) | Customer words | its own page |
+| pickupSheetTitleWords | Customer Pickup Sheet: Title (Approved) | Customer words | its own page |
+| pickupSheetTitleWordsDraft | Customer Pickup Sheet: Title (Draft) | Customer words | its own page |
 | poNumberOn | PO Number on Orders | Payments | All Settings |
 | posAlternativesOn | New Booking: show the nearest other sizes and days when an item has none free | Bookings | All Settings |
 | posAvailableSize | New booking: size of the "available" number | Bookings | All Settings |
@@ -999,6 +1027,14 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | pullSheetOn | Pull Sheet | Deliveries | All Settings |
 | pullSplitMultiples | Pull Sheet: List Multiples One by One | Deliveries | All Settings |
 | pullStages | Pull Sheet Stages | Deliveries | All Settings |
+| quoteAcceptBodyWords | Quote: Accept Online: Words Above the Name Box (Approved) | Customer words | its own page |
+| quoteAcceptBodyWordsDraft | Quote: Accept Online: Words Above the Name Box (Draft) | Customer words | its own page |
+| quoteAcceptButtonWords | Quote: Accept Online: Button (Approved) | Customer words | its own page |
+| quoteAcceptButtonWordsDraft | Quote: Accept Online: Button (Draft) | Customer words | its own page |
+| quoteAcceptDoneWords | Quote: Accept Online: After Accepting (Approved) | Customer words | its own page |
+| quoteAcceptDoneWordsDraft | Quote: Accept Online: After Accepting (Draft) | Customer words | its own page |
+| quoteAcceptHeadingWords | Quote: Accept Online: Heading (Approved) | Customer words | its own page |
+| quoteAcceptHeadingWordsDraft | Quote: Accept Online: Heading (Draft) | Customer words | its own page |
 | quoteAcceptOnlineOn | Quotes: Customer Can Accept Online | Bookings | All Settings |
 | quoteExpiryDays | Quote Tools: Days a Quote Stays Open | Bookings | All Settings |
 | quoteExpiryFrom | Quote Tools: Count the Days From | Bookings | All Settings |
@@ -1208,7 +1244,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | sharedNumbers | Business numbers: shared numbers | Phone | its own page |
 | shiftReminderLines | Shift Reminder Texts: Workers and Start Times | Phone: call log | All Settings |
 | shiftReminderMinutes | Shift Reminder Texts: Minutes Before (0 = Off; Costs Money per Text) | Phone: call log | All Settings |
-| shiftReminderWords | Shift Reminder Texts: Words | Phone: call log | All Settings |
 | shortLinkHosts | Short Links: Other Approved Websites | Texts and promotions | All Settings |
 | shortLinksOn | Promotions: Our Own Short Links | Texts and promotions | All Settings |
 | shortNoticeAlertHours | Short-Notice Booking Text: Hours Ahead (0 = Off) | Phone: call log | All Settings |
@@ -1513,7 +1548,6 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | solaWaitBeforeDeclineOn | Wait for Sola Before Saying Not Approved | Payments | All Settings |
 | solaWaitBeforeDeclineSeconds | Wait for Sola: Most Seconds | Payments | All Settings |
 | someoneHomeLineOn | Someone Home Line After a Paid Delivery Call | Phone: after payment | All Settings |
-| speechRecognition | Speech Recognition | Phone: call log | All Settings |
 | splitPaymentOn | Split Payment | Payments | All Settings |
 | spokenDateYear | Spoken Dates: Say the Year | Phone: dates | All Settings |
 | staffDndPhones | Do Not Disturb: Staff Phones Not Rung | Phone: ringing | All Settings |
@@ -1566,6 +1600,12 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | surfaceAccessoryRules | Accessories for Each Setup Surface (One Rule per Line) | Bookings | All Settings |
 | surfaceQuestionWords | Setup Surface Question for Customers (Approved) | Bookings | its own page |
 | surfaceQuestionWordsDraft | Setup Surface Question for Customers (Draft) | Bookings | its own page |
+| surveyExperienceWords | Satisfaction Survey by Phone: Event Question (Approved) | Customer words | its own page |
+| surveyExperienceWordsDraft | Satisfaction Survey by Phone: Event Question (Draft) | Customer words | its own page |
+| surveyItemWords | Satisfaction Survey by Phone: Item Question (Approved) | Customer words | its own page |
+| surveyItemWordsDraft | Satisfaction Survey by Phone: Item Question (Draft) | Customer words | its own page |
+| surveyServiceWords | Satisfaction Survey by Phone: Service Question (Approved) | Customer words | its own page |
+| surveyServiceWordsDraft | Satisfaction Survey by Phone: Service Question (Draft) | Customer words | its own page |
 | switchStyle | Switch Style in Admin | System | All Settings |
 | takenOldSlots | Item taken, key 2: the older nearest-day lines (as_today = they play, retire = never played and the newer lines play, fallback = the newer line when it has a recording) | Phone: voice | All Settings |
 | taxCategoriesOn | Tax Categories on Catalog Items | Payments | All Settings |

@@ -16,7 +16,7 @@ import { db, schema } from "@/lib/db";
 import { SETTING_DEFAULTS } from "@/lib/settings";
 import { configDef } from "@/lib/config-registry";
 import { docDetail, docFromBooking } from "@/lib/invoices";
-import { DOC_LANGUAGE_APPROVED, docViewFor, languageWords } from "@/lib/doc-view";
+import { docViewFor, languageWords } from "@/lib/doc-view";
 import InvoiceDocument from "@/components/InvoiceDocument";
 
 const D = SETTING_DEFAULTS as unknown as Record<string, unknown>;
@@ -90,10 +90,11 @@ describe("document view options", () => {
   });
 
   it("A444: draft headings in Admin only until Abraham approves them", async () => {
-    expect(DOC_LANGUAGE_APPROVED).toBe(false);
+    expect([SETTING_DEFAULTS.docLanguageSpanishApproved, SETTING_DEFAULTS.docLanguageFrenchApproved]).toEqual([false, false]);
     expect(languageWords({ docLanguage: "spanish" }, true)).toBeUndefined();
     expect(languageWords({ docLanguage: "spanish" }, false)?.["invoice.titleInvoice"]).toBe("Factura");
-    expect(languageWords({ docLanguage: "french" }, true, true)?.["invoice.titleQuote"]).toBe("Devis");
+    expect(languageWords({ docLanguage: "french", docLanguageFrenchApproved: true }, true)?.["invoice.titleQuote"]).toBe("Devis");
+    expect(languageWords({ docLanguage: "french", docLanguageSpanishApproved: true }, true)).toBeUndefined(); // each language its own OK
     expect(languageWords({ docLanguage: "english" }, false)).toBeUndefined();
     const d = await bookingDoc("invoice");
     expect(html(d, await docViewFor(d, { docLanguage: "french" }, false))).toContain("Facture");

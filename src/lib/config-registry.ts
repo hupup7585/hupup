@@ -550,6 +550,8 @@ const EXACT: Record<string, Spec> = {
   surveyExperienceWords: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Satisfaction Survey by Phone: Event Question (Approved)" }),
   surveyItemWordsDraft: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Satisfaction Survey by Phone: Item Question (Draft)" }),
   surveyItemWords: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Satisfaction Survey by Phone: Item Question (Approved)" }),
+  docLanguageSpanishApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: Spanish Headings Approved for Customers", type: "bool" }),
+  docLanguageFrenchApproved: page("/admin/owner-settings/new-plan-words", "Customer words", { label: "Quotes and Invoices: French Headings Approved for Customers", type: "bool" }),
   key7HoursSource: { mode: "edit", label: "Main menu key 7 says (recording = the customer service hours recording, cs_read = customer service hours read from the Hours page, office = office hours, both = customer service then office hours)", group: "Phone: booking", type: "choice", choices: ["recording", "cs_read", "office", "both"] },
   key7CsIntro: { mode: "edit", label: "Main menu key 7: words before the customer service hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
   key7OfficeIntro: { mode: "edit", label: "Main menu key 7: words before the office hours when they are read (draft until Abraham approves; empty = none)", group: "Phone: booking", type: "text", wording: true, rule: (v) => spokenWords(v) },
