@@ -27,6 +27,7 @@ Earlier lists stay where they are: `docs/open-decisions-for-abraham.md`, `docs/w
 | After-sale survey, add-on suggestion and referral messages | Admin | New Plan Words |
 | Add-on line before checkout | Admin | New Plan Words |
 | Changed delivery time message and email subject | Books | New Plan Words |
+| Invoice by Text (draft: "Hup Up Attractions: your invoice {number} is ready: {link}"); the Send Invoice by Text button shows only once approved | Books | New Plan Words |
 | Named payment terms on invoices ("Terms: Net 30", "Due on receipt") | Books | Document Words Approved |
 | Cancelled booking invoice words, Rental terms line, phone card payment name | Books | Document Words Approved |
 | Event info, "Prepared by", Spanish and French documents | Books | Document Words Approved |
