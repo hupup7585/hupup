@@ -2958,6 +2958,21 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/payments-daily.ts",
   "lib/sola-phonepay.ts"
  ],
+ "stripeBackupAlertMinutes": [
+  "lib/stripe-backup.ts"
+ ],
+ "solaHealthFromHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthToHour": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
+ "solaHealthEveryMinutes": [
+  "app/admin/(app)/payments/more/actions.ts",
+  "lib/payments-daily.ts"
+ ],
  "solaDownAutoLinkOnly": [
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-daily.ts",
@@ -6639,6 +6654,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/ivr/flow.ts",
   "lib/orders.ts"
  ],
+ "payNowNoCardGo": [
+  "lib/choice-info.ts",
+  "lib/ivr/flow.ts"
+ ],
  "streetMoreLettersLine": [
   "lib/ivr/flow.ts",
   "lib/ivr/prompts.ts"
@@ -6666,6 +6685,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "extMainKey": [
   "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
   "lib/ivr/routing.ts"
  ],
  "checkoutOrderMode": [

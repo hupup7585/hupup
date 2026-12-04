@@ -665,7 +665,11 @@ const EXACT: Record<string, Spec> = {
   phonePayPinOneTimeUrl: { mode: "edit", label: "Sola PIN Key Tones From a One-Time Link", group: "Payments", type: "bool" },
   pciReminderMonth: { mode: "edit", label: "Yearly Card Security Self-Check: Reminder Month", group: "Payments", type: "choice", choices: ["", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"] },
   pciSaqNote: { mode: "edit", label: "Card Security Self-Check: Note (Date and Who)", group: "Payments", type: "text", rule: (v) => (v.length <= 500 ? null : "Up to 500 characters.") },
-  solaHealthCheck: { mode: "edit", label: "Sola Health Check Every 15 Minutes", group: "Payments", type: "bool" },
+  solaHealthCheck: { mode: "edit", label: "Sola Health Check", group: "Payments", type: "bool" },
+  stripeBackupAlertMinutes: { mode: "edit", label: "Sola Failed Email: Minutes Between Emails", group: "Payments", type: "int", min: 5, max: 240 },
+  solaHealthFromHour: { mode: "edit", label: "Sola Health Check: First Hour (Eastern)", group: "Payments", type: "int", min: 0, max: 23 },
+  solaHealthToHour: { mode: "edit", label: "Sola Health Check: End Hour (Eastern)", group: "Payments", type: "int", min: 1, max: 24 },
+  solaHealthEveryMinutes: { mode: "edit", label: "Sola Health Check: Every How Many Minutes", group: "Payments", type: "int", min: 5, max: 120 },
   solaDownAutoLinkOnly: { mode: "edit", label: "Sola Down: Payment Link Only", group: "Payments", type: "bool" },
   solaHealthDown: lock(SYSTEM, "Payments"),
   dailySolaReconcile: { mode: "edit", label: "Daily Money Check Email", group: "Payments", type: "bool" },
@@ -1468,6 +1472,7 @@ const EXACT: Record<string, Spec> = {
   newExtReach: { mode: "edit", label: "How Callers Reach New Extensions", group: "Phone: ringing", type: "choice", choices: ["operator", "menu_key", "typed"] }, // P33
   resumeTakenEach: { mode: "edit", label: "Welcome Back: Item Taken Screen for Each Taken Item", group: "Phone: menus", type: "bool" }, // P12
   cartHoldP30: { mode: "edit", label: "Phone Cart Hold: Renewed Only by Keys, Warnings Before Release", group: "Phone: menus", type: "bool" }, // P30
+  payNowNoCardGo: { mode: "edit", label: "Payment Link Email Failed, No Card Payment by Phone: What the Caller Gets", group: "Phone: after payment", type: "choice", choices: ["today", "operator", "text"] }, // Dec 4 question
   streetMoreLettersLine: { mode: "edit", label: "Street Keypad Search: Line When More Than Nine Streets Match", group: "Phone: address", type: "bool" }, // Dec 4 question
   termsLinkFailGo: { mode: "edit", label: "Terms Link Could Not Be Sent: Where the Caller Goes", group: "Phone: checkout", type: "choice", choices: ["menu", "terms"] }, // Dec 4 question
   key7OceanLineP14: { mode: "edit", label: "Key 7: Delivery Line With Ocean Balls Alone (P14)", group: "Phone: menus", type: "bool" }, // Dec 4 question

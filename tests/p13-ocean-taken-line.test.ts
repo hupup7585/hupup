@@ -79,6 +79,7 @@ describe("P13: ocean balls taken a moment before confirming", () => {
     h.fail = true;
     const x = await call("ocean-choice", { Digits: "1" }, `d=${DAY}`);
     expect(said(x)).not.toMatch(/went wrong/i);
+    expect(said(x)).toContain("someone just grabbed the last"); // phone audit (Dec 4, 2026): never silence
     expect(redirect(x)).toBe("added-menu?n=1");
   });
 });
