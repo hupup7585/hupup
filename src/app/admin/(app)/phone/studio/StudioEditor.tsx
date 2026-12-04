@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import * as E from "@/lib/studio/engine";
 import { NOT_PUCK_WARNING, STUDIO_CHUNK_BYTES, STUDIO_MAX_BYTES, isPuck } from "@/lib/studio/store-shared";
 import { getProjectAction, saveProjectAction, saveToSlotAction, startStudioFileAction, studioChunkAction, useThisOneAction } from "./actions";
+import { CallFlowPlayer, CompareAB, MakeFromText, MicRecorder, MusicPanel, PronunciationTest, type MusicChoice } from "./StudioPanels";
+import type { Template } from "@/lib/studio/text";
 
 /**
  * Recording Studio editor (Abraham, Dec 4, 2026). All editing runs here in the browser (Web Audio to open and play,
@@ -14,7 +16,8 @@ import { getProjectAction, saveProjectAction, saveToSlotAction, startStudioFileA
 type SlotInfo = { key: string; label: string; text: string; confirmed: boolean; liveId: number | null; waiting: number[] };
 type FileInfo = { id: number; name: string; voice: string | null; text: string | null; textStatus: string | null; seconds: number | null };
 type Piece = { id: number; name: string; clip: E.Clip };
-type Props = { slots: SlotInfo[]; files: FileInfo[]; projects: { id: number; name: string }[]; open: { file: number | null; rec: number | null; slot: string | null; project: number | null } };
+export type StudioExtras = { samples: Record<string, number>; puckSpeed: number; templates: Template[]; ttsOn: boolean; music: MusicChoice[]; screens: { id: string; label: string }[] };
+type Props = { slots: SlotInfo[]; files: FileInfo[]; projects: { id: number; name: string }[]; open: { file: number | null; rec: number | null; slot: string | null; project: number | null }; extras: StudioExtras };
 
 /** Working sample rate: clear speech, and about 200 seconds fit in the 10 MB limit. */
 const RATE = 24000;
@@ -44,7 +47,7 @@ async function decode(bytes: ArrayBuffer): Promise<E.Clip> {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, "0")}`;
 
-export function StudioEditor({ slots, files, projects, open }: Props) {
+export function StudioEditor({ slots, files, projects, open, extras }: Props) {
   const router = useRouter();
   const [hist, setHist] = useState<E.History | null>(null);
   const [, force] = useState(0);
@@ -71,6 +74,7 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
   const [waitingRec, setWaitingRec] = useState<{ slot: string; id: number } | null>(null);
   const [projectId, setProjectId] = useState<number | null>(open.project);
   const [msg, setMsg] = useState("");
+  const [musicAdded, setMusicAdded] = useState<MusicChoice[]>([]);
   const [pending, start] = useTransition();
   const canvas = useRef<HTMLCanvasElement>(null);
   const audio = useRef<{ ctx: AudioContext; src: AudioBufferSourceNode; t0: number; from: number } | null>(null);
@@ -283,9 +287,11 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
 
   /* ---------- save ---------- */
   const wavBytes = () => (c ? E.encodeWav(c) : null);
-  const upload = async (bytes: Uint8Array, extra: { name: string; note: string; source: typeof meta.source; parentId: number | null }) => {
+  const upload = async (bytes: Uint8Array, extra: { name: string; note: string; source: typeof meta.source | "music"; parentId: number | null; plain?: boolean }) => {
     if (bytes.length > STUDIO_MAX_BYTES) throw new Error("This recording is over 10 MB. Cut it shorter before saving.");
-    const r = await startStudioFileAction({ name: extra.name, source: extra.source, sizeBytes: bytes.length, parentId: extra.parentId, slotKey: meta.slotKey, seconds: len, voice: meta.voice, speedPercent: meta.speed, text: meta.text, note: extra.note });
+    // "plain": a file of its own (music, a project clip), without this recording's voice, words and speed
+    const own = extra.plain ? {} : { slotKey: meta.slotKey, seconds: len, voice: meta.voice, speedPercent: meta.speed, text: meta.text };
+    const r = await startStudioFileAction({ name: extra.name, source: extra.source, sizeBytes: bytes.length, parentId: extra.parentId, ...own, note: extra.note });
     if (!r.ok) throw new Error(r.message);
     for (let i = 0, idx = 0; i < bytes.length; i += STUDIO_CHUNK_BYTES, idx++) {
       const fd = new FormData();
@@ -356,7 +362,7 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
     // clips are saved as files first, so the project points at saved files only
     try {
       const ids: number[] = [];
-      for (const p of pieces) ids.push(await upload(E.encodeWav(p.clip), { name: p.name, note: "Clip for a project", source: "studio", parentId: null }));
+      for (const p of pieces) ids.push(await upload(E.encodeWav(p.clip), { name: p.name, note: "Clip for a project", source: "studio", parentId: null, plain: true }));
       let start0 = 0;
       const clips = pieces.map((p, i) => { const r = { fileId: ids[i], start: Math.round(start0 * 1000) / 1000 }; start0 += E.seconds(p.clip) + (gaps[i] ?? 0); return r; });
       const r = await saveProjectAction(name, { tracks: [{ name: "Voice", clips }], gaps: gaps.slice(0, Math.max(0, pieces.length - 1)), speed: meta.speed }, projectId);
@@ -401,6 +407,7 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
               {files.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </label>
+          <MicRecorder onRecorded={(b, label) => void load(b, label, { source: "mic" })} />
           {projects.length > 0 && (
             <label className="grid gap-1 text-sm font-semibold">Project
               <select className="input min-h-12" defaultValue="" onChange={(e) => e.target.value && void openProject(Number(e.target.value))}>
@@ -556,6 +563,30 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
         {pieces.length > 0 && <div className="flex flex-wrap gap-2"><B dark on={joinPieces}>Join Clips</B><B on={saveProject}>Save Project</B></div>}
       </div>
 
+      <MakeFromText
+        samples={extras.samples}
+        puckSpeed={extras.puckSpeed}
+        templates={extras.templates}
+        ttsOn={extras.ttsOn}
+        onMade={(id, voice, text, speed) => void fetchOpen(`/api/admin/studio/file/${id}`, "Made from text", { parentId: id, voice, text, speed, source: "tts" })}
+      />
+      <div className="card p-4"><PronunciationTest ttsOn={extras.ttsOn} onPlay={(x) => play(0, x, null)} /></div>
+      <MusicPanel
+        music={[...extras.music, ...musicAdded]}
+        current={c}
+        apply={apply}
+        play={(x) => play(0, x, null)}
+        decode={decode}
+        onUpload={async (bytes, n) => {
+          try {
+            const id = await upload(new Uint8Array(bytes), { name: n, note: "Music added to the library", source: "music", parentId: null, plain: true });
+            setMusicAdded((m) => [...m, { key: `f${id}`, name: n, url: `/api/admin/studio/file/${id}` }]);
+            setMsg(`Added ${n} to the music library.`);
+          } catch (e) { setMsg((e as Error).message); }
+        }}
+      />
+      <CompareAB liveUrl={(() => { const s = slots.find((x) => x.key === (meta.slotKey ?? slotKey)); return s?.liveId ? `/api/admin/studio/recording/${s.liveId}` : null; })()} current={c} play={(x) => play(0, x, null)} decode={decode} />
+
       {/* save */}
       <div className="card grid gap-3 p-4" data-studio-save>
         <h2 className="text-xl font-black">Save</h2>
@@ -569,6 +600,7 @@ export function StudioEditor({ slots, files, projects, open }: Props) {
           {waitingRec && <B dark on={useIt}>Use This One</B>}
         </div>
       </div>
+      <CallFlowPlayer screens={extras.screens} />
       {msg && <p className="font-semibold" role="status" data-studio-msg>{msg}</p>}
     </section>
   );

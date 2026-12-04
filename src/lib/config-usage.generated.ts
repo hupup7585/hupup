@@ -3859,8 +3859,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/phone/prompts/slots/MakeRecordingSwitch.tsx",
   "app/admin/(app)/phone/prompts/slots/actions.ts",
   "app/admin/(app)/phone/prompts/slots/page.tsx",
+  "app/admin/(app)/phone/studio/page.tsx",
   "lib/feature-approvals.ts",
   "lib/make-recording.ts",
+  "lib/studio/tts.ts",
   "lib/switch-guard.ts"
  ],
  "recordingStudio": [
@@ -3869,6 +3871,12 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "components/Sidebar.tsx",
   "lib/db/schema.ts",
   "lib/studio/store.ts"
+ ],
+ "studioPuckSpeed": [
+  "app/admin/(app)/phone/studio/page.tsx"
+ ],
+ "studioTemplates": [
+  "app/admin/(app)/phone/studio/page.tsx"
  ],
  "slotVoices": [
   "app/admin/(app)/phone/prompts/slots/page.tsx",

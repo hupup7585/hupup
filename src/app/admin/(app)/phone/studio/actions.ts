@@ -103,3 +103,31 @@ export async function getProjectAction(id: number) {
     return { project: { id: p.id, name: p.name, data: p.data as S.StudioProjectData } };
   });
 }
+
+/* ---------- Stage 4: Make from Text, one word, pronunciation test, call flow player ---------- */
+
+export async function makeFromTextAction(o: { text: string; voice: string; speed: number; name?: string; overrideWarnings?: boolean }) {
+  return run(async (u) => {
+    const r = await (await import("@/lib/studio/tts")).makeClipFromText(o, u);
+    if (!r.ok) throw new Error(r.message);
+    refresh();
+    return { id: r.id };
+  });
+}
+
+/** One word in a voice and speed (word replace, and the pronunciation test button). Uses the paid Google voice. */
+export async function makeWordAction(word: string, voice: string, speed: number) {
+  return run(async () => {
+    const r = await (await import("@/lib/studio/tts")).makeWord(word, voice, speed);
+    if (!r.ok) throw new Error(r.message);
+    return { wav: Array.from(r.wav) };
+  });
+}
+
+export async function callFlowAction(screen: string, keys: string[]) {
+  return run(async () => {
+    const r = await (await import("@/lib/studio/call-flow")).callFlow(screen, keys);
+    if (!r) throw new Error("That screen can't be played from the start.");
+    return r;
+  });
+}

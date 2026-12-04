@@ -18,7 +18,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | GOOGLE_CALENDAR_SA_JSON | app/admin, lib/google-calendar.ts |
 | GOOGLE_MAPS_API_KEY | app/admin, lib/delivery-areas.ts |
 | GOOGLE_STT_API_KEY | lib/speech-engine.ts |
-| GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/phone-health.ts, lib/prompt-recordings.ts, lib/slot-voices.ts |
+| GOOGLE_TTS_API_KEY | app/admin, app/api, lib/config-versions.ts, lib/ivr, lib/phone-health.ts, lib/prompt-recordings.ts, lib/slot-voices.ts, lib/studio |
 | HUP_CALENDAR_NOW | lib/clock.ts |
 | HUP_SITE_ENV | components/site |
 | IP_LIST_OFF | lib/ip-allow.ts |

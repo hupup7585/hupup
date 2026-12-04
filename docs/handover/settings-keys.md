@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1940 keys.
+1942 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -1755,6 +1755,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | stripePayCardWaitSeconds | Stripe Backup: Wait for Card Keys (seconds) | Payments | All Settings |
 | stripePayMaxTries | Stripe Backup: Card Tries per Hand-off | Payments | All Settings |
 | stripePayRetryWaitSeconds | Stripe Backup: Wait for Try Again Key (seconds) | Payments | All Settings |
+| studioPuckSpeed | Recording Studio: Puck Speed for Make from Text (Percent, 50 to 200) | Phone: voice | All Settings |
+| studioTemplates | Recording Studio: Templates (JSON List of Name, Text and Samples) | Phone: voice | All Settings |
 | sunsetDefaultOn | Default Time at Sunset | Orders | All Settings |
 | sunsetLeadMinutes | Minutes Before Sunset | Orders | All Settings |
 | supportAccessOn | Time-limited staff access (Staff, Time-Limited Access) | System | All Settings |

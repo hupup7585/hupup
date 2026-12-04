@@ -3,7 +3,7 @@ import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import { STUDIO_OFF, filesNotInSlot, listProjects, listStudioFiles, studioOn } from "@/lib/studio/store";
 import { LIST_STATUS_LABEL, filterList, fullRecordingList, type ListStatus } from "@/lib/studio/full-list";
-import { StudioEditor } from "./StudioEditor";
+import { StudioEditor, type StudioExtras } from "./StudioEditor";
 import { FileRow } from "./FileRow";
 
 export const metadata = { title: "Recording Studio | Hup Up Attractions" };
@@ -67,7 +67,34 @@ async function EditorTab({ sp }: { sp: SP }) {
   const files = (await listStudioFiles()).slice(0, 300).map((f) => ({ id: f.id, name: f.name, voice: f.voice, text: f.text, textStatus: f.textStatus, seconds: f.seconds }));
   const projects = (await listProjects()).map((p) => ({ id: p.id, name: p.name }));
   const num = (v?: string) => (v && /^\d{1,9}$/.test(v) ? Number(v) : null);
-  return <StudioEditor slots={slots} files={files} projects={projects} open={{ file: num(sp.file), rec: num(sp.rec), slot: sp.slot ?? null, project: num(sp.project) }} />;
+  return <StudioEditor slots={slots} files={files} projects={projects} open={{ file: num(sp.file), rec: num(sp.rec), slot: sp.slot ?? null, project: num(sp.project) }} extras={await studioExtras()} />;
+}
+
+/** What the editor's panels need: voice samples, Puck speed, templates, whether Make from Text may run, music, screens. */
+async function studioExtras(): Promise<StudioExtras> {
+  const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const samples = Object.fromEntries(
+    (await (await import("@/lib/voice-samples")).voiceSamples()).filter((v) => v.recording).map((v) => [v.voice, v.recording!.id]),
+  );
+  const { cleanTemplates, PUCK_SPEED_DEFAULT } = await import("@/lib/studio/text");
+  let templates: ReturnType<typeof cleanTemplates> = [];
+  try { templates = cleanTemplates(JSON.parse(String(st.studioTemplates || "[]"))); } catch { templates = []; }
+  const speed = Number(st.studioPuckSpeed);
+  const { googleTtsReady } = await import("@/lib/prompt-recordings");
+  const { db, schema } = await import("@/lib/db");
+  const { and, eq, isNull } = await import("drizzle-orm");
+  const tracks = await db.select({ id: schema.musicTracks.id, name: schema.musicTracks.name }).from(schema.musicTracks).where(and(eq(schema.musicTracks.complete, true), isNull(schema.musicTracks.trashedAt)));
+  const musicFiles = (await listStudioFiles()).filter((f) => f.source === "music");
+  const { LIVE_PREVIEW_SCREENS } = await import("@/lib/ivr/screen-preview");
+  const { screenLabel } = await import("@/lib/ivr/screens");
+  return {
+    samples,
+    puckSpeed: Number.isInteger(speed) && speed >= 50 && speed <= 200 ? speed : PUCK_SPEED_DEFAULT,
+    templates,
+    ttsOn: st.makeRecordingOn === true && googleTtsReady(),
+    music: [...tracks.map((t) => ({ key: `t${t.id}`, name: `${t.name} (Hold Song)`, url: `/api/admin/studio/music/${t.id}` })), ...musicFiles.map((f) => ({ key: `f${f.id}`, name: f.name, url: `/api/admin/studio/file/${f.id}` }))],
+    screens: LIVE_PREVIEW_SCREENS.map((id) => ({ id, label: screenLabel(id) })),
+  };
 }
 
 async function ListTab({ sp }: { sp: SP }) {

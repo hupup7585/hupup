@@ -41,6 +41,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | /api/admin/statement | GET | staff sign-in |
 | /api/admin/studio/file/[id] | GET | staff sign-in |
 | /api/admin/studio/list.csv | GET | staff sign-in |
+| /api/admin/studio/music/[id] | GET | staff sign-in |
 | /api/admin/studio/recording/[id] | GET | staff sign-in |
 | /api/admin/tasks/export | GET | staff sign-in |
 | /api/admin/terms-copy/[id] | GET | staff sign-in |
