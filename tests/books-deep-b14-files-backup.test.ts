@@ -64,3 +64,15 @@ describe("the Books files zip", () => {
     expect(put).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Books audit Dec 4: invoices in the backup index", () => {
+  it("named by their own number; a draft says it has none yet", async () => {
+    const [f3] = await db.insert(schema.bookFiles).values({ name: "cert2.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("C") }).returning();
+    const [f4] = await db.insert(schema.bookFiles).values({ name: "cert3.pdf", contentType: "application/pdf", sizeBytes: 1, data: Buffer.from("D") }).returning();
+    await db.insert(schema.bookInvoices).values({ customerName: "A", issueDate: "2027-01-01", dueDate: "2027-01-01", amountCents: 1, number: "INV-7001", status: "open", exemptFileId: f3.id } as never);
+    await db.insert(schema.bookInvoices).values({ customerName: "B", issueDate: "2027-01-01", dueDate: "2027-01-01", amountCents: 1, status: "draft", exemptFileId: f4.id } as never);
+    const index2 = readZip((await buildBooksFilesZip(now)).zip)[0].data.toString();
+    expect(index2).toContain("Invoice INV-7001 (tax exempt)");
+    expect(index2).toContain("Invoice draft (no number yet) (tax exempt)");
+  });
+});

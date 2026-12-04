@@ -27,7 +27,8 @@ export async function buildBooksFilesZip(now = new Date()) {
   };
   for (const r of (await db.execute(sql`SELECT id, file_id FROM book_entries WHERE file_id IS NOT NULL`)).rows as { id: number; file_id: number }[]) add(r.file_id, `Books entry ${r.id}`);
   for (const r of (await db.execute(sql`SELECT id, file_id FROM book_bills WHERE file_id IS NOT NULL`)).rows as { id: number; file_id: number }[]) add(r.file_id, `Bill ${r.id}`);
-  for (const r of (await db.execute(sql`SELECT id, exempt_file_id FROM book_invoices WHERE exempt_file_id IS NOT NULL`)).rows as { id: number; exempt_file_id: number }[]) add(r.exempt_file_id, `Invoice ${r.id} (tax exempt)`);
+  // Books audit Dec 4, 2026: the invoice's own number (as on the invoice), not its internal id; a draft has no number yet
+  for (const r of (await db.execute(sql`SELECT id, number, exempt_file_id FROM book_invoices WHERE exempt_file_id IS NOT NULL`)).rows as { id: number; number: string | null; exempt_file_id: number }[]) add(r.exempt_file_id, `Invoice ${r.number ?? `draft (no number yet)`} (tax exempt)`);
   for (const r of (await db.execute(sql`SELECT id, exempt_file_id FROM orders WHERE exempt_file_id IS NOT NULL`)).rows as { id: number; exempt_file_id: number }[]) add(r.exempt_file_id, `Order ${orderNumber(r.id)} (tax exempt)`);
   for (const r of (await db.execute(sql`SELECT id, file_id FROM journal_entries WHERE file_id IS NOT NULL`)).rows as { id: number; file_id: number }[]) add(r.file_id, `Journal entry ${r.id}`);
   const named = files.map((f) => ({ ...f, zipName: `files/${f.id}-${safe(f.name)}` }));
