@@ -1,5 +1,5 @@
 import { PROMPTS, promptWaiting, type PromptKey, type PromptOverrides } from "@/lib/ivr/prompts";
-import { parseExtraLines } from "@/lib/ivr/routing";
+import { extraRoute, parseExtraLines } from "@/lib/ivr/routing";
 
 /*
  * P33 (Abraham through Hark, Dec 3, 2026, 11:25 PM ET): how callers reach a new extension (one added in Admin) is a
@@ -29,14 +29,28 @@ export function newExtReach(s: Record<string, unknown>): NewExtReach {
 /** Every slot the option needs has words (from Admin) and they are approved. */
 export function newExtWordsReady(o: PromptOverrides, mode: NewExtReach): boolean {
   if (mode === "operator") return true;
-  return NEW_EXT_WORDS[mode].every((k) => Boolean((o[k]?.text ?? PROMPTS[k].text).trim()) && !promptWaiting(o, k));
+  // words typed in Admin, or an uploaded recording (phone audit, Dec 4, 2026), and approved
+  return NEW_EXT_WORDS[mode].every((k) => Boolean((o[k]?.text ?? PROMPTS[k].text).trim() || o[k]?.audioUrl || o[k]?.recordingId) && !promptWaiting(o, k));
+}
+
+/**
+ * What else option 2 or 3 needs besides its words (phone audit, Dec 4, 2026): at least one added extension with a
+ * line to ring; option 2 the pound key; option 3 no one-digit extension (it would be heard as a main-menu key).
+ */
+export function newExtSetupProblem(s: Record<string, unknown>, mode: NewExtReach): string | null {
+  if (mode === "operator") return null;
+  const lines = parseExtraLines(s.ringExtraLines).lines;
+  if (!lines.some((l) => extraRoute(s, l.number))) return "there is no added extension with a line to ring yet (Phone settings, added extensions)";
+  if (mode === "menu_key" && String(s.extMainKey ?? "#").trim() !== "#") return "the added extensions main menu key must be pound";
+  if (mode === "typed" && lines.some((l) => l.number.length < 2)) return "an added extension has a one-digit number, which callers would reach as a main-menu key instead";
+  return null;
 }
 
 /** The option that really runs on this call: option 2 or 3 only with approved words and at least one added extension. */
 export function newExtLive(s: Record<string, unknown>, o: PromptOverrides): NewExtReach {
   const mode = newExtReach(s);
   if (mode === "operator" || !newExtWordsReady(o, mode)) return "operator";
-  if (!parseExtraLines(s.ringExtraLines).lines.length) return "operator";
+  if (newExtSetupProblem(s, mode)) return "operator";
   return mode;
 }
 
@@ -46,6 +60,10 @@ export async function refuseNewExtReach(key: string, value: unknown): Promise<st
   const mode = String(value ?? "") as NewExtReach;
   if (mode !== "menu_key" && mode !== "typed") return null;
   const { loadPromptOverrides } = await import("@/lib/ivr/prompts");
-  if (newExtWordsReady(await loadPromptOverrides(), mode)) return null;
+  if (newExtWordsReady(await loadPromptOverrides(), mode)) {
+    const { getSettings } = await import("@/lib/settings");
+    const problem = newExtSetupProblem((await getSettings()) as Record<string, unknown>, mode);
+    return problem ? `This option cannot be turned on yet: ${problem}. It stays on Operator Only.` : null;
+  }
   return `This option cannot be turned on yet: it ${NEW_EXT_BLOCKED_NOTE}: ${NEW_EXT_WORDS[mode].join(", ")} on Hotline prompts must have words that Abraham approved first. It stays on Operator Only.`;
 }

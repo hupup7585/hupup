@@ -6684,6 +6684,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "extMainKey": [
   "lib/ivr/flow.ts",
+  "lib/ivr/new-ext-reach.ts",
   "lib/ivr/routing.ts"
  ],
  "checkoutOrderMode": [

@@ -1398,11 +1398,12 @@ async function ext33Typed(ctx: Ctx, vr: VR, raw: string | undefined): Promise<{ 
   if (!raw || newExtLive((await getSettings()) as Record<string, unknown>, ctx.prompts) !== "typed") return { d: raw };
   const d = raw.replace(/#$/, "");
   if (d.length <= 1) return { d };
-  const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
-  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : "Main menu: typed a number that is not an extension", { key: d }, "menu-choice");
+  // phone audit (Dec 4, 2026): only an extension with a line to ring; anything else is the first key pressed, as the
+  // main menu takes it today (a fast caller pressing 1 twice still reaches bookings)
+  const n = extraRoute((await getSettings()) as Record<string, unknown>, d) ? d : undefined;
+  await track(ctx.callSid, "step", n ? `Main menu: typed extension ${n}` : `Main menu: typed ${d}, not an extension: key ${d[0]}`, { key: d }, "menu-choice");
   if (n) return { vr: back(vr, "ext", { n }), d };
-  sp(vr, ctx, "not_valid");
-  return { vr: back(vr, "menu"), d };
+  return { d: d[0] };
 }
 
 /** P29: once phone i's time (and the gap) is over, phone i + 1, or voicemail after the last. Claimed once per phone. */
@@ -1421,7 +1422,11 @@ async function p29Next(callerSid: string, k: RingKey, i: number) {
   if (s?.data?.staffBridged || s?.data?.callerLeftQueue || s?.data?.staffQueueDone) return;
   const settings = await getSettings();
   const count = ringableTargets(ringListFor(settings, k, s?.data?.ringFirst), s?.fromNumber).length;
-  if (i + 1 < count && (await lineRingsNowFor(k, settings)) && (await startStaffLegs(callerSid, k, i + 1, settings))) return;
+  // Phone audit (Dec 4, 2026): a phone that cannot be rung (a bad number) is skipped; the next one is tried, and
+  // voicemail only once no phone is left
+  if (i + 1 < count && (await lineRingsNowFor(k, settings))) {
+    for (let j = i + 1; j < count; j++) if (await startStaffLegs(callerSid, k, j, settings, true)) return;
+  }
   await updateSession(callerSid, { data: { missed: "no_answer" } });
   const { getTwilio } = await import("@/lib/twilio-client");
   await getTwilio()?.calls(callerSid).update({ url: url("voicemail", { x: k }), method: "POST" }).catch((e) => console.error("[staff hold] voicemail", e));
@@ -1435,7 +1440,9 @@ async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
   const at = Number((s?.data as { p29At?: number } | undefined)?.p29At ?? Date.now());
   const count = ringableTargets(ringListFor(settings as never, k, s?.data?.ringFirst), s?.fromNumber).length;
   const last = i + 1 >= count;
-  const wait = at + tv.timerStaffP29Ring * 1000 + (last ? 0 : tv.timerStaffP29Gap * 1000) - Date.now();
+  // Phone audit (Dec 4, 2026): a phone that answered past its ring time (the announcement and press-1 waits) still gets
+  // the full gap before the next phone
+  const wait = Math.max(at + tv.timerStaffP29Ring * 1000, Date.now()) + (last ? 0 : tv.timerStaffP29Gap * 1000) - Date.now();
   if (wait <= 0) return p29Next(callerSid, k, i);
   const { runLater } = await import("@/lib/speech-to-text");
   runLater(async () => {
@@ -1446,7 +1453,7 @@ async function p29AfterLeg(callerSid: string, k: RingKey, i: number) {
 
 /** Ring step i of line k for a caller waiting in the staff queue: one REST call per number (all of them at once in
  *  "ring all" mode). Returns false when nothing could be started (then the usual direct ring is used). */
-async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings: Awaited<ReturnType<typeof getSettings>>): Promise<boolean> {
+async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings: Awaited<ReturnType<typeof getSettings>>, p29Opt?: boolean): Promise<boolean> {
   const { getTwilio } = await import("@/lib/twilio-client");
   const client = getTwilio();
   const from = process.env.TWILIO_PHONE_NUMBER;
@@ -1456,7 +1463,9 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   const list = ringListFor(settings, k, s?.data?.ringFirst);
   const targets = ringableTargets(list, s?.fromNumber);
   if (!targets.length) return false;
-  const p29 = staffWaitP29On(settings as Record<string, unknown>);
+  // Phone audit (Dec 4, 2026): P29 is decided once per call, on the hold-music path only (a line without hold music
+  // keeps its ringing; turning the switch on or off mid-call does not change a call already waiting)
+  const p29 = p29Opt ?? Boolean((s?.data as { p29Mode?: boolean } | undefined)?.p29Mode);
   if (p29 && i >= targets.length) return false;
   // P29: one staff phone at a time, in the staff order, each for the Admin seconds
   const ring = p29 ? [{ ...targets[i], ringSeconds: timerValues(settings as Record<string, unknown>).timerStaffP29Ring }] : ringStepPhones(list.mode, targets, i, false);
@@ -1483,19 +1492,30 @@ async function startStaffLegs(callerSid: string, k: RingKey, i: number, settings
   // Deep check 06:00 M42 (Nov 27, 2026): the new round's legs are saved under the row lock, never from the copy read
   // before ringing, and a leg that already ended while the calls were being placed (a wrong number fails in a second)
   // is left out; when every leg of the round already ended, the next round starts here (it never stalls)
+  let gone = false;
   const live = await db.transaction(async (tx) => {
-    const r = await tx.execute(sql`SELECT data FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
-    const data = ((r.rows[0] as { data?: CallData } | undefined)?.data ?? {}) as CallData;
+    const r = await tx.execute(sql`SELECT data, status FROM call_sessions WHERE call_sid = ${callerSid} FOR UPDATE`);
+    const row = r.rows[0] as { data?: CallData; status?: string } | undefined;
+    const data = (row?.data ?? {}) as CallData;
+    // Phone audit (Dec 4, 2026): the caller hung up while these phones were being called: they are stopped at once
+    if (data.callerLeftQueue || data.staffQueueDone || row?.status === "completed") {
+      gone = true;
+      return [] as string[];
+    }
     const ended = new Set(data.endedLegs ?? []);
     const keep = legs.filter((x) => !ended.has(x));
     const { staffBridged: _b, ...rest } = data;
-    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
+    await tx.execute(sql`UPDATE call_sessions SET data = ${JSON.stringify({ ...rest, staffLegs: keep, ringStart: Date.now(), p29Mode: p29, ...(p29 ? { p29I: i, p29At: Date.now() } : {}) })}::jsonb WHERE call_sid = ${callerSid}`);
     return keep;
   });
+  if (gone) {
+    for (const sid of legs) await client.calls(sid).update({ status: "completed" }).catch(() => undefined);
+    return true; // nothing more to do for a caller who left
+  }
   if (s.data) {
     s.data.staffLegs = live;
     delete s.data.staffBridged;
-    if (p29) Object.assign(s.data, { p29I: i, p29At: Date.now() });
+    Object.assign(s.data, { p29Mode: p29 }, p29 ? { p29I: i, p29At: Date.now() } : {});
   }
   if (!live.length) await (p29 ? p29AfterLeg(callerSid, k, i) : nextStaffRound(callerSid, k, i));
   return true;
@@ -1565,7 +1585,7 @@ async function staffLegEnded(callerSid: string, k: RingKey, i: number, legSid: s
     return legs.includes(legSid) ? legs.length - 1 : -1;
   });
   if (left !== 0) return;
-  if (staffWaitP29On((await getSettings()) as Record<string, unknown>)) return p29AfterLeg(callerSid, k, i);
+  if ((s.data as { p29Mode?: boolean } | undefined)?.p29Mode) return p29AfterLeg(callerSid, k, i);
   await nextStaffRound(callerSid, k, i);
 }
 
@@ -2676,9 +2696,13 @@ async function clearCartNow(ctx: Ctx, vr: VR) {
 
 /** Ocean balls lines on an order and their price each (Dec 4 question: the new price after a balloon is removed). */
 async function oceanPrices(orderId: number): Promise<Map<number, { name: string; cents: number }>> {
-  const rows = await db.select({ id: schema.orderItems.id, cents: schema.orderItems.unitPriceCents, name: schema.products.name }).from(schema.orderItems)
-    .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).where(eq(schema.orderItems.orderId, orderId));
-  return new Map(rows.filter((r) => /ocean/i.test(r.name)).map((r) => [r.id, { name: r.name, cents: r.cents }]));
+  const rows = await db.select({ id: schema.orderItems.id, cents: schema.orderItems.unitPriceCents, name: schema.products.name, catId: schema.categories.id, cat: schema.categories.name }).from(schema.orderItems)
+    .innerJoin(schema.products, eq(schema.products.id, schema.orderItems.productId)).innerJoin(schema.categories, eq(schema.categories.id, schema.products.categoryId))
+    .where(eq(schema.orderItems.orderId, orderId));
+  // phone audit (Dec 4, 2026): the ocean balls category kind, as the repricing uses it (never the item's name)
+  const { categoryKind } = await import("@/lib/item-types");
+  const types = await phoneItemTypes();
+  return new Map(rows.filter((r) => categoryKind({ id: r.catId, name: r.cat }, types) === "ocean_balls").map((r) => [r.id, { name: r.name, cents: r.cents }]));
 }
 /** Admin "oceanPriceChangeLine" (off): the draft ocean_price_changed line for each ocean balls line whose price changed. */
 async function sayOceanPriceChange(ctx: Ctx, vr: VR, orderId: number, before: Map<number, { name: string; cents: number }>) {
@@ -2998,7 +3022,9 @@ async function termsLinkPress1(ctx: Ctx, vr: VR, orderId: number): Promise<VR> {
  * question (Admin "termsLinkFailGo"): "terms" plays went_wrong_try and the Terms step again, once its words are approved.
  */
 async function termsLinkFailed(ctx: Ctx, vr: VR, n?: string): Promise<VR> {
-  if ((await getSettings() as Record<string, unknown>).termsLinkFailGo === "terms" && !promptWaiting(ctx.prompts, "went_wrong_try")) {
+  // phone audit (Dec 4, 2026): once only; a second failure on the same call goes to the main menu as today
+  if ((await getSettings() as Record<string, unknown>).termsLinkFailGo === "terms" && !promptWaiting(ctx.prompts, "went_wrong_try") && !(ctx.session?.data as { termsFailRetried?: boolean } | undefined)?.termsFailRetried) {
+    await updateSession(ctx.callSid, { data: { termsFailRetried: true } as never }, ctx.session);
     sp(vr, ctx, "went_wrong_try");
     return back(vr, "terms", { n });
   }
@@ -3171,7 +3197,8 @@ export function isMazeOnlyName(name: string) {
 }
 async function mazeAlone(st: Record<string, unknown>, productId: number) {
   if (st.mazeOnlyNoPacks === false) return false;
-  if (laserPackMap(st)[String(productId)]) return false; // a pack size set in Admin: a laser set
+  // a pack size set in Admin: a laser set (only while the pack sizes are on, as the server counts it; phone audit, Dec 4)
+  if (st.laserPackSizeOn !== false && laserPackMap(st)[String(productId)]) return false;
   const p = await getProduct(productId);
   return !!p && isMazeOnlyName(p.name);
 }
@@ -7013,7 +7040,10 @@ const handlers: Record<string, Handler> = {
       // balls line, press 1 for the sizes still free that day; none left: the booking goes on without ocean balls
       if (((await getSettings()) as Record<string, unknown>).oceanTakenLineOn !== false) {
         await track(ctx.callSid, "step", `Ocean balls taken a moment ago: ${pick.name}`, { productId: pick.id, date }).catch(() => undefined);
-        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) return next();
+        if (!(await oceanSetsFree(ctx, date)).some(Boolean)) {
+          sp(vr, ctx, "just_booked", { item: pick.name }); // phone audit (Dec 4, 2026): the approved line, never silence
+          return next();
+        }
         return back(vr, "ocean-taken", { d: date, n, o: oq, ...L });
       }
       sp(vr, ctx, r.reason === "unavailable" ? "just_booked" : "went_wrong_try", { item: pick.name }); // item 40: the approved just-booked line, never "main menu"
@@ -8086,12 +8116,20 @@ const handlers: Record<string, Handler> = {
     const p20 = await streetP20On();
     const introPlays = p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, "street_keys_intro"));
     const count = streetLetterCount((await getSettings()).phoneStreetLetters, introPlays ? promptText(ctx.prompts, p20 ? "street_search_start" : "street_keys_intro") : null);
-    const matches = streetsByPrefix(typed, list, count);
+    let matches = streetsByPrefix(typed, list, count);
+    // Phone audit (Dec 4, 2026): more than nine with the first letters: every letter the caller typed narrows the list
+    if (p20 && matches.length > 9) {
+      const all = streetsByPrefix(typed, list, 99);
+      if (all.length && all.length <= 9) matches = all;
+    }
     await track(ctx.callSid, "typed", `Street keypad search: "${typed}", ${matches.length} street${matches.length === 1 ? "" : "s"} found${matches.length ? `: ${matches.slice(0, 9).join(", ")}` : ""}`, { field: "street", value: typed });
     const live = (key: PromptKey) => p20 || !(process.env.VERCEL_ENV === "production" && promptWaiting(ctx.prompts, key));
     // P20: more than nine streets: the letters again (the approved start line, no new words)
     if (p20 && matches.length > 9) {
       // Dec 4 question (Admin "streetMoreLettersLine", off): the draft more-letters line first, once approved
+      // Phone audit (Dec 4, 2026): each round counts as an address try, so it can never go round for ever
+      const over = await addressTryFailed(ctx, vr, "street search: more than nine streets");
+      if (over) return over;
       if ((await getSettings() as Record<string, unknown>).streetMoreLettersLine === true && !promptWaiting(ctx.prompts, "street_search_more_letters")) sp(vr, ctx, "street_search_more_letters");
       return back(vr, "addr-street-keys");
     }
@@ -9949,7 +9987,12 @@ const handlers: Record<string, Handler> = {
     // Hold music while staff are rung (Abraham, Nov 27, 2026, 1:20 AM; Owner switch): the caller waits in a private
     // queue with the "Waiting for staff" songs; staff phones are called from the hotline number
     if (settings.staffHoldMusicOn && holdMusicLine(settings, k) && (await staffHoldReady())) {
-      if (await startStaffLegs(ctx.callSid, k, 0, settings)) {
+      const p29 = staffWaitP29On(settings as Record<string, unknown>);
+      // P29: the first phone that can be rung (a bad number is skipped); the music from the first second
+      let started = false;
+      const n = p29 ? ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length : 1;
+      for (let j = 0; j < n && !started; j++) started = await startStaffLegs(ctx.callSid, k, j, settings, p29);
+      if (started) {
         vr.enqueue({ waitUrl: url("staff-hold", { k }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
         return vr;
       }
@@ -9957,7 +10000,7 @@ const handlers: Record<string, Handler> = {
     // Hotline A item 21: "ring all" with several phones and no hold music. In one Dial, the first phone that answers
     // stops every other phone, so a staff phone's own voicemail answering ended the ring for everyone. Each phone is
     // called on its own instead (the staff-call path); the caller hears the usual ringing while waiting
-    if (list.mode === "simultaneous" && ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length > 1 && (await startStaffLegs(ctx.callSid, k, 0, settings))) {
+    if (list.mode === "simultaneous" && ringableTargets(list, ctx.session?.fromNumber ?? ctx.from).length > 1 && (await startStaffLegs(ctx.callSid, k, 0, settings, false))) {
       vr.enqueue({ waitUrl: url("staff-hold", { k, rb: 1 }), waitUrlMethod: "POST", action: url("staff-queue-exit", { k }), method: "POST" }, staffQueueName(ctx.callSid));
       return vr;
     }
@@ -10001,7 +10044,7 @@ const handlers: Record<string, Handler> = {
 
   async "ext33-choice"(ctx, vr) {
     const d = (ctx.body.Digits ?? "").replace(/#$/, "");
-    const n = parseExtraLines((await getSettings()).ringExtraLines).lines.find((l) => l.number === d)?.number;
+    const n = d && extraRoute((await getSettings()) as Record<string, unknown>, d) ? d : undefined; // phone audit: only a routed extension
     await track(ctx.callSid, "step", `New extensions key: ${n ? `extension ${n}` : d === "*" ? "back to the main menu" : d ? "not an extension" : "no key"}`, { key: d }, "ext33-choice");
     if (n) return back(vr, "ext", { n });
     // star, or a second miss: the main menu (as the PH-15 extensions step)
@@ -10031,7 +10074,7 @@ const handlers: Record<string, Handler> = {
     // Phone audit: each timer within its limits (a stored value that is not a number would make the wait endless)
     const tv = timerValues(settings as Record<string, unknown>);
     // Deep check Nov 27 (item 26): each round also counts the staff member's announcement and press-1 waits
-    const p29 = staffWaitP29On(settings as Record<string, unknown>);
+    const p29 = Boolean((ctx.session?.data as { p29Mode?: boolean } | undefined)?.p29Mode);
     const perRound = Math.max(20, ...list.targets.map((t) => t.ringSeconds), p29 ? tv.timerStaffP29Ring + tv.timerStaffP29Gap : 0) + tv.timerStaffAccept + tv.timerStaffAcceptAgain + 10;
     const most = perRound * Math.max(1, p29 ? list.targets.length : ringSteps(settings, k, ctx.from, ctx.session?.data.ringFirst)) + 60;
     if (Number(ctx.body.QueueTime ?? 0) > most) {
@@ -11171,7 +11214,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
   if (session?.data?.dayOrderIds?.length || session?.orderId) {
     const { keepCartHeld } = await import("@/lib/orders");
     const keyPressed = Boolean(ctx.body.Digits || (ctx.body.SpeechResult || "").trim());
-    await keepCartHeld([...new Set([...(session.data?.dayOrderIds ?? []), ...(session.orderId ? [session.orderId] : [])])], { keyPressed }).catch((e) => console.error("[keep cart held]", e));
+    await keepCartHeld([...new Set([...(session.data?.dayOrderIds ?? []), ...(session.orderId ? [session.orderId] : [])])], { keyPressed, waitingForStaff: ctx.action === "staff-hold" }).catch((e) => console.error("[keep cart held]", e));
   }
   // Abraham's idle rule inside a booking: remember when the caller last pressed a key (or said something)
   let current = session;
