@@ -8347,6 +8347,10 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/website-preview.ts"
  ],
  "deliveryTrackLocationOn": [
+  "app/admin/deliveries/page.tsx",
+  "app/track/[order]/page.tsx",
+  "components/delivery/ShareLocation.tsx",
+  "components/delivery/share-location-action.ts",
   "lib/db/schema.ts",
   "lib/delivery-track.ts",
   "lib/website-preview.ts"

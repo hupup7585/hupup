@@ -119,7 +119,24 @@ describe("W1: on-the-way link and page", () => {
     expect(html).toContain('data-track="onWay"');
     expect(html).toContain("Expected arrival: between 9 and 11 AM");
     expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).not.toContain("data-track-map"); // location switch Off: no map
+    // the live location (deliveryTrackLocationOn): saved at most every 20 seconds, only while on the way; the page links
+    // the free map only for a point from the last 15 minutes
+    const t = await import("@/lib/delivery-track");
+    const now = new Date();
+    expect(await t.saveDriverLocation(orderId, 1, 41.34, -74.17, 8, h.s, now)).toBe("off");
+    h.s = { deliveryOnTheWayText: true, deliveryTrackLocationOn: true };
+    expect(await t.saveDriverLocation(orderId, 1, 91, -74.17, 8, h.s, now)).toBe("bad");
+    expect(await t.saveDriverLocation(orderId + 999, 1, 41.34, -74.17, 8, h.s, now)).toBe("not_on_the_way");
+    expect(await t.saveDriverLocation(orderId, 1, 41.341234567, -74.17, 8, h.s, now)).toBe("saved");
+    expect(await t.saveDriverLocation(orderId, 1, 41.35, -74.17, 8, h.s, new Date(now.getTime() + 5000))).toBe("too_soon");
+    expect(await t.lastDriverLocation(orderId, now)).toMatchObject({ lat: 41.341235, lng: -74.17 });
+    expect(await t.lastDriverLocation(orderId, new Date(now.getTime() + 16 * 60_000))).toBeNull();
+    expect(await view()).toContain('href="https://www.openstreetmap.org/?mlat=41.341235&amp;mlon=-74.17#map=15/41.341235/-74.17"');
     vi.unstubAllEnvs();
+    // the driver's button is on the Deliveries screen only behind both switches and only while Out for Delivery
+    const del = readFileSync("src/app/admin/deliveries/page.tsx", "utf8");
+    expect(del).toMatch(/shareLocOn && stop === "delivery" && !done && stages\.get\(`\$\{o\.id\}-\$\{stop\}`\)\?\.stage === "out_for_delivery" && <ShareLocation/);
     // the source never shows Middletown and uses no uppercase styling
     const src = readFileSync("src/app/track/[order]/page.tsx", "utf8");
     expect(src).not.toMatch(/Middletown|uppercase/);

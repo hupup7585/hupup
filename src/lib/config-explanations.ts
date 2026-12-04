@@ -4741,7 +4741,7 @@ const OTHER: Record<string, Explanation> = {
     ifChanged: "Shown from the next page view. Every change is in the history and Undo puts back the setting before.",
   },
   deliveryTrackLocationOn: {
-    what: "When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. Not built yet: waits for the location table.",
+    what: "When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. The driver taps Share My Location on the Deliveries screen while the stop is Out for Delivery (the phone asks first); the page links a free OpenStreetMap map of a point from the last 15 minutes. Free.",
     where: "The private on-the-way page.",
     ifChanged: "Used from the next page view. Every change is in the history and Undo puts back the setting before.",
   },

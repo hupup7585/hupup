@@ -22,6 +22,8 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
     const { stageOf } = await import("@/lib/delivery-stages");
     state = t.trackState(o ? { status: String(o.status), deliveryTime: o.deliveryTime } : null, o ? (await stageOf(id, "delivery")) === "out_for_delivery" : false);
   }
+  // live location (deliveryTrackLocationOn, Off): a point from the last 15 minutes, only while on the way
+  const where = state.kind === "onWay" && t.trackLocationOn(st) ? await t.lastDriverLocation(id) : null;
   return (
     <main className="min-h-screen bg-bg px-4 py-8" data-track={state.kind}>
       <div className="mx-auto max-w-md rounded-2xl bg-white p-6 text-center">
@@ -30,6 +32,11 @@ export default async function TrackPage({ params, searchParams }: { params: Prom
           <>
             <p className="mt-3">{words.onWay}</p>
             {state.eta && <p className="mt-2 font-semibold" data-track-eta>{words.eta.replace("{eta}", state.eta)}</p>}
+            {where && (
+              <p className="mt-3">
+                <a className="font-semibold text-navy underline" href={t.mapLink(where)} target="_blank" rel="noopener noreferrer" data-track-map>{words.map}</a>
+              </p>
+            )}
           </>
         )}
         {state.kind === "delivered" && <p className="mt-3">{words.delivered}</p>}

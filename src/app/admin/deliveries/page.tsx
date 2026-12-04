@@ -21,6 +21,7 @@ import { logoutAction } from "../login/actions";
 import { moveStopAction } from "./actions";
 import { formatPhone } from "@/lib/phone";
 import StopActions from "./StopActions";
+import ShareLocation from "@/components/delivery/ShareLocation";
 import ReturnChecklist from "./ReturnChecklist";
 import { decideFreeTextAction } from "./actions";
 import SignaturePad from "./SignaturePad";
@@ -121,6 +122,11 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   const sigLib = await import("@/lib/delivery-signature");
   const sigSt = (await getSettings()) as unknown as Record<string, unknown>;
   const sigWords = sigLib.signatureMode(sigSt) !== "off" ? sigLib.signatureWords(sigSt) : null;
+  // W1 (Website): the driver's Share My Location button, only while deliveryTrackLocationOn and the on-the-way page are on
+  const shareLocOn = await (async () => {
+    const t = await import("@/lib/delivery-track");
+    return t.trackLocationOn(sigSt) && t.trackWords(sigSt) !== null;
+  })();
   const signedIds = new Set<number>();
   if (sigWords) for (const id of ids) if (await sigLib.hasSignature(id)) signedIds.add(id);
   const custIds = rows.map((r) => r.customerId).filter((x): x is number => Boolean(x));
@@ -446,6 +452,7 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
                     <>
                       {sigWords && stop === "delivery" && <SignaturePad orderId={o.id} words={sigWords} signed={signedIds.has(o.id)} />}
                       <StopActions orderId={o.id} phone={c?.phone ?? null} stop={stop} done={done} stage={stages.get(`${o.id}-${stop}`)?.stage} stepsDone={stages.get(`${o.id}-${stop}`)?.steps} labels={{ ...STAGE_LABEL, ...driverButtonNames() }} choices={driverList} stagesOff={stagesOff} extraStages={moreStages ? EXTRA_STAGES[stop] : undefined} freeText={freeTextOn} photoTypes={photoTypesOn ? { ...PHOTO_TYPE_LABEL } : undefined} problemKinds={problemTypesOn ? { ...PROBLEM_KINDS } : undefined} />
+                      {shareLocOn && stop === "delivery" && !done && stages.get(`${o.id}-${stop}`)?.stage === "out_for_delivery" && <ShareLocation orderId={o.id} />}
                       {stop === "pickup" && returnChecklist.has(o.id) && <ReturnChecklist orderId={o.id} units={returnChecklist.get(o.id)!.units} saved={returnChecklist.get(o.id)!.saved} />}
                     </>
                   )}

@@ -145,7 +145,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 - [ ] deliveryRulesOn: When on, your ZIP and town delivery rules (the list below) are checked first for every address. The first rule that fits gives the booking's whole delivery charge, exactly as you set it. Off (today): the delivery charge 
 - [ ] deliveryRulesOnly: Only matters while ZIP and Town Delivery Rules is on. It decides what happens to an address that fits none of your rules.
 - [ ] deliveryTaxFree: When on, delivery charges have no sales tax; only the rentals and taxable services are taxed. Off (today): delivery is taxed with the rentals.
-- [ ] deliveryTrackLocationOn: When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. Not built yet: waits for the location table.
+- [ ] deliveryTrackLocationOn: When On, and only while the driver's phone shares its location, the on-the-way page shows where the driver is. Off (now): no map. The driver taps Share My Location on the Deliveries screen while the stop is Out for Deliv
 - [ ] deliveryTwoZoneOceanFree: Only matters while One Two-Zone Delivery Fee for Every Booking is on. It decides whether a booking with only ocean balls still has free delivery.
 - [ ] deliveryTwoZoneOnly: When on, every booking pays one delivery fee by zone: the Kiryas Joel price or the Nearby Towns price set in Delivery settings, whatever items are on it. Off (today): the delivery charge follows the item rules (bounce ho
 - [ ] depositBalanceByLink: After a deposit, the order is confirmed and the rest is still due. Today the payment link only takes payment for an order still waiting for payment, so the rest cannot be paid by the link. This switch lets the customer p
