@@ -1065,6 +1065,10 @@ export const SETTING_DEFAULTS = {
   phoneRepeatMax: "3",
   /** Idea #2: "off" (today) or "menu" (the main menu says the draft repeat_hint line). */
   phoneRepeatHint: "off",
+  /** Idea #12 (Dec 4, 2026): a wish for the day after the greeting: "off" (today) or "after_greeting". */
+  phoneHolidayGreeting: "off",
+  /** Idea #12: which days get the wish (chanukah, chol_hamoed, purim, lag_baomer, erev_yomtov, erev_shabbes). */
+  phoneHolidayGreetingDays: "chanukah,chol_hamoed,purim,lag_baomer,erev_yomtov,erev_shabbes",
   /** Idea #9 (Dec 4, 2026): VIP callers, one number per line ("| note" after it), as Blocked callers. */
   phoneVipCallers: "",
   /** Idea #9: "off" (today), "ring" (straight to staff) or "greeting_ring" (the greeting, then staff). */

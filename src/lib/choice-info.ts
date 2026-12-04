@@ -176,6 +176,10 @@ export const CHOICE_INFO: Record<string, Record<string, ChoiceInfo>> = {
     off: { label: "Off", note: "No hint line (today)." },
     menu: { label: "After the Main Menu", note: "The main menu says the repeat key hint (draft words, waiting for Abraham)." },
   },
+  phoneHolidayGreeting: {
+    off: { label: "Off", note: "The greeting as today." },
+    after_greeting: { label: "After the Greeting", note: "On Chanukah, Chol Hamoed, Purim, Lag BaOmer, Erev Yom Tov and Erev Shabbes, a short wish after the greeting (lines waiting for Abraham's words)." },
+  },
   phoneVipAction: {
     off: { label: "Off", note: "VIP callers hear the main menu like everyone (today)." },
     ring: { label: "Straight to Staff", note: "A listed number rings the chosen staff line at once, with no greeting." },

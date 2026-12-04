@@ -17,6 +17,7 @@ import { checkBookable, laserPoolsFor, pickupDateFor } from "@/lib/availability"
 import { checkEventDate, dayInfo } from "@/lib/jewish-calendar";
 import { customerServiceHours, officeOpenNow, websiteHoursLines } from "@/lib/business-hours";
 import { ZIP_CHECK_LINES, zipAnswerLine, zipCheck } from "@/lib/ivr/zip-check";
+import { holidayGreetingLine } from "@/lib/ivr/holiday-greeting";
 import { vipRoute } from "@/lib/ivr/vip-callers";
 import { addRepeat, repeatKey, repeatKeyWords, repeatTarget } from "@/lib/ivr/repeat-key";
 import { HOURS_TODAY_LINES, hoursToday, hoursTodayLine, hoursTodayParts } from "@/lib/ivr/hours-today";
@@ -4710,6 +4711,14 @@ const handlers: Record<string, Handler> = {
       if (ctx.query.get("gr") !== "1") {
         sp(g, ctx, "greeting");
         halfPause(g);
+      }
+      // Idea #12 (Admin "phoneHolidayGreeting", off): a short wish for the day after the greeting (draft lines)
+      {
+        const hl = holidayGreetingLine((await getSettings()) as Record<string, unknown>, localISO(calendarNow()));
+        if (hl && !promptWaiting(ctx.prompts, hl as PromptKey)) {
+          sp(g, ctx, hl as PromptKey);
+          halfPause(g);
+        }
       }
       // Booking by phone is available 24/7; outside office hours callers are told the office is closed.
       const open = officeOpenNow(new Date(), await getSettings());
