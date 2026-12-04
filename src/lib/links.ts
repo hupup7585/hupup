@@ -91,9 +91,11 @@ const TAG = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const tag = (v: unknown) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, "_");
 
 /** The page address with utm_source, utm_medium and utm_campaign added (the names Google Analytics reads). */
-export function trackingUrl(page: string, t: { source: string; medium: string; campaign: string }): string {
+export function trackingUrl(page: string, t: { source: string; medium: string; campaign: string; content?: string }): string {
   const u = new URL(page);
-  const parts = { utm_source: tag(t.source), utm_medium: tag(t.medium), utm_campaign: tag(t.campaign) };
+  const parts: Record<string, string> = { utm_source: tag(t.source), utm_medium: tag(t.medium), utm_campaign: tag(t.campaign) };
+  // Admin (Dec 4, 2026, from Other's handover): an optional fourth tag, utm_content, tells two versions of one campaign apart
+  if (tag(t.content)) parts.utm_content = tag(t.content);
   for (const [k, v] of Object.entries(parts)) {
     if (!TAG.test(v)) throw new LinkError("Each tag is one or more words of letters and numbers (up to 40).");
     u.searchParams.set(k, v);
@@ -105,7 +107,7 @@ export function trackingUrl(page: string, t: { source: string; medium: string; c
 export const squareBarcodeSvg = (href: string) => QRCode.toString(href, { type: "svg", errorCorrectionLevel: "M", margin: 1 });
 
 /** A539: make and keep a tracking link (Owner), with a short link too when asked and short links are On. record: staff_entries "mkt_tracking_link" and auditLog "links.tracking_made". */
-export async function makeTrackingLink(input: { page: string; source: string; medium: string; campaign: string; short?: boolean }, st: St, siteUrl: string, who: Who) {
+export async function makeTrackingLink(input: { page: string; source: string; medium: string; campaign: string; content?: string; short?: boolean }, st: St, siteUrl: string, who: Who) {
   if (who.role !== "owner") throw new LinkError("Only the Owner can make links.");
   const page = checkTarget(input.page, st, siteUrl);
   if (hostOf(page) !== hostOf(siteUrl)) throw new LinkError("A tracking link goes to a page on our own website.");
