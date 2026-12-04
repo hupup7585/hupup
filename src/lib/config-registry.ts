@@ -933,6 +933,7 @@ const EXACT: Record<string, Spec> = {
   recordingFlags: lock(SYSTEM, "Phone: voice", { label: "Recordings that need a new recording (automatic)" }),
   recordingValues: lock(SYSTEM, "Phone: voice", { label: "The value each recording was made with (automatic)" }),
   recordingLinks: page("/admin/phone/prompts/slots", "Phone: voice", { label: "Settings spoken inside recordings", type: "json" }),
+  staffWaitP29: { mode: "edit", label: "Staff Wait Rules: Music at Once, One Staff Phone at a Time", group: "Phone: ringing", type: "bool" }, // P29
   staffHoldMusicOn: { mode: "edit", label: "Hold music while staff are rung", group: "Phone: ringing", type: "bool" },
   addressTriesBeforeMenu: { mode: "edit", label: "Address tries before going back to the address menu", group: "Phone: menus", type: "int", min: 1, max: 20 },
   staffMutzeEveryWeek: { mode: "edit", label: "Allow Mutze Shabbos bookings by staff every week", group: "Bookings", type: "bool" },

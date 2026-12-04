@@ -580,7 +580,8 @@ export const SETTING_DEFAULTS = {
   // Music (Abraham, Nov 17, 2026): the songs (ids, in order) for each place; empty = no music there
   musicStaffWait: "",
   /** Abraham, Nov 27, 2026, 1:20 AM: hold music while staff are rung (staff phones then show the hotline number) */
-  staffHoldMusicOn: false,
+  staffHoldMusicOn: true, // P29 (Abraham, Dec 3, 2026): on once the staff wait rules passed their tests
+  staffWaitP29: true, // P29: music at once, one staff phone at a time (Admin timers), then voicemail; off = the waits before
   // Email signature (Abraham, Nov 17, 2026): empty = the approved default (src/lib/email-brand.ts)
   emailSignature: "",
   /** New plan item 38 (Dec 2, 2026): General Settings > Email look (JSON, src/lib/email-look.ts). Empty = today's look. */

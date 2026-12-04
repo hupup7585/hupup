@@ -250,6 +250,10 @@ exports[`baseline: every phone step as it plays today > ext-pick 1`] = `"<?xml v
 
 exports[`baseline: every phone step as it plays today > ext-pick-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ext-pick?r=1</Redirect></Response>"`;
 
+exports[`baseline: every phone step as it plays today > ext33-choice 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/ext33-pick?r=1</Redirect></Response>"`;
+
+exports[`baseline: every phone step as it plays today > ext33-pick 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" finishOnKey="#" timeout="5" action="https://hupup.example/api/voice/ext33-choice" method="POST"/><Redirect method="POST">https://hupup.example/api/voice/ext33-choice</Redirect></Response>"`;
+
 exports[`baseline: every phone step as it plays today > finalize 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">It sounds like we got disconnected, but you can call us back at any time. Thank you for calling Hup Up Attractions.</Say><Play>https://hupup.example/audio/pause-300ms.wav</Play><Say voice="Google.en-US-Chirp3-HD-Puck" language="en-US">Bye for now!</Say><Hangup/></Response>"`;
 
 exports[`baseline: every phone step as it plays today > forward-done 1`] = `"<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">https://hupup.example/api/voice/menu</Redirect></Response>"`;

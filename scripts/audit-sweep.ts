@@ -14,7 +14,8 @@ const RECORDS = /auditLog|audit\(|\baudit[A-Z]\w*\(|saveSetting|logAudit|writeAu
 // Other section (O26, Dec 3, 2026): helpers that write the audit log themselves, proved in tests/o26-other-helpers.test.ts
 // New plan WF-8 (Dec 3, 2026): the Deliveries stop steps and the staff key helpers write the audit log themselves,
 // proved in tests/api-v1-staff.test.ts
-const OTHER_RECORDS = /\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bmoreAction\b/;
+// Phone (O26, Dec 4, 2026): setFlagChoice writes settings history and its own audit line, proved in tests/o26-phone-helpers.test.ts
+const OTHER_RECORDS = /\bsetFlagChoice\(|\blogApp\(|\bcloseFreeText\(|\btaskAudit\(|\bsetOwnPassword\(|\bsendLoginCode\(|\bsendLoginEmailCode\(|\brecordOldSolaSale\(|\bsetStopStage\(|\bmarkStopDone\(|\bcreateStaffKey\(|\brevokeStaffKey\(|\bmoreAction\b/;
 /** Not a change to anything shared (a cookie on this one device, a read-only search): nothing to record. */
 // Payments 26 (Dec 3, 2026): moreAction's helpers (policies, deposits, gift cards, points, charges, PO number) each write
 // the audit log themselves, and a split or gift card payment goes through recordPaymentAction; proved in
