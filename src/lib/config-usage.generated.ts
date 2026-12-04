@@ -2804,6 +2804,14 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/payments/more/actions.ts",
   "lib/payments-parked.ts"
  ],
+ "invoiceTextMessageWordsDraft": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
+ "invoiceTextMessageWords": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/draft-words.ts"
+ ],
  "changedTimeTextWordsDraft": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
@@ -3979,6 +3987,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/orders/[id]/message-pause-actions.ts",
   "app/admin/(app)/orders/[id]/page.tsx",
   "lib/message-pause.ts",
+  "lib/on-the-way-text.ts",
   "lib/own-triggers.ts",
   "lib/review-requests.ts"
  ],
@@ -4747,6 +4756,11 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "shortLinkHosts": [
   "lib/links.ts"
+ ],
+ "mailchimpExportOn": [
+  "app/admin/(app)/campaigns/page.tsx",
+  "app/api/admin/mailchimp-export/route.ts",
+  "lib/mailchimp-export.ts"
  ],
  "trackingLinksOn": [
   "app/admin/(app)/campaigns/page.tsx",
@@ -6704,7 +6718,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  ],
  "phoneTextPhotoTerms": [
   "lib/ivr/flow.ts",
-  "lib/ivr/prompts.ts"
+  "lib/ivr/prompts.ts",
+  "lib/sms.ts"
  ],
  "phonePhotoScreens": [
   "lib/choice-info.ts",

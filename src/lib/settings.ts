@@ -769,6 +769,8 @@ export const SETTING_DEFAULTS = {
   giftCardPayPageNo: "", // A97: approved (empty = no box)
   damageWaiverGiveBackOn: false, // A108: Owner button to give back the damage waiver as a discount on the order (Off = none)
   orderTipsOn: false, // A109: a tip line on the order, amount only, no tax (Off = none; also needs an approved line name)
+  invoiceTextMessageWordsDraft: "Hup Up Attractions: your invoice {number} is ready: {link}", // Books: draft invoice text (staff only)
+  invoiceTextMessageWords: "", // Books: approved invoice text (empty = no Send Invoice by Text button, today)
   changedTimeTextWordsDraft: "Hup Up Attractions: An update on your order {order}: delivery on {day} starts about {time}.", // Books BK-02: draft changed delivery time message (staff only)
   changedTimeTextWords: "", // Books BK-02: approved message (empty = nothing is sent, today)
   changedTimeSubjectWordsDraft: "Hup Up Attractions: an update on your order {order}", // Books BK-02: draft email subject (staff only)
@@ -1323,6 +1325,7 @@ export const SETTING_DEFAULTS = {
   orderEmailHistoryOn: false, // new plan A511 list of emails sent about the order on the order page
   shortLinksOn: false, // new plan A513 our own short links with a click count
   shortLinkHosts: "", // new plan A513 other websites a short link may send visitors to
+  mailchimpExportOn: false, // new plan A540: the Owner's download of promotion sign-ups for a Mailchimp import (Off; open question)
   trackingLinksOn: false, // new plan A539 tracking links with campaign tags and square barcodes for flyers
   campaignFiltersOn: false, // new plan A528 choose promotion recipients by filters, preview only
   upsellAfterBookingOn: false, // new plan A530 add-on offer after booking, staff preview with draft words

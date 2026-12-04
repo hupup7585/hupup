@@ -11,12 +11,18 @@ import { activeNow, isLive, keywordsOf, listAutoReplies, normWord, repeatWindowM
  *  - once per sender in its "do not send again" time; never to an automatic sender or our own address (no reply loops);
  *  - the built-in "Catalog" reply (subject Catalog, with the PDF) keeps answering first; a custom reply never doubles it.
  */
+/** With no repeat window, the most automatic replies one sender gets in an hour (a reply loop stops here). */
+export const LOOP_CAP = 5;
 const NO_REPLY = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?|notifications?)(\+|@|\.|-)/i;
 
 export function automaticSender(from: string, headers: Record<string, string | undefined> = {}): boolean {
   const auto = (headers["auto-submitted"] ?? "").toLowerCase();
   if (auto && auto !== "no") return true; // RFC 3834: never answer an automatic message
-  if ((headers["precedence"] ?? "").match(/bulk|list|junk/i)) return true;
+  if ((headers["precedence"] ?? "").match(/bulk|list|junk|auto_reply/i)) return true;
+  // audit Dec 4 (Other): out-of-office and auto-responders that mark themselves only this way (no Auto-Submitted line)
+  if (headers["x-autoreply"] || headers["x-autorespond"] || headers["x-autoresponder"]) return true;
+  // Microsoft's "please do not answer this automatically" (All, OOF or AutoReply; DR and NDR alone are about bounces)
+  if (/\b(all|oof|autoreply)\b/i.test(headers["x-auto-response-suppress"] ?? "")) return true;
   if (headers["list-id"] || headers["list-unsubscribe"]) return true;
   if (NO_REPLY.test(from)) return true;
   return from.toLowerCase().endsWith("@hupupattractions.com");
@@ -72,7 +78,12 @@ export async function handleEmailAutoReply(input: { from: string; subject: strin
       const recent = await tx.execute(sql`SELECT 1 FROM audit_log s WHERE s.action = 'email_auto_reply.sent' AND s.entity_id = ${key} AND s.created_at > ${new Date(now.getTime() - win)} AND NOT EXISTS (SELECT 1 FROM audit_log f WHERE f.action = 'email_auto_reply.failed' AND f.entity_id = ${key} AND f.after->>'claimId' = s.id::text) LIMIT 1`);
       if (recent.rows.length) return null;
     }
-    if (win <= 0) return { id: 0 }; // no repeat window: every email is answered, as before
+    if (win <= 0) {
+      // no repeat window: every email is answered, as before; audit Dec 4 (Other): a loop guard against an
+      // auto-responder without any automatic mark: at most LOOP_CAP replies to one sender in an hour
+      const n = await tx.execute(sql`SELECT count(*)::int AS n FROM audit_log WHERE action = 'email_auto_reply.sent' AND entity_id = ${key} AND created_at > ${new Date(now.getTime() - 3_600_000)}`);
+      return Number((n.rows[0] as { n?: number } | undefined)?.n ?? 0) >= LOOP_CAP ? null : { id: 0 };
+    }
     const id = await claimKey(tx, `email-auto-reply:${key}`, Math.ceil(win / 1000), now);
     return id ? { id } : null;
   });
