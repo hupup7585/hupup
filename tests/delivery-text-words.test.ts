@@ -33,6 +33,8 @@ describe("delivery texts on Settings > Wording", () => {
   it("the text a driver sends is the Owner's words", async () => {
     const id = await order();
     expect((await sendTemplateAction(id, "on_the_way")).ok).toBe(true);
+    // O26 (Dec 4): each delivery text is in the Activity log with the order and the template
+    expect((await db.select().from(schema.auditLog)).some((l) => l.action === "delivery.text_sent" && l.entityId === String(id) && (l.after as { template?: string })?.template === "on_the_way")).toBe(true);
     expect(h.sent.at(-1)?.body).toBe(DELIVERY_TEMPLATES.on_the_way.body);
     await saveSetting(WORD_KEY("deliverytext.on_the_way") as never, "Hello from Hup Up Attractions. Your driver is on the way!" as never, null, "test");
     clearWordsCache();
