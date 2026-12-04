@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1962 keys.
+1986 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -97,7 +97,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksBudget | Bookkeeping: monthly budget | Bookkeeping | its own page |
 | booksBusinessAddress | Bookkeeping: business address for reports | Bookkeeping | its own page |
 | booksBusinessReports | Bookkeeping: repeat customers, quote conversion and item utilization reports | Bookkeeping | its own page |
+| booksByItemOrder | Bookkeeping: by item order | Bookkeeping | its own page |
 | booksCancelFeeTax | Bookkeeping: sales tax on a kept cancellation fee | Bookkeeping | its own page |
+| booksCashByStaff | Bookkeeping: cash by staff | Bookkeeping | its own page |
 | booksCashCount | Bookkeeping: end-of-day cash count | Bookkeeping | its own page |
 | booksCashCushion | Bookkeeping: cash cushion | Bookkeeping | its own page |
 | booksChargebackCases | Bookkeeping: chargeback cases | Bookkeeping | its own page |
@@ -146,6 +148,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksFilesBackup | Bookkeeping: back up the Books files | Bookkeeping | its own page |
 | booksFreeToSpendDays | Bookkeeping: days of bills taken off Free to Spend | Bookkeeping | its own page |
 | booksGiftCards | Bookkeeping: gift cards and sales tax | Bookkeeping | its own page |
+| booksGiftSoldFrom | Bookkeeping: where gift cards sold are counted from | Bookkeeping | its own page |
 | booksGoals | Bookkeeping: monthly goals | Bookkeeping | its own page |
 | booksGovHolidays | Bookkeeping: government holidays for due dates | Bookkeeping | its own page |
 | booksHealthCheck | Bookkeeping: books check | Bookkeeping | its own page |
@@ -158,6 +161,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksInvoiceTermsLine | Invoices: terms line | Bookkeeping | its own page |
 | booksInvoiceTracking | Bookkeeping: invoice tracking | Bookkeeping | its own page |
 | booksInvoiceYear | Bookkeeping: year in the invoice number | Bookkeeping | its own page |
+| booksItemCostCategories | Bookkeeping: item costs by category | Bookkeeping | its own page |
 | booksLateFee | Bookkeeping: late fee on overdue invoices | Bookkeeping | its own page |
 | booksLegalName | Bookkeeping: business legal name | Bookkeeping | its own page |
 | booksLocations | Bookkeeping: business locations | Bookkeeping | its own page |
@@ -181,6 +185,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksPhoneCardCustom | Bookkeeping: my own name for card payments by phone | Bookkeeping | its own page |
 | booksPhoneCardWord | Bookkeeping: name for card payments by phone | Bookkeeping | its own page |
 | booksPlanning | Bookkeeping: budget and cash forecast | Bookkeeping | its own page |
+| booksPnlPercent | Bookkeeping: P&L percent of income | Bookkeeping | its own page |
 | booksPoExport | Bookkeeping: purchase orders in accounting downloads | Bookkeeping | its own page |
 | booksProfitBy | Bookkeeping: profit by customer, channel, staff, offer, season or category | Bookkeeping | its own page |
 | booksProtectAccounts | Bookkeeping: protect accounts in use | Bookkeeping | its own page |
@@ -188,6 +193,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksQuickbooksAccounts | Bookkeeping: QuickBooks account names | Bookkeeping | its own page |
 | booksQuoteExpiry | Bookkeeping: quotes expire | Bookkeeping | its own page |
 | booksQuoteValidDays | Bookkeeping: days a quote is good for | Bookkeeping | its own page |
+| booksReceiptCamera | Bookkeeping: receipt camera | Bookkeeping | its own page |
 | booksReceiptOver | Bookkeeping: ask for a receipt over | Bookkeeping | its own page |
 | booksReceiptText | Bookkeeping: paste receipt text suggestion | Bookkeeping | its own page |
 | booksReconciliation | Bookkeeping: statement reconciliation | Bookkeeping | its own page |
@@ -216,6 +222,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksRptStaff | Bookkeeping: sales by staff report | Bookkeeping | its own page |
 | booksRptTelecom | Bookkeeping: phone and text costs report | Bookkeeping | its own page |
 | booksRptTowns | Bookkeeping: top towns report | Bookkeeping | its own page |
+| booksRptVendors | Bookkeeping: vendor list download | Bookkeeping | its own page |
 | booksRptYearCompare | Bookkeeping: year against year report | Bookkeeping | its own page |
 | booksSalesTaxFrequency | Bookkeeping: how often sales tax is filed | Bookkeeping | its own page |
 | booksSeasonReport | Bookkeeping: income by season | Bookkeeping | its own page |
@@ -253,6 +260,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | booksVendorEmails | Bookkeeping: vendor email templates | Bookkeeping | its own page |
 | booksWorkerRecords | Bookkeeping: worker records | Bookkeeping | its own page |
 | booksYearCloseExtra | Bookkeeping: extra year-end close steps | Bookkeeping | its own page |
+| booksYearEndPdf | Bookkeeping: year-end PDF | Bookkeeping | its own page |
 | bridgeVoidUnderGuard | Money Guard Also Covers the Admin-Key Sola Void Tool | Payments | All Settings |
 | browserAlertsOn | Admin: Browser Pop-Up for New Website Orders | Admin | All Settings |
 | budgetAlertsOn | Email me at 50%, 75% and 90% of the free database and email limits (and the text budget) | System | All Settings |
@@ -468,6 +476,7 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | deliveryPaddleOutCents | Delivery Paddle Out Cents | Fees and tax | its own page |
 | deliveryPhotoDrivers | Deliveries: only these people need the photo (names as on the Staff page, comma separated; empty = everyone) | Bookings | All Settings |
 | deliveryPhotoRequired | Deliveries: photo required before Delivered / Picked up | Bookings | All Settings |
+| deliveryPhotoRequiredKind | Deliveries: Which Photo Is Required (Any or by Type) | Delivery | All Settings |
 | deliveryPhotoStops | Deliveries: which stops need the photo (when photos are needed) | Bookings | All Settings |
 | deliveryPriceBase | Delivery Price Base: Flat by Item or Map Zone | Delivery | All Settings |
 | deliveryPromoAreaCents | Delivery promo price: nearby towns (cents) | Offers and discounts | its own page |
@@ -532,6 +541,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | dollarDiscountDays | Dollar Customer Discount on a Booking of Several Days | Offers | All Settings |
 | driverActionIdsOn | Deliveries: a Button Press Sent Twice Is Done Once | Delivery | All Settings |
 | driverAppInstallOn | Drivers Can Save Deliveries to the Home Screen as an App | Delivery | All Settings |
+| driverMileageDays | Deliveries: Mileage Days Back a Trip May Be Dated | Delivery | All Settings |
+| driverMileageMode | Deliveries: Mileage Entry on the Delivery Screen (Off, Miles or Odometer) | Delivery | All Settings |
+| driverMileageVehicles | Deliveries: Mileage Vehicles (One per Line) | Delivery | All Settings |
 | driverPayOn | Team: Driver Pay Sheet | Staff | All Settings |
 | duplicateGuardMinutes | Texts and emails: do not send the same message to the same person again within (minutes; 0 = today) | Texts and emails | All Settings |
 | duplicatesSuggestOnly | Duplicate Customers: Suggest Only (No Merge Buttons) | Customers | All Settings |
@@ -1160,6 +1172,9 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | privacyEraseOn | Customers: Erase Personal Details button (Owner, typed confirmation) | Customers | All Settings |
 | privacyRequestDueDays | Privacy requests: days to answer a request | System | All Settings |
 | privacyRequestLogOn | Privacy requests: keep a log of requests (Owner only) | System | All Settings |
+| problemAlertPhotoKinds | Deliveries: Which Photos Go With a Problem (All or Damage Only) | Delivery | All Settings |
+| problemAlertPhotos | Deliveries: Photos With the Problem Email to the Owner (Off, Links or Attach) | Delivery | All Settings |
+| problemPhotoRequired | Deliveries: Photo Required Before Reporting a Problem | Delivery | All Settings |
 | problemTypesOn | Deliveries: Kinds of Problems (Not Ready for Pickup, Damage, No Access, Injury, Other) | Delivery | All Settings |
 | promoCodesOn | Check Coupon Codes (No Customer Box Yet) | Offers | All Settings |
 | promoEndHour | Promo texts: stop at this hour (21 = 9 PM; never later) | Texts and emails | All Settings |
@@ -1343,6 +1358,11 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | routeSkipVehicles | Route Planner: Vehicles Left out of One Click | Deliveries | All Settings |
 | routeStartTime | Deliveries: Route Start Time (HH:MM, 24-hour; empty = not shown) | Delivery | All Settings |
 | routeStopMinutes | Route Planner: Minutes on Site | Deliveries | All Settings |
+| runningLateButton | Deliveries: Running Late Button (Empty = Off) | Delivery | All Settings |
+| runningLateChannel | Deliveries: Running Late Sent By (Text, Email or Both) | Delivery | All Settings |
+| runningLateMaxPerStop | Deliveries: Running Late Sends per Stop per Day | Delivery | All Settings |
+| runningLateMinutes | Deliveries: Running Late Minute Choices | Delivery | All Settings |
+| runningLateWho | Deliveries: Who Can Send Running Late (All or Office) | Delivery | All Settings |
 | salesItemsOn | Sales Items Take From Supplies Stock | Bookings | All Settings |
 | salesItemSupplies | Sales Items and Their Supply (One per Line) | Bookings | All Settings |
 | salesRepsOn | Orders: Sales Rep on Each Order | Orders | All Settings |
@@ -1755,6 +1775,10 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | staffWhisperCaller | Staff Hear Who Is Calling | Phone: ringing | All Settings |
 | startJoinMode | START and JOIN texts: sign up right away (instant = today) or ask YES first (yes_confirm) | Texts and emails | All Settings |
 | startReplyMode | Twilio's own START and JOIN reply: leave (console), approved confirmation, shorter draft, or off (app only) | Texts and promotions | All Settings |
+| statementEmailMessageWords | Statement email message (approved) | Settings | its own page |
+| statementEmailMessageWordsDraft | Statement email message (draft) | Settings | its own page |
+| statementEmailSubjectWords | Statement email subject (approved) | Settings | its own page |
+| statementEmailSubjectWordsDraft | Statement email subject (draft) | Settings | its own page |
 | statusLists | Statuses, stages and unit conditions: order, on or off, added entries | Bookings | its own page |
 | stockAddress | Warehouse address (delivery routes) | Delivery | its own page |
 | stockBlocksOn | Blocked dates take units out of stock (Equipment Units, Blocked Dates) | Bookings | All Settings |
