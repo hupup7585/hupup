@@ -1,5 +1,6 @@
 import { sectionsRule } from "@/lib/owner-day-summary-parts";
 import { seasonRulesRule } from "@/lib/season-rules-parse";
+import { careChecklistsRule } from "@/lib/care-checklist-parse";
 import { checkMenuText } from "@/lib/nav-arrange";
 import { checkShiftLines } from "@/lib/shift-lines";
 import { checkAssignedList } from "@/lib/assigned-list";
@@ -511,6 +512,10 @@ const EXACT: Record<string, Spec> = {
   excelBackupOn: { mode: "edit", label: "Excel Backup of All Data (Owner Download)", group: "Owner: backups", type: "bool" }, // Admin idea #12
   excelBackupVia: { mode: "edit", label: "Excel Backup: How (download or email)", group: "Owner: backups", type: "choice", choices: ["download", "email"] },
   excelBackupTables: { mode: "edit", label: "Excel Backup: Tables (Empty = All, or Names Separated by Commas)", group: "Owner: backups", type: "text", rule: (v) => (/^[a-z0-9_,\s]*$/i.test(v) ? null : "Table names only (letters, numbers and _), separated by commas.") },
+  cleanOnReturnOn: { mode: "edit", label: "Clean Every Unit After Pickup Before It Is Booked Again", group: "Bookings", type: "bool" }, // Admin idea #4
+  careChecklists: { mode: "edit", label: "Cleaning Steps per Item (One per Line: Item ID, Then Steps)", group: "Bookings", type: "text", rule: (v) => careChecklistsRule(v) }, // Admin idea #4
+  careChecklistRequired: { mode: "edit", label: "Every Cleaning Step Must Be Ticked", group: "Bookings", type: "bool" }, // Admin idea #4
+  driverCleanMarkOn: { mode: "edit", label: "Deliveries: Mark Cleaned Button at Pickup", group: "Delivery", type: "bool" }, // Admin idea #4
   seasonRulesOn: { mode: "edit", label: "Season Rules: Close Items for the Season", group: "Bookings", type: "bool" }, // Admin idea #10
   seasonRules: { mode: "edit", label: "Season Rules (One per Line: Item ID or c:Category ID, Then MM-DD to MM-DD)", group: "Bookings", type: "text", rule: (v) => seasonRulesRule(v) },
   rentalBuffersOn: { mode: "edit", label: "Cleaning Days After Pickup Hold the Unit", group: "Bookings", type: "bool" }, // CR-7

@@ -910,6 +910,10 @@ export const SETTING_DEFAULTS = {
   excelBackupVia: "download" as "download" | "email", // Admin idea #12: download, or email to the Owner
   excelBackupTables: "", // Admin idea #12: empty = every table, or table names separated by commas
   seasonRulesOn: false, // Admin idea #10 (Dec 4, 2026): items closed for the season (Off = as today)
+  cleanOnReturnOn: false, // Admin idea #4 (Dec 4, 2026): a picked-up unit waits for Cleaned before its next booking; Off = as today
+  careChecklists: "", // Admin idea #4: cleaning steps per item, one line each: "item ID: step, step"
+  careChecklistRequired: false, // Admin idea #4: every cleaning step must be ticked before Cleaned is saved; Off = steps optional
+  driverCleanMarkOn: false, // Admin idea #4: drivers see a Mark Cleaned button on each pickup unit; Off = as today
   seasonRules: "", // one rule per line: "item ID: MM-DD to MM-DD", "c:category ID: ...", or one time YYYY-MM-DD
   rentalBuffersOn: false,
   /** CR-7: JSON, product id (or "c:<category id>") -> days after pickup, e.g. {"12": 1, "c:3": 2}. An item's own entry wins. Empty = none. */

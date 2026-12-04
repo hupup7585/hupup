@@ -155,8 +155,10 @@ export async function lifecycleOf(orderId: number): Promise<{ step: LifecycleSte
   if (o.status === "PICKED_UP") {
     const units = await db.select({ unitId: schema.unitBookings.unitId }).from(schema.unitBookings).where(eq(schema.unitBookings.orderId, orderId));
     if (units.length) {
-      const pending = await (await import("@/lib/unit-care")).awaitingInspection();
-      waiting = units.some((u) => pending.has(u.unitId));
+      const care = await import("@/lib/unit-care");
+      const pending = await care.awaitingInspection();
+      const unclean = await care.awaitingCleaning().catch(() => new Map<number, Date>()); // Admin idea #4 (empty while Off)
+      waiting = units.some((u) => pending.has(u.unitId) || unclean.has(u.unitId));
     }
   }
   const { balanceDueCents } = await import("@/lib/balance-due");

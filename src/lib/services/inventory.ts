@@ -17,4 +17,4 @@ export { accessoryNeedsInEffect, accessoryIdsFor, accessoryCheck } from "@/lib/a
 export { packagesInEffect, packageDemand, packageItemIdsFor, packageCheck } from "@/lib/packages";
 export { rentalBuffersInEffect, bufferDaysFor } from "@/lib/rental-buffers";
 // Unit care and inspection
-export { recordCare, careStates, overdueUnitIds, awaitingInspection } from "@/lib/unit-care";
+export { recordCare, careStates, overdueUnitIds, awaitingInspection, awaitingCleaning } from "@/lib/unit-care";
