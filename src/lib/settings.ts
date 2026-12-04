@@ -812,6 +812,10 @@ export const SETTING_DEFAULTS = {
   pciReminderMonth: "",
   pciSaqNote: "",
   solaHealthCheck: false,
+  stripeBackupAlertMinutes: "30", // payments audit (Dec 4, 2026): minutes between "Sola failed" Owner emails, per place and kind (5 to 240)
+  solaHealthFromHour: "8", // payments audit (Dec 4, 2026): the health check's first hour, Eastern (0 to 23)
+  solaHealthToHour: "22", // its end hour, Eastern (1 to 24; after the first hour)
+  solaHealthEveryMinutes: "15", // how often it runs (5 to 120 minutes)
   solaDownAutoLinkOnly: false,
   solaHealthDown: false,
   dailySolaReconcile: false,
