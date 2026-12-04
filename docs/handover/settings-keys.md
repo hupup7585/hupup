@@ -2,7 +2,7 @@
 
 Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by hand). Every setting by its key, names only: the values live in the database and are changed in Admin (All Settings, or the setting's own page), where each has its history and Undo. Secret keys are never listed.
 
-1694 keys.
+1696 keys.
 
 | Key | Admin label | Group | Changed in |
 | --- | --- | --- | --- |
@@ -438,6 +438,8 @@ Generated from the code by `npx tsx scripts/handover-docs.ts` (do not edit by ha
 | docHidePriceQtyOn | Invoices and Quotes: Hide Quantity and Price Columns | Payments | All Settings |
 | docItemPhotosOn | Quotes: Item Photos on the Printed Quote | Payments | All Settings |
 | docLanguage | Invoices and Quotes: Language of the Headings | Payments | All Settings |
+| docLanguageFrenchApproved | Quotes and Invoices: French Headings Approved for Customers | Customer words | its own page |
+| docLanguageSpanishApproved | Quotes and Invoices: Spanish Headings Approved for Customers | Customer words | its own page |
 | docMarksOn | Documents: Bold and Highlight Marks | Orders | All Settings |
 | docPrintDetails | Invoices and Quotes: Item Details That Print (One a Line) | Payments | All Settings |
 | docShowEventOn | Invoices and Quotes: Show Guest Count and Event Type | Payments | All Settings |

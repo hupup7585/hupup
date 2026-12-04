@@ -912,6 +912,8 @@ export const SETTING_DEFAULTS = {
   surveyExperienceWords: "", // approved copy (empty = not approved: staff do not read it to customers)
   surveyItemWordsDraft: "From 1 to 5, how was the item you rented (clean, working, as shown)?", // Admin deep audit Dec 4: draft words, Satisfaction Survey by Phone
   surveyItemWords: "", // approved copy (empty = not approved: staff do not read it to customers)
+  docLanguageSpanishApproved: false, // Admin deep audit Dec 4: Abraham's OK for the Spanish quote and invoice headings on the customer's link
+  docLanguageFrenchApproved: false, // Admin deep audit Dec 4: Abraham's OK for the French quote and invoice headings on the customer's link
   /** Deep check MN-03 (Dec 3, 2026), built every way: what main-menu key 7 says. "recording" = the customer service hours recording (today); "cs_read" = the customer service hours read from the Hours page; "office" = the office hours from the Hours page; "both" = customer service hours, then office hours. */
   key7HoursSource: "recording" as "recording" | "cs_read" | "office" | "both",
   /** MN-03: words before the customer service hours when key 7 reads them (draft; empty = none). */

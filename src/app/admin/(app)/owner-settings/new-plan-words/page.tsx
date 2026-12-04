@@ -2,6 +2,9 @@ import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
 import DraftWordsForm from "../DraftWordsForm";
+import { trustedMsg } from "@/lib/url-message";
+import { DOC_LANGUAGE_DRAFT, languageApproved } from "@/lib/doc-view";
+import { docLanguageApprovalAction } from "./actions";
 import { DRAFT_WORDS, NEW_PLAN_WORD_GROUPS, approvedWords, draftWordsState, type DraftWordsId, type NewPlanWordGroup } from "@/lib/draft-words";
 
 export const metadata = { title: "New Plan Words | Settings | Hup Up Attractions" };
@@ -19,11 +22,13 @@ const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /**
  * Admin deep audit (Dec 4, 2026): the new plan words customers would read, each line a draft and Abraham's approved copy
  * (src/lib/draft-words.ts). A part shows to customers only once every line in it is approved, even with its switch On.
- * Owner only; every save and approval is logged and can be undone. Edits the settings surveyServiceWordsDraft, surveyServiceWords, surveyExperienceWordsDraft, surveyExperienceWords, surveyItemWordsDraft, surveyItemWords, quoteAcceptHeadingWordsDraft, quoteAcceptHeadingWords, quoteAcceptBodyWordsDraft, quoteAcceptBodyWords, quoteAcceptButtonWordsDraft, quoteAcceptButtonWords, quoteAcceptDoneWordsDraft, quoteAcceptDoneWords, eventPlanHeadingWordsDraft, eventPlanHeadingWords, eventPlanBodyWordsDraft, eventPlanBodyWords, eventPlanButtonWordsDraft, eventPlanButtonWords, eventPlanDoneWordsDraft, eventPlanDoneWords, eventPlanErrorWordsDraft, eventPlanErrorWords, pickupSheetTitleWordsDraft, pickupSheetTitleWords, pickupSheetIntroWordsDraft, pickupSheetIntroWords, pickupSheetAgreeWordsDraft, pickupSheetAgreeWords, pickupSheetSignatureWordsDraft, pickupSheetSignatureWords, pickupSheetPrintedNameWordsDraft, pickupSheetPrintedNameWords, pickupSheetDateWordsDraft, pickupSheetDateWords, docViewGuestsWordsDraft, docViewGuestsWords, docViewEventTypeWordsDraft, docViewEventTypeWords, docViewSenderWordsDraft, docViewSenderWords.
+ * Owner only; every save and approval is logged and can be undone. Edits the settings docLanguageSpanishApproved, docLanguageFrenchApproved, surveyServiceWordsDraft, surveyServiceWords, surveyExperienceWordsDraft, surveyExperienceWords, surveyItemWordsDraft, surveyItemWords, quoteAcceptHeadingWordsDraft, quoteAcceptHeadingWords, quoteAcceptBodyWordsDraft, quoteAcceptBodyWords, quoteAcceptButtonWordsDraft, quoteAcceptButtonWords, quoteAcceptDoneWordsDraft, quoteAcceptDoneWords, eventPlanHeadingWordsDraft, eventPlanHeadingWords, eventPlanBodyWordsDraft, eventPlanBodyWords, eventPlanButtonWordsDraft, eventPlanButtonWords, eventPlanDoneWordsDraft, eventPlanDoneWords, eventPlanErrorWordsDraft, eventPlanErrorWords, pickupSheetTitleWordsDraft, pickupSheetTitleWords, pickupSheetIntroWordsDraft, pickupSheetIntroWords, pickupSheetAgreeWordsDraft, pickupSheetAgreeWords, pickupSheetSignatureWordsDraft, pickupSheetSignatureWords, pickupSheetPrintedNameWordsDraft, pickupSheetPrintedNameWords, pickupSheetDateWordsDraft, pickupSheetDateWords, docViewGuestsWordsDraft, docViewGuestsWords, docViewEventTypeWordsDraft, docViewEventTypeWords, docViewSenderWordsDraft, docViewSenderWords.
  */
-export default async function NewPlanWordsPage() {
+export default async function NewPlanWordsPage({ searchParams }: { searchParams: Promise<{ nw?: string; nws?: string }> }) {
   await requireOwner("/admin/owner-settings/new-plan-words");
   const st = (await getSettings()) as unknown as Record<string, unknown>;
+  const sp = await searchParams;
+  const msg = trustedMsg(sp.nw, sp.nws);
   return (
     <div className="w-full max-w-3xl">
       <p className="text-sm">
@@ -31,6 +36,7 @@ export default async function NewPlanWordsPage() {
       </p>
       <h1 className="text-2xl font-black sm:text-3xl">New Plan Words</h1>
       <p className="mb-4 mt-1 text-muted">Words for new parts customers would see. Each part stays hidden from customers until every line in it is approved, even if its switch is On.</p>
+      {msg && <p className="card mb-4 p-3 text-sm font-semibold" role="status">{msg}</p>}
       {GROUPS.map(([g, title, help]) => (
         <section key={g} className="mt-8" data-new-plan-words={g}>
           <h2 className="text-xl font-black">{title}</h2>
@@ -42,6 +48,28 @@ export default async function NewPlanWordsPage() {
           })}
         </section>
       ))}
+      <section className="mt-8" data-new-plan-words="docLanguage">
+        <h2 className="text-xl font-black">Quotes and Invoices: Headings in Another Language</h2>
+        <p className="text-sm text-muted">When the document language is Spanish or French, staff can print the quote or invoice with these headings. The customer&apos;s own link shows them only once that language is approved here; until then it stays in English.</p>
+        {(["spanish", "french"] as const).map((l) => {
+          const ok = languageApproved(st, l);
+          const name = l === "spanish" ? "Spanish" : "French";
+          return (
+            <div key={l} className="card mt-4 p-4 text-sm" data-doc-language={l}>
+              <h3 className="font-bold">{name} Headings</h3>
+              <p className="mt-1 font-semibold">{ok ? "Approved: customers see these headings." : "Not approved: customers see English."}</p>
+              <ul className="mt-2 grid gap-x-4 sm:grid-cols-2">
+                {Object.entries(DOC_LANGUAGE_DRAFT[l]).map(([k, v]) => <li key={k}>{v}</li>)}
+              </ul>
+              <form action={docLanguageApprovalAction} className="mt-3">
+                <input type="hidden" name="lang" value={l} />
+                <input type="hidden" name="approve" value={ok ? "0" : "1"} />
+                <button className={ok ? "btn-ghost" : "btn"} type="submit">{ok ? `Withdraw ${name} Approval` : `Approve ${name} Headings`}</button>
+              </form>
+            </div>
+          );
+        })}
+      </section>
     </div>
   );
 }

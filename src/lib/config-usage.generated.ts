@@ -2613,6 +2613,7 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/doc-view.ts"
  ],
  "docLanguage": [
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/choice-info.ts",
   "lib/doc-view.ts"
  ],
@@ -3255,6 +3256,16 @@ export const CONFIG_USAGE: Record<string, string[]> = {
  "surveyItemWords": [
   "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
   "lib/draft-words.ts"
+ ],
+ "docLanguageSpanishApproved": [
+  "app/admin/(app)/owner-settings/new-plan-words/actions.ts",
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/doc-view.ts"
+ ],
+ "docLanguageFrenchApproved": [
+  "app/admin/(app)/owner-settings/new-plan-words/actions.ts",
+  "app/admin/(app)/owner-settings/new-plan-words/page.tsx",
+  "lib/doc-view.ts"
  ],
  "key7HoursSource": [
   "lib/choice-info.ts",

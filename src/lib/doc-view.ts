@@ -13,7 +13,7 @@ import { db, schema } from "@/lib/db";
  * - A442 docPrintDetails: which of the Owner's equipment detail names print under each item (empty = none)
  * - A443 docAccentColor / docFontSize: a few safe looks from a fixed list (no free styling)
  * - A444 docLanguage: the document headings in Spanish or French. The translations are drafts: they show in Admin
- *   only, and on the customer's link only once Abraham approves them (DOC_LANGUAGE_APPROVED).
+ *   only, and on the customer's link only once Abraham approves them (Settings, New Plan Words).
  * New words a customer would read wait for Abraham's OK: the event and sender labels (Settings, New Plan Words) and DOC_LANGUAGE_DRAFT.
  * Nothing here sends, charges or deletes anything.
  */
@@ -28,8 +28,9 @@ export const DOC_ACCENTS: Record<string, string> = { teal: "#0F766E", purple: "#
 export const DOC_ACCENT_CHOICES = ["today", "teal", "purple", "green", "red"] as const;
 export const DOC_FONT_CHOICES = ["normal", "large"] as const;
 
-/** A444: draft translations of the document headings (Settings > Wording keys). Waits for Abraham's OK. */
-export const DOC_LANGUAGE_APPROVED = false;
+/** A444: draft translations of the document headings (Settings > Wording keys). On the customer's link only once Abraham
+ * approves that language on Settings, New Plan Words (docLanguageSpanishApproved, docLanguageFrenchApproved; Off to start). */
+export const languageApproved = (st: St, l: "spanish" | "french") => st?.[l === "spanish" ? "docLanguageSpanishApproved" : "docLanguageFrenchApproved"] === true;
 export const DOC_LANGUAGE_CHOICES = ["english", "spanish", "french"] as const;
 export const DOC_LANGUAGE_DRAFT: Record<"spanish" | "french", Record<string, string>> = {
   spanish: {
@@ -81,10 +82,10 @@ export type DocView = {
 export const printDetailNames = (st: St) => String(st?.docPrintDetails ?? "").split("\n").map((t) => t.trim()).filter(Boolean).slice(0, 10);
 
 /** A444: the draft headings for the chosen language, or none (English = today; the customer's link waits for approval). */
-export function languageWords(st: St, customer: boolean, approved = DOC_LANGUAGE_APPROVED): Record<string, string> | undefined {
+export function languageWords(st: St, customer: boolean): Record<string, string> | undefined {
   const l = String(st?.docLanguage ?? "english");
   if (l !== "spanish" && l !== "french") return undefined;
-  if (customer && !approved) return undefined;
+  if (customer && !languageApproved(st, l)) return undefined;
   return DOC_LANGUAGE_DRAFT[l];
 }
 
