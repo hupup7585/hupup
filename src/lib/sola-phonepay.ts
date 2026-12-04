@@ -459,7 +459,13 @@ export const ANSWER_BUDGET_MS = 12_000;
 /** One Sola void never waits longer than this. */
 export const VOID_TIMEOUT_MS = 5_000;
 
-export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean; quiet?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear" }> {
+/** The report's sales plus the notices' sales, each Sola reference once (the report's copy kept). */
+export function mergeTxns(report: SolaTxn[], extra: SolaTxn[]): SolaTxn[] {
+  const seen = new Set(report.map((t) => t.refNum));
+  return [...report, ...extra.filter((t) => t.approved !== false && !seen.has(t.refNum))];
+}
+
+export async function checkPhonePayTry(orderId: number, attemptId: number, dueCents: number, deps: { fetcher?: typeof fetch; waitMs?: number; now?: () => Date; recheck?: boolean; quiet?: boolean; looks?: number; extraTxns?: SolaTxn[]; holdDecline?: boolean } = {}): Promise<{ result: "paid" | "wrong_amount" | "none" | "check_failed" | "unclear"; held?: boolean }> {
   const { getPaymentGroup, markGroupPaid, orderNumber } = await import("@/lib/orders");
   const { recordPaymentResult, paymentReceivedNotices } = await import("@/lib/payment-result");
   const [attempt] = await db.select().from(schema.phonepayAttempts).where(eq(schema.phonepayAttempts.id, attemptId)).limit(1);
@@ -491,14 +497,21 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   // call after 15 seconds, so the whole check (up to 3 looks) stays under CHECK_BUDGET_MS: shorter waits between looks,
   // and each look of Sola's report gets only the time left (a slow Sola = "could not be checked", never a dropped call)
   const checkStart = Date.now();
-  for (let i = 0; i < 3 && c?.kind !== "paid"; i++) {
+  // Wait for Sola (Abraham, Dec 3, 2026, 3:19 PM ET; switch solaWaitBeforeDeclineOn, Off): the wait looks once at a
+  // time (looks: 1) and also counts Sola's own notices for phone payments (extraTxns), matched by the same rules
+  const looks = deps.looks ?? 3;
+  for (let i = 0; i < looks && c?.kind !== "paid"; i++) {
     const left = paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart);
     if (i && left < 2_500) break;
     if (i) await new Promise((r) => setTimeout(r, Math.min(deps.waitMs ?? 2000, Math.max(0, left - 2_000))));
     try {
       const now = deps.now?.() ?? new Date();
       const lookMs = Math.max(1_500, Math.min(5_000, paymentTiming("payCheckBudgetMs") - (Date.now() - checkStart)));
-      const txns = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
+      const report = await solaApprovedBetween(new Date(from.getTime() - 60_000), now, deps.fetcher, process.env, lookMs);
+      // a notice counts only with this caller's phone (or this order's number) on it: this order and this try only
+      const ten = (attempt?.callerPhone ?? "").replace(/\D/g, "").slice(-10);
+      const ours = (t: SolaTxn) => (Boolean(ten) && (t.invoice ?? "").replace(/\D/g, "").slice(-10) === ten) || invoiceIsOrderNumber(t.invoice, num);
+      const txns = mergeTxns(report, (deps.extraTxns ?? []).filter((t) => ours(t) && t.at.getTime() >= from.getTime() - 60_000 && t.at.getTime() <= now.getTime()));
       const used = await usedSolaRefs(txns.map((t) => t.refNum));
       for (const r of setAside) used.add(r);
       c = classifyTry(txns, { amountCents: dueCents, from, to: now, phone: attempt?.callerPhone, notBefore, orderNumber: matchByOrder ? num : null }, used); // HS1 (happy-dirac): never a charge from before this call's previous try ended
@@ -619,6 +632,9 @@ export async function checkPhonePayTry(orderId: number, attemptId: number, dueCe
   // suspicion 1, part C: the last look at Sola failed (an earlier look found nothing yet): "could not be checked", never
   // "declined" (the charge may have gone through after that earlier look)
   const result = failed && (!c || c.kind === "none") ? "check_failed" : c?.kind === "wrong_amount" ? "wrong_amount" : "none";
+  // Wait for Sola (Off by default): while the caller waits with music, "nothing found yet" is not written down as a
+  // decline (no declined mark, no declines count); the try stays open and the last look of the wait records it as today
+  if (deps.holdDecline && result === "none" && !voids.length) return { result: "none", held: true };
   const label = result === "check_failed" ? `Sola could not be checked (${failed})` : result === "wrong_amount" ? "Wrong amount, voided" : "No charge";
   await db.update(schema.phonepayAttempts).set({ result: result === "wrong_amount" ? (voids.every((v) => v.includes(": voided")) ? "wrong_amount_voided" : "wrong_amount_not_voided") : result === "check_failed" ? "check_failed" : "declined" }).where(eq(schema.phonepayAttempts.id, attemptId));
   await finishAttempt(attemptId, { matched: false, note: label });

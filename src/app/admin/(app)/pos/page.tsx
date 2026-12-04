@@ -18,11 +18,12 @@ import { itemPhoto } from "@/lib/item-name";
 import { orderNumber } from "@/lib/orders";
 import { writtenShabbos } from "@/lib/written-shabbos";
 import { formatMoney } from "@/lib/money";
+import { removeTemplateAction } from "./template-actions";
 
 /** Month calendar date picker (Abraham, Nov 17, 2026): preview only until he approves the screenshot. */
 const MONTH_CALENDAR_LIVE_APPROVED = true; // approved by Abraham, Nov 17, 2026
 
-export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string; quote?: string }> }) {
+export default async function PosPage({ searchParams }: { searchParams: Promise<{ date?: string; product?: string; ok?: string; oks?: string; err?: string; errs?: string; edit?: string; quote?: string; copy?: string; part?: string | string[]; template?: string; package?: string }> }) {
   const staff = await requireAdmin(); // Code audit M9
   await loadWords(); // New booking's words in the Owner's words (Settings > Wording)
   const sp = await searchParams;
@@ -68,6 +69,15 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const otherEditor = editing && editPresenceOn(editSt) ? await noteEditOpened(editing.orderId, staff.userId ?? null).catch(() => null) : null;
   const ok = trustedMsg(sp.ok, sp.oks);
   const err = trustedMsg(sp.err, sp.errs);
+  // New plan A293 / CR-B52 and A294: a new booking filled from an old order (chosen parts) or from an order template
+  const oc = await import("@/lib/order-copy");
+  const stRec = settings as unknown as Record<string, unknown>;
+  const copyId = !editing && !quotePrefill && oc.orderDuplicateOn(stRec) && sp.copy && /^\d{1,9}$/.test(sp.copy) ? Number(sp.copy) : null;
+  const templateId = !editing && !quotePrefill && !copyId && oc.orderTemplatesOn(stRec) && sp.template && /^\d{1,9}$/.test(sp.template) ? Number(sp.template) : null;
+  // New plan A250 (packageLinkOn, Off): /admin/pos?package=<item number> fills in that package
+  const packageId = !editing && !quotePrefill && !copyId && !templateId && oc.packageLinkOn(stRec) && sp.package && /^\d{1,9}$/.test(sp.package) ? Number(sp.package) : null;
+  const copySeed = copyId ? await oc.copyPrefill(copyId, oc.parseParts(Array.isArray(sp.part) ? sp.part.join(",") : sp.part)) : templateId ? await oc.templatePrefill(templateId) : packageId ? await oc.packagePrefill(packageId, stRec.packageContents) : null;
+  const templates = !editing && oc.orderTemplatesOn(stRec) ? await oc.listTemplates() : [];
   return (
     <div className="w-full">
       <h1 className="mb-5 text-2xl font-black sm:text-3xl">{editing ? `Edit Order Number ${orderNumber(editing.orderId)}` : "New Booking"}</h1>
@@ -82,6 +92,12 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
           Booking is closed on {writtenShabbos(String(lock.reason))}. It opens again {lock.opensAt ? `at ${lock.opensAt.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })}` : `after ${writtenShabbos(String(lock.reason))}`}. This happens by itself; nothing to switch.
         </p>
       )}
+      {copySeed && (
+        <p className="card mb-5 p-4 text-sm font-semibold" data-pos-copy>
+          {copySeed.from.kind === "order" ? `Filled from ${copySeed.from.label}.` : copySeed.from.kind === "package" ? `Filled with the package ${copySeed.from.label}.` : `Filled from the template ${copySeed.from.label}.`} Pick the date. Nothing is booked, charged or sent until you book it.
+        </p>
+      )}
+      {(copyId || templateId || packageId) && !copySeed && <p className="card mb-5 p-3 text-sm font-semibold" data-pos-copy-missing>That order, template or package was not found.</p>}
       <PosForm
         words={Object.fromEntries(NEW_BOOKING_WORDS.map((k) => [k, word(`newbooking.${k}`)]))}
         payChoicesOff={payOff}
@@ -104,6 +120,7 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         alternatives={(settings as unknown as Record<string, unknown>).posAlternativesOn === true}
         readBack={(settings as unknown as Record<string, unknown>).posReadBackOn === true}
         quotes={quotesOn ? { prefill: quotePrefill } : undefined}
+        copy={copySeed}
         // New plan A458 (surfaceAccessoriesOn, Off = no list, as today): the setup surface, staff only
         surfaces={await (async () => {
           if ((settings as unknown as Record<string, unknown>).surfaceAccessoriesOn !== true) return undefined;
@@ -119,6 +136,23 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
         // Setup (Abraham, Dec 1, 2026): the Owner's Setup service, new bookings only; none with a price = no box
         setup={editing ? null : await (async () => { const m = await import("@/lib/setup-addon"); const s = await m.setupService(); return s ? { name: s.name, firstCents: s.priceCents, additionalCents: s.additionalCents } : null; /* the KJ price until the address is checked: then the live total's price */ })().then(async (x) => ((await (await import("@/lib/money-alternatives")).setupOfferedOn("admin")) ? x : null) /* Y47: Setup off in Admin */)}
       />
+      {templates.length > 0 && (
+        <section className="card mt-6 p-4 text-sm" data-pos-templates>
+          <h2 className="mb-2 font-bold">Order Templates</h2>
+          <ul className="space-y-1">
+            {templates.map((t) => (
+              <li key={t.id} className="flex flex-wrap items-center gap-2">
+                <a className="font-semibold text-navy underline" href={`/admin/pos?template=${t.id}`}>{t.name}</a>
+                <span className="text-muted">{Object.values(t.items ?? {}).reduce((a, b) => a + b, 0)} items</span>
+                <form action={removeTemplateAction}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <button className="text-xs text-navy underline" type="submit">Remove From List</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {quoteId && !quotePrefill && <p className="card mt-4 p-3 text-sm font-semibold" data-pos-quote-missing>That quote is not on the list.</p>}
       {quotesOn && savedQuotes.length > 0 && (
         <section className="card mt-6 p-4 text-sm" data-pos-saved-quotes>
@@ -154,6 +188,11 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
               cardLast4={editing.cardLast4}
               paidCents={editing.paidCents}
             />
+            {/* New plan A542 (pastCustomerPromoOn, Off): a suggestion only; staff give it with Add Discount below */}
+            {await (async () => {
+              const past = await (await import("@/lib/marketing-extras")).pastCustomerSuggestion(editStatus.customerId, (await getSettings()) as unknown as Record<string, unknown>, editing.orderId);
+              return past ? <p className="mt-4 text-sm" data-past-customer-suggestion><b>Suggestion:</b> this customer has {past.pastOrders} past orders, so the Owner&apos;s rule suggests {past.percent} percent off. To give it, use Add Discount. Nothing is applied by itself.</p> : null;
+            })()}
             {/* Add Discount on Edit Order (Abraham, Dec 2, 2026) */}
             {await (async () => {
               const DiscountPanel = (await import("../orders/[id]/DiscountPanel")).default;

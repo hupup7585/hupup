@@ -1,4 +1,6 @@
+import LinkedCustomersBox from "./LinkedCustomersBox";
 import { TZ as BUSINESS_TZ } from "@/lib/dates";
+import ProfileBox from "./ProfileBox";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -32,7 +34,7 @@ type Event = { at: Date; kind: string; text: string; href?: string };
 /** One customer: details (editable), bookings, and a timeline of texts, calls and voicemails. */
 import { callOutcomeName } from "@/lib/call-outcomes";
 
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lk?: string; lks?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const staff = await requireStaff(["owner", "secretary"]);
   const id = Number((await params).id);
@@ -139,6 +141,10 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           )}
         </div>
       )}
+      {/* new plan (Abraham's list, Dec 3, 2026): Profile box, each part behind its own switch (all Off) */}
+      <ProfileBox customerId={c.id} role={staff.role} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} />
+      {/* new plan A480 (customerLinksOn, Off): linked customers (same family or business) */}
+      <LinkedCustomersBox customerId={c.id} st={(await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>} sp={((await searchParams) ?? {}) as { lk?: string; lks?: string }} />
       {contactsBox && (
         <section id="contacts" className="card mt-3 p-3 text-sm" data-customer-contacts>
           <h2 className="font-bold">Contacts</h2>

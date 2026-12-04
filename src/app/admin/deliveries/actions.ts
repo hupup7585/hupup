@@ -16,8 +16,14 @@ import type { Stage } from "@/lib/delivery-stages";
 export type DeliveryResult = { ok: boolean; message: string };
 
 /** Delivery, Owner and Secretary. Template texts only: the body always comes from the approved list, never the browser. */
-export async function sendTemplateAction(orderId: number, key: TemplateKey | string): Promise<DeliveryResult> {
+export async function sendTemplateAction(orderId: number, key: TemplateKey | string, actionId?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `text:${String(key)}`, () => sendTemplateAction(orderId, key));
+  }
   // Deep check Nov 29 S37 + S36: only a key of the approved list itself (never "constructor" and the like), and a real id
   // New plan item 33 (Dec 2, 2026): or one of the Owner's own driver texts (approved words only); a text turned off on
   // Messages and triggers > Templates is not sent
@@ -52,9 +58,15 @@ export async function sendTemplateAction(orderId: number, key: TemplateKey | str
 }
 
 /** Delivered (delivery stop) or Picked up (pickup stop). Audited. The steps are in src/lib/delivery-stop-steps.ts. */
-export async function markDoneAction(orderId: number, stop: "delivery" | "pickup"): Promise<DeliveryResult> {
+export async function markDoneAction(orderId: number, stop: "delivery" | "pickup", actionId?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56 (also checked in delivery-stop-steps)
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `done:${stop}`, () => markDoneAction(orderId, stop));
+  }
   const r = await (await import("@/lib/delivery-stop-steps")).markStopDone(staff, orderId, stop);
   if (r.ok) revalidatePath("/admin/deliveries");
   return r;
@@ -68,14 +80,27 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
   const file = form.get("photo") as Blob | null;
   if (!orderId || !file) return { ok: false, message: "Choose a photo first." };
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56
+  const actionId = form.get("actionId");
+  if (actionId !== null) {
+    form.delete("actionId");
+    {
+      // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+      const AI = await import("@/lib/driver-action-ids");
+      const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+      if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `photo:${stop}`, () => uploadPhotoAction(form));
+    }
+  }
   const full = await getOrderWithItems(orderId);
   if (!full) return { ok: false, message: "Order not found." };
   if (staff.role === "delivery" && !isMyStop(full.order, stop, staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
   if (staff.role === "delivery" && !isCurrentStopFor(full.order, stop)) return { ok: false, message: NOT_CURRENT_STOP }; // Extra check HD3
   try {
-    const { saveDeliveryPhoto } = await import("@/lib/delivery-photos");
-    const p = await saveDeliveryPhoto(orderId, stop, new Uint8Array(await file.arrayBuffer()), { userId: staff.userId, name: staff.name });
-    await db.insert(schema.auditLog).values({ userId: staff.userId, action: "delivery.photo_added", entityType: "order", entityId: String(orderId), after: { stop, photoId: p.id, sizeBytes: p.sizeBytes } });
+    const { saveDeliveryPhoto, photoTypeOf } = await import("@/lib/delivery-photos");
+    // new plan CR-12-9 (photoTypesOn, Off): the photo's type, only while the switch is on
+    const typesOn = ((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>).photoTypesOn === true;
+    const photoType = typesOn ? photoTypeOf(form.get("photoType")) : null;
+    const p = await saveDeliveryPhoto(orderId, stop, new Uint8Array(await file.arrayBuffer()), { userId: staff.userId, name: staff.name }, photoType);
+    await db.insert(schema.auditLog).values({ userId: staff.userId, action: "delivery.photo_added", entityType: "order", entityId: String(orderId), after: { stop, photoId: p.id, sizeBytes: p.sizeBytes, ...(photoType ? { photoType } : {}) } });
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }
@@ -84,9 +109,21 @@ export async function uploadPhotoAction(form: FormData): Promise<DeliveryResult>
 }
 
 /** Out for delivery, Out for pickup, or Problem reported (with a note; the office is emailed). Audited. See src/lib/delivery-stop-steps.ts. */
-export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string): Promise<DeliveryResult> {
+export async function stageAction(orderId: number, stop: "delivery" | "pickup", stage: Stage, note?: string, actionId?: string, problemKind?: string): Promise<DeliveryResult> {
   const staff = await requireStaff(["owner", "secretary", "delivery"]);
   if (!isDbId(orderId)) return { ok: false, message: "Order not found." }; // deep check 0600 M56 (also checked in delivery-stop-steps)
+  {
+    // new plan EA-13 (driverActionIdsOn, Off): the same button press sent twice is done once
+    const AI = await import("@/lib/driver-action-ids");
+    const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, `stage:${stop}:${String(stage)}`, () => stageAction(orderId, stop, stage, note, undefined, problemKind));
+  }
+  // new plan CR-2-9 + EA-12 (problemTypesOn, Off): the kind of problem goes at the start of the note
+  if (stage === "problem" && problemKind !== undefined) {
+    const PK = await import("@/lib/problem-kinds");
+    const kind = PK.problemKindOf(problemKind);
+    if (kind && PK.problemTypesOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>) && (note ?? "").trim()) note = PK.withKind(kind, (note ?? "").trim());
+  }
   const r = await (await import("@/lib/delivery-stop-steps")).setStopStage(staff, orderId, stop, stage, note);
   if (r.ok) revalidatePath("/admin/deliveries");
   return r;
@@ -170,4 +207,32 @@ export async function decideFreeTextAction(form: FormData): Promise<void> {
   const r = await sendOrderText({ phone: textTo, email: full.customer.email, subject: `${BUSINESS_NAME} order #${orderNumber(req.orderId)}`, body: req.text, orderId: req.orderId, customerId: full.customer.id, userId: staff.userId, event: "delivery_free_text" });
   if (r.texted || r.emailed) await ft.closeFreeText(id, true, staff.userId, { orderId: req.orderId, texted: r.texted, emailed: r.emailed });
   revalidatePath("/admin/deliveries");
+}
+
+/**
+ * New plan CR-12-7 (returnChecklistOn, Off): the pickup return checklist. Each unit is marked Returned, Damaged or
+ * Missing; Damaged or Missing takes the unit out of service and alerts the Owner. Nothing is charged.
+ */
+export async function returnCheckAction(orderId: number, marks: Record<string, string>, note?: string, actionId?: string): Promise<DeliveryResult> {
+  const staff = await requireStaff(["owner", "secretary", "delivery"]);
+  if (!isDbId(orderId)) return { ok: false, message: "Order not found." };
+  const st = (await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>;
+  const RC = await import("@/lib/return-checklist");
+  if (!RC.returnChecklistOn(st)) return { ok: false, message: "The return checklist is turned off in Settings." };
+  {
+    const AI = await import("@/lib/driver-action-ids");
+    if (AI.driverActionIdsOn(st) && AI.validActionId(actionId)) return AI.onceOnly(st, actionId, staff.userId ?? null, orderId, "return_check", () => returnCheckAction(orderId, marks, note));
+  }
+  const full = await getOrderWithItems(orderId);
+  if (!full) return { ok: false, message: "Order not found." };
+  if (staff.role === "delivery" && !isMyStop(full.order, "pickup", staff.userId)) return { ok: false, message: "This stop isn't assigned to you." };
+  try {
+    // record: saveReturnCheck writes the auditLog row "order.return_check" (and "unit.status" for each unit taken out)
+    const r = await RC.saveReturnCheck(orderId, marks && typeof marks === "object" ? marks : {}, { userId: staff.userId ?? null, name: staff.name }, note);
+    revalidatePath("/admin/deliveries");
+    return { ok: true, message: r.outOfService.length ? `Checklist saved. Taken out of service and the Owner was told: ${r.outOfService.join("; ")}.` : "Checklist saved. Everything came back." };
+  } catch (e) {
+    if (e instanceof RC.ReturnCheckError) return { ok: false, message: e.message };
+    throw e;
+  }
 }

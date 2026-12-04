@@ -72,6 +72,8 @@ export async function runOwnTriggers(now = new Date()): Promise<TriggerRun> {
     for (const orderId of await ordersFor(t, now)) {
       checked++;
       if (await alreadySent(t.id, orderId)) continue;
+      // new plan CR-20-2 (messagePauseOn, Off): an order whose automatic messages are paused is skipped (customer ones)
+      if (t.who !== "owner" && (await (await import("@/lib/message-pause")).skipPaused(st, orderId, `trigger:${t.id}`))) continue;
       const ok = await sendOne(t, orderId, words);
       if (ok) {
         sent++;
@@ -103,4 +105,26 @@ async function sendOne(t: CustomTrigger, orderId: number, words: string): Promis
   const r = await notify.sendOrderText({ phone, email: t.channel === "both" ? email : null, subject, body: words, orderId, customerId: o.customerId, event: "own_trigger" });
   if (t.channel === "both" && r.texted && email) await notify.sendEmail(email, subject, words).catch(() => undefined);
   return r.texted || r.emailed;
+}
+
+/**
+ * New plan CR-20-1 (Complete spec p.17; approved Dec 3, 2026): on the Triggers page, when each of the Owner's own
+ * triggers last sent and how many orders it has sent for, plus the last run of the job and its last error. Read only.
+ */
+export async function triggerLastSent(ids: string[]): Promise<Map<string, { at: Date; count: number }>> {
+  const out = new Map<string, { at: Date; count: number }>();
+  if (!ids.length) return out;
+  const rows = (
+    await db.execute(sql`SELECT split_part(entity_id, ':', 1) AS id, max(created_at) AS at, count(*)::int AS n
+      FROM audit_log WHERE action = 'trigger.sent' AND entity_type = 'trigger' GROUP BY 1`)
+  ).rows as { id: string; at: string | Date; n: number }[];
+  for (const r of rows) if (ids.includes(r.id)) out.set(r.id, { at: new Date(r.at), count: Number(r.n) });
+  return out;
+}
+
+export async function triggerJobLast(): Promise<{ at: Date; ok: boolean | null; error: string | null } | null> {
+  const r = (
+    await db.execute(sql`SELECT started_at AS at, ok, error FROM job_runs WHERE name LIKE 'Your own triggers%' ORDER BY started_at DESC, id DESC LIMIT 1`)
+  ).rows as { at: string | Date; ok: boolean | null; error: string | null }[];
+  return r[0] ? { at: new Date(r[0].at), ok: r[0].ok, error: r[0].error } : null;
 }

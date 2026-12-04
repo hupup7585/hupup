@@ -4,6 +4,7 @@ import { getSettings } from "@/lib/settings";
 import { balanceDueCents } from "@/lib/balance-due";
 import { writtenDay } from "@/lib/deposit-rules";
 import { orderNumber } from "@/lib/order-number";
+import { cleanWords } from "@/lib/draft-words";
 import { approvedReminder, fillReminder, reminderDueDay, reminderMax, reminderSchedule, remindersOn, remindersReady } from "@/lib/payment-reminder-rules";
 
 /**
@@ -21,6 +22,13 @@ import { approvedReminder, fillReminder, reminderDueDay, reminderMax, reminderSc
 type St = Record<string, unknown>;
 export type ReminderSend = { at: Date; day: string; dueDay: string; manual: boolean; to: string; held: string | null; by: string | null };
 export type ReminderState = { off: boolean; sent: ReminderSend[] };
+
+/** A45: the approved reminder text words while Payment Reminder Texts is On, else "" (no text: today). */
+export function reminderTextWords(st: St): string {
+  const v = st.paymentReminderTextsOn;
+  if (!(v === true || v === "true")) return "";
+  return cleanWords(st.paymentReminderTextWords);
+}
 
 const REMINDER_STATUSES = ["PENDING_PAYMENT", "CONFIRMED"] as const;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -73,7 +81,7 @@ async function refusal(o: OrderRow, c: CustomerRow, st: St): Promise<string | nu
   // the payment link opens the pay form only for an order waiting for payment: never send a link that cannot be used
   // audit (Dec 3, 2026): with Balance by Link on (B-20, Off to start), a confirmed day whose deposit was paid can pay its
   // balance on the link, so that link is usable and the reminder may carry it
-  if ((approvedReminder(st).words.includes("{link}") || cleanTextWords(st?.paymentReminderTextWords).includes("{link}")) && o.status !== "PENDING_PAYMENT" && !(await balanceLinkWorks(o, st))) return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
+  if ((approvedReminder(st).words.includes("{link}") || reminderTextWords(st).includes("{link}")) && o.status !== "PENDING_PAYMENT" && !(await balanceLinkWorks(o, st))) return "The approved words have the payment link, and the link only takes payment for an order waiting for payment. Record the payment when it comes in, or use Charge Card Now.";
   return null;
 }
 
@@ -87,27 +95,27 @@ async function balanceLinkWorks(o: OrderRow, st: St): Promise<boolean> {
   return Boolean(bal?.orderIds.includes(o.id));
 }
 
-/** A45: the Owner's reminder text words, trimmed; empty means no text. */
-export const cleanTextWords = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 480);
-
 async function deliver(o: OrderRow, c: NonNullable<CustomerRow>, st: St, opts: { manual: boolean; userId: number | null; now: Date }) {
   const a = approvedReminder(st);
   const due = await dueFor(o, st);
   const dueDay = due.dueDay;
   const { payPageLink } = await import("@/lib/rental-terms");
-  const v = { order: orderNumber(o.id), balanceCents: due.cents, date: writtenDay(dueDay), link: a.words.includes("{link}") || cleanTextWords(st?.paymentReminderTextWords).includes("{link}") ? payPageLink(o.id) : "" };
+  const v = { order: orderNumber(o.id), balanceCents: due.cents, date: writtenDay(dueDay), link: a.words.includes("{link}") || reminderTextWords(st).includes("{link}") ? payPageLink(o.id) : "" };
   const to = c.email!.trim();
   const { sendOrHoldInvoiceEmail } = await import("@/lib/invoice-send");
   const r = await sendOrHoldInvoiceEmail({ to, subject: fillReminder(a.subject, v), body: fillReminder(a.words, v), userId: opts.userId, now: opts.now });
-  // A45 (Off): the same reminder by text, in the Owner's own text words (empty = no text, today), to the order's text number
-  const textWords = cleanTextWords(st?.paymentReminderTextWords);
-  const textTo = textWords ? o.textPhone || c.phone : null;
-  if (textWords && textTo) {
-    const { sendSms } = await import("@/lib/notify");
-    await sendSms(textTo, fillReminder(textWords, v), { kind: "transactional", event: "payment_reminder", orderId: o.id, customerId: c.id });
-  }
   const day = easternDay(opts.now);
-  await db.insert(schema.auditLog).values({ userId: opts.userId, action: "order.payment_reminder", entityType: "order", entityId: String(o.id), after: { day, dueDay, balanceCents: v.balanceCents, to, manual: opts.manual, held: r.held?.toISOString() ?? null, charged: false } });
+  // Payments A45 (Dec 3, 2026): the same reminder as a text too, only while Payment Reminder Texts is On and its words
+  // are approved (Off = today: email only). Text consent is checked by the usual sender (no consent = no text). Cost:
+  // about $0.0083 per text segment (Twilio, US), listed for Abraham's yes before it is turned on.
+  const tw = reminderTextWords(st);
+  let texted: boolean | null = null;
+  if (tw && c.phone?.trim() && !r.held) {
+    const { sendSms } = await import("@/lib/notify");
+    const t = await sendSms(c.phone.trim(), fillReminder(tw, v), { kind: "transactional", event: "payment_reminder", orderId: o.id, customerId: c.id, userId: opts.userId });
+    texted = t.sent;
+  }
+  await db.insert(schema.auditLog).values({ userId: opts.userId, action: "order.payment_reminder", entityType: "order", entityId: String(o.id), after: { day, dueDay, balanceCents: v.balanceCents, to, manual: opts.manual, held: r.held?.toISOString() ?? null, charged: false, ...(texted === null ? {} : { texted }) } });
   return r;
 }
 

@@ -64,11 +64,13 @@ export function creditNoteWords(s: S): string {
   return String(s.invoiceCreditNoteWords ?? "").trim();
 }
 
-/** The invoice options for InvoiceDocument (one read of the settings). */
-export async function invoiceViewOptions(): Promise<{ badge: boolean; creditNoteWords: string }> {
+/** The invoice options for InvoiceDocument (one read of the settings). With `forDoc`, also the document view options of
+ * src/lib/doc-view.ts (A418 A435 A436 A439 A440 A442 A443 A444; every switch Off = nothing added, as today). */
+export async function invoiceViewOptions(forDoc?: { d: Parameters<typeof import("@/lib/doc-view").docViewFor>[0]; customer: boolean }): Promise<{ badge: boolean; creditNoteWords: string } & import("@/lib/doc-view").DocView> {
   const { getSettings } = await import("@/lib/settings");
   const s = (await getSettings()) as unknown as S;
-  return { badge: invoiceBadgeShown(s), creditNoteWords: creditNoteWords(s) };
+  const extra = forDoc ? await (await import("@/lib/doc-view")).docViewFor(forDoc.d, s, forDoc.customer) : {};
+  return { badge: invoiceBadgeShown(s), creditNoteWords: creditNoteWords(s), ...extra };
 }
 
 /* ---------------------------------------------------------------- Y48 Secretary sends invoices */

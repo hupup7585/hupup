@@ -43,21 +43,37 @@ export async function replyFileChunkAction(form: FormData): Promise<R> {
   }
 }
 
-export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null): Promise<R> {
+export async function sendReplyAction(emailId: number, body: string, fileIds: number[], draftId?: number | null, bodyHtml?: string | null, ccRaw?: string): Promise<R> {
   const s = await requireOwner("/admin/inbox");
+  const cc = await ccFor(ccRaw, "");
+  if (!Array.isArray(cc)) return cc;
   // deep audit (Dec 1, 2026): crafted ids never reach the database (Z24)
   if (!isDbId(emailId) || !Array.isArray(fileIds) || !fileIds.every(isDbId) || (draftId != null && !isDbId(draftId))) return { ok: false, message: "Email not found." };
   if (!repliesActive()) return { ok: false, message: "Not active yet: replies go out from info@ once the sender is set up." };
   try {
+    if (cc.length && (await (await import("@/lib/staff-pause")).staffPauseNow()).paused) return { ok: false, message: "An email with copies can't wait for the end of Shabbos. Send it after, or without the copies." };
     const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: emailId, to: "", subject: "", body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
     if (held) return held;
-    const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null });
+    const r = await sendReply({ emailId, body, fileIds, userId: s.userId, bodyHtml: bodyHtml ?? null, ...(cc.length ? { cc } : {}) });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.reply_sent" : "inbox.reply_failed", entityType: "inbox_email", entityId: String(emailId), after: { to: r.toAddress, subject: r.subject, files: fileIds.length } });
     revalidatePath(`/admin/inbox/${emailId}`);
     return r.sent ? { ok: true, message: "Reply sent from info@hupupattractions.com." } : { ok: false, message: `Not sent: ${r.error}. The reply is saved below.` };
   } catch (e) {
     return { ok: false, message: (e as Error).message };
+  }
+}
+
+/** A508 (emailCcOn, Off): the checked copy addresses; none while the switch is Off (anything typed is ignored). */
+async function ccFor(raw: string | undefined, to: string): Promise<string[] | R> {
+  if (!raw || !String(raw).trim()) return [];
+  const M = await import("@/lib/msg-extras");
+  if (!M.emailCcOn((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)) return [];
+  try {
+    return M.parseCc(raw, to);
+  } catch (e) {
+    if (e instanceof M.MsgExtrasError) return { ok: false, message: e.message };
+    throw e;
   }
 }
 
@@ -87,13 +103,16 @@ async function holdForPause(x: { draftId: number | null; replyToEmailId: number 
 }
 
 /** Owner: a new email from info@ (not a reply), with attachments. */
-export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null): Promise<R> {
+export async function sendNewEmailAction(to: string, subject: string, body: string, fileIds: number[], draftId?: number | null, forwardOf?: number | null, attachCatalog?: boolean, bodyHtml?: string | null, ccRaw?: string): Promise<R> {
   const s = await requireOwner("/admin/inbox");
+  const cc = await ccFor(ccRaw, to);
+  if (!Array.isArray(cc)) return cc;
   if (!repliesActive()) return { ok: false, message: "Not active yet: email goes out from info@ once the sender is set up." };
   try {
+    if (cc.length && (await (await import("@/lib/staff-pause")).staffPauseNow()).paused) return { ok: false, message: "An email with copies can't wait for the end of Shabbos. Send it after, or without the copies." };
     const held = await holdForPause({ draftId: draftId ?? null, replyToEmailId: null, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), to, subject, body, fileIds, bodyHtml: bodyHtml ?? null, userId: s.userId });
     if (held) return held;
-    const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null });
+    const r = await sendNewEmail({ to, subject, body, fileIds, userId: s.userId, forwardOf: forwardOf ?? null, attachCatalog: Boolean(attachCatalog), bodyHtml: bodyHtml ?? null, ...(cc.length ? { cc } : {}) });
     if (draftId && r.sent) await draftSent(draftId, r.id);
     await db.insert(schema.auditLog).values({ userId: s.userId, action: r.sent ? "inbox.new_email_sent" : "inbox.new_email_failed", entityType: "inbox_reply", entityId: String(r.id), after: { to: r.toAddress, subject: r.subject, files: fileIds.length, catalog: Boolean(attachCatalog) } });
     revalidatePath("/admin/inbox");

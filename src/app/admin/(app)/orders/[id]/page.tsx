@@ -1,4 +1,6 @@
 import { paymentResultLabel } from "@/lib/payment-result";
+import OrderExtrasBox from "./OrderExtrasBox";
+import OrderMoreBox from "./OrderMoreBox";
 import CertificateMissing from "@/components/CertificateMissing";
 import { itemDisplayName } from "@/lib/item-name";
 import { extraLineLabel, secondDayItemLines } from "@/lib/second-day";
@@ -53,7 +55,7 @@ import { payState } from "@/lib/pay-label";
 import ServicesPanel from "./ServicesPanel";
 import { SERVICE_FIELD_EXPLANATIONS } from "@/lib/order-services";
 
-export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string }> }) {
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ lt?: string; lts?: string; dup?: string; dups?: string; drivers?: string; driverss?: string; invoice?: string; invoices?: string; reminder?: string; reminders?: string; plan?: string; plans?: string; call?: string; m?: string; ms?: string; ro?: string; ros?: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the status names in the Owner's words (Settings > Wording)
   const { id } = await params;
   const staff = await requireAdmin();
@@ -901,18 +903,271 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           const m = trustedMsg(sp.m, sp.ms);
           const d = (o.eventDetails ?? {}) as Record<string, string>;
           const canSave = staff.role === "owner" || staff.role === "secretary";
+          // New plan A306: sunset on the event day, and an empty Arrive By starts at sunset (sunsetDefaultOn, Off)
+          const SD = await import("@/lib/sunset-default");
+          const evSt = (await getSettings()) as unknown as Record<string, unknown>;
+          const sunsetLine = SD.sunsetDefaultOn(evSt) ? SD.sunsetText(o.eventDate, evSt) : null;
+          const sunsetArrive = SD.sunsetArriveBy(o.eventDate, evSt);
           return (
             <form id="event-details" action={saveEventDetailsAction} className="card mb-5 grid gap-2 p-5 sm:grid-cols-2" data-event-details>
               <h2 className="font-bold sm:col-span-2">Event Details (Staff Only)</h2>
               {m && <p className="text-sm font-semibold sm:col-span-2">{m}</p>}
               <input type="hidden" name="orderId" value={o.id} />
+              {sunsetLine && <p className="text-sm text-muted sm:col-span-2" data-sunset-line>Sunset on the event day: {sunsetLine}.{!d.windowTo && sunsetArrive ? ` Arrive By starts at ${sunsetArrive}; press Save Event Details to keep it.` : ""}</p>}
               {ev.EVENT_FIELDS.map((f) => (
-                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave || (f === "surface" && Boolean(d.surfaceKey)) /* A458: set on Edit Order */} className="input" /></label>
+                <label key={f} className="block text-sm"><span className="label">{ev.EVENT_LABEL[f]}</span><input name={f} defaultValue={f === "contactPhone" && d[f] ? formatPhone(d[f]) : f === "windowTo" && !d[f] && sunsetArrive ? sunsetArrive : (d[f] ?? "")} maxLength={120} inputMode={f === "guests" ? "numeric" : f === "contactPhone" ? "tel" : undefined} disabled={!canSave || (f === "surface" && Boolean(d.surfaceKey)) /* A458: set on Edit Order */} className="input" /></label>
               ))}
               {canSave && <button className="btn-ghost sm:col-span-2 sm:w-fit">Save Event Details</button>}
             </form>
           );
         })())}
+        {/* new plan (Abraham's list, Dec 3, 2026): coordinator, lost, checklist, files, team notes; each switch Off */}
+        <OrderExtrasBox orderId={o.id} customerId={o.customerId ?? null} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} />
+        {/* new plan A323 / A336 / A581 (Dec 3, 2026): attention flag, time To Be Decided, pickup sheet; each switch Off */}
+        <OrderMoreBox orderId={o.id} role={staff.role} st={(await getSettings()) as unknown as Record<string, unknown>} sp={((await searchParams) ?? {}) as { om?: string; oms?: string }} />
+        {/* New plan A586 (Dec 3, 2026): this order's day on the Route Planner, while routePlannerOn is on */}
+        {staff.role !== "delivery" && ((await getSettings()) as unknown as Record<string, unknown>).routePlannerOn === true && o.eventDate && (
+          <p className="mb-3 text-sm" data-order-route-link><a className="text-navy underline" href={`/admin/route-planner?d=${o.eventDate}`}>See the Delivery Day on the Route Planner</a>{o.pickupDate && o.pickupDate !== o.eventDate ? <> · <a className="text-navy underline" href={`/admin/route-planner?d=${o.pickupDate}`}>The Pickup Day</a></> : null}</p>
+        )}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A313 / A634 (salesRepsOn, Off): the sales rep who owns this order
+          const SR = await import("@/lib/sales-reps");
+          if (!SR.salesRepsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { setSalesRepAction } = await import("../../sales-reps/actions");
+          const [rep, reps] = await Promise.all([SR.repOf(o.id), SR.repChoices()]);
+          const ssp = ((await searchParams) ?? {}) as { sr?: string; srs?: string };
+          const srMsg = (await import("@/lib/url-message")).trustedMsg(ssp.sr, ssp.srs);
+          const canSet = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <section id="sales-rep" className="card mb-5 p-4 text-sm" data-sales-rep-box>
+              <h2 className="mb-2 text-lg font-extrabold">Sales Rep</h2>
+              {srMsg && <p className="mb-2 font-semibold" role="status">{srMsg}</p>}
+              {canSet ? (
+                <form action={setSalesRepAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Sales Rep</span>
+                    <select name="repId" defaultValue={rep ?? ""} className="input"><option value="">None</option>{reps.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>
+                  </label>
+                  <button className="btn-ghost" type="submit">Save Sales Rep</button>
+                  <a className="text-navy underline" href="/admin/sales-reps">All Sales Reps</a>
+                </form>
+              ) : (
+                <p>{reps.find((r) => r.id === rep)?.name ?? "None"}</p>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A511 / A530 / A542 (orderEmailHistoryOn, upsellAfterBookingOn, pastCustomerPromoOn; all Off = nothing here)
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const ME = await import("@/lib/msg-extras");
+          const MK = await import("@/lib/marketing-extras");
+          const history = ME.orderEmailHistoryOn(st) ? await ME.orderEmailHistory(o.id) : null;
+          const upsell = MK.upsellAfterBookingOn(st) ? await MK.upsellForOrder(o.id, st) : [];
+          const past = await MK.pastCustomerSuggestion(o.customerId, st, o.id);
+          if (!history && !upsell.length && !past) return null;
+          const { dualDateTime } = await import("@/lib/dual-date");
+          return (
+            <section id="order-extras" className="card mb-5 p-4 text-sm" data-order-extras>
+              {past && (
+                <p className="mb-2" data-past-customer-suggestion><b>Suggestion:</b> this customer has {past.pastOrders} past orders, so the Owner&apos;s rule suggests {past.percent} percent off. Staff decide; to give it, use Add Discount. Nothing is applied by itself.</p>
+              )}
+              {upsell.length > 0 && (
+                <div className="mb-2" data-upsell-suggestion>
+                  <b>Add-on Offer (Draft, Not Sent):</b>
+                  <ul>{upsell.map((r, i) => <li key={i}>{MK.draftWords(MK.UPSELL_AFTER_BOOKING_DRAFT, r)}</li>)}</ul>
+                </div>
+              )}
+              {history && (
+                <div data-order-email-history>
+                  <h2 className="mb-1 text-lg font-extrabold">Email History</h2>
+                  {history.length === 0 ? <p className="text-muted">No emails about this order on record.</p> : (
+                    <ul className="space-y-1">
+                      {history.slice(0, 60).map((h, i) => (
+                        <li key={i}>{dualDateTime(h.at)} · {h.source === "sent" ? `To ${h.to}: ${h.subject}` : h.source === "delivery" ? `${h.to}: ${h.subject}` : h.subject} · {h.result}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // Repeat Orders (recurringOrdersOn, Off): each date checked like New Booking; held, never charged or sent
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          if (st.recurringOrdersOn !== true && st.recurringOrdersOn !== "true") return null;
+          const { repeatOrderAction } = await import("./repeat-actions");
+          const rsp = ((await searchParams) ?? {}) as { ro?: string; ros?: string };
+          const roMsg = (await import("@/lib/url-message")).trustedMsg(rsp.ro, rsp.ros);
+          return (
+            <section id="repeat-order" className="card mb-5 p-4 text-sm" data-repeat-order>
+              <h2 className="mb-2 text-lg font-extrabold">Repeat This Order</h2>
+              {roMsg && <p className="mb-2 font-semibold" role="status">{roMsg}</p>}
+              <p className="mb-2 text-muted">Each repeat is its own order, held for the hours you choose. Shabbos, Yom Tov and closed days are skipped, and so is a late delivery on Erev Shabbos or Erev Yom Tov. Nothing is charged or sent.</p>
+              <form action={repeatOrderAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="orderId" value={o.id} />
+                <label className="block"><span className="label">Every</span><select name="every" className="input"><option value="week">Week</option><option value="month">Month</option><option value="dates">Dates I Type</option></select></label>
+                <label className="block"><span className="label">Count From</span><input type="date" name="from" defaultValue={o.eventDate ?? ""} className="input" /></label>
+                <label className="block w-24"><span className="label">Repeats</span><input name="count" inputMode="numeric" defaultValue="4" className="input" /></label>
+                <label className="block"><span className="label">Or the Dates</span><input name="dates" placeholder="2027-06-06, 2027-06-13" className="input" /></label>
+                <label className="block w-28"><span className="label">Hold Hours</span><input name="holdHours" inputMode="numeric" defaultValue="48" className="input" /></label>
+                <button className="btn-ghost" type="submit">Make the Repeats</button>
+              </form>
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan documents (Dec 3, 2026): make a document from a template for this order, its list and the download;
+          // signDocsOn (Off). Nothing is sent from here: staff open the document to sign in person.
+          const D = await import("@/lib/sign-docs");
+          if (!D.signDocsOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const { makeDocAction } = await import("../../documents/actions");
+          const templates = await D.listTemplates();
+          const docs = await D.docsForOrders([o.id]);
+          const cancellable = [...new Set(templates.flatMap((t) => t.sections.filter((x) => x.cancellation).map((x) => x.title)))];
+          return (
+            <section id="documents" className="card mb-5 p-4 text-sm" data-order-documents>
+              <h2 className="mb-2 text-lg font-extrabold">Documents</h2>
+              <ul className="mb-2 space-y-1">
+                {docs.map((d) => <li key={d.id}><Link className="font-semibold text-navy underline" href={`/admin/documents/${d.id}`}>{d.title}</Link> · {D.statusLabel(d)}</li>)}
+                {docs.length === 0 && <li className="text-muted">No documents yet.</li>}
+              </ul>
+              {templates.length > 0 && (
+                <form action={makeDocAction} className="flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Template</span><select name="templateId" className="input">{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+                  {staff.role === "owner" && cancellable.map((c) => <label key={c} className="flex items-center gap-1"><input type="checkbox" name="leaveOut" value={c} /> Leave Out {c}</label>)}
+                  <button className="btn-ghost" type="submit">Make Document</button>
+                </form>
+              )}
+              {docs.length > 0 && <a className="mt-2 inline-block text-navy underline" href={`/api/admin/order-docs/${o.id}`}>Download All Documents</a>}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A301 / A303 (Dec 3, 2026): make a Catalog item from a custom line (Owner), and things to bring that are
+          // not charged; serviceToItemOn and pullOnlyOn (both Off). Money and the invoice are never changed here.
+          const LT = await import("@/lib/order-line-tools");
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const itemOn = LT.serviceToItemOn(st) && staff.role === "owner";
+          const pullOn = LT.pullOnlyOn(st);
+          if (!itemOn && !pullOn) return null;
+          const sp = (await searchParams) ?? {};
+          const { trustedMsg } = await import("@/lib/url-message");
+          const msg = trustedMsg(sp.lt, sp.lts);
+          const A = await import("./line-tools-actions");
+          const { eq } = await import("drizzle-orm");
+          const lines = itemOn ? await db.select({ id: schema.orderServices.id, name: schema.orderServices.name, amountCents: schema.orderServices.amountCents }).from(schema.orderServices).where(eq(schema.orderServices.orderId, o.id)) : [];
+          const cats = itemOn ? await db.select({ id: schema.categories.id, name: schema.categories.name }).from(schema.categories) : [];
+          const bring = pullOn ? await LT.pullOnlyFor([o.id]) : [];
+          return (
+            <section id="line-tools" className="card mb-5 p-4 text-sm" data-line-tools>
+              <h2 className="mb-2 text-lg font-extrabold">Line Tools</h2>
+              {msg && <p className="mb-2 font-semibold">{msg}</p>}
+              {pullOn && (
+                <div data-pull-only>
+                  <h3 className="font-bold">Things to Bring (Not Charged)</h3>
+                  <p className="text-muted">Shown here and on the pull sheet only. Never on the invoice or the total.</p>
+                  <ul className="my-2 space-y-1">
+                    {bring.map((b) => (
+                      <li key={b.id} className="flex items-center gap-2">
+                        <span>{b.qty} × {b.name}</span>
+                        <form action={A.removePullOnlyAction}><input type="hidden" name="orderId" value={o.id} /><input type="hidden" name="entryId" value={b.id} /><button className="text-xs text-navy underline" type="submit">Take Off</button></form>
+                      </li>
+                    ))}
+                    {bring.length === 0 && <li className="text-muted">Nothing added yet.</li>}
+                  </ul>
+                  <form action={A.addPullOnlyAction} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="orderId" value={o.id} />
+                    <label className="block"><span className="label">What to Bring</span><input name="name" maxLength={80} required className="input" /></label>
+                    <label className="block"><span className="label">How Many</span><input name="qty" type="number" min={1} max={99} defaultValue={1} className="input w-24" /></label>
+                    <button className="btn-ghost" type="submit">Add</button>
+                  </form>
+                </div>
+              )}
+              {itemOn && lines.length > 0 && (
+                <form action={A.makeItemAction} className="mt-4 flex flex-wrap items-end gap-2" data-item-from-line>
+                  <h3 className="w-full font-bold">Make a Catalog Item From a Custom Line</h3>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Line</span>
+                    <select name="serviceId" className="input" required>{lines.map((l) => <option key={l.id} value={l.id}>{l.name} ({formatMoney(l.amountCents)})</option>)}</select>
+                  </label>
+                  <label className="block"><span className="label">Category</span>
+                    <select name="categoryId" className="input" required>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                  </label>
+                  <button className="btn-ghost" type="submit">Add to Catalog (Turned Off)</button>
+                </form>
+              )}
+            </section>
+          );
+        })())}
+        {staff.role !== "delivery" && (await (async () => {
+          // New plan A293 / CR-B52 and A294 (Dec 3, 2026): Duplicate Order (choose the parts) and Save Items as a Template;
+          // orderDuplicateOn and orderTemplatesOn (both Off). Only opens New Booking filled in; this order is only read.
+          const oc = await import("@/lib/order-copy");
+          const st = (await getSettings()) as unknown as Record<string, unknown>;
+          const dupOn = oc.orderDuplicateOn(st);
+          const tplOn = oc.orderTemplatesOn(st);
+          if (!dupOn && !tplOn) return null;
+          const sp = (await searchParams) ?? {};
+          const { trustedMsg } = await import("@/lib/url-message");
+          const msg = trustedMsg(sp.dup, sp.dups);
+          const { saveTemplateFromOrderAction } = await import("../../pos/template-actions");
+          return (
+            <section id="duplicate-order" className="card mb-5 p-4 text-sm" data-duplicate-order>
+              <h2 className="mb-2 text-lg font-extrabold">Duplicate Order</h2>
+              {msg && <p className="mb-2 font-semibold">{msg}</p>}
+              {dupOn && (
+                <form action="/admin/pos" method="get" className="flex flex-wrap items-center gap-3" data-duplicate-form>
+                  <input type="hidden" name="copy" value={o.id} />
+                  {oc.COPY_PARTS.map(([k, label]) => (
+                    <label key={k} className="flex items-center gap-1"><input type="checkbox" name="part" value={k} defaultChecked /> {label}</label>
+                  ))}
+                  <button className="btn-ghost" type="submit">Open New Booking with These</button>
+                </form>
+              )}
+              {tplOn && (
+                <form action={saveTemplateFromOrderAction} className="mt-3 flex flex-wrap items-end gap-2" data-template-form>
+                  <input type="hidden" name="orderId" value={o.id} />
+                  <label className="block"><span className="label">Template Name</span><input name="name" maxLength={80} required className="input" /></label>
+                  <button className="btn-ghost" type="submit">Save Items as a Template</button>
+                </form>
+              )}
+            </section>
+          );
+        })())}
+        {await (async () => {
+          // New plan CR-8-2 (Dec 3, 2026): a QR code of this order's pay link while something is still due; payQrOn (Off)
+          const pq = await import("@/lib/pay-qr");
+          if (!pq.payQrOn((await getSettings()) as unknown as Record<string, unknown>) || due <= 0 || o.status === "CANCELLED") return null;
+          const svg = await pq.payQrSvg((await import("@/lib/rental-terms")).payPageLink(o.id));
+          return (
+            <section id="pay-qr" className="card mb-5 flex flex-wrap items-center gap-4 p-4" data-pay-qr aria-label="Pay link QR code">
+              <div className="h-36 w-36 shrink-0 rounded bg-white p-1" role="img" aria-label="QR code of this order's pay link" dangerouslySetInnerHTML={{ __html: svg }} />
+              <div className="text-sm">
+                <h2 className="text-lg font-extrabold">Pay Link QR Code</h2>
+                <p className="text-muted">The customer scans this with their phone camera to open this order's own pay page (the same link you text or email). Still due: {formatMoney(due)}.</p>
+              </div>
+            </section>
+          );
+        })()}
+        {await (async () => {
+          // New plan CR-20-2 (Dec 3, 2026): pause this order's automatic messages, while messagePauseOn is on (Off)
+          const MP = await import("@/lib/message-pause");
+          if (!MP.messagePauseOn((await getSettings()) as unknown as Record<string, unknown>)) return null;
+          const paused = await MP.isPaused(o.id);
+          const { setMessagePauseAction } = await import("./message-pause-actions");
+          const canSave = staff.role === "owner" || staff.role === "secretary";
+          return (
+            <form id="message-pause" action={setMessagePauseAction} className="card mb-5 flex flex-wrap items-center gap-3 p-4" data-message-pause={paused ? "paused" : "on"}>
+              <input type="hidden" name="orderId" value={o.id} />
+              <input type="hidden" name="pause" value={paused ? "0" : "1"} />
+              <span className="text-sm"><b>Automatic Messages:</b> {paused ? "paused for this order (reminders and the review request are skipped)" : "on"}</span>
+              {canSave && <button className="btn-ghost text-sm">{paused ? "Resume Automatic Messages" : "Pause Automatic Messages"}</button>}
+            </form>
+          );
+        })()}
         {await (async () => {
           // New plan A458: the setup surface and its free accessories (names and counts only; set on New Booking or Edit Order)
           const line = (await import("@/lib/surface-rules")).surfaceStopLine(o.eventDetails);
@@ -966,6 +1221,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className="mx-auto w-[220px]" dangerouslySetInnerHTML={{ __html: svg }} />
             </div>
           );
+        })()}
+        {await (async () => {
+          // Payments, the approved list of 26 (Dec 3, 2026): each part only while its own switch is On (all Off = today)
+          const { default: MorePaymentPanel } = await import("./MorePaymentPanel");
+          const s = (await getSettings()) as unknown as Record<string, unknown>;
+          const pm = await import("@/lib/payment-methods");
+          const methods = pm.recordOptions(pm.parseMethods(s.paymentMethodList as never), { bank: (await import("@/lib/offline-payments")).bankTransferOn(s) }).map((m) => ({ value: m.value, label: m.label }));
+          return <MorePaymentPanel o={{ id: o.id, status: o.status, customerId: o.customerId ?? null, totalCents: o.totalCents, subtotalCents: o.subtotalCents, paidCents: o.paidCents, eventDate: String(o.eventDate), poNumber: o.poNumber ?? null, depositOverrideCents: o.depositOverrideCents ?? null, paymentPolicyId: o.paymentPolicyId ?? null, cashHidden: o.cashHidden ?? false }} st={s} role={staff.role} due={due} methods={methods} />;
         })()}
         <OrderActions
           rentalTimes={(await import("@/lib/rental-days")).rentalTimes((await (await import("@/lib/settings")).getSettings()) as unknown as Record<string, unknown>)}

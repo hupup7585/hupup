@@ -279,7 +279,7 @@ export async function pipelineInputFor(exec: Exec, orderId: number): Promise<{ i
     discounts: pipeDiscounts,
     untaxedCents: await orderUntaxedCents(exec as never, orderId, sub),
     taxPercent: String(row.tax_percent ?? "0"),
-    deposit: depositActive(sx) ? { kind: dr.kind, value: dr.value } : null,
+    deposit: depositActive(sx) && dr.kind !== "perItem" ? { kind: dr.kind, value: dr.value } : null, // A57: a per-item deposit is not a total rule
     paidCents: Number(row.paid_cents ?? 0),
     refundDueAgainCents: Number(row.refund_due_again_cents ?? 0),
   };

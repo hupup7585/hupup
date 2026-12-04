@@ -1,4 +1,4 @@
-import { asc, eq, like } from "drizzle-orm";
+import { asc, eq, like, or } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { isValidISO } from "@/lib/dates";
 
@@ -51,16 +51,20 @@ export async function addInquiryTask(inquiryId: number, input: TaskInput, by: { 
   return { ok: true, message: `${TASK_KINDS[c.kind]} added. It is in Tasks too.` };
 }
 
-/** The tasks of these inquiries (by the mark at the start of their notes), soonest first. */
+/** The tasks of these inquiries (by the mark at the start of their notes), soonest first; one query (audit Dec 3). */
 export async function tasksForInquiries(ids: number[]): Promise<Map<number, (typeof schema.tasks.$inferSelect)[]>> {
   const out = new Map<number, (typeof schema.tasks.$inferSelect)[]>();
-  for (const id of ids) {
-    const rows = await db
-      .select()
-      .from(schema.tasks)
-      .where(like(schema.tasks.notes, `${inquiryMark(id)}%`))
-      .orderBy(asc(schema.tasks.dueDate), asc(schema.tasks.id));
-    if (rows.length) out.set(id, rows);
+  const want = [...new Set(ids.filter((i) => Number.isInteger(i) && i > 0))];
+  if (!want.length) return out;
+  const rows = await db
+    .select()
+    .from(schema.tasks)
+    .where(or(...want.map((id) => like(schema.tasks.notes, `${inquiryMark(id)}%`))))
+    .orderBy(asc(schema.tasks.dueDate), asc(schema.tasks.id));
+  for (const r of rows) {
+    const m = /^\[Website inquiry (\d+)\]/.exec(r.notes ?? "");
+    const id = m ? Number(m[1]) : NaN;
+    if (want.includes(id)) out.set(id, [...(out.get(id) ?? []), r]);
   }
   return out;
 }

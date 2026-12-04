@@ -1,3 +1,4 @@
+import { isDbId } from "@/lib/db-id";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 
@@ -44,6 +45,7 @@ export async function addContract(c: ContractInput, userId: number | null) {
 
 export async function endContract(id: number, userId: number | null) {
   const { BooksError, bookAudit } = await import("@/lib/books");
+  if (!isDbId(id)) throw new BooksError("Contract not found.");
   const [r] = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.kind, CONTRACT)));
   if (!r) throw new BooksError("Contract not found.");
   if (r.status === "ended") throw new BooksError("This contract is already ended.");
@@ -55,9 +57,14 @@ export async function listContracts() {
   return db.select().from(schema.bookRecords).where(eq(schema.bookRecords.kind, CONTRACT)).orderBy(asc(schema.bookRecords.endsOn), asc(schema.bookRecords.id));
 }
 
-/** Open contracts ending from today to 30 days ahead (or already past their end date and not marked ended). */
-export async function contractsEndingSoon(today: string, days = 30) {
+/** Open contracts ending from today to the Owner's days ahead (Books Options, empty 30), or already past their end date
+ *  and not marked ended. */
+export async function contractsEndingSoon(today: string, days?: number) {
   if (!(await vendorContractsOn())) return [];
+  if (days === undefined) {
+    const { parseDays } = await import("@/lib/books-list-parse");
+    days = parseDays(await (await import("@/lib/books-options")).booksOptionNow("booksContractRemindDays"), 1, 180).days ?? 30;
+  }
   const { addDaysISO } = await import("@/lib/jewish-calendar");
   const until = addDaysISO(today, days);
   return (await listContracts()).filter((c) => c.status === "open" && c.endsOn && c.endsOn <= until);
@@ -68,6 +75,7 @@ export async function contractsEndingSoon(today: string, days = 30) {
 export async function saveTemplate(t: { id?: number | null; name: string; subject: string; body: string }, userId: number | null) {
   const { BooksError, bookAudit, assertNoCardNumber } = await import("@/lib/books");
   if (!(await vendorEmailsOn())) throw new BooksError("Vendor email templates are off. Books Options, Vendor Email Templates, turns them on.");
+  if (t.id != null && !isDbId(t.id)) throw new BooksError("Template not found.");
   const name = t.name.trim().slice(0, 60);
   const subject = t.subject.trim().slice(0, 150);
   const body = t.body.trim().slice(0, 3000);
@@ -87,6 +95,7 @@ export async function saveTemplate(t: { id?: number | null; name: string; subjec
 
 export async function retireTemplate(id: number, userId: number | null) {
   const { BooksError, bookAudit } = await import("@/lib/books");
+  if (!isDbId(id)) throw new BooksError("Template not found.");
   const [r] = await db.select().from(schema.bookRecords).where(and(eq(schema.bookRecords.id, id), eq(schema.bookRecords.kind, TEMPLATE)));
   if (!r) throw new BooksError("Template not found.");
   await db.update(schema.bookRecords).set({ status: "void" }).where(eq(schema.bookRecords.id, id));
