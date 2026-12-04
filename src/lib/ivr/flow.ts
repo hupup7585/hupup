@@ -9874,6 +9874,9 @@ export async function handleVoice(input: Omit<Ctx, "session" | "prompts"> & { ed
   try {
     const opts: CallOpts = { dateYear: "never" }; // P14: filled from the step's own settings load (a failed load stays the tech_error ending)
     const xml = starFallthrough(await CALL_OPTS.run(opts, () => handleVoiceInner(raw)));
+    // Google speech: the streams this reply opened, kept on the call so the next step stops any that got no answer
+    const opened = OPEN_STREAMS.get(raw);
+    if (opened && raw.callSid !== "unknown") await updateSession(raw.callSid, { data: { sttOpen: opened } }).catch(() => undefined);
     await note();
     return xml;
   } catch (e) {
@@ -9905,6 +9908,8 @@ function isoDay(v: string | null | undefined): string | null {
   return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : null;
 }
 let SPEECH_ENGINE: typeof import("@/lib/speech-engine") | null = null;
+/** Google speech: the stream names one reply opened (keyed by the request), and whether the call had any open. */
+const OPEN_STREAMS = new WeakMap<object, string[]>();
 
 function cleanQuery(q: URLSearchParams): URLSearchParams {
   const out = new URLSearchParams(q);
@@ -9935,6 +9940,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       st.parameter({ name: "hints", value: se.streamHints(attrs.hints) });
       st.parameter({ name: "back", value: `${config.baseUrl()}/api/voice-stt-audio` });
       attrs = { ...attrs, action: se.withStreamParam(attrs.action, name) };
+      OPEN_STREAMS.set(raw, [...(OPEN_STREAMS.get(raw) ?? []), name]);
     }
     const g = gather0(attrs);
     LAST_GATHER.set(vr, g);
@@ -9949,6 +9955,14 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
     const gs = input.query.get("gs");
     if (mode !== "twilio" || gs) SPEECH_ENGINE = await import("@/lib/speech-engine");
     if (mode !== "twilio") speechEngine = await SPEECH_ENGINE!.engineForRequest(allSettings);
+    if ((mode !== "twilio" || gs) && SPEECH_ENGINE && input.callSid !== "unknown") {
+      // a stream whose step ended without its answer (a repeat, a redirect) is stopped and never typed up, so a call
+      // never collects open streams (Twilio allows only a few at once) and Google is never paid for it
+      const open = ((await getSession(input.callSid).catch(() => null))?.data?.sttOpen) ?? [];
+      const left = open.filter((n) => n !== gs);
+      if (left.length) await SPEECH_ENGINE.abandonStreams(input.callSid, left).catch(() => undefined);
+      if (open.length) OPEN_STREAMS.set(raw, []);
+    }
     if (gs) {
       const q = new URLSearchParams(input.query);
       q.delete("gs");
@@ -9956,7 +9970,7 @@ async function handleVoiceInner(raw: Omit<Ctx, "session" | "prompts"> & { editor
       if (/^g[a-z0-9]{3,20}$/.test(gs) && input.callSid !== "unknown") {
         const r = await SPEECH_ENGINE!.resolveStepWords(
           { callSid: input.callSid, name: gs, twilioText: input.body.SpeechResult ?? "", digits: input.body.Digits, step: input.action },
-          { timeoutMs: SPEECH_ENGINE!.googleTimeoutMs(allSettings) },
+          { timeoutMs: SPEECH_ENGINE!.googleWaitMs(allSettings) },
         ).catch((e) => (console.error("[speech] google step", e), null));
         if (r?.engine === "google" && r.text) input.body = { ...input.body, SpeechResult: r.text };
       }

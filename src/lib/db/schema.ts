@@ -314,6 +314,8 @@ export const serviceCatalog = pgTable("service_catalog", {
 });
 
 export type CallData = {
+  /** Google speech: the stream names the last reply opened (stopped next step if their answer never came). */
+  sttOpen?: string[];
   /** New plan 3B item 1g (Dec 2, 2026): menus with a "first time on this screen only" line already played on this call */
   seenScreens?: string[];
   /** Hotline A item 4: the delivery quote found on this call, for this address and day (never looked up twice) */

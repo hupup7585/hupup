@@ -173,6 +173,21 @@ describe("every speaking step", () => {
     expect(redirect(await call("heard", { Digits: "#" }, `f=street&gs=${name}`))).toBe("addr-street-rb?m=v");
   });
 
+  it("a step that repeats without its answer: the old stream is stopped and never typed up (no build-up, no cost)", async () => {
+    await mode("google");
+    h.session.data = { ...h.session.data, sttOpen: [] };
+    const first = streamOf(await call("ask", {}, "f=street"))!;
+    const googleBefore = fakeGoogle.mock.calls.length;
+    const second = streamOf(await call("ask", {}, "f=street&n=1"))!; // the step again, the first answer never came
+    expect(h.stops).toEqual([first]);
+    const [row] = (await db.select().from(schema.spokenAnswers)).filter((r) => r.field === `gstream:${first}`);
+    expect(row).toMatchObject({ status: "skipped", durationSec: 0 });
+    expect(fakeGoogle.mock.calls.length).toBe(googleBefore); // the relay's late audio for it is not sent to Google
+    expect(h.session.data.sttOpen).toEqual([second]);
+    expect(redirect(await call("heard", { SpeechResult: "" }, `f=street&gs=${second}`))).toBe("addr-street-rb?m=v");
+    expect(h.session.data.sttOpen).toEqual([]);
+  });
+
   it("a key ends the step: the stream stops and the key works as today", async () => {
     await mode("google");
     const name = streamOf(await call("ask", {}, "f=street"))!;
@@ -213,6 +228,12 @@ describe("fallback to Twilio's words (no extra prompt, logged with the call SID)
     const name = streamOf(await call("ask", {}, "f=street"))!;
     expect(redirect(await call("heard", { SpeechResult: "" }, `f=street&gs=${name}`))).toBe("ask?f=street&n=1");
     expect(await fallbacks()).toHaveLength(n);
+  });
+  it("the wait stays inside the step deadline when one is set (never a deadline hang-up)", () => {
+    expect(se.googleWaitMs({ googleSpeechTimeoutSeconds: "3" })).toBe(3000);
+    expect(se.googleWaitMs({ googleSpeechTimeoutSeconds: "3", phoneStepDeadlineSeconds: 4 })).toBe(2000);
+    expect(se.googleWaitMs({ googleSpeechTimeoutSeconds: "8", phoneStepDeadlineSeconds: 2 })).toBe(1000);
+    expect(se.googleWaitMs({ googleSpeechTimeoutSeconds: "3", phoneStepDeadlineSeconds: 12 })).toBe(3000);
   });
   it("pickWords (the rule)", () => {
     expect(se.pickWords({ status: "done", text: "Klein", seconds: 2 }, "kline")).toEqual({ text: "Klein", engine: "google", fallback: null });

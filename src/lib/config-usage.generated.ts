@@ -5643,7 +5643,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "lib/error-steps.ts"
  ],
  "phoneStepDeadlineSeconds": [
-  "lib/ivr/flow.ts"
+  "lib/ivr/flow.ts",
+  "lib/speech-engine.ts"
  ],
  "closedGreetingSaysDate": [
   "lib/ivr/flow.ts"
