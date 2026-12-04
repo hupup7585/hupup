@@ -1191,6 +1191,13 @@
       "when": 1796271495460,
       "tag": "0195_photo_type_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1796271497460,
+      "tag": "0197_inbox_hidden",
+      "breakpoints": true
     }
   ]
 }

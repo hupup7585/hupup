@@ -12,3 +12,13 @@ export async function clearEmailAddressAction(f: FormData) {
   await clearAddress(email, me.userId);
   revalidatePath("/admin/status");
 }
+
+/** WF-34 / CR-B143: Try Again for one held email that gave up (Owner only; switch deadLetterListOn). */
+export async function retryDeadEmailAction(f: FormData) {
+  const me = await requireOwner("/admin/status");
+  const id = Number(f.get("id"));
+  const { getSettings } = await import("@/lib/settings");
+  if (me.role !== "owner" || !Number.isInteger(id) || id < 1 || ((await getSettings()) as unknown as Record<string, unknown>).deadLetterListOn !== true) return;
+  await (await import("@/lib/dead-letters")).retryHeldEmail(id, { userId: me.userId });
+  revalidatePath("/admin/status");
+}

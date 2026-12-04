@@ -53,13 +53,27 @@ export async function addLoyaltyPoints(customerId: number, points: number, note:
   });
 }
 
-/** Points for a paid order (once per order): from what was paid. */
+/**
+ * Points for a paid order, from what was paid. Audit (Dec 4, 2026): pressed after the deposit and again after the
+ * balance, it adds only the points not yet added for this order (before, the first press locked out the rest), and a
+ * double click adds them once (the check and the line are written under the customer's lock).
+ */
 export async function earnForOrder(s: S, orderId: number, by: By): Promise<{ ok: boolean; message: string }> {
   const [o] = await db.select({ id: schema.orders.id, customerId: schema.orders.customerId, paidCents: schema.orders.paidCents }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
   if (!o?.customerId) return { ok: false, message: "This order has no customer." };
-  const done = (await db.execute(sql`SELECT 1 FROM loyalty_entries WHERE order_id = ${orderId} AND points > 0 LIMIT 1`)).rows.length > 0;
-  if (done) return { ok: false, message: "Points for this order were already added." };
-  const pts = pointsFor(s, o.paidCents);
-  if (pts <= 0) return { ok: false, message: "Nothing paid on this order yet." };
-  return addLoyaltyPoints(o.customerId, pts, `Order ${orderId}`, by, orderId);
+  const customerId = o.customerId;
+  const due = pointsFor(s, o.paidCents);
+  if (due <= 0) return { ok: false, message: "Nothing paid on this order yet." };
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(771101, ${customerId})`);
+    const e = (await tx.execute(sql`SELECT COALESCE(SUM(points), 0)::int AS p FROM loyalty_entries WHERE order_id = ${orderId} AND points > 0`)).rows[0] as { p?: number } | undefined;
+    const pts = due - Number(e?.p ?? 0);
+    if (pts <= 0) return { ok: false, message: "Points for this order were already added." };
+    const b = (await tx.execute(sql`SELECT COALESCE(SUM(points), 0)::int AS p FROM loyalty_entries WHERE customer_id = ${customerId}`)).rows[0] as { p?: number } | undefined;
+    const have = Number(b?.p ?? 0);
+    const note = `Order ${orderId}`;
+    await tx.insert(schema.loyaltyEntries).values({ customerId, points: pts, orderId, note, byUser: by.userId });
+    await tx.insert(schema.auditLog).values({ userId: by.userId, action: "customer.loyalty_points", entityType: "customer", entityId: String(customerId), after: { points: pts, orderId, note, balance: have + pts, by: by.name } });
+    return { ok: true, message: `Added ${pts} points. Balance: ${have + pts}.` };
+  });
 }

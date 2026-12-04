@@ -12,7 +12,9 @@ export const JOB_LIST = [
   { name: "Phone hang-up checks", locked: "Checks card payments when a caller hung up; protects customers' money." },
   { name: "Unmatched phone charges", locked: "Tells the Owner about a phone card charge on no order (it has its own switch in Payments, Off by default); never moves money." },
   { name: "Payment checks", locked: "Runs only the payment checks switched on in Payments (Sola health check, daily money check, daily export, yearly card security reminder), all Off by default; never moves money." },
-  { name: "Phone card tries never checked", locked: "Checks card payments that were never confirmed; protects customers' money." },
+  { name: "Sola helper key change", locked: "Changes the Sola listening helper's key every few days (Payments, 45 to start); calls on the line keep working. Never moves money." },
+  { name: "Sola word listener safety check", locked: "Checks each payment paid on Sola's spoken approval against Sola's own report and emails the Owner on a mismatch; never voids or moves money." },
+  { name: "Phone card tries never checked", locked:"Checks card payments that were never confirmed; protects customers' money." },
   { name: "Sola sales not on their order", locked: "Matches card payments to their orders; protects money." },
   // Sola auto-match (Abraham, Dec 3, 2026): its own switch is in Payments (Sola Auto-Match, On)
   { name: "Sola auto-match", locked: "Matches a Card Approved order to its Sola sale; protects money. It has its own switch in Payments; never moves money." },
@@ -27,6 +29,7 @@ export const JOB_LIST = [
   { name: "Scheduled emails", locked: "" },
   { name: "Your own triggers", locked: "" }, // deep check A-23
   { name: "Review requests", locked: "" }, // deep check A-20
+  { name: "After-sale messages", locked: "" }, // Dec 4, 2026: survey, add-on suggestion, referral invitation (each Off by default)
   { name: "Staff shift reminder texts", locked: "" }, // A47 (Off unless Minutes Before is set)
   { name: "Address re-checks", locked: "" },
   { name: "JOIN invitations", locked: "" },
@@ -36,6 +39,7 @@ export const JOB_LIST = [
   { name: "Weather alerts on booked days", locked: "" }, // O52 (off by default: weatherAlertsOn)
   { name: "Wind alerts on booked days", locked: "" }, // plan O52 wind (off by default: weatherAlertsOn + weatherWindMph)
   { name: "Budget alerts", locked: "" }, // plan O60 (off by default: budgetAlertsOn)
+  { name: "Google Calendar sync", locked: "" }, // CR-B133, A786-A788 (off by default: calendarSyncOn)
   { name: "Problems summary and error log clean-up", locked: "" }, // O-21 (the summary is off by default)
   { name: "Daily money summary", locked: "" }, // Books deep check B-41: the Owner's daily money email (Off to start under Owner alerts)
   { name: "Orders missing from the books", locked: "" }, // Books deep check BK-09 (Off to start under Books Options)

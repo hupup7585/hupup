@@ -91,6 +91,13 @@ export function suggestAddons(itemNames: string[], rules: UpsellRule[]): UpsellR
   return rules.filter((r) => itemNames.some((n) => same(n, r.item)) && !itemNames.some((n) => same(n, r.addon)));
 }
 export const draftWords = (draft: string, r: UpsellRule) => draft.replace("{item}", r.item).replace("{addon}", r.addon);
+/** Admin deep audit (Dec 4, 2026): the words for the staff previews, editable on Settings, New Plan Words: the approved
+ *  copy once approved, else the draft (the after-booking line is the after-sale add-on suggestion's words). */
+export function upsellPreviewWords(st: St, which: "afterBooking" | "atCheckout"): { words: string; approved: boolean } {
+  const [d, a, dflt] = which === "afterBooking" ? ["afterSaleUpsellMessageWordsDraft", "afterSaleUpsellMessageWords", UPSELL_AFTER_BOOKING_DRAFT] : ["upsellCheckoutLineWordsDraft", "upsellCheckoutLineWords", UPSELL_AT_CHECKOUT_DRAFT];
+  const approved = String(st?.[a] ?? "").trim();
+  return approved ? { words: approved, approved: true } : { words: String(st?.[d] ?? "").trim() || dflt, approved: false };
+}
 
 /** A530: the suggestions for an order's items (staff preview). */
 export async function upsellForOrder(orderId: number, st: St) {

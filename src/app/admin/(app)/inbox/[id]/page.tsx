@@ -8,7 +8,7 @@ import EmailHtml from "@/components/admin/EmailHtml";
 import ReplyForm from "./ReplyForm";
 import MailShell from "../MailShell";
 import StarButton from "./StarButton";
-import { bulkAction } from "../actions";
+import { bulkAction, hideEmailAction } from "../actions";
 import { listDrafts, listLabels, threadEmails } from "@/lib/inbox-folders";
 import { AlarmClock, Archive, Bookmark, Forward, Inbox, Mail, OctagonAlert, Reply, Trash2, Undo2 } from "lucide-react";
 
@@ -20,14 +20,17 @@ import { snoozeMenu } from "@/lib/inbox-snooze-menu";
 export default async function InboxEmailPage({ params }: { params: Promise<{ id: string }> }) {
   await (await import("@/lib/customer-words")).loadWords(); // the snooze menu in the Owner's words (Settings > Wording)
   const snooze = snoozeMenu();
-  await requireOwner("/admin/inbox/x");
+  const me = await requireOwner("/admin/inbox/x");
   const id = Number((await params).id);
-  const found = isDbId(id) ? await getInboxEmail(id) : null;
+  // A516: an email the Owner hid from other staff does not open for them (only while the switch is on)
+  const hideMod = await import("@/lib/inbox-hide");
+  const [hideOn, hideHidden] = [await hideMod.inboxHideOn(), await hideMod.hidesFor(me.role)];
+  const found = isDbId(id) && !(await hideMod.blockedFor(me.role, id)) ? await getInboxEmail(id) : null;
   if (!found) notFound();
   const { email, files, replies, replyFiles, contact } = found;
   if (!email.readAt) await setRead(email.id, true); // opening it marks it read
   // The whole conversation, like Gmail (Abraham, Nov 19, 2026): the other emails in it, oldest first, folded
-  const thread = (await threadEmails(email)).filter((x) => x.id !== email.id);
+  const thread = (await threadEmails(email, hideHidden)).filter((x) => x.id !== email.id);
   for (const x of thread) if (!x.readAt) await setRead(x.id, true);
   const older = thread.filter((x) => x.receivedAt <= email.receivedAt);
   const newer = thread.filter((x) => x.receivedAt > email.receivedAt);
@@ -68,6 +71,14 @@ export default async function InboxEmailPage({ params }: { params: Promise<{ id:
             </>
           )}
         {act("unread", <Mail className={ic} aria-hidden />, "Mark as unread")}
+        {hideOn && me.role === "owner" && (
+          <form action={hideEmailAction}>
+            <input type="hidden" name="id" value={email.id} />
+            <input type="hidden" name="hide" value={email.hiddenAt ? "0" : "1"} />
+            <button className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg" data-hide-email={email.hiddenAt ? "shown" : "hidden"}>{email.hiddenAt ? "Show to Staff" : "Hide From Staff"}</button>
+          </form>
+        )}
+        {hideOn && me.role === "owner" && email.hiddenAt && <span className="rounded-full bg-bg px-2 py-0.5 text-xs font-semibold text-muted" data-hidden-badge>Hidden From Staff</span>}
         {/* Snooze (Abraham, Nov 19, 2026): back in the Inbox at the chosen time */}
         <details className="relative">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full px-3 py-1.5 text-sm hover:bg-bg"><AlarmClock className={ic} aria-hidden /> {folder === "snoozed" ? "Snoozed" : "Snooze"}</summary>

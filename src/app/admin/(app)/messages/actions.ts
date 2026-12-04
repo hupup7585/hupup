@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireOwner, requireStaff } from "@/lib/auth";
 import { sendMessage } from "@/lib/sms";
 import { toE164 } from "@/lib/phone";
 import { MMS_MAX_FILES, MMS_MAX_TOTAL_BYTES, bookingFor, checkOutgoingFiles, linkFilesToMessage, saveMessageFile } from "@/lib/message-files";
@@ -86,6 +86,21 @@ export async function sendReplyAction(_prev: { ok?: boolean; error?: string; not
   if (!r.sent) return { error: r.error || "Not sent." };
   if (r.mmsFallback) return { error: "The files could not go out as a picture text, so only the words were sent." };
   return { ok: true };
+}
+
+/** New plan A41 (Dec 3, 2026): save the person in a text conversation as a customer (only while customerFromTextOn is on). */
+export async function customerFromTextAction(form: FormData) {
+  const s = await requireStaff(["owner", "secretary"]);
+  const phone = toE164(String(form.get("phone") || ""));
+  const { redirect } = await import("next/navigation");
+  const back = (q: string) => redirect(`/admin/messages?p=${encodeURIComponent(phone ?? "")}&${q}`);
+  if (!phone) return back("cerr=phone");
+  const { getSettings } = await import("@/lib/settings");
+  if (((await getSettings()) as unknown as Record<string, unknown>).customerFromTextOn !== true) return back("cerr=off");
+  const r = await (await import("@/lib/customer-from-text")).customerFromText(phone, { name: String(form.get("name") || ""), email: String(form.get("email") || "") }, s.userId);
+  revalidatePath("/admin/messages");
+  if (!r.ok) return back(`cerr=${r.error}`);
+  return back("cok=1");
 }
 
 /** Decided item A44 (Off): the Owner's Send Now for a staff text held for Shabbos or Yom Tov. Logged. */
