@@ -4845,7 +4845,8 @@ export const CONFIG_USAGE: Record<string, string[]> = {
   "app/admin/(app)/inbox/[id]/page.tsx",
   "app/admin/(app)/inbox/actions.ts",
   "lib/db/schema.ts",
-  "lib/inbox-hide.ts"
+  "lib/inbox-hide.ts",
+  "lib/info-digest.ts"
  ],
  "contractEmailOn": [
   "app/admin/(app)/orders/[id]/page.tsx",
