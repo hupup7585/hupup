@@ -202,7 +202,10 @@ export async function issuePaidSales(): Promise<{ issued: number; sent: number }
   const rows = await db.select().from(schema.giftCardSales).where(and(eq(schema.giftCardSales.status, "paid"), isNull(schema.giftCardSales.giftCardId)));
   let issued = 0, sent = 0;
   for (const sale of rows) {
-    const res = await G.issueGiftCard({ cents: sale.cents, note: `Website sale ${giftInvoice(sale.id)} (Sola ${sale.solaRef})` }, { userId: null, name: "Website" });
+    // Payments e36bb8e2: the same Sola reference returns the same card (resent notices and retries never make a second
+    // card). Passed in a way that typechecks before and after that change reaches the live branch.
+    const giftInput = { cents: sale.cents, note: `Website sale ${giftInvoice(sale.id)} (Sola ${sale.solaRef})`, solaRef: sale.solaRef };
+    const res = await G.issueGiftCard(giftInput as Parameters<typeof G.issueGiftCard>[0], { userId: null, name: "Website" });
     if (!res.ok || !res.code) continue; // tried again by the next run (Payments' 15-second double-click guard)
     const [card] = await db.select({ id: schema.giftCards.id, at: schema.giftCards.createdAt }).from(schema.giftCards).where(eq(schema.giftCards.code, res.code)).limit(1);
     await db.update(schema.giftCardSales).set({ status: "issued", giftCardId: card.id }).where(eq(schema.giftCardSales.id, sale.id));
